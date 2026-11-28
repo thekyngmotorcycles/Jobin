@@ -8,8 +8,8 @@ import {useTabClearance} from "../theme/navigation";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {useTheme} from "../state/ThemeProvider";
 import {Ionicons} from "@expo/vector-icons";
-import {JOBEEN_CONTROL} from "../theme/control-metrics";
-import {JOBEEN_TYPE,JOBEEN_LINE_HEIGHT} from "../theme/typography";
+import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
+import {ProfileTypographyScope,useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {NAVIGATION_ROW_HEIGHT} from "../theme/navigation";
 import {jobeenTokens} from "../theme/jobeen";
 import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileSection} from "../components/ProfileSharedSections";
@@ -34,7 +34,9 @@ import {isSavedJCard,removeSavedJCard,saveVisibleJCard,type SavedJCardSide} from
 import type {BusinessCardData} from "../lib/jcard";
 import {loadPublicContact,loadVisiblePersonalContactDetails} from "../lib/jcard-contact";
 import {presentJCardContact,type JCardContact} from "../lib/jcard-save-contact";
-export default function PublicJCard(){
+export default function PublicJCard(){return <ProfileTypographyScope><PublicJCardScreen/></ProfileTypographyScope>;}
+function PublicJCardScreen(){
+ const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
  const {user,card}=useLocalSearchParams<{user?:string;card?:string}>();
  const {colors,s}=useUi();
  const {theme}=useTheme();const jt=jobeenTokens(theme);
@@ -272,7 +274,7 @@ export default function PublicJCard(){
       setTabsPinned(previous=>previous===pinned?previous:pinned);
      }
     })}>
-   <Animated.View style={{paddingBottom:12,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
+   <Animated.View style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
     {resource.data?<ProfileIdentityHeader
      card={<JobinCard card={{...resource.data,identityVerified:verifiedIdentity,business:publicBusiness??undefined}} ownerId={resource.data.id} initialSide={publicBusiness&&(card==="business"||!cardVisibility.personal_enabled)?"business":"personal"} selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide} awardsInAbout profileInset={16} publicVisibility={cardVisibility} publicScope={snapshot?.scope}/>}
      actionsInset={16} actions={<ProfileCommunityActions user={resource.data.id} name={cardVisibility.personal_enabled?resource.data.name:publicBusiness?.name??""} url={resource.data.profileUrl} menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}
@@ -287,33 +289,33 @@ export default function PublicJCard(){
     style={{zIndex:3,backgroundColor:jt.bg,borderTopLeftRadius:18,borderTopRightRadius:18,width:"100%",maxWidth:1180,alignSelf:"center"}}>
     <ProfileSectionTabs section={section} onSelect={selectSection} pinned={tabsPinned}/>
    </View>}
-   {!!resource.data&&<View style={{width:"100%",maxWidth:1180,alignSelf:"center",gap:14,paddingHorizontal:20,paddingTop:20,paddingBottom:20,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
+   {!!resource.data&&<View style={{width:"100%",maxWidth:1180,alignSelf:"center",gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:section==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.gap,paddingBottom:20,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
 
     {section==="cv"&&<ProfileAboutSelector side={activeCardSide} onSelect={setActiveCardSide} personalAvailable={cardVisibility.personal_enabled} businessAvailable={!!publicBusiness}/>}
     {section==="cv"&&activeCardSide==="business"&&cardVisibility.business_enabled&&publicBusiness&&<ProfileBusinessAbout business={publicBusiness} target={resource.data.id} scope={publicScope}/>}
-    {section==="cv"&&activeCardSide==="personal"&&cardVisibility.personal_enabled&&<View style={{marginVertical:4,gap:10}}>
+    {section==="cv"&&activeCardSide==="personal"&&cardVisibility.personal_enabled&&<View style={{gap:PROFILE_CONTROL_RHYTHM.gap}}>
       <ProfilePersonalContact target={resource.data.id} scope={publicScope}/>
       <ProfilePersonalLanguages languages={resource.data.languages}/>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:cvOpen}} onPress={()=>void openCV()} style={{padding:14,minHeight:48,borderRadius:12,borderWidth:1,borderColor:colors.line}}>
-       <Text style={{fontWeight:"700",fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:colors.ink}}>Historial profesional {cvOpen?"▴":"▾"}</Text>
+       <Text style={{fontWeight:"600",fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:colors.ink}}>Historial profesional {cvOpen?"▴":"▾"}</Text>
       </Pressable>
       {cvOpen&&cvTarget.current===user&&<View style={{gap:8,padding:12}}>
        {user!==viewer&&cvStatus!=="approved"?<>
-        <Text style={{color:colors.ink}}>El currículum es privado. El propietario debe autorizar tu solicitud.</Text>
+        <Text style={s.text}>El currículum es privado. El propietario debe autorizar tu solicitud.</Text>
         <Pressable disabled={cvStatus==="pending"} accessibilityRole="button" onPress={()=>void sendCVRequest()}
          style={{minHeight:48,justifyContent:"center"}}>
-         <Text style={{fontWeight:"700",color:colors.ink}}>{cvStatus==="pending"?"Solicitud pendiente":"Solicitar CV"}</Text>
+         <Text style={{fontWeight:"500",fontSize:JOBEEN_TYPE.action,lineHeight:JOBEEN_LINE_HEIGHT.action,color:colors.ink}}>{cvStatus==="pending"?"Solicitud pendiente":"Solicitar CV"}</Text>
         </Pressable>
        </>:<>
         {cvRows.length?<ProfessionalHistoryGrid key={user+":"+publicScope?.session} catalog={historyCatalog.data?.professions??[]} rows={cvRows.map((row,i)=>({id:String(i),company:row.company,role:row.role,from:row.from_year,to:row.to_year}))}/> :
-         <Text style={{color:colors.muted}}>No hay experiencias registradas o disponibles.</Text>}
+         <Text style={s.muted}>No hay experiencias registradas o disponibles.</Text>}
        </>}
-       {!!cvMessage&&<Text style={{color:colors.muted}}>{cvMessage}</Text>}
+       {!!cvMessage&&<Text style={s.muted}>{cvMessage}</Text>}
       </View>}
     </View>}
     {section==="live"&&<View style={{padding:14,gap:10,borderWidth:1,borderColor:colors.line,borderRadius:14}}>
-     <Text style={{color:colors.ink,fontWeight:"700"}}>Transmisiones en vivo</Text>
-     <Text style={{color:colors.muted}}>Consulta las transmisiones públicas de este perfil. Las emisiones de demostración no se mostrarán como directos reales.</Text>
+     <Text style={s.h3}>Transmisiones en vivo</Text>
+     <Text style={s.muted}>Consulta las transmisiones públicas de este perfil. Las emisiones de demostración no se mostrarán como directos reales.</Text>
     </View>}
     {(section==="grid"||section==="videos"||section==="live")&&
      <ProfilePublicPosts userId={resource.data.id} filter={section==="grid"?"all":section==="videos"?"videos":"live"}/>}

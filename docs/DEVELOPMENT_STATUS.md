@@ -1,5 +1,26 @@
 # Jobin — registro central de desarrollo
 
+## PROFILE-RHYTHM — Bloque B2 opción 2 aprobada (2026-11-28)
+
+- B integrado 419e0df0; Vercel READY y OTA Android grupo 0c5a64c9-810d-4645-9843-4b07c746b99b, CI push 46108225024 success. Propietario aporta capturas web y Android Light y referencia Jobin anterior; identifica botones pesados y separación excesiva. Aprueba opción 2: acción 40 dp visible/20 radio/18 icono, menú principal 38/30, Personal/Negocio 44/36, 48 dp táctiles reales, espaciado base 8 dp y márgenes alineados. Mantener paleta, tipografía A, gestos, rutas, privacidad, arte JCard y barra inferior; aplicar perfil propio/visitante. Los insets táctiles hacen que el intervalo visual acciones→menú sea 9 dp a escala normal, sin solapar zonas de toque. No extender a pantallas ajenas. Referencias visuales aportadas manualmente; no gastar Mobbin. No generar imágenes. Pendientes CI, aprobación separada de merge, OTA/Vercel y revisión física; no empezar C.
+
+
+## PROFILE-SEGMENTED — Bloque B aprobado (2026-11-27)
+
+- Bloque A integrado en 8ac44748: 543/543, CI push 46101093284, primera OTA automática Android grupo 67cd3f97-81d6-49df-8904-6e50646a5536, Vercel READY mismo SHA. Propietario corrigió Site URL y lista exacta de redirecciones en Supabase (con barra final, conservó jobin://), confirmó acceso Google web y mostró perfil propio Light. Aprueba avanzar conservando tipografía como base provisional; revisión Dark, visitante y APK física pendiente.
+- B: solo ProfileSectionTabs y ProfileAboutSelector compartidos. Pista 38 dp, cápsula 30 dp, objetivos táctiles 48 dp reales, incremento natural con texto accesible, sombra reducida, conserva paleta Royal Hive, orden, selección, animación, scroll horizontal, acordeón y sincronización de cara autorizada. Referencias Telegram consultadas en Mobbin (metadatos disponibles, imágenes no inspeccionadas); diseño ya aprobado. Sin cambios de JCard, historial, fotos, idiomas, permisos ni dependencias. Pendientes CI, integración autorizada, Vercel y OTA Android del mismo SHA y validación visual. No iniciar C ni STREAM-UI.
+
+
+## PROFILE-TYPOGRAPHY-02 — aprobación Bloque A (2026-11-27)
+
+- Propietario aprobó Royal Hive Typography 2.0, candidato solo en perfil propio y visitante: escala semántica por ancho lógico <360 / 360–399 / >=400 dp; títulos 20/21/22, secciones 15/16/17, cuerpo 14/15/15, acciones 13/14/15, selectores 12/13/14, secundarios 12/12/13, etiquetas 10/11/11. Accesibilidad nativa activa; sin multiplicador global. Mantener la familia y arte JCard, navegación, áreas táctiles, datos y permisos. Fuera del perfil permanecen los tokens anteriores. Geometría de selectores/tarjetas, fondos y colores de idiomas quedan para B–E; no empezar STREAM-UI. Pendientes CI del candidato, autorización de integración y revisión visual real (320/360/390/402/440, ambos temas y escala accesible). OTA compatible según autorización permanente después de merge aprobado y CI del SHA exacto; ninguna APK nueva.
+
+
+## OTA-DEVELOPMENT — autorización permanente del propietario (2026-11-27)
+
+- PR #153 integrado en 4aa07442073f914564be2a448d9c30989b8e3cbb, CI 46075701856 success. OTA Android 46076730934 success, grupo f91b6e76-5d1f-4cca-90a8-c35fded5a07b, runtime jobeen-native-20261123-feed-4425bdf1. Validación física pendiente.
+- Propietario autoriza permanentemente las OTA Android compatibles de development. Candidato: reutilizar expo-development.yml desde check.yml después de validate/database exitosos y cambio en src/ o assets/, exclusivamente integración del propietario en development. Conservar comprobación de APK, árbol nativo, proyecto y SHA actual; no duplicar tests completos para la llamada automática. Documentación/CI solos no publican. Sin modificación de credenciales, canales, APK, Supabase ni producción. Activación tras CI del PR; no declarar validada una publicación automática hasta la siguiente modificación de aplicación.
+
 ## PROFILE-PREMIUM-ABOUT — bloque visual aprobado 2026-11-27
 
 - Biblioteca gráfica incorporada en el PR #153 sobre `0c6d794c`, con CI base [46073668777](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46073668777). Los 31 WebP originales de 384 × 384 px suman 435.848 bytes. Los tamaños y los SHA-256 coinciden con el manifiesto del ZIP, guardado con los archivos en `assets/images/employment/`.
