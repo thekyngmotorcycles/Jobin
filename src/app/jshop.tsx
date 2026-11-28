@@ -7,7 +7,7 @@ import {useCallback,useRef,useState} from "react";
 import {Alert,Pressable,ScrollView,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {BottomSheet} from "../components/social-ui";
-import {SatinNavigationSurface} from "../components/NavigationFade";
+import {CompactNavigationSurface} from "../components/NavigationFade";
 import {JShopButton,JShopCategories,JShopEmpty,JShopIconButton,JShopItemCard,JShopTitle} from "../components/JShopUI";
 import {readJShopDrafts} from "../lib/jshop-local";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
@@ -83,7 +83,7 @@ export default function JShop(){
  return <SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:t.bg}}>
   <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingTop:18,paddingBottom:contentBottom+20,gap:18,maxWidth:980,width:"100%",alignSelf:"center"}} showsVerticalScrollIndicator={false}>
    <JShopTitle title="JShop" right={<View style={{flexDirection:"row",gap:2}}>
-     <SatinNavigationSurface/>
+     <CompactNavigationSurface group/>
     <JShopIconButton navigationChrome icon="heart-outline" label="Mis guardados" onPress={()=>router.push("/jshop/favorites")}/>
     <JShopIconButton navigationChrome icon="location-outline" label="Elegir ubicación de búsqueda" selected={!!searchArea} onPress={()=>router.push("/jshop/location")}/>
    </View>}/>

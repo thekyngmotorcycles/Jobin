@@ -367,7 +367,7 @@ function ProfileScreen(){
               <SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>
               {!!ownerId&&workspace.scope?.owner===ownerId&&<><Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600",marginTop:8}}>JCard</Text>
               <SettingsMenuRow title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/>
-               <SettingsMenuRow title="Compartir perfil / Mi QR" icon="share-social-outline" onPress={()=>{closeProfileMenu();setProfileShareOwner(ownerId);}}/></>}
+               <SettingsMenuRow title="Compartir perfil / Mi QR" icon="share-social-outline" onPress={()=>{closeProfileMenu();if(ownerId&&workspaceSession)setProfileShareOwner(ownerId+":"+workspaceSession);}}/></>}
               <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600",marginTop:8}}>Mi actividad</Text>
               <SettingsMenuRow title="Notificaciones" icon="notifications-outline" onPress={()=>{closeProfileMenu();router.push("/notifications");}}/>
                {!!ownerId&&<SettingsMenuRow title="Mis contactos" icon="people-outline" variant="action" onPress={()=>{setContactsRequested(ownerId);closeProfileMenu();}}/>}
@@ -521,7 +521,7 @@ function ProfileScreen(){
           {!!editingId&&<Button title="Eliminar experiencia" variant="danger" disabled={historyBusy} onPress={()=>{setConfirmHistoryDelete(true);setFormError("");}}/>}
         </View>}
       </BottomSheet>
-      {workspace.data?.card&&ownerId&&workspace.scope?.owner===ownerId&&<JCardShareSheet key={ownerId+":"+workspaceSession} visible={profileShareOwner===ownerId} onClose={()=>setProfileShareOwner(null)} label={aboutSide==="business"?(business.name?.trim()||workspace.data.card.name):workspace.data.card.name} link={workspace.data.card.profileUrl+(workspace.data.card.profileUrl.includes("?")?"&":"?")+"card="+aboutSide} side={aboutSide} theme={theme}/>}
+      {workspace.data?.card&&ownerId&&workspace.scope?.owner===ownerId&&<JCardShareSheet key={ownerId+":"+workspaceSession} visible={profileShareOwner===ownerId+":"+workspaceSession} onClose={()=>setProfileShareOwner(null)} label={aboutSide==="business"?((businessOwner===ownerId&&businessScope.current?.session===workspaceSession?business.name?.trim():undefined)||workspace.data.card.name):workspace.data.card.name} link={workspace.data.card.profileUrl+(workspace.data.card.profileUrl.includes("?")?"&":"?")+"card="+aboutSide} side={aboutSide} theme={theme}/>}
       <JobeenShareSheet visible={cvShareOpen&&!!ownHistory} onClose={()=>setCvShareOpen(false)} label="Currículum"
        theme={theme} contentTitle="Compartir CV"
        contentMessage={["Historial profesional de Jobin",...history.map(e=>`${e.role} · ${e.company} · ${e.from}/${e.fromMonth??1} - ${e.to??"Actualidad"}/${e.toMonth??12}`)].join("\n")}

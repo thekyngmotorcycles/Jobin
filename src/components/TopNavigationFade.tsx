@@ -1,5 +1,5 @@
 import {SatinNavigationSurface} from "./NavigationFade";
-import {NAVIGATION_SATIN} from "../theme/navigation-fade";
+/** A 34 dp painted strip within the existing 56 dp media header. */
 export function TopNavigationFade(){
- return <SatinNavigationSurface top={NAVIGATION_SATIN.topInset} bottom={NAVIGATION_SATIN.topInset} testID="top-navigation-fade"/>;
+ return <SatinNavigationSurface top={11} bottom={11} radius={17} testID="top-navigation-fade"/>;
 }
