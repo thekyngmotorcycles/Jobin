@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## W2.3 — ajuste aprobado de insignia turquesa (2026-11-28)
+- Propietario elige turquesa Jobin con relieve tridimensional, degradado, bisel luminoso y sombra discreta exclusivamente para identidad verificada personal/empresa. SVG vectorial compartido, colores centralizados en jcardIdentityBadge, check blanco; sin verificar conserva hexágono gris punteado. No cambiar marca, disponibilidad, antigüedad ni medallas de excelencia. No generar más imágenes para tareas de implementación. CI anterior 558/561: corregir mock Platform, umbral medido del hero y doble instancia de fila de reseñas. Nuevo CI pendiente. Siguiente: aprobación merge W2.3, verificación OTA/Vercel/visor y revisión física; luego W3 Wallet (orden arrastrable, profesión pública, disponibilidad pública consentida, contacto público). Antigüedad documental: bloque separado con aprobación de backend y privacidad; nunca acreditar por año declarado. Después retomar perfil C/D/E y STREAM-UI.
+
+
 ## W2.3 — identidad, antigüedad y paridad (2026-11-28)
 
 - Propietario aprueba W2.2 en capturas web (editor final aprobado), W2.3: mismos iconos por categoría, hexágono punteado vacío sin verificar y sólido con check para identidad personal/empresa, año debajo del logo con distintivo circular Bronce/Plata/Oro únicamente con comprobación documental independiente. Cuatro sellos de excelencia, retirar trayectoria de reseñas nuevas conservando historial. Paridad de desplazamiento web/Android. Referencias manuales y esquemas aprobados; sin Mobbin.

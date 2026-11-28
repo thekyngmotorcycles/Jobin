@@ -46,7 +46,7 @@ function mount(config:{
   },useRef:(initial:unknown)=>refs[refCursor++]??(refs[refCursor-1]={current:initial}),
   useCallback:(fn:unknown)=>fn,useEffect:()=>{}},
   "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"Fragment"},
-  "react-native":{Animated:{Value:AnimatedValue,multiply:()=>new AnimatedValue(),event:()=>()=>{}},
+  "react-native":{Platform:{OS:"android"},Animated:{Value:AnimatedValue,multiply:()=>new AnimatedValue(),event:()=>()=>{}},
    useWindowDimensions:()=>({height:720,width:320,fontScale:1})},
   "expo-router":{Stack:{Screen:"Screen"},router:{},useLocalSearchParams:()=>route,
    useFocusEffect:(effect:()=>void|(()=>void))=>effects.push(effect)},

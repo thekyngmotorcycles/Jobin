@@ -26,7 +26,15 @@ test("Web scroll uses its own node and both profiles measure the hero",()=>{
 test("Identity and excellence use shared components, no self-attested tenure badge",()=>{
  const card=readFileSync("src/components/JobinCard.tsx","utf8"),badge=readFileSync("src/components/IdentityBadge.tsx","utf8"),review=readFileSync("src/app/reviews.tsx","utf8");
  assert.ok(card.includes("IdentityBadge verified={b?.licenseVerified===true}")&&card.includes("IdentityBadge verified={card.identityVerified===true}"));
- assert.ok(badge.includes('strokeDasharray={verified?undefined:"0.8 3"}')&&badge.includes("{verified&&<Path"));
+ assert.ok(badge.includes('strokeDasharray="0.8 3"')&&badge.includes("!verified?<Path")&&badge.includes("stroke={tone.check}"));
  assert.ok(!card.includes('voteLevel("tenure")')&&!review.includes('key:"tenure"'));
  assert.ok(card.includes("año de apertura declarado, sin verificar")&&!card.includes("verifiedTenureTier("));
+});
+
+test("Approved turquoise identity badge has bevel, gradient and check shadow; unverified is an empty dotted hexagon",()=>{
+ const badge=readFileSync("src/components/IdentityBadge.tsx","utf8"),theme=readFileSync("src/theme/jcard.ts","utf8");
+ assert.ok(theme.includes("export const jcardIdentityBadge")&&theme.includes('check:"#FFFFFF"'));
+ assert.ok(badge.includes("LinearGradient")&&badge.includes("tone.highlight")&&badge.includes("tone.checkShade")&&badge.includes("tone.shadow")&&badge.includes("useId()"));
+ assert.match(badge,/!verified\?<Path d=\{HEX\} fill="none"[^>]*strokeDasharray="0.8 3"/);
+ assert.ok(!badge.includes("businessGold")&&!badge.includes("businessBronze"));
 });
