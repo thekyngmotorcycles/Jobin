@@ -5,6 +5,7 @@ export type SavedJCardSide="personal"|"business";
 export type SavedJCard={
  targetId:string;side:SavedJCardSide;favorite:boolean;savedAt:string;
  title:string;subtitle:string;available:boolean;
+ note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 
 type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean};
@@ -64,14 +65,54 @@ export async function isSavedJCard(targetId:string,side:SavedJCardSide,expectedO
  */
 export async function listSavedJCards(expectedOwner:string,expectedScope:MessageScope):Promise<SavedJCard[]>{
  const scope=await sessionUser(expectedOwner,expectedScope),uid=scope.owner;
+ // The metadata query is owner-scoped, never a public card snapshot.
+ const db=requireSupabase() as any;
+ const meta=await db.from("jobeen_saved_jcards").select("saver_id,target_id,card_side,wallet_note,wallet_groups,wallet_tags,wallet_rank,wallet_open_count,wallet_last_opened").eq("saver_id",uid);
+ await assertMessageScope(scope);
+ if(meta.error)throw new Error("No pudimos cargar la organización de tu billetera.");
+ const metadata=new Map<string,WalletMetadata>();
+ for(const row of (meta.data??[]) as WalletMetadata[]){
+  if(row.saver_id===uid&&UUID.test(row.target_id)&&(row.card_side==="personal"||row.card_side==="business"))metadata.set(row.target_id+":"+row.card_side,row);
+ }
  const {data,error}=await requireSupabase().rpc("jobeen_saved_jcard_previews" as never);
  await assertMessageScope(scope);
  if(error)throw new Error(error.message);
  const saved=((data??[]) as SavedRow[]).filter(r=>r.saver_id===uid&&UUID.test(r.target_id)&&(r.card_side==="personal"||r.card_side==="business"));
  return saved.map(item=>({
+  ...walletPrivateFields(metadata.get(item.target_id+":"+item.card_side)),
   targetId:item.target_id,side:item.card_side,favorite:item.favorite,savedAt:item.created_at,
   title:!item.available?"JCard no disponible":item.title,
   subtitle:!item.available?"El propietario ocultó la tarjeta o la cuenta ya no está disponible.":item.subtitle,
   available:item.available===true
  }));
+}
+
+type WalletMetadata={saver_id:string;target_id:string;card_side:SavedJCardSide;wallet_note:string;wallet_groups:string[];wallet_tags:string[];wallet_rank:number|null;wallet_open_count:number;wallet_last_opened:string|null};
+function walletPrivateFields(row?:WalletMetadata){
+ return {note:row?.wallet_note??"",groups:row?.wallet_groups??[],tags:row?.wallet_tags??[],manualRank:row?.wallet_rank??null,openCount:row?.wallet_open_count??0,lastOpenedAt:row?.wallet_last_opened??null};
+}
+export async function updateWalletDetails(item:SavedJCard,details:{note:string;groups:string[];tags:string[]},expectedOwner:string,expectedScope:MessageScope){
+ assertTarget(item.targetId);assertSide(item.side);
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ await assertMessageScope(scope);
+ const {data,error}=await (requireSupabase() as any).from("jobeen_saved_jcards").update({wallet_note:details.note,wallet_groups:details.groups,wallet_tags:details.tags}).eq("saver_id",scope.owner).eq("target_id",item.targetId).eq("card_side",item.side).select("target_id").maybeSingle();
+ await assertMessageScope(scope);
+ if(error||!data)throw Error("No se pudo guardar la organización de esta JCard.");
+}
+export async function recordWalletOpen(item:SavedJCard,expectedOwner:string,expectedScope:MessageScope):Promise<boolean>{
+ assertTarget(item.targetId);assertSide(item.side);
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ await assertMessageScope(scope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_record_open",{p_target:item.targetId,p_side:item.side});
+ await assertMessageScope(scope);
+ if(error)throw Error("No se pudo comprobar la apertura de la JCard.");
+ return data===true;
+}
+export async function moveWalletCard(item:SavedJCard,direction:-1|1,expectedOwner:string,expectedScope:MessageScope){
+ assertTarget(item.targetId);assertSide(item.side);
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ await assertMessageScope(scope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_move",{p_target:item.targetId,p_side:item.side,p_direction:direction});
+ await assertMessageScope(scope);
+ if(error||data!==true)throw Error("No se pudo cambiar el orden de la JCard.");
 }

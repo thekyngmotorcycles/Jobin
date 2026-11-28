@@ -1,5 +1,11 @@
 # Jobin — registro central de desarrollo
 
+## JCARD-WALLET W2 — organización privada (2026-11-28)
+
+- W1 integrado 00a76155: CI push 46167268505 success, 549/549, Android OTA grupo 1b9b8496-a614-4433-b449-e297a0ad06bd, visor 52438644 READY, propietario ordena continuar W2. No afirmar inspección física adicional. Opción 3 aprobada; Mobbin no disponible y propietario pidió referencias manuales, sin imágenes nuevas.
+- W2 candidato: notas privadas 500 caracteres, hasta 8 grupos/etiquetas de 40 caracteres, buscador, selección de grupos existentes, filtros, orden por nombre/favoritos/guardado/uso real y manual mediante flechas accesibles. Sin drag-and-drop todavía (W3 refinamiento); carrusel mantiene swipe. Uso cuenta apertura deliberada validada por servidor; no impresiones/telemetría externa. Favoritas priorizadas en carrusel; no mostrar uso sin aperturas reales. Datos asociados a clave titular+destino+cara, RLS existente, no copiar contactos ni datos públicos; se borran al eliminar referencia. Mantener RPC de preview existente, ampliación SQL aditiva en security-review/jcard-wallet-private-organization.sql; pruebas aisladas en security-integration.test.sql. No aplicar a Supabase alojado sin aprobación expresa; debe estar instalado antes del merge/publicación W2. W3 ampliación de categoría profesional y disponibilidad/acciones públicas consentidas, drag y revisión visual. Límite anterior de 250 previews heredado; no ofrecer capacidad ilimitada. Sin Apple/Google, dependencias, APK o gastos. Pendiente CI y permisos de integración.
+
+
 ## JCARD-WALLET — opción 3 aprobada (2026-11-28)
 
 - Propietario confirma B2 visualmente en Jelly y dos anchos mayores, mantiene proporciones y prioridad nueva Wallet propia. Incidencia guardados corregida en hosted: migración 20261128162602 jobin_saved_jcard_visibility, 4 registros/3 colecciones intactas, rol authenticated aislado, usuario confirma en visor JCard empresarial guardada. Vercel visor B2 5a1979a6, APK OTA 873c3e56. Siempre entregar visor multidispositivo verificado, conservar rama privada solo con marco y retorno.

@@ -80,6 +80,7 @@ $rank_fixture$;
 \ir ../supabase/security-review/business-card-projection.sql
 \ir ../supabase/security-review/business-card-privacy.sql
 \ir ../supabase/security-review/saved-jcard-visibility.sql
+\ir ../supabase/security-review/jcard-wallet-private-organization.sql
 \ir ../supabase/security-review/personal-jcard-visibility.sql
 \ir ../supabase/security-review/account-search-privacy.sql
 \ir ../supabase/security-review/map-presence-privacy.sql
@@ -213,6 +214,41 @@ select pg_temp.combined_assert(not exists(select 1 from storage.objects where na
 select pg_temp.combined_deny($q$insert into public.jobeen_feed_posts(author_id,body,kind) values(auth.uid(),'inactive post','text')$q$);
 reset role;
 select pg_temp.combined_assert(not has_table_privilege('anon','public.jshop_listings','SELECT'),'anonymous listing table access withdrawn');
+
+-- Wallet W2: synthetic identities only, all writes roll back.
+insert into auth.users(id,raw_user_meta_data) values
+ ('71111111-1111-4111-8111-111111111111','{"display_name":"Wallet saver"}'),
+ ('72222222-2222-4222-8222-222222222222','{"display_name":"Wallet target"}'),
+ ('73333333-3333-4333-8333-333333333333','{"display_name":"Wallet other"}');
+insert into public.jcard_business_details(owner_id,name,business_handle) values('72222222-2222-4222-8222-222222222222','Wallet test business','wallet_test_business');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+insert into public.jobeen_saved_jcards(saver_id,target_id,card_side) values(auth.uid(),'72222222-2222-4222-8222-222222222222','personal'),(auth.uid(),'72222222-2222-4222-8222-222222222222','business');
+update public.jobeen_saved_jcards set wallet_note='private note A',wallet_groups=array['Casa'],wallet_tags=array['Confianza'] where card_side='personal';
+select pg_temp.combined_assert((select wallet_note='private note A' from public.jobeen_saved_jcards where card_side='personal'),'owner edits private organization');
+select pg_temp.combined_assert(public.jobeen_wallet_record_open('72222222-2222-4222-8222-222222222222','personal'),'public card opening counted');
+select pg_temp.combined_assert((select wallet_open_count=1 and wallet_last_opened is not null from public.jobeen_saved_jcards where card_side='personal'),'one explicit opening recorded');
+select pg_temp.combined_deny($q$update public.jobeen_saved_jcards set wallet_open_count=100$q$);
+select pg_temp.combined_assert(public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','personal',-1),'atomic swap of distinct faces');
+select pg_temp.combined_assert((select wallet_rank=0 from public.jobeen_saved_jcards where card_side='personal'),'manual order persisted');
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcards),'foreign notes and collection inaccessible');
+update public.jobeen_saved_jcards set wallet_note='foreign';
+select pg_temp.combined_assert(not public.jobeen_wallet_record_open('72222222-2222-4222-8222-222222222222','personal'),'foreign collection cannot record open');
+select pg_temp.combined_assert(not public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','personal',1),'foreign collection cannot reorder');
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcards),'card subject cannot read saver notes');
+insert into public.jcard_visibility(owner_id,personal_enabled,business_enabled) values(auth.uid(),false,true);
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_record_open('72222222-2222-4222-8222-222222222222','personal'),'hidden face cannot be opened or counted');
+select pg_temp.combined_assert((select not available and title='JCard no disponible' from public.jobeen_saved_jcard_previews() where card_side='personal'),'hidden public identity revoked');
+select pg_temp.combined_assert((select wallet_note='private note A' and wallet_open_count=1 from public.jobeen_saved_jcards where card_side='personal'),'A-B-A private notes and counts intact');
+delete from public.jobeen_saved_jcards where card_side='personal';
+select pg_temp.combined_assert((select count(*)=1 from public.jobeen_saved_jcards),'remove hidden reference and private metadata together');
+select set_config('request.jwt.claim.sub','',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','business',1),'no identity cannot reorder');
+reset role;
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_record_open(uuid,text)','EXECUTE') and not has_function_privilege('anon','public.jobeen_wallet_move(uuid,text,integer)','EXECUTE'),'anonymous wallet actions denied');
 
 -- Recovery authority: synthetic session catalog only; no hosted data.
 create table if not exists auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),not_after timestamptz);
