@@ -7,6 +7,7 @@ export type SavedJCard={
  title:string;subtitle:string;available:boolean;
  /** Optional current public projection only; never saved as a snapshot. */
  professionCode?:string;professionLabel?:string;categoryCode?:string;
+ workStatus?:"AVAILABLE"|"ACTIVE";
  note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 
@@ -117,4 +118,30 @@ export async function moveWalletCard(item:SavedJCard,direction:-1|1,expectedOwne
  const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_move",{p_target:item.targetId,p_side:item.side,p_direction:direction});
  await assertMessageScope(scope);
  if(error||data!==true)throw Error("No se pudo cambiar el orden de la JCard.");
+}
+
+/** W3 candidate clients: invoke only after hosted contract is authorized and verified. */
+export async function loadWalletAvailabilityPreference(expectedOwner:string,expectedScope:MessageScope):Promise<boolean>{
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_availability_preference");
+ await assertMessageScope(scope);
+ if(error||typeof data!=="boolean")throw Error("No se pudo consultar la preferencia de disponibilidad.");
+ return data;
+}
+export async function saveWalletAvailabilityPreference(shared:boolean,expectedOwner:string,expectedScope:MessageScope){
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_set_availability_preference",{p_shared:shared});
+ await assertMessageScope(scope);
+ if(error||data!==true)throw Error("No se pudo guardar la preferencia de disponibilidad.");
+}
+/** Return only the newly authorized action. Never store the contact in a collection. */
+export async function resolveWalletContactAction(item:SavedJCard,kind:"message"|"phone"|"email",expectedOwner:string,expectedScope:MessageScope):Promise<{allowed:true;value?:string}|null>{
+ assertTarget(item.targetId);assertSide(item.side);
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_contact_action",{p_target:item.targetId,p_side:item.side,p_kind:kind});
+ await assertMessageScope(scope);
+ if(error)throw Error("No se pudo comprobar el contacto público.");
+ if(data?.allowed!==true)return null;
+ if(kind==="message")return {allowed:true};
+ return typeof data.value==="string"&&data.value.trim()?{allowed:true,value:data.value}:null;
 }

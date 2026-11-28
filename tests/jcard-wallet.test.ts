@@ -96,3 +96,16 @@ test("W3 personal categories require actual public official codes and do not cla
  assert.deepEqual(walletResults([x],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[x]);
  assert.deepEqual(walletResults([{...x,available:false,title:"JCard no disponible",subtitle:"No disponible"}],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[]);
 });
+
+test("W3 availability and contact stay purpose-specific and scoped",()=>{
+ const sql=readFileSync("supabase/security-review/jcard-wallet-w3.sql","utf8");
+ const api=readFileSync("src/lib/saved-jcards.ts","utf8");
+ assert.ok(sql.includes("shared boolean not null default false"));
+ assert.ok(sql.includes("alter table jobeen_private.wallet_availability_consent enable row level security"));
+ assert.ok(sql.includes("jobeen_private.visible_personal_contacts(p_target)"));
+ assert.ok(sql.includes("jobeen_private.public_business_card_rows()"));
+ assert.ok(sql.includes("where saver_id=viewer and target_id=p_target and card_side=p_side"));
+ assert.ok(!sql.includes("auth.users"));
+ assert.ok(api.includes('rpc("jobeen_wallet_contact_action"'));
+ assert.ok(api.includes('rpc("jobeen_wallet_set_availability_preference"'));
+});
