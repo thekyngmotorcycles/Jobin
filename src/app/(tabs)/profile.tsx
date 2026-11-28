@@ -1,3 +1,4 @@
+import {scrollProfileWeb} from "../../lib/profile-section-scroll";
 import {consumePersonalPhotoChange} from "../../lib/personal-jcard-photo";
 import {jobeenModalTokens} from "../../theme/modals";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../../theme/ProfileTypographyScope";
@@ -33,7 +34,7 @@ import { ProfessionPicker } from "../../components/ProfessionPicker";
 import { useProfessionalData } from "../../state/useProfessionalData";
 import { useCallback,useEffect,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
-import { Animated, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Animated, Keyboard, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView,useSafeAreaInsets } from "react-native-safe-area-context";
 import { NAVIGATION_ROW_HEIGHT } from "../../theme/navigation";
 import Svg,{Defs,LinearGradient,Rect,Stop} from "react-native-svg";
@@ -66,6 +67,8 @@ function ProfileScreen(){
   const profileScroll=useRef<ScrollView|null>(null);
   const profileScrollY=useRef(new Animated.Value(0)).current;
   const [tabOffset,setTabOffset]=useState(0);
+ const [webScrollRequest,setWebScrollRequest]=useState(0);
+
   const [tabsPinned,setTabsPinned]=useState(false);
   // The JCard moves at half the section sheet's speed, as in a layered creator profile.
   const heroParallax=Animated.multiply(profileScrollY,0.5);
@@ -84,9 +87,12 @@ function ProfileScreen(){
     extrapolate:"clamp"
   });
   const reducedMotion=useReducedMotion();
+ useEffect(()=>{if(Platform.OS!=="web"||!webScrollRequest||tabOffset<=0)return;const frame=requestAnimationFrame(()=>scrollProfileWeb(profileScroll.current,tabOffset,!reducedMotion));return()=>cancelAnimationFrame(frame);},[webScrollRequest,tabOffset,reducedMotion]);
+
   const selectSection=(next:Mode)=>{
     setMode(next);
-    if(tabOffset>0)profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
+    if(Platform.OS==="web")setWebScrollRequest(v=>v+1);
+  else if(tabOffset>0)profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
   };
   const [verifiedIdentity,setVerifiedIdentity]=useState(false);
   const [profileToolsOpen,setProfileToolsOpen]=useState(false);
@@ -427,7 +433,7 @@ function ProfileScreen(){
           }
         })}
         showsVerticalScrollIndicator={false}>
-        <Animated.View style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
+        <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
         <ProfileIdentityHeader
           card={workspace.data?.card ? <><JobinCard card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} profileCoverScope={workspace.scope} ownerQuickActions={{onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
             {!!workspace.error&&isJCardConnectivityError(workspace.error)&&<View style={{marginTop:12,paddingHorizontal:16}}>
@@ -442,7 +448,7 @@ function ProfileScreen(){
           profileUserId={workspace.data?.card?.id} contactsMenuRef={contactsMenuRef} countsInCard expectedScope={workspace.scope}
         />
         </Animated.View>
-        <View onLayout={event=>setTabOffset(event.nativeEvent.layout.y)}
+        <View
           style={{zIndex:3,backgroundColor:jt.bg,borderTopLeftRadius:18,borderTopRightRadius:18}}>
           <ProfileSectionTabs section={mode} onSelect={selectSection} pinned={tabsPinned} showPrivateJCards/>
         </View>

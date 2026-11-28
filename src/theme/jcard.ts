@@ -122,3 +122,6 @@ export const avatarEditorColors = {background:"#0B0D10",preview:"#20252B",guide:
 
 /** Shadow follows the rotating face instead of drawing a fixed Android elevation plate. */
 export const jcardFlipShadow={rest:"0px 8px 18px rgba(0,0,0,0.22)"} as const;
+
+/** Approved Jobin turquoise identity badge; never use for tenure or availability. */
+export const jcardIdentityBadge={highlight:"#A1FFF5",bright:"#00E4D4",mid:"#00B9AD",deep:"#00867F",edge:"#006D69",check:"#FFFFFF",checkShade:"#006B65",shadow:"#004C4B"} as const;

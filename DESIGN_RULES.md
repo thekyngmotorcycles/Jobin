@@ -1,4 +1,16 @@
 # Jobeen — DESIGN_RULES.md
+
+**Regla de geometría aprobada:** la insignia de identidad turquesa debe respetar el hexágono Jobin de seis esquinas visiblemente redondeadas de la referencia original, incluida la punta superior e inferior. Mismo contorno para estado gris punteado, cara, bisel y sombra. Prohibido sustituirlo por un hexágono de vértices agudos. Conservar degradado, relieve, check blanco y tamaño; sin modificar otros iconos. La ilustración posterior de vértices agudos no es referencia aprobada.
+
+## W2.3 — ajuste aprobado de insignia turquesa (2026-11-28)
+- Propietario elige turquesa Jobin con relieve tridimensional, degradado, bisel luminoso y sombra discreta exclusivamente para identidad verificada personal/empresa. SVG vectorial compartido, colores centralizados en jcardIdentityBadge, check blanco; sin verificar conserva hexágono gris punteado. No cambiar marca, disponibilidad, antigüedad ni medallas de excelencia. No generar más imágenes para tareas de implementación. CI anterior 558/561: corregir mock Platform, umbral medido del hero y doble instancia de fila de reseñas. Nuevo CI pendiente. Siguiente: aprobación merge W2.3, verificación OTA/Vercel/visor y revisión física; luego W3 Wallet (orden arrastrable, profesión pública, disponibilidad pública consentida, contacto público). Antigüedad documental: bloque separado con aprobación de backend y privacidad; nunca acreditar por año declarado. Después retomar perfil C/D/E y STREAM-UI.
+
+
+## W2.3 — identidad, antigüedad y paridad (2026-11-28)
+
+- Propietario aprueba W2.2 en capturas web (editor final aprobado), W2.3: mismos iconos por categoría, hexágono punteado vacío sin verificar y sólido con check para identidad personal/empresa, año debajo del logo con distintivo circular Bronce/Plata/Oro únicamente con comprobación documental independiente. Cuatro sellos de excelencia, retirar trayectoria de reseñas nuevas conservando historial. Paridad de desplazamiento web/Android. Referencias manuales y esquemas aprobados; sin Mobbin.
+- W2.3 candidato: resolver común por código y equivalencias exactas, componente CategoryGlyph compartido Wallet/JCard/selector profesional/editor empresarial. No cambiar catálogo almacenado. Identidad comparte SVG y conserva estados actuales, sin conceder permisos. Año declarado visible a la derecha de reseñas cuando válido, sin check; niveles definidos por fecha completa de apertura acreditada (1–<3 Bronce, 3–5 Plata, >5 Oro; <1 neutro). **Bloqueo:** no existe proyección documental independiente de antigüedad; no conectar distintivos hasta aprobar diseño de backend, revisión y RLS; no reutilizar licenseVerified ni votos ni fecha editable como prueba. Datos existentes intactos. Retirar voto tenure de UI, no borrar histórico SQL. Web mide hero y ejecuta scroll al nodo interno después del render; Android conserva scrollTo. Pruebas y revisión física pendientes; no SQL alojado, APK, merge ni OTA sin gate aplicable. W3 pospuesto.
+
 Norma permanente UI/UX aprobada por el propietario. Leer junto con AGENTS.md y docs/JOBEEN_PRODUCT_VISION.md antes de cualquier tarea de diseño.
 
 ## Rol y objetivo

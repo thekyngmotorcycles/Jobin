@@ -75,7 +75,7 @@ test("Wallet compact categories and note reader keep accessible safe-area editor
  assert.ok(ui.includes("useSafeAreaInsets()"));assert.ok(ui.includes('underlineColorAndroid={themeColors.transparent}'));
  assert.ok(ui.includes('accessibilityLabel="Leer nota completa"'));assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
  assert.ok(!ui.includes("Etiquetas privadas separadas por comas"));assert.ok(!ui.includes("Grupos privados separados por comas"));
- assert.ok(ui.includes('name="motorbike"'));assert.ok(ui.includes("loadCatalog()"));
+ assert.ok(ui.includes("CategoryGlyph"));assert.ok(readFileSync("src/components/CategoryGlyph.tsx","utf8").includes('name="motorbike"'));assert.ok(ui.includes("loadCatalog()"));
 });
 
 test("Group input is immediately editable and adds with one action without a reveal control",()=>{
