@@ -122,6 +122,6 @@ test("Shared create hexagon softens every corner and preserves the action",()=>{
  assert.ok(create.includes('M14.8 4.25 Q16 3.55 17.2 4.25'));
  assert.ok(create.includes('strokeLinecap="round" strokeLinejoin="round"'));
  assert.ok(create.includes('M16 10.7V21.3M10.7 16H21.3'));
- assert.ok(menu.includes('<JobeenCreateIcon size={compact?22:30}/>'));
+ assert.ok(menu.includes('<JobeenCreateIcon size={compact?HOME_NAVIGATION_SATIN.createIcon:30}/>'));
  assert.ok(menu.includes('onPress={()=>visible?setVisible(false):open()}'));
 });

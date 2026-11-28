@@ -6,6 +6,7 @@ import {Alert,Pressable,StyleSheet,View} from "react-native";
 import Animated,{Easing,interpolate,useAnimatedStyle,useReducedMotion,useSharedValue,withTiming} from "react-native-reanimated";
 import {IconButton} from "./social-ui";
 import {CompactNavigationSurface} from "./NavigationFade";
+import {HOME_NAVIGATION_SATIN} from "../theme/navigation-fade";
 import {NotificationBell} from "./NotificationBell";
 import {HomeSideMenu} from "./HomeSideMenu";
 import {JobinWordmark} from "./JobinWordmark";
@@ -107,11 +108,11 @@ export function SocialHeader({showComposer=false}:{showComposer?:boolean}){
 
  return <View style={{paddingTop:8}}>
   <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:8}}>
-   <View style={{flexDirection:"row",alignItems:"center",flex:1,minWidth:0}}><View><CompactNavigationSurface/><IconButton icon="menu" label="Opciones" size={20} onPress={()=>setMenu(true)}/></View><View style={{flexShrink:1}}><JobinWordmark width={showComposer?76:90}/></View></View>
+   <View style={{flexDirection:"row",alignItems:"center",flex:1,minWidth:0}}><View><CompactNavigationSurface home={showComposer}/><IconButton icon="menu" label="Opciones" size={showComposer?HOME_NAVIGATION_SATIN.icon:20} onPress={()=>setMenu(true)}/></View><View style={{flexShrink:1}}><JobinWordmark width={showComposer?76:90}/></View></View>
    <View style={{flexDirection:"row",alignItems:"center",flexShrink:0}}>
-    <CompactNavigationSurface group/>
+    <CompactNavigationSurface group home={showComposer}/>
     <JobeenCreateMenu compact/>
-    <IconButton icon="search-outline" label="Buscar" size={20} onPress={()=>router.push("/search")}/>
+    <IconButton icon="search-outline" label="Buscar" size={showComposer?HOME_NAVIGATION_SATIN.icon:20} onPress={()=>router.push("/search")}/>
     {showComposer&&<NotificationBell compact/>}
    </View>
   </View>
