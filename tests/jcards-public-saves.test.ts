@@ -58,10 +58,11 @@ test("Gallery supports search, favorite and remove, and loads fresh on focus",()
 });
 test("Saved business JCards show their real category glyph, not a generic building",()=>{
  const art=src("src/lib/business-category-art.ts");
- assert.ok(gallery.includes('businessCategoryArt(item.subtitle).icon'),"The preview reuses the full JCard category icon resolver");
- assert.ok(gallery.includes('item.side==="business"'),"Category glyph applies only to business cards");
- assert.ok(gallery.includes('"person-circle-outline"'),"Personal cards retain their dedicated icon");
- assert.ok(gallery.includes('"eye-off-outline"'),"Hidden cards retain the unavailable indicator");
+ const wallet=src("src/lib/jcard-wallet.ts");
+ assert.ok(gallery.includes('walletCategory(item,catalog)'),"The preview resolves the official catalog category");
+ assert.ok(gallery.includes('name="motorbike"'),"Motorcycles use their own glyph");
+ assert.ok(wallet.includes('"person-circle-outline"'),"Personal cards retain their dedicated icon");
+ assert.ok(wallet.includes('"eye-off-outline"'),"Hidden cards retain the unavailable indicator");
  assert.ok(art.includes('climatizacion:"climate"'),"Climatización resolves to the climate category");
  assert.ok(art.includes('hvac:"climate"'),"HVAC resolves to the climate category");
  assert.ok(art.includes('climate:{icon:"snow-outline"'),"Climate category shows the approved snowflake glyph");

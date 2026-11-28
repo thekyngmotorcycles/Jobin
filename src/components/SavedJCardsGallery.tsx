@@ -1,24 +1,28 @@
-import {Ionicons} from "@expo/vector-icons";
+import {Ionicons,MaterialCommunityIcons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
-import {ActivityIndicator,Alert,Modal,Pressable,ScrollView,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Alert,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
-import {businessCategoryArt} from "../lib/business-category-art";
+import {loadCatalog} from "../lib/professional-api";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
-import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,type WalletOrder} from "../lib/jcard-wallet";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
 import {listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,moveWalletCard,type SavedJCard} from "../lib/saved-jcards";
 
 /** Saved JCards point to visible public profiles, never to stale contact snapshots. */
 export function SavedJCardsGallery({owner}:{owner:string}){
- const {theme}=useTheme();const colors=jobeenTokens(theme);
+ const {theme,colors:themeColors}=useTheme();const colors=jobeenTokens(theme);
  const {type:ty,lineHeight:lh}=useRoyalHiveTypography();
+ const {height,fontScale}=useWindowDimensions();const insets=useSafeAreaInsets();
+ const [catalog,setCatalog]=useState<WalletCatalogCategory[]>([]);
+ const [readNote,setReadNote]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
  const [category,setCategory]=useState("");const [order,setOrder]=useState<WalletOrder>("recent");
  const [privateGroup,setPrivateGroup]=useState("");
  const [edit,setEdit]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
- const [note,setNote]=useState("");const [groupText,setGroupText]=useState("");const [tagText,setTagText]=useState("");const [editError,setEditError]=useState("");
+ const [note,setNote]=useState("");const [selectedGroups,setSelectedGroups]=useState<string[]>([]);const [newGroup,setNewGroup]=useState("");const [creatingGroup,setCreatingGroup]=useState(false);const [editError,setEditError]=useState("");
  const [sortOpen,setSortOpen]=useState(false);
  const [viewport,setViewport]=useState(0);const [browse,setBrowse]=useState(false);
  const cardWidth=Math.max(0,Math.min(340,viewport-26));
@@ -39,18 +43,19 @@ export function SavedJCardsGallery({owner}:{owner:string}){
    if(scope.owner!==owner||!valid())return;
    scopeRef.current=scope;
    const next=await listSavedJCards(owner,scope);
+   const official=await loadCatalog().then(c=>c.categories).catch(()=>[]);
    await assertMessageScope(scope);
-   if(valid()){setItems(next);setReady(true);}
+   if(valid()){setCatalog(official);setItems(next);setReady(true);}
   }catch(e){if(valid()){setItems([]);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}
  },[owner]);
  useFocusEffect(useCallback(()=>{
-  activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("recent");setBrowse(false);setEdit(null);setSortOpen(false);void refresh();
-  return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);setEdit(null);setNote("");setGroupText("");setTagText("");setEditError("");setSortOpen(false);};
+  activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("recent");setBrowse(false);setEdit(null);setReadNote(null);setSortOpen(false);void refresh();
+  return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setCreatingGroup(false);setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);};
  },[refresh]));
- const groups=useMemo(()=>ready?walletGroups(items):[],[items,ready]);
+ const groups=useMemo(()=>ready?walletGroups(items,catalog):[],[items,catalog,ready]);
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
- const visible=useMemo(()=>ready?walletResults(items,{query,category,filter,order,privateGroup}):[],[items,query,category,filter,order,privateGroup,ready]);
+ const visible=useMemo(()=>ready?walletResults(items,{query,category,filter,order,privateGroup,catalog}):[],[items,query,category,filter,order,privateGroup,catalog,ready]);
  const highlights=useMemo(()=>ready?walletHighlights(items):[],[items,ready]);
  const overview=!browse&&!query.trim()&&!category&&!privateGroup&&filter==="all"&&order==="recent";
  const validAction=(item:SavedJCard,scope:MessageScope)=>activeRef.current&&scopeRef.current===scope&&scope.owner===owner&&ready&&items.some(row=>row.targetId===item.targetId&&row.side===item.side);
@@ -83,20 +88,20 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  };
  const startEdit=(item:SavedJCard)=>{
   const scope=scopeRef.current;if(!scope||!validAction(item,scope)||busyRef.current)return;
-  setNote(item.note??"");setGroupText((item.groups??[]).join(", "));setTagText((item.tags??[]).join(", "));setEditError("");setEdit({item,scope,generation:revision.current});
+  setNote(item.note??"");setSelectedGroups(walletUnifiedGroups(item));setNewGroup("");setCreatingGroup(false);setEditError("");setEdit({item,scope,generation:revision.current});
  };
  const saveEdit=async()=>{
   if(!edit||busyRef.current||revision.current!==edit.generation||!validAction(edit.item,edit.scope))return;
   const {item,scope,generation}=edit;
   let details:{note:string;groups:string[];tags:string[]};
-  try{details={note:note.trim(),groups:walletLabels(groupText),tags:walletLabels(tagText)};if(details.note.length>500)throw Error("La nota admite hasta 500 caracteres.");}
+  try{if(newGroup.trim())throw Error("Agrega o cancela el nuevo grupo antes de guardar.");details={note:note.trim(),...walletGroupStorage(selectedGroups)};if(details.note.length>500)throw Error("La nota admite hasta 500 caracteres.");}
   catch(e){setEditError(e instanceof Error?e.message:"Revisa los campos.");return;}
   busyRef.current=true;setBusy(item.targetId+item.side);setEditError("");
   try{
    await captureMessageScope(scope);
    if(revision.current!==generation||!validAction(item,scope))return;
    await updateWalletDetails(item,details,owner,scope);
-   if(revision.current===generation&&validAction(item,scope)){setEdit(null);setNote("");setGroupText("");setTagText("");await refresh(scope);}
+   if(revision.current===generation&&validAction(item,scope)){setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setCreatingGroup(false);await refresh(scope);}
   }catch{if(revision.current===generation&&activeRef.current&&scopeRef.current===scope)setEditError("No se guardaron los cambios. Vuelve a intentarlo.");}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
@@ -115,24 +120,46 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   <View pointerEvents="none" accessible={false} style={profileActionSurface(selected?colors.ink:colors.surface,selected?undefined:colors.line)}/>
   <Text style={{fontSize:ty.segmented,lineHeight:lh.segmented,fontWeight:selected?"600":"500",color:selected?colors.surface:colors.ink,textAlign:"center"}}>{label}</Text>
  </Pressable>;
+ const toggleGroup=(label:string)=>{
+  setEditError("");setSelectedGroups(previous=>previous.some(x=>walletSearchKey(x)===walletSearchKey(label))?previous.filter(x=>walletSearchKey(x)!==walletSearchKey(label)):previous.length<16?[...previous,label]:previous);
+ };
+ const addGroup=()=>{
+  const label=newGroup.trim();if(!label)return;
+  if(selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label))){setNewGroup("");setCreatingGroup(false);return;}
+  if(selectedGroups.length>=16){setEditError("Hasta 16 grupos por tarjeta.");return;}
+  setSelectedGroups(previous=>[...previous,label]);setNewGroup("");setCreatingGroup(false);setEditError("");
+ };
+ const readFullNote=async(item:SavedJCard)=>{
+  const scope=scopeRef.current,generation=revision.current;
+  if(!scope||!validAction(item,scope))return;
+  try{await captureMessageScope(scope);if(revision.current===generation&&validAction(item,scope))setReadNote({item,scope,generation});}
+  catch{if(activeRef.current&&scopeRef.current===scope){setItems([]);setReady(false);setReadNote(null);setError("Vuelve a cargar tus JCards.");}}
+ };
+ const glyph=(category:ReturnType<typeof walletCategory>,size:number,color:string)=>category.motorcycle?<MaterialCommunityIcons name="motorbike" size={size} color={color}/>:<Ionicons name={category.icon} size={size} color={color}/>;
+ const groupChoices=walletUnifiedGroups({groups:[...selectedGroups,...privateGroups.map(g=>g.label)]});
+ const modalMaxHeight=Math.max(160,height-insets.top-insets.bottom-32);
+ const categoryTileWidth=viewport>8&&fontScale<=1.35?(viewport-8)/2:"100%" as const;
  const tile=(item:SavedJCard,width:number|string)=>{
-  const category=walletCategory(item),available=item.available;
+  const category=walletCategory(item,catalog),available=item.available;
+  const memberships=walletUnifiedGroups(item);
   const dark=theme==="light",baseColor=available?(dark?colors.ink:colors.surface):colors.surface;
   const foreground=available&&dark?colors.surface:colors.ink,secondary=available&&dark?colors.silver:colors.ink2;
   const size=typeof width==="number"?{width}: {width:"100%" as const};
   return <View key={item.targetId+item.side} style={{...size,borderRadius:16,backgroundColor:baseColor,borderWidth:1,borderColor:available?colors.outline:colors.line,overflow:"hidden"}}>
    <Pressable accessibilityRole="button" disabled={!item.available} accessibilityLabel={"Abrir "+item.title} onPress={()=>void openCard(item)}
-    style={{minHeight:typeof width==="number"?Math.round(width/1.586)-48:118,padding:12,gap:8,justifyContent:"center"}}>
+    style={{minHeight:typeof width==="number"?Math.max(76,Math.round(width/1.586)-112):76,padding:12,gap:8,justifyContent:"center"}}>
     <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
-     <Ionicons name={!available?"eye-off-outline":item.side==="business"?businessCategoryArt(item.subtitle).icon:"person-circle-outline"} size={22} color={foreground}/>
-     <Text style={{flex:1,color:secondary,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"600"}}>{available?category.label+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
+     {glyph(category,22,foreground)}
+     <Text numberOfLines={1} style={{flex:1,color:secondary,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"600"}}>{available?category.shortLabel+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
      {item.favorite&&<Ionicons name="star" size={16} color={colors.yellow}/>}
     </View>
-    <Text style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:foreground}}>{item.title}</Text>
-    <Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>
-    {!!item.note&&<View style={{flexDirection:"row",gap:6,alignItems:"center"}}><Ionicons name="lock-closed-outline" size={14} color={secondary}/><Text numberOfLines={2} style={{flex:1,fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.note}</Text></View>}
-    {!!item.groups?.length&&<Text numberOfLines={2} style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary}}>{item.groups.join(" · ")}</Text>}
+    <Text numberOfLines={2} style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:foreground}}>{item.title}</Text>
+    {!available&&<Text numberOfLines={2} style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>}
    </Pressable>
+   <View style={{paddingHorizontal:12,paddingBottom:8,minHeight:typeof width==="number"?Math.max(56,lh.secondary*2*Math.max(1,fontScale)+lh.micro*Math.max(1,fontScale)+12):memberships.length||item.note?48:0,justifyContent:"space-between"}}>
+    {!!item.note&&<Pressable accessibilityRole="button" accessibilityLabel="Leer nota completa" onPress={()=>void readFullNote(item)} style={{minHeight:48,gap:4,justifyContent:"center"}}><View style={{flexDirection:"row",gap:6,alignItems:"flex-start"}}><Ionicons name="lock-closed-outline" size={14} color={secondary}/><Text numberOfLines={2} ellipsizeMode="tail" style={{flex:1,fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.note}</Text></View><Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:foreground}}>Ver nota</Text></Pressable>}
+    {memberships.length>0&&<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary}}>{memberships.join(" · ")}</Text>}
+   </View>
    <View style={{borderTopWidth:1,borderTopColor:available&&dark?secondary:colors.line,flexDirection:"row",justifyContent:"flex-end",alignItems:"center",minHeight:48,flexWrap:"wrap"}}>
     {manual&&([-1,1] as const).map(direction=><Pressable key={direction} accessibilityRole="button" accessibilityLabel={direction===-1?"Mover tarjeta arriba":"Mover tarjeta abajo"} disabled={!!busy||(direction===-1?visible[0]===item:visible[visible.length-1]===item)} onPress={()=>void move(item,direction)} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><Ionicons name={direction===-1?"chevron-up":"chevron-down"} color={foreground} size={20}/></Pressable>)}
     <Pressable accessibilityRole="button" accessibilityLabel={"Editar nota y grupos de "+item.title} disabled={!!busy} onPress={()=>startEdit(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="create-outline" size={20} color={foreground}/></Pressable>
@@ -181,15 +208,14 @@ export function SavedJCardsGallery({owner}:{owner:string}){
    <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>Mis categorías</Text>
    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
     {groups.map(group=><Pressable key={group.key} accessibilityRole="button" accessibilityState={{selected:category===group.key}} accessibilityLabel={group.label+", "+group.count+" JCards"} onPress={()=>{setCategory(c=>c===group.key?"":group.key);setPrivateGroup("");setBrowse(true);}}
-     style={{width:viewport>8?(viewport-8)/2:"100%",minHeight:48,padding:10,borderRadius:12,borderWidth:1,borderColor:category===group.key?colors.outline:colors.line,backgroundColor:category===group.key?colors.cream:colors.surface,flexDirection:"row",alignItems:"center",gap:8}}>
-     <Ionicons name={group.icon} size={18} color={colors.ink}/>
-     <View style={{flex:1,minWidth:0}}><Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>{group.label}</Text><Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{group.count} {group.count===1?"JCard":"JCards"}</Text></View>
-     <Ionicons name="chevron-forward" size={14} color={colors.ink2}/>
+     style={{width:categoryTileWidth,minHeight:76,padding:10,borderRadius:12,borderWidth:1,borderColor:category===group.key?colors.outline:colors.line,backgroundColor:category===group.key?colors.cream:colors.surface,gap:6}}>
+     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>{glyph(group,22,colors.ink)}<Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>{group.count}</Text></View>
+     <Text numberOfLines={2} ellipsizeMode="tail" style={{fontSize:ty.action,lineHeight:lh.action,minHeight:lh.action*2*Math.max(1,fontScale),color:colors.ink,fontWeight:"600"}}>{group.shortLabel}</Text>
     </Pressable>)}
    </View>
   </View>}
   {!loading&&!error&&ready&&privateGroups.length>0&&!query.trim()&&filter==="all"&&<View style={{gap:8}}>
-   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>Mis grupos privados</Text>
+   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>Mis grupos</Text>
    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{privateGroups.map(group=>chip(group.label+" ("+group.count+")",privateGroup===group.key,()=>{setPrivateGroup(p=>p===group.key?"":group.key);setCategory("");setBrowse(true);}))}</View>
   </View>}
   {!loading&&!error&&ready&&items.length>0&&!overview&&<View style={{gap:8}}>
@@ -198,21 +224,33 @@ export function SavedJCardsGallery({owner}:{owner:string}){
    {visible.length===0?<Text style={{color:colors.ink2,fontSize:ty.body,lineHeight:lh.body}}>No hay JCards con estos filtros.</Text>:visible.map(item=>tile(item,"100%"))}
   </View>}
   <Modal visible={!!edit&&ready} transparent animationType="none" onRequestClose={()=>{if(!busyRef.current)setEdit(null);}}>
-   <View style={{flex:1,backgroundColor:colors.uploadScrim,justifyContent:"center",padding:16}}>
-    <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:"90%",backgroundColor:colors.surface,borderRadius:20}} contentContainerStyle={{padding:16,gap:12}}>
-     <Text accessibilityRole="header" style={{fontSize:ty.modalTitle,lineHeight:lh.modalTitle,fontWeight:"600",color:colors.ink}}>Organizar JCard</Text>
-     <Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>Solo tú puedes ver estas notas y grupos.</Text>
-     <Text style={{fontSize:ty.action,color:colors.ink,fontWeight:"600"}}>Nota privada</Text>
-     <TextInput accessibilityLabel="Nota privada" value={note} onChangeText={setNote} multiline maxLength={500} placeholder="Ej. Recomendado por mi hermana" placeholderTextColor={colors.ink2} style={{minHeight:96,textAlignVertical:"top",borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
-     <Text style={{fontSize:ty.action,color:colors.ink,fontWeight:"600"}}>Grupos</Text>
-     <TextInput accessibilityLabel="Grupos privados separados por comas" value={groupText} onChangeText={setGroupText} maxLength={400} placeholder="Mi casa, Trabajo" placeholderTextColor={colors.ink2} style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
-     {privateGroups.length>0&&<View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{privateGroups.map(g=>chip(g.label,groupText.split(",").some(x=>x.trim().toLocaleLowerCase("es")===g.label.toLocaleLowerCase("es")),()=>setGroupText(value=>value.split(",").some(x=>x.trim().toLocaleLowerCase("es")===g.label.toLocaleLowerCase("es"))?value.split(",").filter(x=>x.trim().toLocaleLowerCase("es")!==g.label.toLocaleLowerCase("es")).join(", "):[value.trim(),g.label].filter(Boolean).join(", "))))}</View>}
-     <Text style={{fontSize:ty.action,color:colors.ink,fontWeight:"600"}}>Etiquetas</Text>
-     <TextInput accessibilityLabel="Etiquetas privadas separadas por comas" value={tagText} onChangeText={setTagText} maxLength={400} placeholder="Confianza, Urgencias" placeholderTextColor={colors.ink2} style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
-     <Text style={{fontSize:ty.micro,color:colors.ink2}}>Separa nombres con comas. Hasta 8 grupos y 8 etiquetas.</Text>
-     {!!editError&&<Text accessibilityLiveRegion="polite" style={{fontSize:ty.body,color:colors.ink}}>{editError}</Text>}
-     <View style={{flexDirection:"row",gap:8,justifyContent:"flex-end"}}><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>setEdit(null)} style={{minHeight:48,padding:12,justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.ink}}>Cancelar</Text></Pressable><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>void saveEdit()} style={{minHeight:48,padding:12,borderRadius:12,justifyContent:"center",backgroundColor:colors.ink}}><Text style={{fontSize:ty.action,fontWeight:"600",color:colors.surface}}>Guardar</Text></Pressable></View>
-    </ScrollView>
+   <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":undefined} style={{flex:1,backgroundColor:colors.uploadScrim,justifyContent:"center",paddingHorizontal:16,paddingTop:insets.top+8,paddingBottom:insets.bottom+8}}>
+    <View style={{maxHeight:modalMaxHeight,flexShrink:1,backgroundColor:colors.surface,borderRadius:20,overflow:"hidden"}}>
+     <View style={{paddingHorizontal:16,minHeight:48,flexDirection:"row",alignItems:"center",gap:8}}><Text accessibilityRole="header" style={{flex:1,fontSize:ty.modalTitle,lineHeight:lh.modalTitle,fontWeight:"600",color:colors.ink}}>Organizar JCard</Text><Pressable accessibilityRole="button" accessibilityLabel="Cerrar editor" disabled={!!busy} onPress={()=>setEdit(null)} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><Ionicons name="close" size={20} color={colors.ink}/></Pressable></View>
+     <ScrollView keyboardShouldPersistTaps="handled" style={{flexShrink:1}} contentContainerStyle={{paddingHorizontal:16,paddingBottom:12,gap:8}}>
+      <Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>Solo tú puedes ver estas notas y grupos.</Text>
+      <Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>Nota privada</Text>
+      <TextInput accessibilityLabel="Nota privada" value={note} onChangeText={setNote} multiline maxLength={500} underlineColorAndroid={themeColors.transparent} placeholder="Ej. Recomendado por mi hermana" placeholderTextColor={colors.ink2} style={{minHeight:80,textAlignVertical:"top",borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,lineHeight:lh.input,color:colors.ink}}/>
+      <Text style={{textAlign:"right",fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{note.length}/500</Text>
+      <Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>Mis grupos</Text>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{groupChoices.map(label=>chip(label,selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label)),()=>toggleGroup(label)))}{chip("+ Crear grupo",creatingGroup,()=>{setCreatingGroup(v=>!v);setNewGroup("");})}</View>
+      {creatingGroup&&<View style={{gap:4}}>
+       <TextInput accessibilityLabel="Nombre del nuevo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={40} underlineColorAndroid={themeColors.transparent} placeholder="Nombre del grupo" placeholderTextColor={colors.ink2} style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
+       <Pressable accessibilityRole="button" disabled={!newGroup.trim()||!!busy} onPress={addGroup} style={{minHeight:48,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.ink,fontWeight:"600"}}>Agregar grupo</Text></Pressable>
+      </View>}
+      <Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{selectedGroups.length}/16 grupos seleccionados</Text>
+      {!!editError&&<Text accessibilityLiveRegion="polite" style={{fontSize:ty.body,color:colors.ink}}>{editError}</Text>}
+     </ScrollView>
+     <View style={{borderTopWidth:1,borderTopColor:colors.line,padding:12,flexDirection:"row",gap:8,justifyContent:"flex-end",flexWrap:"wrap"}}><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>setEdit(null)} style={{minHeight:48,padding:12,justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.ink}}>Cancelar</Text></Pressable><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>void saveEdit()} style={{minHeight:48,padding:12,borderRadius:12,justifyContent:"center",backgroundColor:colors.ink}}><Text style={{fontSize:ty.action,fontWeight:"600",color:colors.surface}}>Guardar</Text></Pressable></View>
+    </View>
+   </KeyboardAvoidingView>
+  </Modal>
+  <Modal visible={!!readNote&&ready&&readNote.generation===revision.current&&scopeRef.current===readNote.scope} transparent animationType="none" onRequestClose={()=>setReadNote(null)}>
+   <View style={{flex:1,backgroundColor:colors.uploadScrim,justifyContent:"center",paddingHorizontal:16,paddingTop:insets.top+8,paddingBottom:insets.bottom+8}}>
+    <View style={{maxHeight:modalMaxHeight,flexShrink:1,backgroundColor:colors.surface,borderRadius:20,overflow:"hidden"}}>
+     <View style={{paddingHorizontal:16,minHeight:48,flexDirection:"row",alignItems:"center",gap:8}}><Text accessibilityRole="header" style={{flex:1,fontSize:ty.modalTitle,lineHeight:lh.modalTitle,fontWeight:"600",color:colors.ink}}>Nota privada</Text><Pressable accessibilityRole="button" accessibilityLabel="Cerrar nota" onPress={()=>setReadNote(null)} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><Ionicons name="close" color={colors.ink} size={20}/></Pressable></View>
+     <ScrollView style={{flexShrink:1}} contentContainerStyle={{padding:16,gap:8}}><Text style={{fontSize:ty.body,lineHeight:lh.body,color:colors.ink}}>{readNote?.item.note}</Text></ScrollView>
+    </View>
    </View>
   </Modal>
   <Modal visible={sortOpen&&ready} transparent animationType="none" onRequestClose={()=>setSortOpen(false)}>

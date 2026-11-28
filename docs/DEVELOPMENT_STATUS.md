@@ -1,5 +1,11 @@
 # Jobin — registro central de desarrollo
 
+## JCARD-WALLET W2.1 — refinamiento visual aprobado (2026-11-28)
+
+- W2 integrado 6ebf05f9, CI push 46169135812 success, 552 pruebas, OTA grupo ccc73509-fd50-4c9f-9f67-4d5a2d55d84c, visor 221a24a0 READY. Supabase migración 20261128171054, 4 guardados/3 colecciones preservados. Capturas físicas aportadas: notas/grupos W2 funcionan, textos cortados en categorías, edificio en motocicletas, duplicación de categoría y editor recortado/subrayado Android. Última captura web de W1. Propietario aprueba W2.1 antes de W3.
+- Opción 3 cuadrícula: icono superior y contador, etiqueta corta, 2 líneas, sin flecha, nombre completo al abrir/accesibilidad, una columna con texto accesible grande. Código del catálogo existente mediante loadCatalog y equivalencias exactas históricas; sin inferencia por fragmentos; icono motorbike existente, fallback neutro. No cambiar catálogo almacenado ni afirmar traducciones completas: español actual; clave estable al resolver etiqueta de catálogo, traducciones futuras pueden asociarse al código. Nota 500 caracteres, preview 2 líneas y modal privado, categoría no duplicada. Editor con encabezado fijo, contenido desplazable, safe area, sin subrayado nativo, contador y selección/creación de grupos. Unificar grupos y etiquetas al leer, deduplicar y conservar hasta 16 originales con arrays existentes (8+8), sin migración ni escritura masiva; al guardar solo esa tarjeta bajo scope. Mantener búsquedas, favoritos, frecuencia, orden, privacidad y paridad. Mobbin no consultado por referencias propias aprobadas. Pendiente CI, aprobación separada merge, OTA, visor y prueba física. W3 pospuesto.
+
+
 ## JCARD-WALLET W2 — organización privada (2026-11-28)
 
 - W1 integrado 00a76155: CI push 46167268505 success, 549/549, Android OTA grupo 1b9b8496-a614-4433-b449-e297a0ad06bd, visor 52438644 READY, propietario ordena continuar W2. No afirmar inspección física adicional. Opción 3 aprobada; Mobbin no disponible y propietario pidió referencias manuales, sin imágenes nuevas.
