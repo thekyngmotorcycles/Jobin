@@ -33,6 +33,8 @@
 
 **Estado técnico:** revisión de contratos completada en lectura. No se ha modificado código funcional, SQL ni Supabase. Los contratos actuales no permiten garantizar reordenación arbitraria atómica ni consentimiento de disponibilidad en Wallet; solicitar aprobación específica de diseño de backend/candidato y pruebas aisladas antes de programarlos, y otra para aplicar al proyecto alojado. Para nueva composición visual no aprobada consultar Mobbin y presentar opciones; no rediseñar la opción 3 ya aprobada. Referencia operativa de diseño: `DESIGN_RULES.md`.
 
+**W3-A/B candidato inicial — autorizado por el propietario:** PR documental #171 integrado en 10193cdb. SQL exclusivamente en `supabase/security-review/jcard-wallet-w3.sql` e incluido en CI desechable. Snapshot privado de orden (versión derivada de colección completa y hasta 250 claves), movimiento atómico antes/después de ancla bajo el lock existente, rechazo de versión obsoleta, sin grants directos de rank; nueva proyección v2 en lote con profesión primaria ya pública y categoría de catálogo activa, sin sustituir RPC W2. Helpers de clasificación preparados, aún no conectados a RPC v2 ni a UI para no depender de SQL alojado. Pruebas enfocadas de propiedad, dos caras, posición, versión obsoleta, profesión y ocultamiento. W3-C/D, gesto arrastrable y adaptación de interfaz siguen pendientes; requieren implementar/validar contrato de consentimiento y acciones públicas. No aplicar al proyecto alojado ni integrar el candidato W3 sin aprobación separada. CI pendiente.
+
 ## Historial técnico previo (referencia; no instrucciones activas)
 
 ## W2.2 — ritmo del perfil y creación directa de grupos (2026-11-28)

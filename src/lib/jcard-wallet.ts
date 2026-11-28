@@ -6,7 +6,11 @@ export function walletSearchKey(value:string){return value.normalize("NFD").repl
 export type WalletCatalogCategory={code:string;label:string};
 export function walletCategory(item:SavedJCard,catalog:readonly WalletCatalogCategory[]=[]):{key:string;label:string;shortLabel:string;icon:CategoryIcon;motorcycle?:boolean}{
  if(!item.available)return {key:"unavailable",label:"No disponibles",shortLabel:"No disponibles",icon:"eye-off-outline"};
- if(item.side==="personal")return {key:"personal",label:"Profesionales",shortLabel:"Profesionales",icon:"person-circle-outline"};
+ if(item.side==="personal"){
+  const official=item.categoryCode&&catalog.find(c=>c.code===item.categoryCode);
+  if(item.professionCode&&official)return {key:"personal:"+official.code,...resolveCategory(official.code,catalog)};
+  return {key:"personal",label:"Profesionales",shortLabel:"Profesionales",icon:"person-circle-outline"};
+ }
  const raw=item.subtitle.trim()||"Negocios",resolved=resolveCategory(raw,catalog);
  return {key:"business:"+(resolved.code??walletSearchKey(raw)),...resolved};
 }
@@ -23,7 +27,7 @@ export function walletResults(items:readonly SavedJCard[],options:{query:string;
   if(options.category&&category.key!==options.category)return false;
   if(options.filter==="favorites"&&!item.favorite)return false;
   if(options.privateGroup&&!walletUnifiedGroups(item).some(g=>walletSearchKey(g)===options.privateGroup))return false;
-  const text=walletSearchKey(item.title+" "+item.subtitle+" "+category.label+" "+category.shortLabel+" "+(item.note??"")+" "+(item.groups??[]).join(" ")+" "+(item.tags??[]).join(" ")+" "+(item.available?(item.side==="business"?"negocio empresarial":"personal profesional"):""));
+  const text=walletSearchKey(item.title+" "+item.subtitle+" "+(item.available?(item.professionLabel??"")+" "+(item.professionCode??""):"")+" "+category.label+" "+category.shortLabel+" "+(item.note??"")+" "+(item.groups??[]).join(" ")+" "+(item.tags??[]).join(" ")+" "+(item.available?(item.side==="business"?"negocio empresarial":"personal profesional"):""));
   return terms.every(term=>text.includes(term));
  }).sort((a,b)=>options.order==="manual"?manualCompare(a,b):Number(b.available)-Number(a.available)||(options.order==="name"?a.title.localeCompare(b.title,"es"):options.order==="favorite"?Number(b.favorite)-Number(a.favorite):options.order==="used"?usageCompare(a,b):0)||recent(a,b));
 }

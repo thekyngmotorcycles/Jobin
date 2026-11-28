@@ -5,6 +5,8 @@ export type SavedJCardSide="personal"|"business";
 export type SavedJCard={
  targetId:string;side:SavedJCardSide;favorite:boolean;savedAt:string;
  title:string;subtitle:string;available:boolean;
+ /** Optional current public projection only; never saved as a snapshot. */
+ professionCode?:string;professionLabel?:string;categoryCode?:string;
  note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 

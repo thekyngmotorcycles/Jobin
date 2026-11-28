@@ -86,3 +86,13 @@ test("Group input is immediately editable and adds with one action without a rev
  assert.ok(!ui.includes("creatingGroup")&&!ui.includes("+ Crear grupo"));
  assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
 });
+
+test("W3 personal categories require actual public official codes and do not classify hidden cards",()=>{
+ const catalog=[{code:"climate",label:"Climatización HVAC"}];
+ const x=make("p",{side:"personal",professionCode:"tecnico_hvac_aire_acondicionado",professionLabel:"Técnico HVAC",categoryCode:"climate"});
+ assert.equal(walletCategory(x,catalog).key,"personal:climate");
+ assert.equal(walletCategory({...x,available:false},catalog).key,"unavailable");
+ assert.equal(walletCategory({...x,categoryCode:"invented"},catalog).key,"personal");
+ assert.deepEqual(walletResults([x],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[x]);
+ assert.deepEqual(walletResults([{...x,available:false,title:"JCard no disponible",subtitle:"No disponible"}],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[]);
+});
