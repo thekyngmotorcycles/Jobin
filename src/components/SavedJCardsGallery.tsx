@@ -2,15 +2,22 @@ import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
-import {ActivityIndicator,Alert,Pressable,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Alert,Pressable,ScrollView,Text,TextInput,View} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
 import {businessCategoryArt} from "../lib/business-category-art";
+import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
+import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
+import {walletCategory,walletGroups,walletResults,walletHighlights,type WalletOrder} from "../lib/jcard-wallet";
 import {listSavedJCards,removeSavedJCard,setSavedJCardFavorite,type SavedJCard} from "../lib/saved-jcards";
 
 /** Saved JCards point to visible public profiles, never to stale contact snapshots. */
 export function SavedJCardsGallery({owner}:{owner:string}){
  const {theme}=useTheme();const colors=jobeenTokens(theme);
+ const {type:ty,lineHeight:lh}=useRoyalHiveTypography();
+ const [category,setCategory]=useState("");const [order,setOrder]=useState<WalletOrder>("recent");
+ const [viewport,setViewport]=useState(0);const [browse,setBrowse]=useState(false);
+ const cardWidth=Math.max(0,Math.min(340,viewport-26));
  const [items,setItems]=useState<SavedJCard[]>([]);
  const [query,setQuery]=useState("");
  const [filter,setFilter]=useState<"all"|"favorites">("all");
@@ -30,18 +37,17 @@ export function SavedJCardsGallery({owner}:{owner:string}){
    const next=await listSavedJCards(owner,scope);
    await assertMessageScope(scope);
    if(valid()){setItems(next);setReady(true);}
-  }catch(e){if(valid()){setItems([]);setError(e instanceof Error?e.message:"No pudimos cargar tus JCards.");}}
+  }catch(e){if(valid()){setItems([]);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}
  },[owner]);
  useFocusEffect(useCallback(()=>{
-  activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");void refresh();
+  activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setOrder("recent");setBrowse(false);void refresh();
   return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);};
  },[refresh]));
- const visible=useMemo(()=>ready?items.filter(item=>{
-  if(filter==="favorites"&&!item.favorite)return false;
-  const key=(item.title+" "+item.subtitle).toLocaleLowerCase("es");
-  return key.includes(query.trim().toLocaleLowerCase("es"));
- }):[],[items,filter,query,ready]);
+ const groups=useMemo(()=>ready?walletGroups(items):[],[items,ready]);
+ const visible=useMemo(()=>ready?walletResults(items,{query,category,filter,order}):[],[items,query,category,filter,order,ready]);
+ const highlights=useMemo(()=>ready?walletHighlights(items):[],[items,ready]);
+ const overview=!browse&&!query.trim()&&!category&&filter==="all"&&order==="recent";
  const validAction=(item:SavedJCard,scope:MessageScope)=>activeRef.current&&scopeRef.current===scope&&scope.owner===owner&&ready&&items.some(row=>row.targetId===item.targetId&&row.side===item.side);
  const mutate=async(item:SavedJCard,scope:MessageScope,operation:"favorite"|"remove")=>{
   if(busyRef.current||!validAction(item,scope))return;
@@ -67,51 +73,83 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   try{await captureMessageScope(scope);if(revision.current===generation&&validAction(item,scope))router.push({pathname:"/jcard",params:{user:item.targetId,card:item.side}});}
   catch{if(activeRef.current&&scopeRef.current===scope){setItems([]);setReady(false);setError("La sesión cambió. Vuelve a cargar tus JCards.");}}
  };
- return <View style={{gap:14}}>
-  <View style={{gap:5}}>
-   <Text accessibilityRole="header" style={{color:colors.ink,fontSize:20,fontWeight:"800"}}>Mis JCards</Text>
-   <Text style={{color:colors.ink2,fontSize:13,lineHeight:19}}>Guarda JCards públicas para acceder a los datos que sus propietarios mantienen visibles.</Text>
-  </View>
-  <TextInput accessibilityLabel="Buscar en mis JCards" placeholder="Buscar negocio o profesional…" placeholderTextColor={colors.ink2}
-   value={query} onChangeText={setQuery} style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:13,paddingHorizontal:14,color:colors.ink,backgroundColor:colors.surface,fontSize:14}}/>
-  <View style={{flexDirection:"row",gap:8}}>
-   {([{key:"all",label:"Todas"},{key:"favorites",label:"Favoritas"}] as const).map(option=>
-    <Pressable key={option.key} accessibilityRole="button" accessibilityState={{selected:filter===option.key}} onPress={()=>setFilter(option.key)}
-     style={{minHeight:44,justifyContent:"center",paddingHorizontal:16,borderRadius:12,borderWidth:1,borderColor:filter===option.key?colors.yellow:colors.line,backgroundColor:filter===option.key?colors.cream:colors.surface}}>
-     <Text style={{color:colors.ink,fontSize:13,fontWeight:filter===option.key?"700":"500"}}>{option.label}</Text>
-    </Pressable>)}
-  </View>
-  {loading&&<ActivityIndicator color={colors.ink}/>}
-  {!!error&&<View style={{gap:8}}><Text accessibilityLiveRegion="polite" style={{color:colors.ink}}>{error}</Text>
-   <Pressable accessibilityRole="button" onPress={()=>void refresh()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink,fontWeight:"700"}}>Volver a intentar</Text></Pressable>
-  </View>}
-  {!loading&&!error&&visible.length===0&&<View style={{borderRadius:20,borderWidth:1,borderColor:colors.line,backgroundColor:colors.surface,paddingHorizontal:20,paddingVertical:28,alignItems:"center",gap:10}}>
-   <View style={{width:66,height:66,borderRadius:20,backgroundColor:colors.cream,alignItems:"center",justifyContent:"center"}}><Ionicons name="albums-outline" size={32} color={colors.ink}/></View>
-   <Text style={{fontSize:16,fontWeight:"700",textAlign:"center",color:colors.ink}}>{items.length===0?"Todavía no guardaste ninguna JCard":"No hay JCards con estos filtros"}</Text>
-   <Text style={{fontSize:13,lineHeight:20,textAlign:"center",color:colors.ink2}}>
-    {items.length===0?"En un perfil público, abre sus opciones y selecciona Guardar JCard. No necesitas permiso del propietario.":"Prueba cambiar la búsqueda o el filtro de favoritas."}
-   </Text>
-  </View>}
-  {!loading&&!error&&visible.length>0&&<View style={{flexDirection:"row",flexWrap:"wrap",marginHorizontal:-5}}>
-   {visible.map(item=><View key={item.targetId+item.side} style={{width:"50%",paddingHorizontal:5,paddingBottom:12}}>
-    <View style={{flex:1,borderRadius:16,borderWidth:1,borderColor:colors.line,backgroundColor:colors.surface,overflow:"hidden"}}>
-     <Pressable accessibilityRole="button" disabled={!item.available} accessibilityLabel={"Abrir "+item.title} onPress={()=>void openCard(item)}
-      style={{minHeight:114,padding:12,gap:6,justifyContent:"center",opacity:item.available?1:0.7}}>
-      <Ionicons name={!item.available?"eye-off-outline":item.side==="business"?businessCategoryArt(item.subtitle).icon:"person-circle-outline"} size={24} color={colors.ink}/>
-      <Text numberOfLines={2} style={{fontSize:14,fontWeight:"700",color:colors.ink}}>{item.title}</Text>
-      <Text numberOfLines={2} style={{fontSize:11,color:colors.ink2}}>{item.subtitle}</Text>
-     </Pressable>
-     <View style={{borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",justifyContent:"space-around",alignItems:"center",minHeight:48}}>
-      <Pressable accessibilityRole="button" accessibilityLabel={item.favorite?"Quitar de favoritas":"Marcar como favorita"} disabled={!!busy} onPress={()=>void changeFavorite(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}>
-       <Ionicons name={item.favorite?"star":"star-outline"} size={21} color={colors.ink}/>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={"Quitar de mis JCards: "+item.title} disabled={!!busy} onPress={()=>confirmRemove(item)}
-       style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}>
-       <Ionicons name="trash-outline" size={20} color={colors.ink}/>
-      </Pressable>
-     </View>
+ const chip=(label:string,selected:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected}} onPress={onPress}
+  style={{position:"relative",minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,paddingHorizontal:12,paddingVertical:9,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
+  <View pointerEvents="none" accessible={false} style={profileActionSurface(selected?colors.ink:colors.surface,selected?undefined:colors.line)}/>
+  <Text style={{fontSize:ty.segmented,lineHeight:lh.segmented,fontWeight:selected?"600":"500",color:selected?colors.surface:colors.ink,textAlign:"center"}}>{label}</Text>
+ </Pressable>;
+ const tile=(item:SavedJCard,width:number|string)=>{
+  const category=walletCategory(item),available=item.available;
+  const dark=theme==="light",baseColor=available?(dark?colors.ink:colors.surface):colors.surface;
+  const foreground=available&&dark?colors.surface:colors.ink,secondary=available&&dark?colors.silver:colors.ink2;
+  const size=typeof width==="number"?{width}: {width:"100%" as const};
+  return <View key={item.targetId+item.side} style={{...size,borderRadius:16,backgroundColor:baseColor,borderWidth:1,borderColor:available?colors.outline:colors.line,overflow:"hidden"}}>
+   <Pressable accessibilityRole="button" disabled={!item.available} accessibilityLabel={"Abrir "+item.title} onPress={()=>void openCard(item)}
+    style={{minHeight:typeof width==="number"?Math.round(width/1.586)-48:118,padding:12,gap:8,justifyContent:"center"}}>
+    <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
+     <Ionicons name={!available?"eye-off-outline":item.side==="business"?businessCategoryArt(item.subtitle).icon:"person-circle-outline"} size={22} color={foreground}/>
+     <Text style={{flex:1,color:secondary,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"600"}}>{available?category.label+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
+     {item.favorite&&<Ionicons name="star" size={16} color={colors.yellow}/>}
     </View>
-   </View>)}
+    <Text style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:foreground}}>{item.title}</Text>
+    <Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>
+   </Pressable>
+   <View style={{borderTopWidth:1,borderTopColor:available&&dark?secondary:colors.line,flexDirection:"row",justifyContent:"flex-end",alignItems:"center",minHeight:48}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={item.favorite?"Quitar de favoritas":"Marcar como favorita"} disabled={!!busy} onPress={()=>void changeFavorite(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}>
+     <Ionicons name={item.favorite?"star":"star-outline"} size={20} color={item.favorite?colors.yellow:foreground}/>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={"Quitar de mis JCards: "+item.title} disabled={!!busy} onPress={()=>confirmRemove(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}>
+     <Ionicons name="trash-outline" size={20} color={foreground}/>
+    </Pressable>
+   </View>
+  </View>;
+ };
+ return <View style={{gap:PROFILE_CONTROL_RHYTHM.gap}} onLayout={event=>setViewport(event.nativeEvent.layout.width)}>
+  <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
+   <Text accessibilityRole="header" style={{flex:1,color:colors.ink,fontSize:ty.pageTitle,lineHeight:lh.pageTitle,fontWeight:"600"}}>Mis JCards</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel="Actualizar mis JCards" disabled={loading||!!busy} onPress={()=>void refresh()} style={{minHeight:48,minWidth:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="refresh-outline" size={20} color={colors.ink}/></Pressable>
+  </View>
+  <View style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:24,backgroundColor:colors.surface,flexDirection:"row",alignItems:"center",paddingHorizontal:12,gap:8}}>
+   <Ionicons name="search-outline" size={18} color={colors.ink2}/>
+   <TextInput accessibilityLabel="Buscar en mis JCards" placeholder="Buscar profesional o negocio" placeholderTextColor={colors.ink2}
+    value={query} onChangeText={setQuery} style={{flex:1,minWidth:0,minHeight:48,color:colors.ink,fontSize:ty.input,lineHeight:lh.input,paddingVertical:8}}/>
+   {!!query&&<Pressable accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" onPress={()=>setQuery("")} style={{minHeight:48,minWidth:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="close" size={18} color={colors.ink}/></Pressable>}
+  </View>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8}}>
+   {([{key:"all",label:"Todas"},{key:"favorites",label:"Favoritas"}] as const).map(option=>chip(option.label,filter===option.key,()=>{setFilter(option.key);setBrowse(option.key!=="all");setCategory("");}))}
+   {chip("Categorías",!!category||browse,()=>{setCategory("");setFilter("all");setBrowse(!browse);setOrder("recent");})}
+   {chip(order==="recent"?"Recientes":order==="name"?"A–Z":"Favoritas primero",order!=="recent",()=>{setOrder(o=>o==="recent"?"name":o==="name"?"favorite":"recent");setBrowse(true);})}
+  </ScrollView>
+  {loading&&<ActivityIndicator color={colors.ink}/>}
+  {!!error&&<View style={{gap:8}}><Text accessibilityLiveRegion="polite" style={{color:colors.ink,fontSize:ty.body,lineHeight:lh.body}}>{error}</Text>
+   <Pressable accessibilityRole="button" onPress={()=>void refresh()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink,fontWeight:"600"}}>Volver a intentar</Text></Pressable>
+  </View>}
+  {!loading&&!error&&ready&&items.length===0&&<View style={{borderRadius:16,borderWidth:1,borderColor:colors.line,backgroundColor:colors.surface,padding:20,alignItems:"center",gap:8}}>
+   <Ionicons name="wallet-outline" size={30} color={colors.ink}/>
+   <Text style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",textAlign:"center",color:colors.ink}}>Todavía no guardaste ninguna JCard</Text>
+   <Text style={{fontSize:ty.body,lineHeight:lh.body,textAlign:"center",color:colors.ink2}}>Guarda una JCard desde las opciones de un perfil público.</Text>
+  </View>}
+  {!loading&&!error&&ready&&items.length>0&&overview&&<View style={{gap:8}}>
+   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:colors.ink}}>{items.some(i=>i.favorite&&i.available)?"Favoritas y recientes":"Guardadas recientemente"}</Text>
+   {cardWidth>0&&<ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardWidth+8} decelerationRate="fast" keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8,alignItems:"stretch",paddingRight:8}}>
+    {highlights.map(item=>tile(item,cardWidth))}
+   </ScrollView>}
+   <Pressable accessibilityRole="button" onPress={()=>setBrowse(true)} style={{minHeight:48,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"500"}}>Ver todas ({items.length})</Text><Ionicons name="chevron-forward" size={18} color={colors.ink}/></Pressable>
+  </View>}
+  {!loading&&!error&&ready&&groups.length>0&&!query.trim()&&filter==="all"&&<View style={{gap:8}}>
+   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>Mis categorías</Text>
+   <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
+    {groups.map(group=><Pressable key={group.key} accessibilityRole="button" accessibilityState={{selected:category===group.key}} accessibilityLabel={group.label+", "+group.count+" JCards"} onPress={()=>{setCategory(c=>c===group.key?"":group.key);setBrowse(true);}}
+     style={{width:viewport>8?(viewport-8)/2:"100%",minHeight:48,padding:10,borderRadius:12,borderWidth:1,borderColor:category===group.key?colors.outline:colors.line,backgroundColor:category===group.key?colors.cream:colors.surface,flexDirection:"row",alignItems:"center",gap:8}}>
+     <Ionicons name={group.icon} size={18} color={colors.ink}/>
+     <View style={{flex:1,minWidth:0}}><Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>{group.label}</Text><Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{group.count} {group.count===1?"JCard":"JCards"}</Text></View>
+     <Ionicons name="chevron-forward" size={14} color={colors.ink2}/>
+    </Pressable>)}
+   </View>
+  </View>}
+  {!loading&&!error&&ready&&items.length>0&&!overview&&<View style={{gap:8}}>
+   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>{category?groups.find(g=>g.key===category)?.label??"Categoría":filter==="favorites"?"Favoritas":"JCards"} ({visible.length})</Text>
+   {visible.length===0?<Text style={{color:colors.ink2,fontSize:ty.body,lineHeight:lh.body}}>No hay JCards con estos filtros.</Text>:visible.map(item=>tile(item,"100%"))}
   </View>}
  </View>;
 }
