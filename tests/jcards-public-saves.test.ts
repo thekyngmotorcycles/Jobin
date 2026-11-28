@@ -57,15 +57,15 @@ test("Gallery supports search, favorite and remove, and loads fresh on focus",()
  assert.ok(gallery.includes('pathname:"/jcard",params:{user:item.targetId,card:item.side}'));
 });
 test("Saved business JCards show their real category glyph, not a generic building",()=>{
- const art=src("src/lib/business-category-art.ts");
+ const art=src("src/lib/category-icons.ts");
  const wallet=src("src/lib/jcard-wallet.ts");
  assert.ok(gallery.includes('walletCategory(item,catalog)'),"The preview resolves the official catalog category");
- assert.ok(gallery.includes('name="motorbike"'),"Motorcycles use their own glyph");
+ assert.ok(gallery.includes("CategoryGlyph")&&src("src/components/CategoryGlyph.tsx").includes('name="motorbike"'),"Motorcycles use the shared glyph");
  assert.ok(wallet.includes('"person-circle-outline"'),"Personal cards retain their dedicated icon");
  assert.ok(wallet.includes('"eye-off-outline"'),"Hidden cards retain the unavailable indicator");
  assert.ok(art.includes('climatizacion:"climate"'),"Climatización resolves to the climate category");
  assert.ok(art.includes('hvac:"climate"'),"HVAC resolves to the climate category");
- assert.ok(art.includes('climate:{icon:"snow-outline"'),"Climate category shows the approved snowflake glyph");
+ assert.ok(art.includes('climate:"snow-outline"'),"Climate category shows the approved snowflake glyph");
  assert.ok(!gallery.includes('item.side==="business"?"business-outline"'),"Do not regress to generic business glyph");
 });
 test("Owner visibility still controls what can be saved; the accordion remains unchanged",()=>{

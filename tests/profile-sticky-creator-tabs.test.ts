@@ -81,7 +81,7 @@ test("Creator section panels rise OVER the JCard instead of scrolling the card a
   assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"),"Use native-driven parallax rather than freezing the JCard");
   assert.ok(page.includes("backgroundColor:jt.bg,zIndex:2"),"Opaque section body must cover the JCard beneath");
   assert.ok(page.includes("minHeight:screenHeight"),"Short feeds must still allow the section tabs to reach the top");
-  assert.ok(page.includes("onLayout={event=>setTabOffset(event.nativeEvent.layout.y)}"),"Pin threshold must follow the measured panel");
+  assert.ok(page.includes("onLayout={event=>setTabOffset(event.nativeEvent.layout.height)}"),"Pin threshold must follow the measured panel");
  }
  assert.ok(owner.includes('contentInsetAdjustmentBehavior="never"')&&!owner.includes("paddingTop:NAVIGATION_ROW_HEIGHT+12"),"The profile must scroll behind its top chrome with no blank gutters");
  assert.ok(owner.includes("style={{flex:1}}"),"Scroll content must start at the top safe area, not below a static header");
