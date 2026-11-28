@@ -82,17 +82,17 @@ export function ProfileCommunityActions({user,name,url,menuOpen=false,onMenuClos
  }
  return <View>
   <View style={{flexDirection:"row",gap:PROFILE_CONTROL_RHYTHM.gap,alignItems:"stretch"}}>
-   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>void toggleFollow()} style={{flex:1,minWidth:48,flexDirection:"row",justifyContent:"center",alignItems:"center",gap:5,paddingVertical:10,paddingHorizontal:5,minHeight:JOBEEN_CONTROL.touchTarget,position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
+   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>void toggleFollow()} style={{flex:1,minWidth:48,flexDirection:"row",justifyContent:"center",alignItems:"center",gap:5,paddingVertical:10,paddingHorizontal:5,minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight,position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
     <View pointerEvents="none" accessible={false} style={profileActionSurface(colors.ink)}/>
     <Ionicons name={followed?"checkmark":"heart-outline"} size={PROFILE_CONTROL_RHYTHM.icon} color={colors.paper}/><Text numberOfLines={adaptive?undefined:1} adjustsFontSizeToFit={!adaptive} minimumFontScale={0.85} style={{flexShrink:1,color:colors.paper,fontWeight:adaptive?"500":"700",fontSize:adaptive?JOBEEN_TYPE.action:14,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.action}:{})}}>{followed?"Siguiendo":"Seguir"}</Text>
    </Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel={contactLabel+" · "+name}
-    disabled={busy} onPress={()=>void connect()} style={{flex:1,minWidth:48,flexDirection:"row",justifyContent:"center",alignItems:"center",gap:5,paddingVertical:10,paddingHorizontal:5,minHeight:JOBEEN_CONTROL.touchTarget,position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
+    disabled={busy} onPress={()=>void connect()} style={{flex:1,minWidth:48,flexDirection:"row",justifyContent:"center",alignItems:"center",gap:5,paddingVertical:10,paddingHorizontal:5,minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight,position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
     <View pointerEvents="none" accessible={false} style={profileActionSurface(jobeen.cream,jobeen.yellow)}/>
     <Ionicons name={contact?.status==="accepted"?"people":"person-add-outline"} size={PROFILE_CONTROL_RHYTHM.icon} color={jobeen.ink}/>
     <Text numberOfLines={adaptive?undefined:1} adjustsFontSizeToFit={!adaptive} minimumFontScale={0.75} style={{flexShrink:1,color:jobeen.ink,fontWeight:adaptive?"500":"700",fontSize:adaptive?JOBEEN_TYPE.action:14,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.action}:{})}}>{contactLabel}</Text>
    </Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel={"Enviar mensaje a "+name} onPress={()=>router.push({pathname:"/message",params:{user,name}})} style={{width:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",justifyContent:"center",alignItems:"center",position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
+   <Pressable accessibilityRole="button" accessibilityLabel={"Enviar mensaje a "+name} onPress={()=>router.push({pathname:"/message",params:{user,name}})} style={{width:PROFILE_CONTROL_RHYTHM.actionTouchHeight,minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight,flexDirection:"row",justifyContent:"center",alignItems:"center",position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
     <View pointerEvents="none" accessible={false} style={profileActionSurface(jobeen.cream,jobeen.yellow)}/>
     <Ionicons name="paper-plane-outline" size={PROFILE_CONTROL_RHYTHM.icon} color={jobeen.ink}/>
    </Pressable>

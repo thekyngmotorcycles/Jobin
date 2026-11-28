@@ -1,5 +1,11 @@
 # Jobin — continuidad de OTA compatible
 
+## W2.2 — ritmo del perfil y creación directa de grupos (2026-11-28)
+
+- W2.1 integrado fad56cba; CI push 46173752916 aprobado; OTA grupo 5a0a5a08-af5b-47f4-81bd-75a8f5fa70de; visor eb9efc06 READY. Capturas aportadas: visor W2.1 con editor nuevo; captura APK del editor aún muestra W2 antiguo, no afirmar paridad física hasta confirmar actualización. Propietario aprueba composición negocio Jelly y opción 2 de espaciado, input visible directo y escala personal amplia. Referencia manual Twitch aportada, sin consultar Mobbin.
+- W2.2: campo siempre visible y Agregar junto a campo, grupos existentes abajo; conservar scope, 16 grupos y nota privada. Separación pintada objetivo 20/16/16/18 dp, acciones 52 dp visual/60 táctil, pestaña 44/54, selector 46/50; mantener las pastillas, animación sticky y orden. Escala personal por ancho real de tarjeta 358/408 dp (390/440 pantalla con margen), tamaños +1/+2, distribución interna y altura compartida +8/+16 según mínimo, negocio compacto intacto y tipografía empresarial sin modificación. Owner/visitor/skeleton comparten geometría. No cambios SQL, dependencias, APK, portada ni navegación. Validación visual pendiente después de CI/merge expresamente autorizado. W3 sigue aplazado.
+
+
 ## JCARD-WALLET W2.1 — refinamiento visual aprobado (2026-11-28)
 
 - W2 integrado 6ebf05f9, CI push 46169135812 success, 552 pruebas, OTA grupo ccc73509-fd50-4c9f-9f67-4d5a2d55d84c, visor 221a24a0 READY. Supabase migración 20261128171054, 4 guardados/3 colecciones preservados. Capturas físicas aportadas: notas/grupos W2 funcionan, textos cortados en categorías, edificio en motocicletas, duplicación de categoría y editor recortado/subrayado Android. Última captura web de W1. Propietario aprueba W2.1 antes de W3.

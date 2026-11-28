@@ -49,8 +49,9 @@ export const PROFILE_SEGMENTED={
 export const PROFILE_CONTROL_RHYTHM={
  gap:8,sectionGap:16,horizontalInset:16,actionInset:4,actionRadius:20,icon:18,
  aboutTrackInset:2,aboutPillInset:6,
- // The visual insets already provide most of the gap between touch rows.
- cardActionGap:4,heroBottom:0,aboutTop:1,
+ // W2.2: gaps measured between painted surfaces, not touch bounds.
+ actionTouchHeight:60,sectionTouchHeight:54,aboutTouchHeight:50,
+ cardActionGap:16,heroBottom:7,aboutTop:9,contentTop:11,aboutAfter:8,
 } as const;
 export function profileActionSurface(backgroundColor:string,borderColor?:string){
  return {position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.actionInset,bottom:PROFILE_CONTROL_RHYTHM.actionInset,

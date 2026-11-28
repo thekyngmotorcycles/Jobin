@@ -54,7 +54,7 @@ test("Pills use intrinsic label width without flex redistribution; business colu
  assert.ok(pill.includes("flexGrow:0,flexShrink:0"));
  assert.equal((pill.match(/style=\{profilePillTouch\}/g)??[]).length,2);
  assert.ok(!pill.includes("adjustsFontSizeToFit")&&!pill.includes("width:jcardProfilePillWidth"));
- assert.ok(pill.includes('paddingHorizontal:9,maxWidth:"100%"'));
+ assert.ok(pill.includes('paddingHorizontal:9+personal.step,maxWidth:"100%"'));
  assert.ok(pill.includes("height:pillHeight,borderRadius:pillHeight/2"));
  assert.ok(pill.includes('flexWrap:"wrap",alignItems:"center",justifyContent:"center",gap:8'));
  assert.equal((pill.match(/numberOfLines=\{1\} ellipsizeMode="tail"/g)??[]).length,2);
@@ -81,4 +81,18 @@ test("No negative personal experience pill, both profile faces use the same cent
  assert.ok(card.includes('flexWrap:"wrap",alignItems:"center",justifyContent:"center",gap:8'));
  assert.ok(card.includes("visible={experienceOpen&&experience!==null}"));
  assert.ok(!card.includes('"Sin experiencia"'));
+});
+
+test("Personal card scales at wider logical widths; compact and business identity stay stable",async()=>{
+ const {jcardPersonalProfileMetrics,jcardProfileBodyHeight,jcardProfileIdentitySpace,jcardProfilePortraitMetrics}=await import("../src/theme/jcard.ts");
+ const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(358),wide=jcardPersonalProfileMetrics(408);
+ assert.equal(compact.step,0);assert.equal(compact.profession,13);assert.equal(mid.profession,14);assert.equal(wide.profession,15);
+ assert.equal(wide.bodyExtra,16);assert.equal(compact.rowGap,0);assert.ok(wide.rowGap>mid.rowGap);
+ assert.equal(jcardProfileNameLimits(408,"business").max,15);assert.equal(jcardProfileNameLimits(408,"personal").max,17);
+ assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,12);
+ assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"personal").subtitleSize,14);
+ for(const w of [288,328,358,370,408])for(const scale of [1,1.3,2]){
+  const p=jcardPersonalProfileMetrics(w),identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(w),scale).minHeight;
+  assert.ok(jcardProfileBodyHeight(w,scale)>=identity+3*48+16+p.rowGap*2);
+ }
 });

@@ -7,7 +7,7 @@ type Props={portrait:JCardProfilePortraitMetrics;side:"personal"|"business";name
 export function JCardProfileIdentity({portrait,side,name,subtitle,ink,muted,badge,verification,subtitleIcon,parentPadding=0}:Props){
  const {fontScale}=useWindowDimensions();
  const space=jcardProfileIdentitySpace(portrait,fontScale,side);
- const fit=fitJCardProfileName(name,space.width,portrait.cardWidth,fontScale);
+ const fit=fitJCardProfileName(name,space.width,portrait.cardWidth,fontScale,side);
  const align="left";
  const justify="flex-start";
  return <View style={{paddingLeft:Math.max(0,space.paddingLeft-parentPadding),paddingRight:Math.max(0,space.paddingRight-parentPadding),
@@ -19,7 +19,7 @@ export function JCardProfileIdentity({portrait,side,name,subtitle,ink,muted,badg
    </View>
    <View style={{height:space.subtitleHeight,flexDirection:"row",alignItems:"center",justifyContent:justify,gap:4}}>
     {subtitleIcon}
-    <Text accessibilityLabel={subtitle} numberOfLines={1} ellipsizeMode="tail" style={{flexShrink:1,minWidth:0,fontSize:12,lineHeight:16,includeFontPadding:false,color:muted,textAlign:align}}>{subtitle}</Text>
+    <Text accessibilityLabel={subtitle} numberOfLines={1} ellipsizeMode="tail" style={{flexShrink:1,minWidth:0,fontSize:space.subtitleSize,lineHeight:space.subtitleLine,includeFontPadding:false,color:muted,textAlign:align}}>{subtitle}</Text>
    </View>
   </View>;
 }
