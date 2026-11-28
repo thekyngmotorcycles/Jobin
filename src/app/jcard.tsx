@@ -3,7 +3,7 @@ import { ProfileCommunityActions } from "../components/ProfileCommunityActions";
 import { ProfessionalTrustMark } from "../components/ProfessionalTrustMark";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Alert,Animated,Platform,Pressable,ScrollView,Text,View,useWindowDimensions,type NativeScrollEvent,type NativeSyntheticEvent} from "react-native";
-import Svg,{Defs,LinearGradient,Rect,Stop} from "react-native-svg";
+import {SatinNavigationSurface} from "../components/NavigationFade";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useTabClearance} from "../theme/navigation";
 import {SafeAreaView} from "react-native-safe-area-context";
@@ -42,7 +42,7 @@ function PublicJCardScreen(){
  const {colors,s}=useUi();
  const {theme}=useTheme();const jt=jobeenTokens(theme);
  const insets=useSafeAreaInsets();const {contentBottom}=useTabClearance();
- const fadeHeight=NAVIGATION_ROW_HEIGHT+100;const fadeCenter=(fadeHeight-NAVIGATION_ROW_HEIGHT/2)/fadeHeight;
+ 
  const {height:screenHeight}=useWindowDimensions();
  const [profileMenuOpen,setProfileMenuOpen]=useState(false);
  const [requestedCardSide,setActiveCardSide]=useState<SavedJCardSide>(card==="business"?"business":"personal");
@@ -243,29 +243,16 @@ function PublicJCardScreen(){
     style={{position:"absolute",top:insets.top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT,
      flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:16,paddingVertical:8,
      transform:[{translateY:topHeaderOffset}],opacity:topHeaderOpacity}}>
-    <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,height:fadeHeight}}>
-     <Svg width="100%" height="100%" accessible={false}>
-      <Defs><LinearGradient id="publicProfileTopFade" x1="0%" y1="0%" x2="0%" y2="100%">
-       <Stop offset="0" stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0.92}/>
-       <Stop offset={1-fadeCenter} stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0.72}/>
-       <Stop offset={1-fadeCenter*.4} stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={.09}/>
-       <Stop offset="1" stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0}/>
-      </LinearGradient>
-      <LinearGradient id="publicProfileTopShade" x1="0%" y1="0%" x2="0%" y2="100%">
-       <Stop offset="0" stopColor={jt.ink} stopOpacity={theme==="light"?.11:.08}/>
-       <Stop offset=".55" stopColor={jt.ink} stopOpacity={0}/>
-      </LinearGradient></Defs>
-      <Rect width="100%" height="100%" fill="url(#publicProfileTopFade)"/>
-      <Rect width="100%" height="100%" fill="url(#publicProfileTopShade)"/>
-     </Svg>
-    </View>
+    
     <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={()=>router.back()}
-     style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",opacity:.62}}>
+     style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
+      <SatinNavigationSurface/>
      <Ionicons name="arrow-back" size={26} color={colors.ink}/>
     </Pressable>
     <View pointerEvents="none" style={{flex:1}}/>
     {!!resource.data&&<Pressable accessibilityRole="button" accessibilityLabel="Opciones del perfil"
-     onPress={()=>setProfileMenuOpen(true)} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:22}}>
+     onPress={()=>setProfileMenuOpen(true)} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
+     <SatinNavigationSurface/>
      <Ionicons name="ellipsis-horizontal" size={23} color={colors.ink}/>
     </Pressable>}
    </Animated.View>
@@ -292,7 +279,7 @@ function PublicJCardScreen(){
     />:<JCardLoadState loading={resource.loading} error={resource.error} retry={resource.reload} profileInset={16}/>}
    </Animated.View>
    {!!resource.data&&<View
-    style={{zIndex:3,backgroundColor:jt.bg,borderTopLeftRadius:18,borderTopRightRadius:18,width:"100%",maxWidth:1180,alignSelf:"center"}}>
+    style={{zIndex:3,width:"100%",maxWidth:1180,alignSelf:"center"}}>
     <ProfileSectionTabs section={section} onSelect={selectSection} pinned={tabsPinned}/>
    </View>}
    {!!resource.data&&<View style={{width:"100%",maxWidth:1180,alignSelf:"center",gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:section==="cv"&&cardVisibility.personal_enabled&&!!publicBusiness?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:20,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>

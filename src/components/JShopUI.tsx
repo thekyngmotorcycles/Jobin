@@ -21,12 +21,12 @@ export function JShopButton({title,onPress,icon,secondary=false,disabled=false,c
   <Text style={{color:secondary?t.ink:t.onYellow,fontSize:JOBEEN_TYPE.action,lineHeight:JOBEEN_LINE_HEIGHT.action,fontWeight:"700",flexShrink:1,textAlign:"center"}}>{title}</Text>
  </Pressable>;
 }
-export function JShopIconButton({icon,label,onPress,selected=false,disabled=false}:{
- icon:Icon;label:string;onPress:()=>void;selected?:boolean;disabled?:boolean;
+export function JShopIconButton({icon,label,onPress,selected=false,disabled=false,navigationChrome=false}:{
+ icon:Icon;label:string;onPress:()=>void;selected?:boolean;disabled?:boolean;navigationChrome?:boolean;
 }){
- const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {theme,colors}=useTheme();const t=jobeenTokens(theme);
  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected,disabled}} disabled={disabled} onPress={onPress}
-  style={({pressed})=>({height:JOBEEN_CONTROL.touchTarget,width:JOBEEN_CONTROL.touchTarget,borderRadius:JOBEEN_CONTROL.buttonRadius,borderWidth:1,borderColor:t.outline,backgroundColor:selected?t.cream:t.surface,alignItems:"center",justifyContent:"center",opacity:disabled?0.42:pressed?0.7:1})}>
+  style={({pressed})=>({height:JOBEEN_CONTROL.touchTarget,width:JOBEEN_CONTROL.touchTarget,borderRadius:navigationChrome?24:JOBEEN_CONTROL.buttonRadius,borderWidth:navigationChrome?0:1,borderColor:t.outline,backgroundColor:selected?t.cream:navigationChrome?colors.transparent:t.surface,alignItems:"center",justifyContent:"center",opacity:disabled?0.42:pressed?0.7:1})}>
   <Ionicons name={icon} size={JOBEEN_CONTROL.icon} color={t.ink}/>
  </Pressable>;
 }

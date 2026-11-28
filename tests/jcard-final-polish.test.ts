@@ -41,7 +41,9 @@ test("Profile actions follow shared private dimensions and singular counter labe
  }
  assert.ok(shared.includes("gap:actionsInset>0?PROFILE_CONTROL_RHYTHM.cardActionGap:PROFILE_CONTROL_RHYTHM.gap")&&shared.includes("jcardSurfaceMetrics.maxWidth+2*actionsInset"));
 });
-test("Opacity is increased for profile routes only, while navigation behavior is unchanged",()=>{
- assert.ok(source("src/components/PersistentBottomTabs.tsx").includes('profileOpaque={pathname==="/jcard"}'));
- assert.ok(source("src/app/(tabs)/_layout.tsx").includes('profileOpaque={pathname==="/profile"||pathname==="/(tabs)/profile"}'));
+test("Profile and other routes use the same satin material without route-specific opacity",()=>{
+ for(const path of ["src/components/PersistentBottomTabs.tsx","src/app/(tabs)/_layout.tsx"]){
+  const s=source(path);assert.ok(s.includes("<NavigationFade/>"));assert.ok(!s.includes("profileOpaque"));assert.ok(s.includes("bottomNavigationGeometry(inset.bottom)"));
+ }
+ const surface=source("src/components/NavigationFade.tsx");assert.ok(surface.includes("NAVIGATION_SATIN_STOPS"));assert.ok(surface.includes('overflow:"hidden"'));assert.ok(surface.includes('pointerEvents="none"'));
 });

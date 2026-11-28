@@ -1,5 +1,10 @@
 # Jobeen — DESIGN_RULES.md
 
+## NAV-SATIN / CV solicitudes — opción 2 aprobada (2026-11-28)
+- W2.3 publicado: development 43c16b37, CI push [46188025451](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46188025451) validate/database/OTA success, Android grupo 064df4ce-4e1d-40e5-aadd-36244bc15d97 runtime jobeen-native-20261123-feed-4425bdf1. Vercel development READY; visor PR #164 1d7a5413 READY. Para verificar OTA consultar colección REST de runs por SHA y evento push, no solo ejecución pull_request.
+- Propietario aprueba pastilla satinada flotante, cinco iconos sin etiquetas ni cápsula activa adicional; altura 58, margen 10, gap inferior 8 sobre safe area, 48 dp táctiles, sin neblina exterior. Misma superficie para controles superiores y ambas apariencias, sin blur nativo; conservar Home auto-hide, Flashes inmersivo y desktop. En perfil, envolvente opaca concéntrica de separación 5 dp alrededor de pista, sin cambiar alturas ni scroll. CV: identificar solicitante con proyección pública autorizada y scope vigente, estado en español, refresco discreto, acciones y permisos intactos; si no es visible, nombre no disponible sin UUID. No consultar tablas privadas ni cambiar SQL/seguridad, APK, producción, dependencias o imágenes. Referencias Mobbin aportadas por propietario (AllTrails y Luma); revisión física y CI pendientes. W3 después de aprobación e integración/publicación de este bloque.
+
+
 **Regla de geometría aprobada:** la insignia de identidad turquesa debe respetar el hexágono Jobin de seis esquinas visiblemente redondeadas de la referencia original, incluida la punta superior e inferior. Mismo contorno para estado gris punteado, cara, bisel y sombra. Prohibido sustituirlo por un hexágono de vértices agudos. Conservar degradado, relieve, check blanco y tamaño; sin modificar otros iconos. La ilustración posterior de vértices agudos no es referencia aprobada.
 
 ## W2.3 — ajuste aprobado de insignia turquesa (2026-11-28)
