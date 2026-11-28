@@ -3,7 +3,7 @@ import {StyleSheet,View} from "react-native";
 import Svg,{Defs,LinearGradient,Rect,Stop} from "react-native-svg";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useTheme} from "../state/ThemeProvider";
-import {bottomNavigationGeometry,NAVIGATION_SATIN_STOPS} from "../theme/navigation-fade";
+import {bottomNavigationGeometry,HOME_NAVIGATION_SATIN,NAVIGATION_SATIN_STOPS} from "../theme/navigation-fade";
 import {opacity} from "../theme/color";
 
 /** Decorative only; neither a native blur nor a touch interceptor. */
@@ -23,7 +23,10 @@ export function SatinNavigationSurface({horizontal=0,top=0,bottom=0,radius=999,t
  </View>;
 }
 /** Compact painted controls keep the surrounding 48 dp hit target. */
-export function CompactNavigationSurface({group=false}:{group?:boolean}={}){return <SatinNavigationSurface horizontal={group?0:7} top={7} bottom={7} radius={17}/>;}
+export function CompactNavigationSurface({group=false,home=false}:{group?:boolean;home?:boolean}={}){
+ if(home){const {inset,radius}=HOME_NAVIGATION_SATIN;return <SatinNavigationSurface horizontal={group?0:inset} top={inset} bottom={inset} radius={radius}/>;}
+ return <SatinNavigationSurface horizontal={group?0:7} top={7} bottom={7} radius={17}/>;
+}
 function Fade(){
  const inset=useSafeAreaInsets(),g=bottomNavigationGeometry(inset.bottom);
  return <SatinNavigationSurface horizontal={g.sideMargin} bottom={g.bottom} radius={g.radius} testID="navigation-fade"/>;

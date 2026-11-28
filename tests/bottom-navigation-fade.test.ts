@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {bottomNavigationGeometry,NAVIGATION_SATIN,NAVIGATION_SATIN_STOPS,sectionSatinGeometry} from "../src/theme/navigation-fade.ts";
+import {bottomNavigationGeometry,HOME_NAVIGATION_SATIN,NAVIGATION_SATIN,NAVIGATION_SATIN_STOPS,sectionSatinGeometry} from "../src/theme/navigation-fade.ts";
 import {readFileSync} from "node:fs";
 test("Satin bottom capsule has no exterior haze and fits five 48 dp controls",()=>{
  for(const inset of [0,12,24,34,48])for(const width of [320,360,390,440]){
   const g=bottomNavigationGeometry(inset);
-  assert.equal(g.height,58+8+inset);
+  assert.equal(g.height,52+8+inset);
   assert.equal(g.height-g.bottom,g.paintHeight);
   assert.equal(g.paintHeight,2*g.radius);
   assert.equal(g.height-g.paddingTop-g.paddingBottom,48);
@@ -27,4 +27,18 @@ test("All mobile navigation shares the same contained decorative surface",()=>{
 });
 test("Outer section envelope has equal clearance from the painted track",()=>{
  for(const margin of [5,10]){const g=sectionSatinGeometry(margin,5);assert.equal(margin-g.left,5);assert.equal(margin-g.right,5);assert.equal(g.top,0);assert.equal(g.bottom,0);}
+});
+
+test("Home header and shared lower capsule have balanced painted heights without reducing hit targets",()=>{
+ const h=HOME_NAVIGATION_SATIN,g=bottomNavigationGeometry(0);
+ assert.equal(h.paintHeight,48-2*h.inset);
+ assert.equal(h.radius*2,h.paintHeight);
+ assert.equal(g.paintHeight,52);
+ assert.equal(g.paintHeight-h.paintHeight,8);
+ assert.equal(h.icon,24);assert.equal(h.createIcon,26);
+ const header=readFileSync("src/components/SocialHeader.tsx","utf8");
+ assert.ok(header.includes("<CompactNavigationSurface home={showComposer}/>"));
+ assert.ok(header.includes("<CompactNavigationSurface group home={showComposer}/>"));
+ const surface=readFileSync("src/components/NavigationFade.tsx","utf8");
+ assert.ok(surface.includes("top={7} bottom={7} radius={17}"),"Visitor profile stays compact");
 });
