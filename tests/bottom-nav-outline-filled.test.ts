@@ -33,10 +33,11 @@ test("Keep Videos bigger, keyboard behavior, notification badge and inset",()=>{
  assert.ok(tabs.includes('size={route.name==="videos"?(width<375?28:30)*1.15:(width<375?23:25)}'));
  assert.ok(tabs.includes('route.name==="inbox"&&unreadInbox>0'));
  assert.ok(tabs.includes("tabBarHideOnKeyboard:true"));
- assert.ok(tabs.includes("height:NAVIGATION_ROW_HEIGHT+inset.bottom"));
- assert.ok(tabs.includes("paddingBottom:Math.max(7,inset.bottom+2)"));
- assert.ok(tabs.includes("paddingTop:3"));
- assert.ok(tabs.includes('tabBarBackground:()=> desktop?null:<NavigationFade profileOpaque={pathname==="/profile"||pathname==="/(tabs)/profile"}/>'));
+ assert.ok(tabs.includes("height:NAVIGATION_BOTTOM_HEIGHT+inset.bottom"));
+ assert.ok(tabs.includes("paddingBottom:geometry.paddingBottom"));
+ assert.ok(tabs.includes("paddingTop:geometry.paddingTop"));
+ assert.ok(tabs.includes("paddingHorizontal:geometry.sideMargin"));
+ assert.ok(tabs.includes('tabBarBackground:()=> desktop?null:<NavigationFade/>'));
  assert.ok(tabs.includes('route.name==="videos"&&(pathname==="/streams"||pathname.endsWith("/streams"))'));
  assert.ok(tabs.includes('const {colors}=useTheme()'));
 });
@@ -99,9 +100,9 @@ test("Message bubble outline has identical round weights without cropped edges",
  assert.ok(messages.includes('strokeLinecap="round" strokeLinejoin="round"'));
  assert.ok(messages.includes('fillRule="evenodd"'));
 });
-test("Tab bar gets breathing room without changing height, widths or safe-area clearance",()=>{
- assert.ok(tabs.includes("height:NAVIGATION_ROW_HEIGHT+inset.bottom"));
- assert.ok(tabs.includes("paddingTop:3,paddingBottom:Math.max(7,inset.bottom+2)"));
+test("Floating tab bar adds approved bottom gap while preserving 48 dp icon targets and safe-area clearance",()=>{
+ assert.ok(tabs.includes("height:NAVIGATION_BOTTOM_HEIGHT+inset.bottom"));
+ assert.ok(tabs.includes("paddingHorizontal:geometry.sideMargin,paddingTop:geometry.paddingTop,paddingBottom:geometry.paddingBottom"));
  assert.ok(tabs.includes('tabBarIconStyle:{height:48,width:48'));
  assert.ok(tabs.includes('width:48,height:48,alignItems:"center",justifyContent:"center"'));
 });
