@@ -1,4 +1,4 @@
-import {BUSINESS_ART_COLORS} from "../theme/business-art";
+import {BUSINESS_ART_COLORS} from "../theme/business-art.ts";
 import type {ComponentProps} from "react";
 import type {Ionicons} from "@expo/vector-icons";
 export type CategoryIcon=ComponentProps<typeof Ionicons>["name"];

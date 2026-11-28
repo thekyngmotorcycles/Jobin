@@ -1,5 +1,5 @@
 import type {SavedJCard} from "./saved-jcards";
-import {businessCategoryArt,type CategoryIcon} from "./business-category-art";
+import {businessCategoryArt,type CategoryIcon} from "./business-category-art.ts";
 export type WalletOrder="recent"|"name"|"favorite";
 export function walletSearchKey(value:string){return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").trim();}
 export function walletCategory(item:SavedJCard):{key:string;label:string;icon:CategoryIcon}{
