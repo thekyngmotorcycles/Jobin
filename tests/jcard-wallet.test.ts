@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {walletCategory,walletGroups,walletResults,walletHighlights} from "../src/lib/jcard-wallet.ts";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels} from "../src/lib/jcard-wallet.ts";
 import type {SavedJCard} from "../src/lib/saved-jcards";
 const make=(id:string,values:Partial<SavedJCard>={}):SavedJCard=>({targetId:id,side:"business",title:"Empresa "+id,subtitle:"Climatización HVAC",favorite:false,savedAt:"2026-11-20",available:true,...values});
 const a=make("a",{favorite:true}),b=make("b",{subtitle:"Electricidad",savedAt:"2026-11-25"}),c=make("c",{side:"personal",title:"Profesional",subtitle:"JCard personal"}),hidden=make("d",{available:false,title:"JCard no disponible",subtitle:"El propietario ocultó la tarjeta"});
@@ -23,5 +23,31 @@ test("Wallet uses shared typography, horizontal real cards and scoped fresh read
  assert.ok(s.includes("useRoyalHiveTypography()"));assert.ok(s.includes("snapToInterval={cardWidth+8}"));
  assert.ok(s.includes("listSavedJCards(owner,scope)"));assert.ok(s.includes("await assertMessageScope(scope)"));
  assert.ok(s.includes("disabled={!item.available}"));assert.ok(s.includes("walletHighlights(items)"));
- assert.ok(!s.includes("Más utilizadas"));assert.ok(!s.includes("DEMO_SAVED_JCARDS"));
+ assert.ok(s.includes("(i.openCount??0)>0"));assert.ok(s.includes("recordWalletOpen(item,owner,scope)"));assert.ok(!s.includes("DEMO_SAVED_JCARDS"));
+});
+
+test("Private notes, labels and groups are searchable and group filtering preserves separate faces",()=>{
+ const x=make("x",{note:"Recomendado por mi hermana",tags:["Confianza"],groups:["Mi casa"]}),y=make("y",{groups:["Trabajo"]});
+ assert.deepEqual(walletResults([x,y],{query:"hermana confianza",category:"",filter:"all",order:"recent"}),[x]);
+ assert.deepEqual(walletResults([x,y],{query:"",category:"",filter:"all",order:"recent",privateGroup:"mi casa"}),[x]);
+ assert.deepEqual(walletPrivateGroups([x,y]).map(g=>g.label),["Mi casa","Trabajo"]);
+ assert.deepEqual(walletLabels(" Casa, casa, Trabajo "),["casa","Trabajo"]);
+ assert.throws(()=>walletLabels("x".repeat(41)));
+});
+test("Usage ranking uses actual opens, manual ranks are deterministic and favorite highlights remain pinned",()=>{
+ const x=make("x",{openCount:2,manualRank:2}),y=make("y",{openCount:5,manualRank:0}),z=make("z",{favorite:true,openCount:0,manualRank:1});
+ const opts={query:"",category:"",filter:"all" as const};
+ assert.deepEqual(walletResults([x,y,z],{...opts,order:"used"}),[y,x,z]);
+ assert.deepEqual(walletResults([x,y,z],{...opts,order:"manual"}),[y,z,x]);
+ assert.deepEqual(walletHighlights([x,y,z]),[z,y,x]);
+});
+test("Wallet private mutations are scope checked; SQL restricts raw rank and use updates",()=>{
+ const api=readFileSync("src/lib/saved-jcards.ts","utf8"),sql=readFileSync("supabase/security-review/jcard-wallet-private-organization.sql","utf8");
+ assert.ok(api.includes('.eq("saver_id",scope.owner)'));
+ assert.ok(api.includes("row.saver_id===uid"));
+ assert.ok(sql.includes("where saver_id=viewer and target_id=p_target and card_side=p_side"));
+ assert.ok(sql.includes("can_bookmark_jcard(p_target,p_side)"));
+ assert.ok(sql.includes("grant update(wallet_note,wallet_groups,wallet_tags)"));
+ assert.ok(!sql.includes("grant update(wallet_open_count"));
+ assert.ok(sql.includes("security invoker"));
 });
