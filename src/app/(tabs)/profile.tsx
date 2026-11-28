@@ -5,7 +5,7 @@ import {ProfileTypographyScope,useRoyalHiveTypography} from "../../theme/Profile
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../../theme/control-metrics";
 import {jobeenTokens} from "../../theme/jobeen";
 import {useTheme} from "../../state/ThemeProvider";
-import {cvRequests,respondCV,revokeCV,type CVRequest} from "../../lib/cv-access";
+import {cvRequests,respondCV,revokeCV,identifyCVRequesters,cvStatusLabel,type IdentifiedCVRequest} from "../../lib/cv-access";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../../lib/message-session";
 import {identityVerified} from "../../lib/identity-status";
 import {pickBusinessGalleryPhoto,uploadBusinessPhoto} from "../../lib/business-media";
@@ -14,7 +14,6 @@ import {EMPTY_BUSINESS_CARD,readScopedBusinessCard,writeScopedBusinessCard,clear
 import { employmentMonths,experienceLabel } from "../../lib/employment";
 import { loadCloudHistory,readCloudBusiness,writeCloudHistory,deleteCloudHistory,writeCloudBusiness,readBusinessRating } from "../../lib/jcard-cloud";
 import { useTabClearance } from "../../theme/navigation";
-import {opacity} from "../../theme/color";
 import {useRef} from "react";
 import type {ProfileContactsHandle} from "../../components/ProfileFollowCounts";
 import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileSection,type ProfileAboutSide} from "../../components/ProfileSharedSections";
@@ -37,10 +36,10 @@ import {getEmployerLinks} from "../../lib/employer-links";
 import { Animated, Keyboard, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView,useSafeAreaInsets } from "react-native-safe-area-context";
 import { NAVIGATION_ROW_HEIGHT } from "../../theme/navigation";
-import Svg,{Defs,LinearGradient,Rect,Stop} from "react-native-svg";
+import {SatinNavigationSurface} from "../../components/NavigationFade";
 import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { BottomSheet } from "../../components/social-ui";
+import { Avatar,BottomSheet } from "../../components/social-ui";
 
 import {JobeenCreateMenu} from "../../components/JobeenCreateMenu";
 import { JobinCard } from "../../components/JobinCard";
@@ -61,7 +60,7 @@ function validPhoneLabel(value:string):boolean{
 export default function Profile(){return <ProfileTypographyScope><ProfileScreen/></ProfileTypographyScope>;}
 function ProfileScreen(){
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
-  const { s, colors } = useUi();const insets=useSafeAreaInsets();const fadeHeight=NAVIGATION_ROW_HEIGHT+100;const fadeCenter=(fadeHeight-NAVIGATION_ROW_HEIGHT/2)/fadeHeight;const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
+  const { s, colors } = useUi();const insets=useSafeAreaInsets();const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
   const [mode,setMode]=useState<Mode>("grid");
   const [aboutSide,setAboutSide]=useState<ProfileAboutSide>(card==="business"?"business":"personal");
   const profileScroll=useRef<ScrollView|null>(null);
@@ -104,7 +103,7 @@ function ProfileScreen(){
   useEffect(()=>{if(view==="cv"||view==="grid"||view==="videos")setMode(view);},[view]);
   const [cvShareOpen,setCvShareOpen]=useState(false);
   const cvScope=useRef<MessageScope|null>(null),cvRevision=useRef(0);
-  const [incomingCV,setIncomingCV]=useState<CVRequest[]>([]);
+  const [incomingCV,setIncomingCV]=useState<IdentifiedCVRequest[]>([]);
   async function refreshCV(expected?:MessageScope){
    const generation=++cvRevision.current;
    cvScope.current=null;setIncomingCV([]);
@@ -112,7 +111,7 @@ function ProfileScreen(){
     if(!ownerId||!workspaceSession)return;
     const scope=await captureMessageScope(expected??{owner:ownerId,session:workspaceSession});
     if(scope.owner!==ownerId)throw Error("La sesión cambió.");
-    const rows=await cvRequests(scope);
+    const rows=await identifyCVRequesters(await cvRequests(scope),scope);
     await assertMessageScope(scope);
     if(cvRevision.current===generation){cvScope.current=scope;setIncomingCV(rows.filter(r=>r.owner_id===scope.owner));}
    }catch(e){if(cvRevision.current===generation)setNotice(e instanceof Error?e.message:"No se pudieron cargar solicitudes.");}
@@ -373,25 +372,11 @@ function ProfileScreen(){
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[s.screen,{backgroundColor:jt.bg}]}>
       <Animated.View pointerEvents={tabsPinned?"none":"box-none"} style={{ position:"absolute",top:insets.top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT,flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8,transform:[{translateY:topHeaderOffset}],opacity:topHeaderOpacity }}>
-        <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,height:fadeHeight}}>
-          <Svg width="100%" height="100%" accessible={false}>
-            <Defs><LinearGradient id="profileTopFade" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0" stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0.92}/>
-              <Stop offset={1-fadeCenter} stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0.72}/>
-              <Stop offset={1-fadeCenter*.4} stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={.09}/>
-              <Stop offset="1" stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0}/>
-            </LinearGradient>
-            <LinearGradient id="profileTopShade" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0" stopColor={jt.ink} stopOpacity={theme==="light"?.11:.08}/>
-              <Stop offset=".55" stopColor={jt.ink} stopOpacity={0}/>
-            </LinearGradient></Defs>
-            <Rect width="100%" height="100%" fill="url(#profileTopFade)"/>
-            <Rect width="100%" height="100%" fill="url(#profileTopShade)"/>
-          </Svg>
-        </View>
+        
         <View pointerEvents="none" style={{flex:1}}/>
         <View pointerEvents="box-none" style={{flexDirection:"row",alignItems:"center",gap:2}}>
-          <JobeenCreateMenu/>
+          <SatinNavigationSurface/>
+           <JobeenCreateMenu/>
           <NotificationBell/>
           <Pressable accessibilityRole="button" accessibilityLabel="Opciones del perfil" accessibilityState={{expanded:profileToolsOpen}} onPress={()=>profileToolsOpen?closeProfileMenu():openProfileMenu()} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}><Ionicons name="ellipsis-horizontal" size={23} color={colors.ink}/></Pressable>
         </View>
@@ -449,7 +434,7 @@ function ProfileScreen(){
         />
         </Animated.View>
         <View
-          style={{zIndex:3,backgroundColor:jt.bg,borderTopLeftRadius:18,borderTopRightRadius:18}}>
+          style={{zIndex:3}}>
           <ProfileSectionTabs section={mode} onSelect={selectSection} pinned={tabsPinned} showPrivateJCards/>
         </View>
         <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
@@ -477,7 +462,21 @@ function ProfileScreen(){
             <ProfessionalHistoryGrid key={ownerId+":"+workspaceSession} catalog={catalogProfessions}
              rows={history.map(entry=>({id:entry.id,company:entry.company,role:entry.role,from:entry.from,to:entry.to,professions:entry.professions,verifiedBy:entry.verifiedBy,onEdit:historyEditable&&canDeleteApprovedEmployment(entry)?()=>openEmployment(entry):undefined}))}
              onAdd={historyEditable?()=>openEmployment():undefined}/>
-            <View style={{gap:8}}><Button secondary title="Actualizar solicitudes de CV" onPress={()=>void refreshCV()}/>{incomingCV.filter(req=>req.owner_id===ownerId).map(req=><View key={req.id} style={{gap:6,padding:10,borderWidth:1,borderColor:colors.line,borderRadius:10}}><Text style={s.text}>Solicitud {req.requester_id.slice(0,8)} · {req.status}</Text>{req.status==="pending"&&<View style={s.row}><Button title="Autorizar" onPress={()=>void answerCV(req.id,true)}/><Button secondary title="Rechazar" onPress={()=>void answerCV(req.id,false)}/></View>}{req.status==="approved"&&<Button secondary title="Revocar acceso" onPress={()=>void cancelCV(req.id)}/>}</View>)}</View>
+            <View style={{gap:8}}>
+              <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
+               <Text style={s.h3}>Solicitudes de CV</Text>
+               <Pressable accessibilityRole="button" accessibilityLabel="Actualizar solicitudes de CV" onPress={()=>void refreshCV()} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="refresh-outline" size={23} color={jt.ink}/></Pressable>
+              </View>
+              {incomingCV.filter(req=>req.owner_id===ownerId).map(req=><View key={req.id} style={{gap:12,padding:12,borderWidth:1,borderColor:jt.line,borderRadius:16,backgroundColor:jt.surface}}>
+               <View style={{flexDirection:"row",alignItems:"center",gap:10}}>
+                {req.requester?<Avatar uri={req.requester.avatar} name={req.requester.name} size={44} shape={req.requester.kind==="company"?"portrait":"circle"} framed={false}/>:<View style={{width:44,height:44,borderRadius:12,backgroundColor:jt.line,alignItems:"center",justifyContent:"center"}}><Ionicons name="person-outline" size={22} color={jt.ink}/></View>}
+                <View style={{flex:1,minWidth:0,gap:3}}><Text style={s.h3}>{req.requester?.name??"Solicitante no disponible"}</Text><Text style={s.muted}>Solicitó acceso a tu CV</Text><Text style={s.text}>{cvStatusLabel[req.status]}</Text></View>
+               </View>
+               {req.status==="pending"&&<View style={{flexDirection:"row",gap:8,flexWrap:"wrap"}}><Button title="Autorizar" onPress={()=>void answerCV(req.id,true)}/><Button secondary title="Rechazar" onPress={()=>void answerCV(req.id,false)}/></View>}
+               {req.status==="approved"&&<Button secondary title="Revocar acceso" onPress={()=>void cancelCV(req.id)}/>}
+              </View>)}
+              {!incomingCV.length&&<Text style={s.muted}>No hay solicitudes de CV.</Text>}
+             </View>
             <View style={s.row}>
               <Button secondary title="Compartir CV" disabled={!ownHistory} onPress={() => void shareCV()} />
             </View>

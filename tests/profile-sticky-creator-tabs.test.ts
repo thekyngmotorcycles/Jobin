@@ -18,7 +18,7 @@ test("Creator profiles use a scrollable five-section tab bar with accessible nam
  assert.ok(tabs.includes('accessibilityRole="tab"'));
  assert.ok(tabs.includes("accessibilityState={{selected}}"));
  assert.ok(tabs.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
- assert.ok(tabs.includes('width:"100%",backgroundColor:jt.bg,zIndex:5'),"Full opaque accordion cover");
+ assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)"),"Rounded envelope with uniform clearance");
  assert.ok(tabs.includes("Animated.parallel")&&tabs.includes("Animated.timing(position")&&tabs.includes("Animated.timing(pillWidth"),"One continuous position and width animation");
  assert.ok(tabs.includes("width:pillWidth")&&tabs.includes("translateX:position"));
  assert.ok(!tabs.includes("borderBottomColor:selected?jt.yellow:jt.bg"));
@@ -88,12 +88,9 @@ test("Creator section panels rise OVER the JCard instead of scrolling the card a
  assert.ok(visitor.includes('stickyHeaderIndices={resource.data?[1]:undefined}'));
 });
 
-test("Creator top bar keeps a truly translucent downward fade, not an opaque white surface",()=>{
- assert.ok(owner.includes('id="profileTopFade"'));
- assert.ok(owner.includes('id="profileTopShade"'));
- assert.ok(owner.includes('stopOpacity={0.92}'));
- assert.ok(owner.includes('stopOpacity={0}'));
- assert.ok(owner.includes('pointerEvents="none"'));
+test("Creator top bar uses contained satin controls rather than a full-width haze",()=>{
+ assert.ok(owner.includes("<SatinNavigationSurface/>"));
+ assert.ok(!owner.includes("profileTopFade"));
  assert.ok(owner.includes('<JobeenCreateMenu/>'));
  assert.ok(owner.includes('<NotificationBell/>'));
 });
@@ -128,10 +125,8 @@ test("Floating brand chrome starts below status bar without changing the approve
 test("Visitor and owned profile headers share safe-area coordinates and premium gradient",()=>{
  assert.ok(visitor.includes("top:insets.top,left:0,right:0,zIndex:10"));
  assert.ok(visitor.includes("paddingHorizontal:16,paddingVertical:8"));
- assert.ok(visitor.includes('id="publicProfileTopFade"'));
- assert.ok(visitor.includes("stopOpacity={0.92}"));
- assert.ok(visitor.includes("stopOpacity={0}"));
- assert.ok(visitor.includes("opacity:.62"));
+ assert.ok(visitor.includes("<SatinNavigationSurface/>"));
+ assert.ok(!visitor.includes("publicProfileTopFade"));
  assert.ok(visitor.includes('accessibilityLabel="Volver"'));
  assert.ok(!visitor.includes('resource.data?.handle?`@'));
  assert.ok(visitor.includes("backgroundColor:jt.bg"));
@@ -165,7 +160,7 @@ test("Only Home feed retracts navigation; all other pages keep bottom bar static
  const fixed=tabLayout.slice(tabLayout.indexOf('<View key="fixed-navigation"'),tabLayout.indexOf('screenOptions={{'));
  assert.ok(fixed.includes('pointerEvents="auto"'));
  assert.ok(fixed.includes('zIndex:50'));
- assert.ok(fixed.includes('height:NAVIGATION_ROW_HEIGHT+inset.bottom'));
+ assert.ok(fixed.includes('height:NAVIGATION_BOTTOM_HEIGHT+inset.bottom'));
  assert.ok(fixed.includes('<BottomTabBar {...props}/>'));
  assert.ok(!/opacity:|transform:|progress\.interpolate|flashOffset/.test(fixed),"Fixed routes must not inherit native animations from the previous tab");
  assert.ok(tabLayout.includes('key="flash-navigation"'),"Immersive and fixed bars must not share a native animated host");

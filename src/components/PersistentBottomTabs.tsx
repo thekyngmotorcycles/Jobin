@@ -4,7 +4,7 @@ import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Ionicons} from "@expo/vector-icons";
 import {JobinTabIcon} from "./JobinTabIcon";
 import {NavigationFade} from "./NavigationFade";
-import {NAVIGATION_ROW_HEIGHT} from "../theme/navigation";
+import {bottomNavigationGeometry} from "../theme/navigation-fade";
 import {useVideoSectionNavigation} from "../state/VideoSectionNavigation";
 import {useTheme} from "../state/ThemeProvider";
 
@@ -19,15 +19,16 @@ const items=[
 /** The same five controls remain available when visiting public profiles outside Tabs. */
 export function PersistentBottomTabs(){
  const {colors}=useTheme();const inset=useSafeAreaInsets();const {width}=useWindowDimensions();
+ const geometry=bottomNavigationGeometry(inset.bottom);
  const pathname=usePathname();const {openVideos}=useVideoSectionNavigation();
  if(Platform.OS==="web"&&width>=1100)return null;
  const active=pathname.includes("/jshop/")?"shop":pathname==="/jcard"?"profile":pathname.includes("/post/")?"index":null;
  // Public profiles and stack pages retain a fixed bottom bar, independent of scroll.
  return <View pointerEvents="auto" accessibilityLabel="Navegación inferior"
   style={{position:"absolute",left:0,right:0,bottom:0,zIndex:50,
-   height:NAVIGATION_ROW_HEIGHT+inset.bottom}}>
-  <NavigationFade profileOpaque={pathname==="/jcard"}/>
-  <View style={{flex:1,flexDirection:"row",paddingTop:3,paddingBottom:Math.max(7,inset.bottom+2)}}>
+   height:geometry.height}}>
+  <NavigationFade/>
+  <View style={{flex:1,flexDirection:"row",paddingHorizontal:geometry.sideMargin,paddingTop:geometry.paddingTop,paddingBottom:geometry.paddingBottom}}>
    {items.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
     accessibilityState={{selected:active===item.id}} onPress={()=>item.id==="videos"?openVideos():router.navigate(item.path)}
     style={{flex:1,minHeight:48,alignItems:"center",justifyContent:"center"}}>

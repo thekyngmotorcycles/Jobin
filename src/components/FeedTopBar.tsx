@@ -43,8 +43,7 @@ export function FeedTopBar({tab,onTab,onLeading,leading,onSearch,category,onCate
   <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:4,gap:5}}>
    <Pressable accessibilityRole="button" accessibilityLabel={leading==="live"?"Abrir Lives":"Volver a Flashes"} onPress={onLeading}
     style={({pressed})=>({width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,flexShrink:0,alignItems:"center",justifyContent:"center",
-      backgroundColor:theme==="light"?jt.bar:jt.surface,borderRadius:13,borderWidth:1,borderColor:jt.line,
-      shadowColor:jt.ink,shadowOpacity:0.11,shadowOffset:{width:0,height:3},shadowRadius:5,elevation:3,
+      backgroundColor:colors.transparent,borderRadius:24,
       opacity:pressed?0.73:1})}>
     {leading==="live"?<View style={{alignItems:"center",justifyContent:"center",gap:0}}>
       <Ionicons name="radio-outline" size={19} color={textColor}/>

@@ -7,6 +7,7 @@ import {useCallback,useRef,useState} from "react";
 import {Alert,Pressable,ScrollView,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {BottomSheet} from "../components/social-ui";
+import {SatinNavigationSurface} from "../components/NavigationFade";
 import {JShopButton,JShopCategories,JShopEmpty,JShopIconButton,JShopItemCard,JShopTitle} from "../components/JShopUI";
 import {readJShopDrafts} from "../lib/jshop-local";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
@@ -81,9 +82,10 @@ export default function JShop(){
  };
  return <SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:t.bg}}>
   <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingTop:18,paddingBottom:contentBottom+20,gap:18,maxWidth:980,width:"100%",alignSelf:"center"}} showsVerticalScrollIndicator={false}>
-   <JShopTitle title="JShop" right={<View style={{flexDirection:"row",gap:7}}>
-    <JShopIconButton icon="heart-outline" label="Mis guardados" onPress={()=>router.push("/jshop/favorites")}/>
-    <JShopIconButton icon="location-outline" label="Elegir ubicación de búsqueda" selected={!!searchArea} onPress={()=>router.push("/jshop/location")}/>
+   <JShopTitle title="JShop" right={<View style={{flexDirection:"row",gap:2}}>
+     <SatinNavigationSurface/>
+    <JShopIconButton navigationChrome icon="heart-outline" label="Mis guardados" onPress={()=>router.push("/jshop/favorites")}/>
+    <JShopIconButton navigationChrome icon="location-outline" label="Elegir ubicación de búsqueda" selected={!!searchArea} onPress={()=>router.push("/jshop/location")}/>
    </View>}/>
    <View style={{flexDirection:"row",gap:9,alignItems:"center"}}>
     <View style={{flex:1,minHeight:JOBEEN_CONTROL.inputHeight,borderRadius:JOBEEN_CONTROL.inputRadius,backgroundColor:t.surface,borderWidth:1,borderColor:t.outline,paddingHorizontal:13,flexDirection:"row",alignItems:"center",gap:9}}>
