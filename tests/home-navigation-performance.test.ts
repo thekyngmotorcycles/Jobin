@@ -75,7 +75,7 @@ test("SDK 54 resolves the root in every phase and the authorized Home from each 
    assert.equal(route.state?.routes.at(-1)?.name,"index");
   }
  }
- assert.match(readFileSync("src/components/PersistentBottomTabs.tsx","utf8"),/label:"Casa",path:"\/\(tabs\)"/);
+ assert.match(readFileSync("src/components/SharedBottomNavigation.tsx","utf8"),/label:"Casa",path:"\/\(tabs\)"/);
 });
 
 test("simultaneous getUser work stays scoped through A→B→C→A, renewals and sign-out",async()=>{

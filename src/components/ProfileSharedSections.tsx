@@ -39,7 +39,7 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
  const {width,fontScale}=useWindowDimensions();const reducedMotion=useReducedMotion();
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
  const [viewportWidth,setViewportWidth]=useState(width);
- const compact=viewportWidth<380;
+ const compact=width<380;
  const scroller=useRef<ScrollView|null>(null);
  const [layouts,setLayouts]=useState<Partial<Record<ProfileSection,{x:number;width:number}>>>({});
  const position=useRef(new Animated.Value(0)).current;
@@ -72,13 +72,13 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
   <View style={{position:"relative"}}>
    <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.trackInset,bottom:PROFILE_SEGMENTED.trackInset,backgroundColor:track,borderColor:jt.line,borderWidth:1,borderRadius:PROFILE_SEGMENTED.radius,shadowColor:jt.floatingCardShadow,shadowOffset:{width:0,height:pinned?2:1},shadowOpacity:theme==="light"?.08:.16,shadowRadius:3,elevation:pinned?2:1}}/>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
-    onLayout={event=>setViewportWidth(event.nativeEvent.layout.width)} ref={scroller} contentContainerStyle={{flexGrow:1,alignItems:"stretch",paddingHorizontal:PROFILE_SEGMENTED.horizontalInset}}>
+    onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setViewportWidth(current=>current===next?current:next);}} ref={scroller} contentContainerStyle={{flexGrow:1,alignItems:"stretch",paddingHorizontal:PROFILE_SEGMENTED.horizontalInset}}>
     {!!layout&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{position:"absolute",top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,left:0,width:pillWidth,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active,transform:[{translateX:position}]}}/>}
     {(showPrivateJCards?tabs:visitorTabs).map(tab=>{
      const selected=section===tab.id;
      return <Pressable key={tab.id} accessibilityRole="tab" accessibilityLabel={tab.label}
        accessibilityState={{selected}} aria-selected={selected} onPress={()=>onSelect(tab.id)}
-       onLayout={event=>{const {x,width}=event.nativeEvent.layout;setLayouts(current=>current[tab.id]?.x===x&&current[tab.id]?.width===width?current:{...current,[tab.id]:{x,width}});}}
+       onLayout={event=>{const x=Math.round(event.nativeEvent.layout.x),width=Math.round(event.nativeEvent.layout.width);setLayouts(current=>current[tab.id]?.x===x&&current[tab.id]?.width===width?current:{...current,[tab.id]:{x,width}});}}
        style={{minHeight:PROFILE_CONTROL_RHYTHM.sectionTouchHeight,minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0,
         paddingHorizontal:compact?3:7,paddingVertical:PROFILE_SEGMENTED.textPadding,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_SEGMENTED.radius}}>
       {!layout&&selected&&<View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active}}/>}

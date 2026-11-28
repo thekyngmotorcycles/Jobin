@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 
 const read=(path:string)=>readFileSync(path,"utf8");
 const tabs=read("src/app/(tabs)/_layout.tsx");
+const shared=read("src/components/SharedBottomNavigation.tsx");
 const icons=read("src/components/JobinTabIcon.tsx");
 const messages=read("src/components/JobeenMessageIcon.tsx");
 
@@ -30,15 +31,15 @@ test("Selected tab uses icon fill, never a large colored circle",()=>{
  assert.ok(tabs.includes('tabBarActiveTintColor:colors.ink,tabBarInactiveTintColor:colors.ink'));
 });
 test("Keep Videos bigger, keyboard behavior, notification badge and inset",()=>{
- assert.ok(tabs.includes('size={route.name==="videos"?(width<375?28:30)*1.15:(width<375?23:25)}'));
- assert.ok(tabs.includes('route.name==="inbox"&&unreadInbox>0'));
+ assert.ok(shared.includes('size={item.id==="videos"?(width<375?28:30)*1.15:(width<375?23:25)}'));
+ assert.ok(shared.includes('item.id==="inbox"&&unreadInbox>0'));
  assert.ok(tabs.includes("tabBarHideOnKeyboard:true"));
  assert.ok(tabs.includes("height:NAVIGATION_BOTTOM_HEIGHT+inset.bottom"));
- assert.ok(tabs.includes("paddingBottom:geometry.paddingBottom"));
- assert.ok(tabs.includes("paddingTop:geometry.paddingTop"));
- assert.ok(tabs.includes("paddingHorizontal:geometry.sideMargin"));
- assert.ok(tabs.includes('tabBarBackground:()=> desktop?null:<NavigationFade/>'));
- assert.ok(tabs.includes('route.name==="videos"&&(pathname==="/streams"||pathname.endsWith("/streams"))'));
+ assert.ok(shared.includes("paddingBottom:geometry.paddingBottom"));
+ assert.ok(shared.includes("paddingTop:geometry.paddingTop"));
+ assert.ok(shared.includes("paddingHorizontal:geometry.sideMargin"));
+ assert.ok(shared.includes('<NavigationFade/>'));
+ assert.ok(tabs.includes('pathname==="/streams"||pathname.endsWith("/streams")'));
  assert.ok(tabs.includes('const {colors}=useTheme()'));
 });
 test("Message bubbles have both hollow and solid modes with transparent holes",()=>{
@@ -63,7 +64,7 @@ test("Video triangle uses the same centered geometry in both tab states",()=>{
  assert.ok(icons.includes('d={HEXA_TRIANGLE} {...stroke}'));
  assert.ok(!icons.includes('<Rect '));
  assert.ok(tabs.includes('(width<375?28:30)*1.15'));
- assert.ok(tabs.includes('width:48,height:48,alignItems:"center",justifyContent:"center"'));
+ assert.ok(shared.includes('width:48,height:48,alignItems:"center",justifyContent:"center"'));
 });
 
 test("Chats reuse the approved Messages icon while JShop keeps its bag-handle",()=>{
@@ -102,9 +103,9 @@ test("Message bubble outline has identical round weights without cropped edges",
 });
 test("Floating tab bar adds approved bottom gap while preserving 48 dp icon targets and safe-area clearance",()=>{
  assert.ok(tabs.includes("height:NAVIGATION_BOTTOM_HEIGHT+inset.bottom"));
- assert.ok(tabs.includes("paddingHorizontal:geometry.sideMargin,paddingTop:geometry.paddingTop,paddingBottom:geometry.paddingBottom"));
- assert.ok(tabs.includes('tabBarIconStyle:{height:48,width:48'));
- assert.ok(tabs.includes('width:48,height:48,alignItems:"center",justifyContent:"center"'));
+ assert.ok(shared.includes("paddingHorizontal:geometry.sideMargin,paddingTop:geometry.paddingTop,paddingBottom:geometry.paddingBottom"));
+ assert.ok(shared.includes('minHeight:48'));
+ assert.ok(shared.includes('width:48,height:48,alignItems:"center",justifyContent:"center"'));
 });
 
 test("Only Videos has a gentle shadow behind its honeycomb outline",()=>{
@@ -121,6 +122,6 @@ test("Shared create hexagon softens every corner and preserves the action",()=>{
  assert.ok(create.includes('M14.8 4.25 Q16 3.55 17.2 4.25'));
  assert.ok(create.includes('strokeLinecap="round" strokeLinejoin="round"'));
  assert.ok(create.includes('M16 10.7V21.3M10.7 16H21.3'));
- assert.ok(menu.includes('<JobeenCreateIcon size={30}/>'));
+ assert.ok(menu.includes('<JobeenCreateIcon size={compact?22:30}/>'));
  assert.ok(menu.includes('onPress={()=>visible?setVisible(false):open()}'));
 });

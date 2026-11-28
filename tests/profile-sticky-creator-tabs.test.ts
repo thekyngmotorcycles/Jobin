@@ -24,10 +24,10 @@ test("Creator profiles use a scrollable five-section tab bar with accessible nam
  assert.ok(!tabs.includes("borderBottomColor:selected?jt.yellow:jt.bg"));
  assert.ok(tabs.includes('color:selected?activeInk:jt.ink'));
  assert.ok(!tabs.includes("name={tab.icon}"));
- assert.ok(tabs.includes("const compact=viewportWidth<380"));
+ assert.ok(tabs.includes("const compact=width<380"));
  assert.ok(tabs.includes("minWidth:JOBEEN_CONTROL.touchTarget"));
  assert.ok(tabs.includes("layout.x+layout.width/2-viewportWidth/2"));
- assert.ok(tabs.includes("onLayout={event=>setViewportWidth(event.nativeEvent.layout.width)}"));
+ assert.ok(tabs.includes("setViewportWidth(current=>current===next?current:next)"));
  assert.ok(tabs.includes("setLayouts(current=>"));
  assert.ok(tabs.includes("useReducedMotion()"));
 });
@@ -54,13 +54,13 @@ test("Creator Home uses real published work without inventing live viewers",()=>
  assert.ok(visitor.includes('ProfilePublicPosts userId={resource.data.id} filter={section==="grid"?"all"'));
  assert.ok(posts.includes("tiles.slice(0,limit)"));
  assert.ok(posts.includes('accessibilityLabel="Ver todas las publicaciones"'));
- assert.ok(owner.includes('Sin transmisión activa verificada'));
+ assert.ok(owner.includes('<ProfileCreatorCard kind=\"live\"'));
  assert.ok(!owner.includes("19.5 k espectadores"));
 });
 test("Existing contact controls, JCard editor, and professional history remain reachable",()=>{
  assert.ok(owner.includes("showOwnerActions"));
- assert.ok(owner.includes("<NotificationBell/>"));
- assert.ok(owner.includes("<JobeenCreateMenu/>"));
+ assert.ok(owner.includes('title="Notificaciones"'));
+ assert.ok(owner.includes('ownerQuickActions={{onMore:openProfileMenu'));
  assert.ok(owner.includes('mode === "cv"'));
  assert.ok(owner.includes('ProfileOwnedPosts filter="live"'));
  assert.ok(visitor.includes("<ProfileCommunityActions"));
@@ -88,44 +88,39 @@ test("Creator section panels rise OVER the JCard instead of scrolling the card a
  assert.ok(visitor.includes('stickyHeaderIndices={resource.data?[1]:undefined}'));
 });
 
-test("Creator top bar uses contained satin controls rather than a full-width haze",()=>{
- assert.ok(owner.includes("<SatinNavigationSurface/>"));
+test("Owner banner contains no navigation overlay; actions live below JCard",()=>{
  assert.ok(!owner.includes("profileTopFade"));
- assert.ok(owner.includes('<JobeenCreateMenu/>'));
- assert.ok(owner.includes('<NotificationBell/>'));
+ assert.ok(!owner.includes("<JobeenCreateMenu/>"));
+ assert.ok(!owner.includes("<NotificationBell/>"));
+ assert.ok(owner.includes("onMore:openProfileMenu"));
+ assert.ok(owner.includes('title="Compartir perfil / Mi QR"'));
 });
 
-test("Creator tabs replace top navigation in three stages and respect the status bar",()=>{
- for(const page of [owner,visitor]){
-  assert.ok(page.includes("retreatStart=Math.max(1,tabOffset-NAVIGATION_ROW_HEIGHT)"));
-  assert.ok(page.includes("retreatEnd=Math.max(retreatStart+1,tabOffset)"));
-  assert.ok(page.includes("topHeaderOffset=profileScrollY.interpolate("));
-  assert.ok(page.includes("topHeaderOpacity=profileScrollY.interpolate("));
-  assert.ok(page.includes("outputRange:[0,0,-NAVIGATION_ROW_HEIGHT]"));
-  assert.ok(page.includes("transform:[{translateY:topHeaderOffset}]"));
-  assert.ok(page.includes("opacity:topHeaderOpacity"));
-  assert.ok(page.includes("pointerEvents={tabsPinned?\"none\":\"box-none\"}"));
- }
- assert.ok(owner.includes("const insets=useSafeAreaInsets()"),"Use the device safe area for the brand header");
- assert.ok(owner.includes('top:insets.top,left:0,right:0,zIndex:10'),"Do not overlap Android status-bar indicators");
- assert.ok(visitor.includes('<Stack.Screen options={{headerShown:false}}/>'),"The public native stack bar must not block sticky tabs");
- assert.ok(visitor.includes('accessibilityLabel="Volver"'),"Public profile retains a back action");
- assert.ok(!visitor.includes("paddingTop:NAVIGATION_ROW_HEIGHT+12"));
+test("Visitor controls retreat under sticky tabs; owner has no banner chrome",()=>{
+ assert.ok(visitor.includes("retreatStart=Math.max(1,tabOffset-NAVIGATION_ROW_HEIGHT)"));
+ assert.ok(visitor.includes("retreatEnd=Math.max(retreatStart+1,tabOffset)"));
+ assert.ok(visitor.includes("topHeaderOffset=profileScrollY.interpolate("));
+ assert.ok(visitor.includes("topHeaderOpacity=profileScrollY.interpolate("));
+ assert.ok(visitor.includes("outputRange:[0,0,-NAVIGATION_ROW_HEIGHT]"));
+ assert.ok(visitor.includes("transform:[{translateY:topHeaderOffset}]"));
+ assert.ok(visitor.includes("opacity:topHeaderOpacity"));
+ assert.ok(visitor.includes('pointerEvents={tabsPinned?"none":"box-none"}'));
+ assert.ok(visitor.includes('<Stack.Screen options={{headerShown:false}}/>'));
+ assert.ok(visitor.includes('accessibilityLabel="Volver"'));
+ assert.ok(!owner.includes("topHeaderOffset"));
 });
 
-test("Floating brand chrome starts below status bar without changing the approved JCard scroll",()=>{
- assert.ok(owner.includes('top:insets.top,left:0,right:0,zIndex:10'));
- assert.ok(owner.includes('height:NAVIGATION_ROW_HEIGHT'));
+test("Owner banner remains clean without changing approved JCard scroll",()=>{
+ assert.ok(!owner.includes("topHeaderOpacity"));
  assert.ok(owner.includes('contentInsetAdjustmentBehavior="never"'));
  assert.ok(owner.includes("Animated.multiply(profileScrollY,0.5)"));
- assert.ok(owner.includes("outputRange:[0,0,-NAVIGATION_ROW_HEIGHT]"));
  assert.ok(owner.includes("stickyHeaderIndices={[1]}"));
 });
 
-test("Visitor and owned profile headers share safe-area coordinates and premium gradient",()=>{
+test("Visitor retains compact controls at safe-area coordinates",()=>{
  assert.ok(visitor.includes("top:insets.top,left:0,right:0,zIndex:10"));
  assert.ok(visitor.includes("paddingHorizontal:16,paddingVertical:8"));
- assert.ok(visitor.includes("<SatinNavigationSurface/>"));
+ assert.ok(visitor.includes("<CompactNavigationSurface/>"));
  assert.ok(!visitor.includes("publicProfileTopFade"));
  assert.ok(visitor.includes('accessibilityLabel="Volver"'));
  assert.ok(!visitor.includes('resource.data?.handle?`@'));
@@ -138,11 +133,11 @@ test("Visitor profile keeps global tabs while scrolling JCard and media sections
  const tabLayout=source("src/app/(tabs)/_layout.tsx");
  assert.ok(root.includes('pathname==="/jcard"'));
  assert.ok(root.includes("<PersistentBottomTabs/>"));
- assert.ok(global.includes('items.map(item=><Pressable'));
- for(const label of ["Casa","JShop","Videos","Mensajes","Perfil"])assert.ok(global.includes('label:"'+label+'"'));
+ assert.ok(global.includes('<SharedBottomNavigation'));
+ for(const label of ["Casa","JShop","Videos","Mensajes","Perfil"])assert.ok(source("src/components/SharedBottomNavigation.tsx").includes('label:"'+label+'"'));
  assert.ok(state.includes("amount.current+controlledDelta/SCROLL_HIDE_DISTANCE"));
  assert.ok(state.includes("progress.setValue(amount.current)"));
- assert.ok(tabLayout.includes('<BottomTabBar {...props}/>'));
+ assert.ok(tabLayout.includes('{renderBar(props)}'));
  for(const page of [visitor,owner])assert.ok(!page.includes("reportScroll("),"Profile scroll must not hide bottom navigation");
  assert.ok(global.includes('return <View pointerEvents="auto"'),"Public navigation is fixed");
  assert.ok(!global.includes("progress.interpolate"),"Public navigation must never fade on scroll");
@@ -161,7 +156,7 @@ test("Only Home feed retracts navigation; all other pages keep bottom bar static
  assert.ok(fixed.includes('pointerEvents="auto"'));
  assert.ok(fixed.includes('zIndex:50'));
  assert.ok(fixed.includes('height:NAVIGATION_BOTTOM_HEIGHT+inset.bottom'));
- assert.ok(fixed.includes('<BottomTabBar {...props}/>'));
+ assert.ok(fixed.includes('{renderBar(props)}'));
  assert.ok(!/opacity:|transform:|progress\.interpolate|flashOffset/.test(fixed),"Fixed routes must not inherit native animations from the previous tab");
  assert.ok(tabLayout.includes('key="flash-navigation"'),"Immersive and fixed bars must not share a native animated host");
  assert.ok(global.includes('<View pointerEvents="auto"'));

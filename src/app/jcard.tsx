@@ -3,7 +3,7 @@ import { ProfileCommunityActions } from "../components/ProfileCommunityActions";
 import { ProfessionalTrustMark } from "../components/ProfessionalTrustMark";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Alert,Animated,Platform,Pressable,ScrollView,Text,View,useWindowDimensions,type NativeScrollEvent,type NativeSyntheticEvent} from "react-native";
-import {SatinNavigationSurface} from "../components/NavigationFade";
+import {CompactNavigationSurface} from "../components/NavigationFade";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useTabClearance} from "../theme/navigation";
 import {SafeAreaView} from "react-native-safe-area-context";
@@ -246,14 +246,14 @@ function PublicJCardScreen(){
     
     <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={()=>router.back()}
      style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
-      <SatinNavigationSurface/>
-     <Ionicons name="arrow-back" size={26} color={colors.ink}/>
+      <CompactNavigationSurface/>
+     <Ionicons name="arrow-back" size={20} color={colors.ink}/>
     </Pressable>
     <View pointerEvents="none" style={{flex:1}}/>
     {!!resource.data&&<Pressable accessibilityRole="button" accessibilityLabel="Opciones del perfil"
      onPress={()=>setProfileMenuOpen(true)} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
-     <SatinNavigationSurface/>
-     <Ionicons name="ellipsis-horizontal" size={23} color={colors.ink}/>
+     <CompactNavigationSurface/>
+     <Ionicons name="ellipsis-horizontal" size={20} color={colors.ink}/>
     </Pressable>}
    </Animated.View>
    <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={resource.data?[1]:undefined}
