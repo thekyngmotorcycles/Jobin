@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels} from "../src/lib/jcard-wallet.ts";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage} from "../src/lib/jcard-wallet.ts";
 import type {SavedJCard} from "../src/lib/saved-jcards";
 const make=(id:string,values:Partial<SavedJCard>={}):SavedJCard=>({targetId:id,side:"business",title:"Empresa "+id,subtitle:"Climatización HVAC",favorite:false,savedAt:"2026-11-20",available:true,...values});
 const a=make("a",{favorite:true}),b=make("b",{subtitle:"Electricidad",savedAt:"2026-11-25"}),c=make("c",{side:"personal",title:"Profesional",subtitle:"JCard personal"}),hidden=make("d",{available:false,title:"JCard no disponible",subtitle:"El propietario ocultó la tarjeta"});
@@ -30,7 +30,7 @@ test("Private notes, labels and groups are searchable and group filtering preser
  const x=make("x",{note:"Recomendado por mi hermana",tags:["Confianza"],groups:["Mi casa"]}),y=make("y",{groups:["Trabajo"]});
  assert.deepEqual(walletResults([x,y],{query:"hermana confianza",category:"",filter:"all",order:"recent"}),[x]);
  assert.deepEqual(walletResults([x,y],{query:"",category:"",filter:"all",order:"recent",privateGroup:"mi casa"}),[x]);
- assert.deepEqual(walletPrivateGroups([x,y]).map(g=>g.label),["Mi casa","Trabajo"]);
+ assert.deepEqual(walletPrivateGroups([x,y]).map(g=>g.label),["Confianza","Mi casa","Trabajo"]);
  assert.deepEqual(walletLabels(" Casa, casa, Trabajo "),["casa","Trabajo"]);
  assert.throws(()=>walletLabels("x".repeat(41)));
 });
@@ -50,4 +50,30 @@ test("Wallet private mutations are scope checked; SQL restricts raw rank and use
  assert.ok(sql.includes("grant update(wallet_note,wallet_groups,wallet_tags)"));
  assert.ok(!sql.includes("grant update(wallet_open_count"));
  assert.ok(sql.includes("security invoker"));
+});
+
+test("Wallet categories use exact official codes and short display labels without changing full names",()=>{
+ const moto=make("m",{subtitle:"Motocicletas y vehículos recreativos"});
+ const actual=walletCategory(moto,[{code:"motorcycles",label:moto.subtitle}]);
+ assert.equal(actual.key,"business:motorcycles");assert.equal(actual.shortLabel,"Motocicletas");assert.equal(actual.label,moto.subtitle);assert.equal(actual.motorcycle,true);
+ assert.equal(walletCategory(a).shortLabel,"Climatización");assert.equal(walletCategory(a).icon,"snow-outline");
+ assert.equal(walletCategory(make("u",{subtitle:"Unknown sector"})).icon,"grid-outline");
+ assert.equal(walletCategory(make("en",{subtitle:"Motorcycles and recreational vehicles"}),[{code:"motorcycles",label:"Motorcycles and recreational vehicles"}]).key,"business:motorcycles");
+});
+test("Legacy tags become selectable groups without silent loss or duplicate counts",()=>{
+ const x=make("x",{groups:["Miami","Casa"],tags:["Best Shoes","casa"]});
+ assert.deepEqual(walletUnifiedGroups(x),["Miami","Casa","Best Shoes"]);
+ assert.equal(walletPrivateGroups([x]).find(g=>g.key==="casa")?.count,1);
+ assert.deepEqual(walletResults([x],{query:"",category:"",filter:"all",order:"recent",privateGroup:"best shoes"}),[x]);
+ const all=Array.from({length:16},(_,i)=>"Grupo "+i);
+ const storage=walletGroupStorage(all);assert.equal(storage.groups.length,8);assert.equal(storage.tags.length,8);assert.deepEqual(walletUnifiedGroups(storage),all);
+ assert.throws(()=>walletGroupStorage([...all,"Extra"]));
+});
+test("Wallet compact categories and note reader keep accessible safe-area editor",()=>{
+ const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8");
+ assert.ok(ui.includes("group.shortLabel"));assert.ok(ui.includes('numberOfLines={2} ellipsizeMode="tail"'));
+ assert.ok(ui.includes("useSafeAreaInsets()"));assert.ok(ui.includes('underlineColorAndroid="transparent"'));
+ assert.ok(ui.includes('accessibilityLabel="Leer nota completa"'));assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
+ assert.ok(!ui.includes("Etiquetas privadas separadas por comas"));assert.ok(!ui.includes("Grupos privados separados por comas"));
+ assert.ok(ui.includes('name="motorbike"'));assert.ok(ui.includes("loadCatalog()"));
 });
