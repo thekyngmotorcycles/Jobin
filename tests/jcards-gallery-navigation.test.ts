@@ -34,7 +34,7 @@ test("Preserve both already-approved parallax accordion interactions verbatim",(
  for(const page of [owner,visitor]){
   assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"));
   assert.ok(page.includes("stickyHeaderIndices"));
-  assert.ok(page.includes("topHeaderOffset=profileScrollY.interpolate("));
+  assert.equal(page.includes("topHeaderOffset=profileScrollY.interpolate("),page===visitor,"Only visitor retains top navigation retreat");
   assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"));
   assert.ok(page.includes("setTabsPinned"));
  }

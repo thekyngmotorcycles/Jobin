@@ -47,10 +47,10 @@ test("Creator profile section strip has five text-only choices while global bott
  assert.equal(matches.length,5);
  assert.ok(chunk.includes("minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0"));
  assert.ok(chunk.includes("<ScrollView horizontal")&&!chunk.includes("numberOfLines"),"Large text remains reachable by horizontal scrolling");
- assert.ok(chunk.includes("onLayout={event=>{const {x,width}=event.nativeEvent.layout;setLayouts"),"Keep scrolling to measured selected tab");
+ assert.ok(chunk.includes("onLayout={event=>{const x=Math.round(event.nativeEvent.layout.x),width=Math.round(event.nativeEvent.layout.width);setLayouts"),"Keep scrolling to measured selected tab");
  assert.ok(!chunk.includes('name={tab.icon}'),"No decorative icons in five creator tabs");
  assert.ok(global.includes('JobeenMessageIcon'),"Global tab icon language stays unchanged");
- assert.ok(layout.includes("JobinTabIcon"),"Global bottom navigation is preserved");
+ assert.ok(layout.includes("SharedBottomNavigation")&&src("src/components/SharedBottomNavigation.tsx").includes("JobinTabIcon"),"Global bottom navigation is preserved");
 });
 
 test("Create menu retains four routes with growable controls and safe scroll",()=>{

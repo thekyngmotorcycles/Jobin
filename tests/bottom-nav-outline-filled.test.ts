@@ -63,7 +63,7 @@ test("Video triangle uses the same centered geometry in both tab states",()=>{
  assert.ok(icons.includes('d={HEXA_PLAY+" "+HEXA_TRIANGLE}'));
  assert.ok(icons.includes('d={HEXA_TRIANGLE} {...stroke}'));
  assert.ok(!icons.includes('<Rect '));
- assert.ok(tabs.includes('(width<375?28:30)*1.15'));
+ assert.ok(shared.includes('(width<375?28:30)*1.15'));
  assert.ok(shared.includes('width:48,height:48,alignItems:"center",justifyContent:"center"'));
 });
 
