@@ -72,11 +72,13 @@ test("Personal and business QR are available only via Share JCard",()=>{
  assert.ok(!business.includes('accessibilityLabel="Ampliar código QR del negocio"'));
  assert.ok(!business.includes('Share.share({message:'));
 });
-test("Own profile removes upper left wordmark without changing actions",()=>{
+test("Own profile banner stays clean while all actions remain reachable",()=>{
+ const social=src("src/components/SocialHeader.tsx");
  assert.ok(!home.includes("<JobinWordmark"));
- assert.ok(home.includes("<JobeenCreateMenu/>"));
- assert.ok(home.includes("<NotificationBell/>"));
- assert.ok(home.includes('accessibilityLabel="Opciones del perfil"'));
+ assert.ok(!home.includes("<JobeenCreateMenu/>")&&!home.includes("<NotificationBell/>"));
+ assert.ok(social.includes("<JobeenCreateMenu compact/>")&&social.includes("<NotificationBell compact/>"));
+ assert.ok(home.includes("onMore:openProfileMenu"));
+ assert.ok(home.includes('title="Notificaciones"'));
 });
 
 test("Share sheet identifies personal/business JCard without duplicate name text",()=>{

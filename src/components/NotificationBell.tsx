@@ -11,7 +11,7 @@ import {jobeenTokens} from "../theme/jobeen";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 const REFRESH_INTERVAL_MS=30_000;
 
-export function NotificationBell(){
+export function NotificationBell({compact=false}:{compact?:boolean}={}){
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const {unreadActivity}=useJobinNotices();
  const [count,setCount]=useState(0);
@@ -45,7 +45,7 @@ export function NotificationBell(){
  return <Pressable accessibilityRole="button" accessibilityLabel={"Notificaciones"+(hasAlerts?", avisos pendientes":"")}
   onPress={()=>router.push("/notifications")}
   style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
-  <Ionicons name="notifications-outline" size={24} color={t.ink}/>
+  <Ionicons name="notifications-outline" size={compact?20:24} color={t.ink}/>
   {hasAlerts&&<View pointerEvents="none"
    style={{position:"absolute",right:6,top:5,width:11,height:11,borderRadius:6,
     backgroundColor:t.yellow,borderWidth:1.5,borderColor:t.bg}}/>}

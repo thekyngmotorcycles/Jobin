@@ -43,7 +43,7 @@ test("Profile actions follow shared private dimensions and singular counter labe
 });
 test("Profile and other routes use the same satin material without route-specific opacity",()=>{
  for(const path of ["src/components/PersistentBottomTabs.tsx","src/app/(tabs)/_layout.tsx"]){
-  const s=source(path);assert.ok(s.includes("<NavigationFade/>"));assert.ok(!s.includes("profileOpaque"));assert.ok(s.includes("bottomNavigationGeometry(inset.bottom)"));
+  const s=source(path);assert.ok(s.includes("<SharedBottomNavigation"));assert.ok(!s.includes("profileOpaque"));assert.ok(s.includes("bottomNavigationGeometry(inset.bottom)"));
  }
  const surface=source("src/components/NavigationFade.tsx");assert.ok(surface.includes("NAVIGATION_SATIN_STOPS"));assert.ok(surface.includes('overflow:"hidden"'));assert.ok(surface.includes('pointerEvents="none"'));
 });

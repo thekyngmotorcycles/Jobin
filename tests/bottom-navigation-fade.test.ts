@@ -16,12 +16,13 @@ test("Satin bottom capsule has no exterior haze and fits five 48 dp controls",()
 });
 test("All mobile navigation shares the same contained decorative surface",()=>{
  const source=(p:string)=>readFileSync(p,"utf8");
+ const shared=source("src/components/SharedBottomNavigation.tsx");
+ assert.ok(shared.includes("<NavigationFade/>")&&shared.includes("paddingHorizontal:geometry.sideMargin"));
  const surface=source("src/components/NavigationFade.tsx");
  assert.ok(surface.includes('overflow:"hidden"'));
  assert.ok(surface.includes('pointerEvents="none"'));
  for(const p of ["src/app/(tabs)/_layout.tsx","src/components/PersistentBottomTabs.tsx"]){
-  const s=source(p);assert.ok(s.includes("<NavigationFade/>"));assert.ok(!s.includes("profileOpaque"));
-  assert.ok(s.includes("paddingHorizontal:geometry.sideMargin"));
+  const s=source(p);assert.ok(s.includes("<SharedBottomNavigation"));assert.ok(!s.includes("profileOpaque"));
  }
 });
 test("Outer section envelope has equal clearance from the painted track",()=>{
