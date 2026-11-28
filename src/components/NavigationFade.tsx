@@ -22,6 +22,8 @@ export function SatinNavigationSurface({horizontal=0,top=0,bottom=0,radius=999,t
   </View>
  </View>;
 }
+/** Compact painted controls keep the surrounding 48 dp hit target. */
+export function CompactNavigationSurface({group=false}:{group?:boolean}={}){return <SatinNavigationSurface horizontal={group?0:7} top={7} bottom={7} radius={17}/>;}
 function Fade(){
  const inset=useSafeAreaInsets(),g=bottomNavigationGeometry(inset.bottom);
  return <SatinNavigationSurface horizontal={g.sideMargin} bottom={g.bottom} radius={g.radius} testID="navigation-fade"/>;

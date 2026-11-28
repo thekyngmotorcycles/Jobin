@@ -106,17 +106,17 @@ function ProfilePublicationGrid({userId,editable,filter,limit,heading,onSeeAll}:
  const emptyMessage=filter==="videos"?"Todavía no hay videos publicados.":filter==="live"?"Todavía no hay transmisiones publicadas.":showSaved?"Todavía no has guardado publicaciones.":"Todavía no hay publicaciones.";
  return <View style={{gap:12}}>
   <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",minHeight:40,gap:8}}>
-   <Text style={s.h3}>{heading??(filter==="videos"?"Videos":filter==="live"?"Transmisiones":"Publicaciones")}</Text>
+   <Text style={[s.h3,{flex:1,minWidth:0}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}>{heading??(filter==="videos"?"Videos":filter==="live"?"Transmisiones":"Publicaciones")}</Text>
    {!!onSeeAll&&<Pressable accessibilityRole="button" accessibilityLabel="Ver todas las publicaciones" onPress={onSeeAll}
      style={{minHeight:44,paddingHorizontal:10,flexDirection:"row",gap:5,alignItems:"center",justifyContent:"center"}}>
      <Text style={{color:t.ink,fontSize:adaptive?JOBEEN_TYPE.action:13,fontWeight:adaptive?"500":"700",...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.action}:{})}}>Ver todo</Text>
      <Ionicons name="chevron-forward" size={16} color={t.ink}/>
     </Pressable>}
-   {editable&&filter==="all"&&!limit&&<Pressable accessibilityRole="button" accessibilityLabel={savedView?"Ver mis publicaciones":"Ver publicaciones guardadas"} accessibilityState={{selected:savedView}}
-    onPress={()=>setSavedView(v=>!v)} style={{minHeight:44,paddingHorizontal:12,flexDirection:"row",gap:6,alignItems:"center",borderRadius:14,backgroundColor:savedView?t.cream:t.surface,borderWidth:1,borderColor:t.line}}>
+   {editable&&filter==="all"&&!limit&&<View style={{flexDirection:"row",alignItems:"center",gap:4}}><Pressable accessibilityRole="button" accessibilityLabel={savedView?"Ver mis publicaciones":"Ver publicaciones guardadas"} accessibilityState={{selected:savedView}}
+    onPress={()=>setSavedView(v=>!v)} style={{minHeight:48,paddingHorizontal:8,flexDirection:"row",gap:4,alignItems:"center",borderRadius:14,backgroundColor:savedView?t.cream:t.surface,borderWidth:1,borderColor:t.line}}>
     <Ionicons name={savedView?"grid-outline":"bookmark-outline"} size={18} color={t.ink}/>
     <Text style={[s.muted,{color:t.ink,fontWeight:"600"}]}>{savedView?"Mías":"Guardadas"}</Text>
-   </Pressable>}
+   </Pressable><Pressable accessibilityRole="button" accessibilityLabel="Crear publicación" onPress={()=>router.push("/post/create")} style={{width:48,height:48,alignItems:"center",justifyContent:"center",borderRadius:14,backgroundColor:t.yellow}}><Ionicons name="add" size={22} color={t.onYellow}/></Pressable></View>}
   </View>
   {loading&&<ActivityIndicator color={t.ink}/>}
   {!!error&&<PageState kind="error" message={error} actionLabel="Reintentar" onAction={()=>setRequest(++retryRevision.current)}/>}
