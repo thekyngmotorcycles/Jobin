@@ -1,5 +1,7 @@
 # Jobeen — DESIGN_RULES.md
 
+**Regla de geometría aprobada:** la insignia de identidad turquesa debe respetar el hexágono Jobin de seis esquinas visiblemente redondeadas de la referencia original, incluida la punta superior e inferior. Mismo contorno para estado gris punteado, cara, bisel y sombra. Prohibido sustituirlo por un hexágono de vértices agudos. Conservar degradado, relieve, check blanco y tamaño; sin modificar otros iconos. La ilustración posterior de vértices agudos no es referencia aprobada.
+
 ## W2.3 — ajuste aprobado de insignia turquesa (2026-11-28)
 - Propietario elige turquesa Jobin con relieve tridimensional, degradado, bisel luminoso y sombra discreta exclusivamente para identidad verificada personal/empresa. SVG vectorial compartido, colores centralizados en jcardIdentityBadge, check blanco; sin verificar conserva hexágono gris punteado. No cambiar marca, disponibilidad, antigüedad ni medallas de excelencia. No generar más imágenes para tareas de implementación. CI anterior 558/561: corregir mock Platform, umbral medido del hero y doble instancia de fila de reseñas. Nuevo CI pendiente. Siguiente: aprobación merge W2.3, verificación OTA/Vercel/visor y revisión física; luego W3 Wallet (orden arrastrable, profesión pública, disponibilidad pública consentida, contacto público). Antigüedad documental: bloque separado con aprobación de backend y privacidad; nunca acreditar por año declarado. Después retomar perfil C/D/E y STREAM-UI.
 

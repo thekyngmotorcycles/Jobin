@@ -38,3 +38,12 @@ test("Approved turquoise identity badge has bevel, gradient and check shadow; un
  assert.match(badge,/!verified\?<Path d=\{HEX\} fill="none"[^>]*strokeDasharray="0.8 3"/);
  assert.ok(!badge.includes("businessGold")&&!badge.includes("businessBronze"));
 });
+
+test("Identity badge keeps the same visibly rounded six-corner silhouette in every layer",()=>{
+ const badge=readFileSync("src/components/IdentityBadge.tsx","utf8");
+ const contour=badge.match(/const HEX="([^"]+)"/)?.[1];
+ assert.ok(contour);
+ assert.equal((contour.match(/Q/g)??[]).length,6);
+ assert.equal(contour,"M10.65 2.76 Q13 1.4 15.35 2.76 L21.65 6.39 Q24 7.75 24 10.45 V15.55 Q24 18.25 21.65 19.61 L15.35 23.24 Q13 24.6 10.65 23.24 L4.35 19.61 Q2 18.25 2 15.55 V10.45 Q2 7.75 4.35 6.39 Z");
+ assert.equal((badge.match(/d=\{HEX\}/g)??[]).length,4);
+});
