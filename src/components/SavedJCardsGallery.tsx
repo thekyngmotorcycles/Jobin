@@ -14,7 +14,7 @@ import {listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetai
 
 /** Saved JCards point to visible public profiles, never to stale contact snapshots. */
 export function SavedJCardsGallery({owner}:{owner:string}){
- const {theme}=useTheme();const colors=jobeenTokens(theme);
+ const {theme,colors:themeColors}=useTheme();const colors=jobeenTokens(theme);
  const {type:ty,lineHeight:lh}=useRoyalHiveTypography();
  const {height,fontScale}=useWindowDimensions();const insets=useSafeAreaInsets();
  const [catalog,setCatalog]=useState<WalletCatalogCategory[]>([]);
@@ -230,12 +230,12 @@ export function SavedJCardsGallery({owner}:{owner:string}){
      <ScrollView keyboardShouldPersistTaps="handled" style={{flexShrink:1}} contentContainerStyle={{paddingHorizontal:16,paddingBottom:12,gap:8}}>
       <Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>Solo tú puedes ver estas notas y grupos.</Text>
       <Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>Nota privada</Text>
-      <TextInput accessibilityLabel="Nota privada" value={note} onChangeText={setNote} multiline maxLength={500} underlineColorAndroid="transparent" placeholder="Ej. Recomendado por mi hermana" placeholderTextColor={colors.ink2} style={{minHeight:80,textAlignVertical:"top",borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,lineHeight:lh.input,color:colors.ink}}/>
+      <TextInput accessibilityLabel="Nota privada" value={note} onChangeText={setNote} multiline maxLength={500} underlineColorAndroid={themeColors.transparent} placeholder="Ej. Recomendado por mi hermana" placeholderTextColor={colors.ink2} style={{minHeight:80,textAlignVertical:"top",borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,lineHeight:lh.input,color:colors.ink}}/>
       <Text style={{textAlign:"right",fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{note.length}/500</Text>
       <Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>Mis grupos</Text>
       <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{groupChoices.map(label=>chip(label,selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label)),()=>toggleGroup(label)))}{chip("+ Crear grupo",creatingGroup,()=>{setCreatingGroup(v=>!v);setNewGroup("");})}</View>
       {creatingGroup&&<View style={{gap:4}}>
-       <TextInput accessibilityLabel="Nombre del nuevo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={40} underlineColorAndroid="transparent" placeholder="Nombre del grupo" placeholderTextColor={colors.ink2} style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
+       <TextInput accessibilityLabel="Nombre del nuevo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={40} underlineColorAndroid={themeColors.transparent} placeholder="Nombre del grupo" placeholderTextColor={colors.ink2} style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
        <Pressable accessibilityRole="button" disabled={!newGroup.trim()||!!busy} onPress={addGroup} style={{minHeight:48,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.ink,fontWeight:"600"}}>Agregar grupo</Text></Pressable>
       </View>}
       <Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{selectedGroups.length}/16 grupos seleccionados</Text>

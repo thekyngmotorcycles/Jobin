@@ -72,7 +72,7 @@ test("Legacy tags become selectable groups without silent loss or duplicate coun
 test("Wallet compact categories and note reader keep accessible safe-area editor",()=>{
  const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8");
  assert.ok(ui.includes("group.shortLabel"));assert.ok(ui.includes('numberOfLines={2} ellipsizeMode="tail"'));
- assert.ok(ui.includes("useSafeAreaInsets()"));assert.ok(ui.includes('underlineColorAndroid="transparent"'));
+ assert.ok(ui.includes("useSafeAreaInsets()"));assert.ok(ui.includes('underlineColorAndroid={themeColors.transparent}'));
  assert.ok(ui.includes('accessibilityLabel="Leer nota completa"'));assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
  assert.ok(!ui.includes("Etiquetas privadas separadas por comas"));assert.ok(!ui.includes("Grupos privados separados por comas"));
  assert.ok(ui.includes('name="motorbike"'));assert.ok(ui.includes("loadCatalog()"));
