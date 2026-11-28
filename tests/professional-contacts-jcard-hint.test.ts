@@ -40,7 +40,10 @@ test("Compact profile counts show Followers + Contacts with the third Following 
  assert.ok(counter.includes("myContacts(scope)"));
  assert.ok(counter.includes("replyContactRequest"));
  assert.ok(counter.includes("removeContactRequest"));
- assert.ok(counter.includes("fontSize:14"));
+ assert.ok(counter.includes("numberSize=14,labelSize=12"));
+ assert.ok(counter.includes("fontSize:numberSize")&&counter.includes("fontSize:labelSize"));
+ const card=source("src/components/JobinCard.tsx");
+ assert.ok(card.includes("numberSize={personal.count} labelSize={personal.countLabel}"));
 });
 test("Incoming contacts are actionable and count toward notification badge",()=>{
  const screen=source("src/app/notifications.tsx");

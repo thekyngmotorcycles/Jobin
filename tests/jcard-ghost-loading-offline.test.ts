@@ -144,7 +144,7 @@ test("Full-width 5:2 cover has independent geometry on own and visitor profiles"
  }
 });
 
-test("Fixed identity slots clear portraits with the approved business left column",async()=>{
+test("Responsive identity slots clear portraits with the approved business left column",async()=>{
  const {jcardProfilePortraitMetrics,jcardProfileIdentitySpace,JCARD_BUSINESS_COLUMN_INSET}=await import("../src/theme/jcard.ts");
  for(const width of [250,280,288,328,390,520]){
   const portrait=jcardProfilePortraitMetrics(width);
@@ -152,7 +152,11 @@ test("Fixed identity slots clear portraits with the approved business left colum
    const p=jcardProfileIdentitySpace(portrait,fontScale,"personal"),b=jcardProfileIdentitySpace(portrait,fontScale,"business");
    assert.ok(p.paddingLeft>portrait.inset+portrait.width);
    assert.equal(p.paddingLeft,b.paddingRight);assert.equal(b.paddingLeft,JCARD_BUSINESS_COLUMN_INSET);assert.ok(b.paddingLeft>p.paddingRight);
-   assert.equal(p.minHeight,b.minHeight);assert.equal(p.nameHeight,b.nameHeight);assert.equal(p.subtitleHeight,b.subtitleHeight);
+   const step=width>=408?2:width>=358?1:0;
+   assert.equal(b.nameHeight,Math.ceil(18*fontScale));assert.equal(b.subtitleHeight,Math.ceil(16*fontScale));
+   assert.equal(p.nameHeight,Math.ceil((18+step)*fontScale));assert.equal(p.subtitleHeight,Math.ceil((16+step)*fontScale));
+   assert.ok(p.minHeight>=b.minHeight);if(step===0)assert.equal(p.minHeight,b.minHeight);
+   assert.ok(b.minHeight>=portrait.height-portrait.overlap);
    assert.ok(p.width>0&&p.minHeight>=portrait.height-portrait.overlap);
    assert.ok(p.paddingLeft+p.paddingRight<width);
   }

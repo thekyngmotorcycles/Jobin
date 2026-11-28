@@ -21,7 +21,7 @@ export type ProfileContactsHandle={openContacts:(expectedOwner:string)=>void};
 type CountSummary={followers:number|null;contacts:number};
 const ProfileCountContext=createContext<{counts:CountSummary|null;isOwner:boolean;openList:(kind:ListType)=>void}|null>(null);
 /** Two visual rows can share one provider; no network or private lists in either face. */
-export function ProfileConnectionCountRow({ink,muted,line}:{ink?:string;muted?:string;line?:string}){
+export function ProfileConnectionCountRow({ink,muted,line,numberSize=14,labelSize=12}:{ink?:string;muted?:string;line?:string;numberSize?:number;labelSize?:number}){
  const context=useContext(ProfileCountContext),markInteractive=useContext(CardFlipInteractionContext);
  const {colors}=useUi(),{theme}=useTheme(),jt=jobeenTokens(theme);
  if(!context)return null;
@@ -33,8 +33,8 @@ export function ProfileConnectionCountRow({ink,muted,line}:{ink?:string;muted?:s
     <Pressable accessibilityRole={isOwner?"button":undefined} accessibilityLabel={item.label+": "+(item.value??"no disponible")+(isOwner?", ver lista":"")}
      disabled={!isOwner} onTouchStart={isOwner?()=>markInteractive?.():undefined} onPress={event=>{event.stopPropagation();openList(item.id);}}
      style={{flex:1,minWidth:0,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",gap:4,alignItems:"center",justifyContent:"center",paddingHorizontal:2}}>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:14,fontWeight:"800",color:ink??colors.ink,flexShrink:1}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</Text>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:12,color:muted??colors.muted,flexShrink:1}}>{item.label}</Text>
+     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:numberSize,fontWeight:"800",color:ink??colors.ink,flexShrink:1}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</Text>
+     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:labelSize,color:muted??colors.muted,flexShrink:1}}>{item.label}</Text>
     </Pressable>
    </View>)}
  </View>;

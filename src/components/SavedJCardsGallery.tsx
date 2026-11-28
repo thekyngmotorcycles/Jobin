@@ -22,7 +22,7 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  const [category,setCategory]=useState("");const [order,setOrder]=useState<WalletOrder>("recent");
  const [privateGroup,setPrivateGroup]=useState("");
  const [edit,setEdit]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
- const [note,setNote]=useState("");const [selectedGroups,setSelectedGroups]=useState<string[]>([]);const [newGroup,setNewGroup]=useState("");const [creatingGroup,setCreatingGroup]=useState(false);const [editError,setEditError]=useState("");
+ const [note,setNote]=useState("");const [selectedGroups,setSelectedGroups]=useState<string[]>([]);const [newGroup,setNewGroup]=useState("");const [editError,setEditError]=useState("");
  const [sortOpen,setSortOpen]=useState(false);
  const [viewport,setViewport]=useState(0);const [browse,setBrowse]=useState(false);
  const cardWidth=Math.max(0,Math.min(340,viewport-26));
@@ -51,7 +51,7 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  },[owner]);
  useFocusEffect(useCallback(()=>{
   activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("recent");setBrowse(false);setEdit(null);setReadNote(null);setSortOpen(false);void refresh();
-  return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setCreatingGroup(false);setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);};
+  return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);};
  },[refresh]));
  const groups=useMemo(()=>ready?walletGroups(items,catalog):[],[items,catalog,ready]);
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
@@ -88,20 +88,20 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  };
  const startEdit=(item:SavedJCard)=>{
   const scope=scopeRef.current;if(!scope||!validAction(item,scope)||busyRef.current)return;
-  setNote(item.note??"");setSelectedGroups(walletUnifiedGroups(item));setNewGroup("");setCreatingGroup(false);setEditError("");setEdit({item,scope,generation:revision.current});
+  setNote(item.note??"");setSelectedGroups(walletUnifiedGroups(item));setNewGroup("");setEditError("");setEdit({item,scope,generation:revision.current});
  };
  const saveEdit=async()=>{
   if(!edit||busyRef.current||revision.current!==edit.generation||!validAction(edit.item,edit.scope))return;
   const {item,scope,generation}=edit;
   let details:{note:string;groups:string[];tags:string[]};
-  try{if(newGroup.trim())throw Error("Agrega o cancela el nuevo grupo antes de guardar.");details={note:note.trim(),...walletGroupStorage(selectedGroups)};if(details.note.length>500)throw Error("La nota admite hasta 500 caracteres.");}
+  try{if(newGroup.trim())throw Error("Agrega el grupo escrito o borra el campo antes de guardar.");details={note:note.trim(),...walletGroupStorage(selectedGroups)};if(details.note.length>500)throw Error("La nota admite hasta 500 caracteres.");}
   catch(e){setEditError(e instanceof Error?e.message:"Revisa los campos.");return;}
   busyRef.current=true;setBusy(item.targetId+item.side);setEditError("");
   try{
    await captureMessageScope(scope);
    if(revision.current!==generation||!validAction(item,scope))return;
    await updateWalletDetails(item,details,owner,scope);
-   if(revision.current===generation&&validAction(item,scope)){setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setCreatingGroup(false);await refresh(scope);}
+   if(revision.current===generation&&validAction(item,scope)){setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");await refresh(scope);}
   }catch{if(revision.current===generation&&activeRef.current&&scopeRef.current===scope)setEditError("No se guardaron los cambios. Vuelve a intentarlo.");}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
@@ -124,10 +124,10 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   setEditError("");setSelectedGroups(previous=>previous.some(x=>walletSearchKey(x)===walletSearchKey(label))?previous.filter(x=>walletSearchKey(x)!==walletSearchKey(label)):previous.length<16?[...previous,label]:previous);
  };
  const addGroup=()=>{
-  const label=newGroup.trim();if(!label)return;
-  if(selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label))){setNewGroup("");setCreatingGroup(false);return;}
+  const label=newGroup.trim();if(!label||busyRef.current||!edit||revision.current!==edit.generation||!validAction(edit.item,edit.scope))return;
+  if(selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label))){setNewGroup("");return;}
   if(selectedGroups.length>=16){setEditError("Hasta 16 grupos por tarjeta.");return;}
-  setSelectedGroups(previous=>[...previous,label]);setNewGroup("");setCreatingGroup(false);setEditError("");
+  setSelectedGroups(previous=>[...previous,label]);setNewGroup("");setEditError("");
  };
  const readFullNote=async(item:SavedJCard)=>{
   const scope=scopeRef.current,generation=revision.current;
@@ -233,11 +233,11 @@ export function SavedJCardsGallery({owner}:{owner:string}){
       <TextInput accessibilityLabel="Nota privada" value={note} onChangeText={setNote} multiline maxLength={500} underlineColorAndroid={themeColors.transparent} placeholder="Ej. Recomendado por mi hermana" placeholderTextColor={colors.ink2} style={{minHeight:80,textAlignVertical:"top",borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,lineHeight:lh.input,color:colors.ink}}/>
       <Text style={{textAlign:"right",fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{note.length}/500</Text>
       <Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>Mis grupos</Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{groupChoices.map(label=>chip(label,selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label)),()=>toggleGroup(label)))}{chip("+ Crear grupo",creatingGroup,()=>{setCreatingGroup(v=>!v);setNewGroup("");})}</View>
-      {creatingGroup&&<View style={{gap:4}}>
-       <TextInput accessibilityLabel="Nombre del nuevo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={40} underlineColorAndroid={themeColors.transparent} placeholder="Nombre del grupo" placeholderTextColor={colors.ink2} style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
-       <Pressable accessibilityRole="button" disabled={!newGroup.trim()||!!busy} onPress={addGroup} style={{minHeight:48,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.ink,fontWeight:"600"}}>Agregar grupo</Text></Pressable>
-      </View>}
+      <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
+       <TextInput accessibilityLabel="Nombre del nuevo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={40} returnKeyType="done" onSubmitEditing={addGroup} underlineColorAndroid={themeColors.transparent} placeholder="Nombre del grupo" placeholderTextColor={colors.ink2} style={{flex:1,minWidth:0,minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
+       <Pressable accessibilityRole="button" accessibilityLabel="Agregar grupo" accessibilityState={{disabled:!newGroup.trim()||!!busy}} disabled={!newGroup.trim()||!!busy} onPress={addGroup} style={{minWidth:48,minHeight:48,paddingHorizontal:10,borderRadius:12,backgroundColor:colors.ink,opacity:!newGroup.trim()||!!busy?0.45:1,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.surface,fontWeight:"600"}}>Agregar</Text></Pressable>
+      </View>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{groupChoices.map(label=>chip(label,selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label)),()=>toggleGroup(label)))}</View>
       <Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{selectedGroups.length}/16 grupos seleccionados</Text>
       {!!editError&&<Text accessibilityLiveRegion="polite" style={{fontSize:ty.body,color:colors.ink}}>{editError}</Text>}
      </ScrollView>

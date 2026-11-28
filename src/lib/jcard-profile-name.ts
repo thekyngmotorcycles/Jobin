@@ -1,15 +1,15 @@
 export const JCARD_NAME_BADGE_WIDTH=19;
 export const JCARD_NAME_BADGE_GAP=4;
 export const JCARD_PROFILE_NAME_MAX=20;
-export const jcardProfileNameLimits=(_cardWidth:number)=>({max:15,min:13});
+export const jcardProfileNameLimits=(cardWidth:number,side:"personal"|"business"="personal")=>({max:15+(side==="personal"?(cardWidth>=408?2:cardWidth>=358?1:0):0),min:13});
 /** Initial width estimate; native Text enforces final available width. */
 export function estimateJCardNameWidth(value:string,size:number,scale:number){
  return Array.from(value).reduce((sum,c)=>sum+(/\s/u.test(c)?0.28:/[ilIíìï.,'!|]/u.test(c)?0.29:/[MW@%&]/u.test(c)?0.88:/[A-ZÁÉÍÓÚÑ]/u.test(c)?0.69:/[mw]/u.test(c)?0.8:/[\u0300-\u036f]/u.test(c)?0:/[^\u0000-\u024f]/u.test(c)?1:0.57),0)*size*Math.max(1,scale);
 }
 /** Limit the visible name, never change the stored legal or business name. */
-export function fitJCardProfileName(value:string,width:number,cardWidth:number,scale:number){
+export function fitJCardProfileName(value:string,width:number,cardWidth:number,scale:number,side:"personal"|"business"="personal"){
  const chars=Array.from(value.trim().replace(/\s+/gu," "));
- const {max,min}=jcardProfileNameLimits(cardWidth);
+ const {max,min}=jcardProfileNameLimits(cardWidth,side);
  const limit=Math.max(1,width-JCARD_NAME_BADGE_WIDTH-JCARD_NAME_BADGE_GAP);
  const shortened=chars.length>JCARD_PROFILE_NAME_MAX;
  const display=shortened?chars.slice(0,JCARD_PROFILE_NAME_MAX-1).join("").trimEnd()+"…":chars.join("");
