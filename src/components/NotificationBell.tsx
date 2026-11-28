@@ -1,3 +1,4 @@
+import {HOME_NAVIGATION_SATIN} from "../theme/navigation-fade";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useState} from "react";
@@ -45,7 +46,7 @@ export function NotificationBell({compact=false}:{compact?:boolean}={}){
  return <Pressable accessibilityRole="button" accessibilityLabel={"Notificaciones"+(hasAlerts?", avisos pendientes":"")}
   onPress={()=>router.push("/notifications")}
   style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
-  <Ionicons name="notifications-outline" size={compact?20:24} color={t.ink}/>
+  <Ionicons name="notifications-outline" size={compact?HOME_NAVIGATION_SATIN.icon:24} color={t.ink}/>
   {hasAlerts&&<View pointerEvents="none"
    style={{position:"absolute",right:6,top:5,width:11,height:11,borderRadius:6,
     backgroundColor:t.yellow,borderWidth:1.5,borderColor:t.bg}}/>}
