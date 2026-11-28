@@ -77,3 +77,12 @@ test("Wallet compact categories and note reader keep accessible safe-area editor
  assert.ok(!ui.includes("Etiquetas privadas separadas por comas"));assert.ok(!ui.includes("Grupos privados separados por comas"));
  assert.ok(ui.includes('name="motorbike"'));assert.ok(ui.includes("loadCatalog()"));
 });
+
+test("Group input is immediately editable and adds with one action without a reveal control",()=>{
+ const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8");
+ assert.ok(ui.includes('accessibilityLabel="Nombre del nuevo grupo"'));
+ assert.ok(ui.includes('accessibilityLabel="Agregar grupo"'));
+ assert.ok(ui.includes("onSubmitEditing={addGroup}"));
+ assert.ok(!ui.includes("creatingGroup")&&!ui.includes("+ Crear grupo"));
+ assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
+});

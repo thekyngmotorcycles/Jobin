@@ -77,7 +77,7 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
      return <Pressable key={tab.id} accessibilityRole="tab" accessibilityLabel={tab.label}
        accessibilityState={{selected}} aria-selected={selected} onPress={()=>onSelect(tab.id)}
        onLayout={event=>{const {x,width}=event.nativeEvent.layout;setLayouts(current=>current[tab.id]?.x===x&&current[tab.id]?.width===width?current:{...current,[tab.id]:{x,width}});}}
-       style={{minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0,
+       style={{minHeight:PROFILE_CONTROL_RHYTHM.sectionTouchHeight,minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0,
         paddingHorizontal:compact?3:7,paddingVertical:PROFILE_SEGMENTED.textPadding,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_SEGMENTED.radius}}>
       {!layout&&selected&&<View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active}}/>}
       <Text style={{fontSize:adaptive?JOBEEN_TYPE.segmented:compact&&fontScale<=1.15?JOBEEN_TYPE.input-2:JOBEEN_TYPE.input-1,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.segmented}:{}),fontWeight:adaptive&&!selected?"500":"600",color:selected?activeInk:jt.ink,textAlign:"center"}}>{tab.label}</Text>
@@ -106,12 +106,12 @@ export function ProfileAboutSelector({side,onSelect,personalAvailable=true,busin
  if(!personalAvailable||!businessAvailable)return null;
  const half=Math.max(0,(width-2*PROFILE_SEGMENTED.horizontalInset)/2);
  return <View accessibilityRole="tablist" onLayout={event=>setWidth(event.nativeEvent.layout.width)}
-  style={{position:"relative",flexDirection:"row",alignItems:"stretch",paddingHorizontal:PROFILE_SEGMENTED.horizontalInset,minHeight:JOBEEN_CONTROL.touchTarget}}>
+  style={{position:"relative",flexDirection:"row",alignItems:"stretch",marginBottom:PROFILE_CONTROL_RHYTHM.aboutAfter,paddingHorizontal:PROFILE_SEGMENTED.horizontalInset,minHeight:PROFILE_CONTROL_RHYTHM.aboutTouchHeight}}>
   <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.aboutTrackInset,bottom:PROFILE_CONTROL_RHYTHM.aboutTrackInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:jt.surface,borderWidth:1,borderColor:jt.line}}/>
   {half>0&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
    style={{position:"absolute",left:PROFILE_SEGMENTED.horizontalInset,top:PROFILE_CONTROL_RHYTHM.aboutPillInset,bottom:PROFILE_CONTROL_RHYTHM.aboutPillInset,width:half,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:jt.ink,transform:[{translateX:position.interpolate({inputRange:[0,1],outputRange:[0,half]})}]}}/>}
   {(["personal","business"] as const).map(option=><Pressable key={option} accessibilityRole="tab" accessibilityState={{selected:side===option}}
-   accessibilityLabel={option==="personal"?"Personal":"Negocio"} onPress={()=>onSelect(option)} style={{flex:1,minWidth:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:4,paddingVertical:PROFILE_SEGMENTED.textPadding,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_SEGMENTED.radius}}>
+   accessibilityLabel={option==="personal"?"Personal":"Negocio"} onPress={()=>onSelect(option)} style={{flex:1,minWidth:JOBEEN_CONTROL.touchTarget,minHeight:PROFILE_CONTROL_RHYTHM.aboutTouchHeight,paddingHorizontal:4,paddingVertical:PROFILE_SEGMENTED.textPadding,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_SEGMENTED.radius}}>
    {half===0&&side===option&&<View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.aboutPillInset,bottom:PROFILE_CONTROL_RHYTHM.aboutPillInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:jt.ink}}/>}
    <Text numberOfLines={adaptive?undefined:1} adjustsFontSizeToFit={!adaptive} minimumFontScale={0.85} style={{fontSize:adaptive?JOBEEN_TYPE.segmented:JOBEEN_TYPE.input,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.segmented}:{}),fontWeight:adaptive?(side===option?"600":"500"):(side===option?"700":"600"),color:side===option?jt.surface:jt.ink,textAlign:"center",maxWidth:"100%"}}>{option==="personal"?"Personal":"Negocio"}</Text>
   </Pressable>)}

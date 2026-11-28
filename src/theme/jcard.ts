@@ -31,14 +31,20 @@ export const jcardSurfaceMetrics={
  lightHeight:330, darkHeight:400, compactHeightExtra:8,
  maxFontScale:1.3, fontScaleExtra:40, radius:30,
 } as const;
+/** Personal content scale follows logical card width; compact and business typography stay unchanged. */
+export function jcardPersonalProfileMetrics(cardWidth:number){
+ const step=cardWidth>=408?2:cardWidth>=358?1:0;
+ return {step,subtitle:12+step,subtitleLine:16+step,profession:13+step,professionIcon:17+step,count:14+step,countLabel:12+step,pill:11+step,pillLine:12+step,pillHeight:28+step*2,horizontalPadding:12+step*2,rowGap:step*3,bodyExtra:step===2?16:step===1?8:0} as const;
+}
 // Fixed responsive body size shared by both faces, owner, visitor and skeleton.
  // Content never determines the outer footprint.
 export function jcardProfileBodyHeight(width:number,fontScale:number){
  const scale=Math.max(1,Number.isFinite(fontScale)?fontScale:1);
  const identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(width),scale).minHeight;
  // Reserve space for profession, connections and pills without shrinking touch targets.
- const minimum=identity+3*JOBEEN_CONTROL.touchTarget+16;
- return Math.max(226+Math.round((scale-1)*84),Math.ceil(minimum));
+ const personal=jcardPersonalProfileMetrics(width);
+ const minimum=identity+3*JOBEEN_CONTROL.touchTarget+16+personal.rowGap*2;
+ return Math.max(226+personal.bodyExtra+Math.round((scale-1)*84),Math.ceil(minimum));
 }
 export function jcardSurfaceSize(args:{screenWidth:number;measuredWidth?:number;fontScale:number;theme:ThemeName;profile?:boolean;horizontalInset?:number}){
  const m=jcardSurfaceMetrics;
@@ -70,12 +76,14 @@ export const JCARD_BUSINESS_COLUMN_INSET=22;
 export function jcardProfileIdentitySpace(portrait:JCardProfilePortraitMetrics,fontScale:number,side:"personal"|"business"="personal"){
  const scale=Math.max(1,Number.isFinite(fontScale)?fontScale:1);
  const gutter=portrait.inset+portrait.width+10,edge=side==="business"?JCARD_BUSINESS_COLUMN_INSET:14;
- const {max}=jcardProfileNameLimits(portrait.cardWidth);
+ const {max}=jcardProfileNameLimits(portrait.cardWidth,side);
+ const personal=jcardPersonalProfileMetrics(portrait.cardWidth);
+ const subtitleSize=side==="personal"?personal.subtitle:12,subtitleLine=side==="personal"?personal.subtitleLine:16;
  const lineHeight=max+3;
- const nameHeight=Math.ceil(lineHeight*scale),subtitleHeight=Math.ceil(16*scale);
+ const nameHeight=Math.ceil(lineHeight*scale),subtitleHeight=Math.ceil(subtitleLine*scale);
  const paddingTop=12,paddingBottom=2;
  return {paddingLeft:side==="personal"?gutter:edge,paddingRight:side==="business"?gutter:edge,
-  paddingTop,paddingBottom,nameHeight,subtitleHeight,lineHeight,width:Math.max(1,portrait.cardWidth-gutter-edge-2),
+  paddingTop,paddingBottom,nameHeight,subtitleHeight,subtitleSize,subtitleLine,lineHeight,width:Math.max(1,portrait.cardWidth-gutter-edge-2),
   minHeight:Math.max(JOBEEN_CONTROL.touchTarget,Math.ceil(portrait.height-portrait.overlap),paddingTop+nameHeight+subtitleHeight+paddingBottom)};
 }
 /** Fit the logo frame to the source instead of letterboxing the image inside the portrait. */
