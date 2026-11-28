@@ -7,6 +7,7 @@ import {loadCatalog} from "../lib/professional-api";
 import type {ProfessionalCatalog} from "../lib/professional-types";
 import {EMPTY_BUSINESS_CARD} from "../lib/business-card-cache";
 import {Ionicons} from "@expo/vector-icons";
+import {CategoryGlyph} from "../components/CategoryGlyph";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {PageFrame,Button,useUi} from "../components/ui";
 import {JOBEEN_TYPE,JOBEEN_LINE_HEIGHT} from "../theme/typography";
@@ -144,7 +145,7 @@ export default function BusinessEditor(){
     {visibleCategories.map(option=><Pressable key={option.code||"none"} accessibilityRole="button" accessibilityState={{selected:data.category===option.label}}
      onPress={()=>{setData(d=>({...d,category:option.code?option.label:""}));setCategoryOpen(false);setCategoryQuery("");Keyboard.dismiss();}}
      style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:10,paddingHorizontal:10,paddingVertical:6,borderRadius:9,backgroundColor:data.category===option.label?colors.line:colors.paper}}>
-     <Ionicons name={data.category===option.label?"checkmark-circle":"grid-outline"} size={18} color={colors.ink}/>
+     <CategoryGlyph value={option.code} catalog={catalog?.categories} size={18} color={colors.ink}/>
      <Text style={{color:colors.ink,flex:1}}>{option.label}</Text>
     </Pressable>)}
     {!catalog&&<Text style={{color:colors.muted,padding:10,fontSize:12}}>Cargando catálogo de categorías…</Text>}

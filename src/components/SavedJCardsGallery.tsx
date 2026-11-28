@@ -1,4 +1,5 @@
-import {Ionicons,MaterialCommunityIcons} from "@expo/vector-icons";
+import {Ionicons} from "@expo/vector-icons";
+import {CategoryGlyph} from "./CategoryGlyph";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
@@ -135,7 +136,7 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   try{await captureMessageScope(scope);if(revision.current===generation&&validAction(item,scope))setReadNote({item,scope,generation});}
   catch{if(activeRef.current&&scopeRef.current===scope){setItems([]);setReady(false);setReadNote(null);setError("Vuelve a cargar tus JCards.");}}
  };
- const glyph=(category:ReturnType<typeof walletCategory>,size:number,color:string)=>category.motorcycle?<MaterialCommunityIcons name="motorbike" size={size} color={color}/>:<Ionicons name={category.icon} size={size} color={color}/>;
+ const glyph=(category:ReturnType<typeof walletCategory>,size:number,color:string)=><CategoryGlyph icon={category.icon} motorcycle={category.motorcycle} size={size} color={color}/>;
  const groupChoices=walletUnifiedGroups({groups:[...selectedGroups,...privateGroups.map(g=>g.label)]});
  const modalMaxHeight=Math.max(160,height-insets.top-insets.bottom-32);
  const categoryTileWidth=viewport>8&&fontScale<=1.35?(viewport-8)/2:"100%" as const;

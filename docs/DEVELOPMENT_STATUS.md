@@ -1,5 +1,11 @@
 # Jobin — registro central de desarrollo
 
+## W2.3 — identidad, antigüedad y paridad (2026-11-28)
+
+- Propietario aprueba W2.2 en capturas web (editor final aprobado), W2.3: mismos iconos por categoría, hexágono punteado vacío sin verificar y sólido con check para identidad personal/empresa, año debajo del logo con distintivo circular Bronce/Plata/Oro únicamente con comprobación documental independiente. Cuatro sellos de excelencia, retirar trayectoria de reseñas nuevas conservando historial. Paridad de desplazamiento web/Android. Referencias manuales y esquemas aprobados; sin Mobbin.
+- W2.3 candidato: resolver común por código y equivalencias exactas, componente CategoryGlyph compartido Wallet/JCard/selector profesional/editor empresarial. No cambiar catálogo almacenado. Identidad comparte SVG y conserva estados actuales, sin conceder permisos. Año declarado visible a la derecha de reseñas cuando válido, sin check; niveles definidos por fecha completa de apertura acreditada (1–<3 Bronce, 3–5 Plata, >5 Oro; <1 neutro). **Bloqueo:** no existe proyección documental independiente de antigüedad; no conectar distintivos hasta aprobar diseño de backend, revisión y RLS; no reutilizar licenseVerified ni votos ni fecha editable como prueba. Datos existentes intactos. Retirar voto tenure de UI, no borrar histórico SQL. Web mide hero y ejecuta scroll al nodo interno después del render; Android conserva scrollTo. Pruebas y revisión física pendientes; no SQL alojado, APK, merge ni OTA sin gate aplicable. W3 pospuesto.
+
+
 ## W2.2 — ritmo del perfil y creación directa de grupos (2026-11-28)
 
 - W2.1 integrado fad56cba; CI push 46173752916 aprobado; OTA grupo 5a0a5a08-af5b-47f4-81bd-75a8f5fa70de; visor eb9efc06 READY. Capturas aportadas: visor W2.1 con editor nuevo; captura APK del editor aún muestra W2 antiguo, no afirmar paridad física hasta confirmar actualización. Propietario aprueba composición negocio Jelly y opción 2 de espaciado, input visible directo y escala personal amplia. Referencia manual Twitch aportada, sin consultar Mobbin.

@@ -1,22 +1,14 @@
 import type {SavedJCard} from "./saved-jcards";
 import type {CategoryIcon} from "./business-category-art.ts";
-import {categoryGlyph} from "./category-icons.ts";
+import {resolveCategory} from "./category-icons.ts";
 export type WalletOrder="recent"|"name"|"favorite"|"used"|"manual";
 export function walletSearchKey(value:string){return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").trim();}
 export type WalletCatalogCategory={code:string;label:string};
-const SHORT_LABELS:Record<string,string>={
- agriculture:"Agricultura",animals:"Animales",arts:"Arte",automotive:"Automotriz",aviation:"Aviación",beauty:"Belleza",business:"Negocios",climate:"Climatización",commerce:"Comercio",construction:"Construcción",design:"Diseño",education:"Educación",engineering:"Ingeniería",fashion:"Moda",health:"Salud",heavy_equipment:"Maquinaria",hospitality:"Gastronomía",hotels:"Hotelería",industry:"Industria",legal:"Legal",logistics:"Logística",maintenance:"Mantenimiento",maritime:"Marítima",motorcycles:"Motocicletas",railway:"Ferroviaria",refrigeration:"Refrigeración",security:"Seguridad",sports:"Deportes",technology:"Tecnología",transport:"Transporte"
-};
-// Exact aliases only for known historical values, not substring-based inference.
-const LEGACY_CODES:Record<string,string>={"climatizacion hvac":"climate","climatizacion":"climate","motocicletas y vehiculos recreativos":"motorcycles","comercio y ventas":"commerce","refrigeracion":"refrigeration"};
 export function walletCategory(item:SavedJCard,catalog:readonly WalletCatalogCategory[]=[]):{key:string;label:string;shortLabel:string;icon:CategoryIcon;motorcycle?:boolean}{
  if(!item.available)return {key:"unavailable",label:"No disponibles",shortLabel:"No disponibles",icon:"eye-off-outline"};
  if(item.side==="personal")return {key:"personal",label:"Profesionales",shortLabel:"Profesionales",icon:"person-circle-outline"};
- const raw=item.subtitle.trim()||"Negocios",normalized=walletSearchKey(raw);
- const official=catalog.find(c=>walletSearchKey(c.code)===normalized||walletSearchKey(c.label)===normalized);
- const code=official?.code??LEGACY_CODES[normalized]??(Object.hasOwn(SHORT_LABELS,normalized)?normalized:undefined);
- const label=official?.label??raw;
- return {key:"business:"+(code??normalized),label,shortLabel:code?SHORT_LABELS[code]??label:label,icon:code?categoryGlyph(code):"grid-outline",motorcycle:code==="motorcycles"};
+ const raw=item.subtitle.trim()||"Negocios",resolved=resolveCategory(raw,catalog);
+ return {key:"business:"+(resolved.code??walletSearchKey(raw)),...resolved};
 }
 export function walletGroups(items:readonly SavedJCard[],catalog:readonly WalletCatalogCategory[]=[]){
  const groups=new Map<string,ReturnType<typeof walletCategory>&{count:number}>();

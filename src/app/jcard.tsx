@@ -1,7 +1,8 @@
+import {scrollProfileWeb} from "../lib/profile-section-scroll";
 import { ProfileCommunityActions } from "../components/ProfileCommunityActions";
 import { ProfessionalTrustMark } from "../components/ProfessionalTrustMark";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Alert,Animated,Pressable,ScrollView,Text,View,useWindowDimensions,type NativeScrollEvent,type NativeSyntheticEvent} from "react-native";
+import {Alert,Animated,Platform,Pressable,ScrollView,Text,View,useWindowDimensions,type NativeScrollEvent,type NativeSyntheticEvent} from "react-native";
 import Svg,{Defs,LinearGradient,Rect,Stop} from "react-native-svg";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useTabClearance} from "../theme/navigation";
@@ -135,6 +136,8 @@ function PublicJCardScreen(){
  const profileScroll=useRef<ScrollView|null>(null);
  const profileScrollY=useRef(new Animated.Value(0)).current;
  const [tabOffset,setTabOffset]=useState(0);
+ const [webScrollRequest,setWebScrollRequest]=useState(0);
+
  const [tabsPinned,setTabsPinned]=useState(false);
  const heroParallax=Animated.multiply(profileScrollY,0.5);
   const smoothHeroParallax=heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"});
@@ -149,9 +152,12 @@ function PublicJCardScreen(){
   outputRange:[1,1,0],extrapolate:"clamp"
  });
  const reducedMotion=useReducedMotion();
+ useEffect(()=>{if(Platform.OS!=="web"||!webScrollRequest||tabOffset<=0)return;const frame=requestAnimationFrame(()=>scrollProfileWeb(profileScroll.current,tabOffset,!reducedMotion));return()=>cancelAnimationFrame(frame);},[webScrollRequest,tabOffset,reducedMotion]);
+
  function selectSection(next:ProfileSection){
   setSection(next);
-  if(tabOffset>0)profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
+  if(Platform.OS==="web")setWebScrollRequest(v=>v+1);
+  else if(tabOffset>0)profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
  }
  const [verifiedIdentity,setVerifiedIdentity]=useState(false);
  useEffect(()=>{
@@ -274,7 +280,7 @@ function PublicJCardScreen(){
       setTabsPinned(previous=>previous===pinned?previous:pinned);
      }
     })}>
-   <Animated.View style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
+   <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
     {resource.data?<ProfileIdentityHeader
      card={<JobinCard card={{...resource.data,identityVerified:verifiedIdentity,business:publicBusiness??undefined}} ownerId={resource.data.id} initialSide={publicBusiness&&(card==="business"||!cardVisibility.personal_enabled)?"business":"personal"} selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide} awardsInAbout profileInset={16} publicVisibility={cardVisibility} publicScope={snapshot?.scope}/>}
      actionsInset={16} actions={<ProfileCommunityActions user={resource.data.id} name={cardVisibility.personal_enabled?resource.data.name:publicBusiness?.name??""} url={resource.data.profileUrl} menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}
@@ -285,7 +291,7 @@ function PublicJCardScreen(){
      profileUserId={resource.data.id} countsInCard expectedScope={publicScope}
     />:<JCardLoadState loading={resource.loading} error={resource.error} retry={resource.reload} profileInset={16}/>}
    </Animated.View>
-   {!!resource.data&&<View onLayout={event=>setTabOffset(event.nativeEvent.layout.y)}
+   {!!resource.data&&<View
     style={{zIndex:3,backgroundColor:jt.bg,borderTopLeftRadius:18,borderTopRightRadius:18,width:"100%",maxWidth:1180,alignSelf:"center"}}>
     <ProfileSectionTabs section={section} onSelect={selectSection} pinned={tabsPinned}/>
    </View>}

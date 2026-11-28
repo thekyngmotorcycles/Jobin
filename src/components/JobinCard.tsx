@@ -35,23 +35,16 @@ import { experienceLabel, primaryExperiencePillLabel } from "../lib/employment";
 import {ProfessionGlyph} from "./ProfessionGlyph";
 import { LanguageRing, languageLabel, LANGUAGE_LEVELS } from "./LanguageRing";
 import { businessCardAccents, businessCardPaper, businessInformationSurface, jcardCommon, jcardFloating, jcardReviewGlass, jcardLayout, jcardTokens, jcardSurfaceSize, jcardSurfaceMetrics, jcardProfilePortraitMetrics,jcardPersonalProfileMetrics,jcardBusinessLogoMetrics,JCARD_BUSINESS_COLUMN_INSET,type JCardProfilePortraitMetrics } from "../theme/jcard";
-import {businessCategoryArt} from "../lib/business-category-art";
+import {CategoryGlyph} from "./CategoryGlyph";
+import {IdentityBadge} from "./IdentityBadge";
+import {declaredOpeningYear} from "../lib/business-tenure";
 import {wrapBusinessCardName} from "../lib/business-card-layout";
-import {categoryGlyph} from "../lib/category-icons";
+import {resolveCategory} from "../lib/category-icons";
 
 export type { CardData } from "../lib/jcard";
 const wordmarkJ=WORDMARK_XML.replace('viewBox="0 0 1175 540"','viewBox="0 0 530 540"').replace(/<path d="M1166[\s\S]*?(?=<path d="M517)/, "").replace(/<path d="M517/, '<path d="M517');
 function jobinGlyph(color:string){return wordmarkJ.replace('currentColor',color);}
 
-/** Identity seal: subtle scalloped edge. Never show the J for an unverified account. */
-const IDENTITY_BADGE_CONTOUR=(()=>{
- const waves=12,points=120;
- return Array.from({length:points+1},(_,i)=>{
-  const angle=i*2*Math.PI/points-Math.PI/2;
-  const radius=11.1+0.65*Math.cos(waves*angle);
-  return (i?"L":"M")+(13+radius*Math.cos(angle)).toFixed(2)+" "+(13+radius*Math.sin(angle)).toFixed(2);
- }).join(" ")+" Z";
-})();
 const JCARD_LEFT_CURVES=Array.from({length:15},(_,i)=>({d:`M ${-45+i*10} 330 C ${42+i*4} 235, ${-20+i*8} 116, ${78+i*7} -25`,index:i}));
 const JCARD_BOTTOM_CURVES=Array.from({length:16},(_,i)=>({d:`M ${-45+i*13} 675 C ${60+i*8} 540, ${235+i*4} 555, ${440+i*2} 395`,index:i}));
 /** Subtle honeycomb motif from the approved Light JCard references. */
@@ -73,12 +66,6 @@ function JobeenHoneycomb({color,compact=false}:{color:string;compact?:boolean}){
 }
 const AWARD_POINTS=Array.from({length:48},(_,i)=>{const t=i*Math.PI/24-Math.PI/2;const radius=i%2?23:25;return (27+radius*Math.cos(t)).toFixed(2)+","+(27+radius*Math.sin(t)).toFixed(2);}).join(" ");
 
-function IdentityBadge({verified,ink,contrast}:{verified:boolean;ink:string;contrast:string}){
- return <Svg width={25} height={25} viewBox="0 0 26 26" accessible={false}>
-  <Path d={IDENTITY_BADGE_CONTOUR} fill={verified?ink:"none"} stroke={ink} strokeWidth={verified?0.8:1.15} strokeDasharray={verified?undefined:"1.2 2.3"} strokeLinecap="round"/>
-  {verified&&<Path d="M16.4 6.8C13.8 6.7 12.4 8.2 11.6 11.5L10.1 17.2C9.7 18.9 8.8 19.5 7.8 19.5C7 19.5 6.7 19 6.9 18.3C7.1 17.7 7.7 17.4 8.3 17.5" stroke={contrast} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>}
- </Svg>;
-}
 function professionalIcon(profession:string, fallback:React.ComponentProps<typeof Ionicons>["name"]):React.ComponentProps<typeof Ionicons>["name"] {
   return /handyman|manitas|mantenimiento general|todero|multioficio/i.test(profession)?"construct-outline":fallback;
 }
@@ -215,7 +202,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
     {profilePortrait?<View style={{flex:1,minHeight:0,paddingBottom:4}}>
       <JCardProfileIdentity portrait={profilePortrait} side="personal" name={fullDisplayName} subtitle={"@"+card.handle}
        ink={finish.text} muted={finish.secondary} verification={card.identityVerified?"Identidad verificada por Jobin.":"Identidad sin verificar."}
-       badge={<View style={{transform:[{scale:0.72}]}}><IdentityBadge verified={card.identityVerified===true} ink={finish.text} contrast={finish.start}/></View>}/>
+       badge={<IdentityBadge verified={card.identityVerified===true} ink={finish.text} contrast={finish.start}/>}/>
       <ScrollView nestedScrollEnabled style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:personal.horizontalPadding,alignItems:"center",paddingBottom:12,gap:personal.rowGap,...(personal.step>0?{flexGrow:1,justifyContent:"space-between" as const}:{})}} keyboardShouldPersistTaps="handled">
         <Pressable accessibilityRole="button" accessibilityLabel={"Detalles de la profesión principal: "+primaryProfession}
          onPress={()=>setInfo("Profesión principal: "+primaryProfession+"\nEspecialidades: "+(card.primarySpecialties?.length?card.primarySpecialties.join(", "):"No declaradas")+"\nExperiencia en esta profesión: "+(primarySealMonths===undefined?"No disponible":experienceLabel(primarySealMonths)))}
@@ -245,7 +232,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
           {lastNameLine&&<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={{fontSize:nameFontSize,lineHeight:nameFontSize+4,fontWeight:"700",color:finish.text,maxWidth:"100%"}}>{firstNameLine}</Text>}
           <View style={{flexDirection:"row",alignItems:"center",gap:3,maxWidth:"100%",minWidth:0}}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{fontSize:nameFontSize,lineHeight:nameFontSize+4,fontWeight:"700",color:finish.text,flexShrink:1}}>{lastNameLine??firstNameLine}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={card.identityVerified?"Persona verificada":"Persona sin verificar"} hitSlop={{top:6,bottom:6,right:6,left:0}} onPress={()=>setInfo(card.identityVerified?"Identidad verificada por Jobin.":"Identidad sin verificar.")} style={{width:17,height:19,alignItems:"center",justifyContent:"center",flexShrink:0}}><View style={{transform:[{scale:0.64}]}}><IdentityBadge verified={card.identityVerified===true} ink={finish.text} contrast={finish.start}/></View></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={card.identityVerified?"Persona verificada":"Persona sin verificar"} hitSlop={{top:6,bottom:6,right:6,left:0}} onPress={()=>setInfo(card.identityVerified?"Identidad verificada por Jobin.":"Identidad sin verificar.")} style={{width:17,height:19,alignItems:"center",justifyContent:"center",flexShrink:0}}><IdentityBadge verified={card.identityVerified===true} ink={finish.text} contrast={finish.start} size={16}/></Pressable>
           </View>
         </View><Text numberOfLines={1} style={{color:finish.secondary,fontSize:12,marginTop:2}}>@{card.handle}</Text>        {inlineIdentity&&<View style={{flexDirection:"row",alignItems:"center",gap:5,marginTop:3}}><Pressable accessibilityRole="button" accessibilityLabel="Detalles de la profesión principal" hitSlop={{top:6,bottom:6,right:4,left:0}} onPress={()=>setInfo("Profesión principal: "+primaryProfession+"\nEspecialidades: "+(card.primarySpecialties?.length?card.primarySpecialties.join(", "):"No declaradas"))} style={{flexDirection:"row",alignItems:"center",gap:5,flexShrink:1}}><ProfessionGlyph profession={card.role} fallback={primarySeal?.icon??"briefcase-outline"} size={17} color={finish.text}/><Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{fontSize:13,fontWeight:"600",color:finish.text,flexShrink:1}}>{primaryProfession}{!!card.primarySpecialties?.length?" · Especializado":""}</Text></Pressable></View>}
 </View>}
@@ -255,7 +242,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
       <View style={{flex:1,minHeight:0,justifyContent:"flex-start",gap:5,paddingTop:0,paddingBottom:profilePortrait?0:theme==="light"?18:4}}>
         {!inlineIdentity&&<View style={{gap:0,marginTop:0}}>
         <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
-          <View style={{flex:1,minWidth:0,flexDirection:"row",alignItems:"center",gap:4}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[s.h3,{color:finish.text,fontSize:Math.max(20,fs(expanded?22:22)),lineHeight:Math.max(23,fs(expanded?26:25)),flexShrink:1}]}>{card.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={card.identityVerified?"Persona verificada":"Persona sin verificar"} hitSlop={{top:6,bottom:6,right:6,left:0}} onPress={()=>setInfo(card.identityVerified?"Identidad verificada por Jobin. Esta insignia no certifica licencias ni competencias profesionales.":"Identidad sin verificar. Para obtener la insignia se requerirá nombre legal, correo y teléfono confirmados, documento de identidad y validación de identidad.")} style={{width:19,height:19,alignItems:"center",justifyContent:"center",flexShrink:0}}><View style={{transform:[{scale:0.72}]}}><IdentityBadge verified={card.identityVerified===true} ink={finish.text} contrast={finish.start}/></View></Pressable></View>
+          <View style={{flex:1,minWidth:0,flexDirection:"row",alignItems:"center",gap:4}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[s.h3,{color:finish.text,fontSize:Math.max(20,fs(expanded?22:22)),lineHeight:Math.max(23,fs(expanded?26:25)),flexShrink:1}]}>{card.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={card.identityVerified?"Persona verificada":"Persona sin verificar"} hitSlop={{top:6,bottom:6,right:6,left:0}} onPress={()=>setInfo(card.identityVerified?"Identidad verificada por Jobin. Esta insignia no certifica licencias ni competencias profesionales.":"Identidad sin verificar. Para obtener la insignia se requerirá nombre legal, correo y teléfono confirmados, documento de identidad y validación de identidad.")} style={{width:19,height:19,alignItems:"center",justifyContent:"center",flexShrink:0}}><IdentityBadge verified={card.identityVerified===true} ink={finish.text} contrast={finish.start}/></Pressable></View>
           
         </View>
         <Text numberOfLines={1} style={{color:finish.secondary,fontSize:14,lineHeight:19,marginTop:0}}>@{card.handle}</Text>
@@ -311,14 +298,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
 }
 
 function BusinessAwardGlyph({label,icon}:{label:string;icon:React.ComponentProps<typeof Ionicons>["name"]}){
- const ink=BUSINESS_BADGE_NEUTRAL.ink;
- if(label==="Profesionalismo")return <Svg width={25} height={25} viewBox="205 275 1125 810" accessible={false}><Path d="M214,760 226,789 316,841 341,834 361,804 371,806 407,850 394,878 399,920 417,942 452,960 458,987 472,1008 500,1025 526,1028 553,1065 574,1075 608,1076 632,1109 667,1122 696,1116 724,1090 812,1111 867,1102 908,1067 956,1053 969,1039 985,1005 1017,997 1034,983 1052,945 1075,942 1099,929 1113,911 1119,890 1114,852 1173,804 1202,838 1227,839 1305,792 1321,766 1307,728 1136,427 1118,414 1093,419 1011,472 1006,501 1017,524 1013,529 979,533 839,509 745,513 665,530 630,561 568,551 523,527 531,495 525,472 442,418 413,416 388,444Z M383,766 503,555 546,579 606,594 555,679 552,709 566,733 600,740 642,731 681,708 728,660 761,650 882,718 990,792 1079,865 1085,888 1068,909 1047,909 886,815 863,810 855,824 861,839 1004,926 1014,936 1014,949 1002,966 974,970 839,895 818,890 809,899 811,917 944,995 947,1005 935,1025 903,1028 773,972 762,982 766,1000 872,1054 841,1076 802,1076 746,1060 759,1031 751,987 737,970 705,952 701,923 690,902 670,885 646,875 636,840 611,815 589,808 562,810 543,821 528,840 509,819 480,806 454,807 428,822Z M585,698 598,669 674,564 688,557 761,546 848,543 975,567 1036,559 1154,769 1108,814 1087,824 928,707 762,613 709,630 668,674 636,696 586,706Z M428,449 495,495 321,803 315,804 251,759Z M1106,451 1128,481 1286,760 1220,804 1214,803 1042,494Z M594,845 610,865 607,885 528,990 515,993 500,987 487,969 499,938 571,844Z M653,915 668,932 668,951 600,1040 578,1040 562,1021 563,1002 630,914Z M703,989 723,1007 724,1025 681,1085 661,1086 646,1074 640,1052 676,1001 690,988Z M483,842 499,862 499,876 468,920 451,923 429,903 429,883 459,843Z" fill={ink} fillRule="evenodd"/></Svg>;
- if(label==="En el mercado")return <Svg width={24} height={24} viewBox="0.5 2 23 22" accessible={false}>
-  <Path d="M4 10h16v11H4V10ZM3 7h18l-1.5 4H4.5L3 7ZM7 7l-1 4M12 7v4M17 7l1 4" fill="none" stroke={ink} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-  <Path d="M8 21v-7h5v7M16 14h3v3h-3" fill="none" stroke={ink} strokeWidth="1.6" strokeLinejoin="round"/>
-  <Path d="M8 4h8" fill="none" stroke={ink} strokeWidth="1.6" strokeLinecap="round"/>
- </Svg>;
- return <Ionicons name={icon} size={21} color={ink}/>;
+ return <Ionicons name={icon} size={21} color={BUSINESS_BADGE_NEUTRAL.ink}/>;
 }
 function BusinessAward({label,icon,level,finish,surface,onPress,compact=false}:{label:string;icon:React.ComponentProps<typeof Ionicons>["name"];level:number;finish:ReturnType<typeof jcardTokens>;surface:ReturnType<typeof businessInformationSurface>;onPress:()=>void;compact?:boolean}){
  const tone=level===3?jcardCommon.businessGold:level===2?jcardCommon.businessSilver:level===1?jcardCommon.businessBronze:BUSINESS_BADGE_NEUTRAL.border;
@@ -338,13 +318,12 @@ export function BusinessAwards({business:b,theme,finish:providedFinish,standalon
  const finish=providedFinish??{...jcardTokens(theme,"base"),start:t.surface,end:t.surface,text:t.ink,secondary:t.ink2,line:t.line};
  const surface=businessInformationSurface(finish.start);
  const [selectedAward,setSelectedAward]=useState<{label:string;level:number}|null>(null);
- const voteLevel=(key:"service"|"prices"|"punctuality"|"professionalism"|"tenure")=>{const total=b?.excellenceReviewCount??0;const percent=total>0?100*(b?.excellenceVotes?.[key]??0)/total:0;return (b?.reviewCount??0)<20||!(b?.excellenceVotes?.[key]??0)?0:percent>63?3:percent>33?2:1;};
+ const voteLevel=(key:"service"|"prices"|"punctuality"|"professionalism")=>{const total=b?.excellenceReviewCount??0;const percent=total>0?100*(b?.excellenceVotes?.[key]??0)/total:0;return (b?.reviewCount??0)<20||!(b?.excellenceVotes?.[key]??0)?0:percent>63?3:percent>33?2:1;};
  const awards=[
   {label:"Atención al cliente",icon:"headset-outline" as const,level:voteLevel("service")},
   {label:"Precios competitivos",icon:"cash-outline" as const,level:voteLevel("prices")},
   {label:"Puntualidad",icon:"calendar-outline" as const,level:voteLevel("punctuality")},
   {label:"Profesionalismo",icon:"people-outline" as const,level:voteLevel("professionalism")},
-  {label:"En el mercado",icon:"storefront-outline" as const,level:voteLevel("tenure")},
  ];
 
  if(standalone&&(!b||b.excellenceReviewCount===undefined||!b.excellenceVotes))return <Text style={{color:t.ink2,fontSize:12}}>Sellos no disponibles.</Text>;
@@ -395,12 +374,8 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
  const [showBusinessVerification,setShowBusinessVerification]=useState(false);
  const [artSize,setArtSize]=useState({width:0,height:0});
  const company=!!b?.name.trim();const businessName=Array.from((b?.name??"").trim()).slice(0,30).join("");const [businessNameWidth,setBusinessNameWidth]=useState(180);const nameFontSize=Math.max(14,Math.min(21,Math.floor(businessNameWidth/Math.max(8,theme==="light"?Math.ceil(businessName.length/2):businessName.length)*1.65)));const rating=displayedRating(b?.rating??null,b?.reviewCount??0);
- const reviewCount=b?.reviewCount??0;const year=Number(b?.opened);const years=Number.isInteger(year)&&year>1900&&year<=new Date().getFullYear()?new Date().getFullYear()-year:0;
+ const reviewCount=b?.reviewCount??0;const openingYear=company?declaredOpeningYear(b?.opened):null;
  const category=b?.category?.trim()||(/hvac|aire acondicionado|climatiz|refrigeraci/i.test([card.role,...(b?.services??[])].join(" "))?"Climatización":b?.services?.[0]||"Servicios profesionales");
- const art=businessCategoryArt(category);
- const hvacCategory=/hvac|climatiz|aire acondicionado/i.test(category)&&!/refrigeraci/i.test(category);
- const refrigerationCategory=/refrigeraci/i.test(category)&&!/climatiz/i.test(category);
- const categoryIcon=hvacCategory?categoryGlyph("climate"):refrigerationCategory?categoryGlyph("refrigeration"):art.icon;
  const profileName=b?.name.trim()||"Cargando negocio…";
  const profilePadding=profilePortrait?JCARD_BUSINESS_COLUMN_INSET:theme==="light"?10:14;
  const profileCategory=b?.category?.trim()||"Servicios profesionales";
@@ -460,14 +435,13 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
    {theme==="light"&&appearance==="original"&&<JobeenHoneycomb color={jobeen.bizBorder} compact={artSize.width>0&&artSize.width<360}/>}
 
    {profilePortrait?<View style={{flex:1,minHeight:0,paddingBottom:4}}>
-     <JCardProfileIdentity portrait={profilePortrait} side="business" name={profileName} subtitle={company?profileCategory:"JCard de negocio"}
+     <JCardProfileIdentity portrait={profilePortrait} side="business" name={profileName} subtitle={company?resolveCategory(profileCategory).shortLabel:"JCard de negocio"}
       parentPadding={profilePadding} ink={finish.text} muted={finish.secondary}
       verification={b?.licenseVerified?"Empresa verificada por Jobin.":"Empresa sin verificar."}
-      badge={<Ionicons name={b?.licenseVerified?"checkmark-circle":"checkmark-circle-outline"} size={16}
-       color={b?.licenseVerified?jcardCommon.verifiedBubble:jcardCommon.unverifiedBubble}/>}
-      subtitleIcon={<Ionicons name={categoryIcon} size={15} color={businessIconInk}/>}/>
+      badge={<IdentityBadge verified={b?.licenseVerified===true} ink={finish.text} contrast={finish.start}/>}
+      subtitleIcon={<CategoryGlyph value={profileCategory} size={15} color={businessIconInk}/>}/>
      <ScrollView nestedScrollEnabled style={{flex:1,minHeight:0}} contentContainerStyle={{alignItems:"stretch",gap:2}} keyboardShouldPersistTaps="handled">
-     <BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>
+     {openingYear?<View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:4}}><View style={{flex:1,minWidth:0}}><BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/></View><View accessible accessibilityLabel={"Desde "+openingYear+", año de apertura declarado, sin verificar"} style={{minWidth:profilePortrait.width-8,alignItems:"center",flexShrink:0}}><Text style={{fontSize:10,lineHeight:14,color:finish.secondary}} numberOfLines={1}>Desde {openingYear}</Text></View></View>:<BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>}
      {contactRows}
      {onSaveContact&&<Pressable accessibilityRole="button" accessibilityLabel="Guardar contacto del negocio" onPress={onSaveContact}
       style={{alignSelf:"center",width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
@@ -480,8 +454,8 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
    <View style={{flexDirection:"row",alignItems:"center",gap:9,marginTop:5,paddingRight:5}}>
     <Pressable disabled={!canEditMedia} accessibilityLabel="Foto del negocio" onPress={event=>{event.stopPropagation();onEditMedia?.("avatar");}} style={{width:64,height:70.4,borderRadius:14,backgroundColor:jobeen.surface,alignItems:"center",justifyContent:"center",overflow:"hidden",flexShrink:0}}>{b?.avatarUrl?<Image source={{uri:b.avatarUrl}} resizeMode="cover" style={{width:60,height:66,borderRadius:11}}/>:<Ionicons name="person-outline" size={27} color={businessIconInk}/>}</Pressable>
     <View style={{flex:1,minWidth:0,gap:3}}>
-     <View style={{flexDirection:"row",alignItems:"center",gap:3}}><Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={{flexShrink:1,fontSize:15,lineHeight:18,fontWeight:"700",color:finish.text}}>{businessName?wrapBusinessCardName(businessName):"Cargando negocio…"}</Text><Pressable accessibilityRole="button" accessibilityLabel="Verificación de empresa" onPress={event=>{event.stopPropagation();setShowBusinessVerification(true);}} hitSlop={{top:7,bottom:7,right:6,left:0}} style={{width:18,height:20,alignItems:"center",justifyContent:"center",flexShrink:0}}><Ionicons name={b?.licenseVerified?"checkmark-circle":"checkmark-circle-outline"} size={16} color={b?.licenseVerified?jcardCommon.verifiedBubble:jcardCommon.unverifiedBubble}/></Pressable></View>
-     <View style={{flexDirection:"row",alignItems:"center",gap:4}}><Ionicons name={categoryIcon} size={14} color={businessIconInk}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{flexShrink:1,fontSize:12,color:finish.secondary}}>{company?category:"JCard de negocio"}</Text></View>
+     <View style={{flexDirection:"row",alignItems:"center",gap:3}}><Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={{flexShrink:1,fontSize:15,lineHeight:18,fontWeight:"700",color:finish.text}}>{businessName?wrapBusinessCardName(businessName):"Cargando negocio…"}</Text><Pressable accessibilityRole="button" accessibilityLabel="Verificación de empresa" onPress={event=>{event.stopPropagation();setShowBusinessVerification(true);}} hitSlop={{top:7,bottom:7,right:6,left:0}} style={{width:18,height:20,alignItems:"center",justifyContent:"center",flexShrink:0}}><IdentityBadge verified={b?.licenseVerified===true} ink={finish.text} contrast={finish.start}/></Pressable></View>
+     <View style={{flexDirection:"row",alignItems:"center",gap:4}}><CategoryGlyph value={category} size={14} color={businessIconInk}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{flexShrink:1,fontSize:12,color:finish.secondary}}>{company?category:"JCard de negocio"}</Text></View>
      <BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>
     </View>
    </View>
