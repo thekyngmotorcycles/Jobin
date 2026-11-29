@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## Incidencia — selección de fotografías en publicaciones (2026-11-29)
+
+Propietario reporta Android 0/10 tras elegir fotos y mensaje «No se pudo completar la operación del archivo privado». Autorizó diagnóstico y corrección focalizados; no autorización separada de merge o APK. Mensaje de private-file-vault no distingue fase. Candidato añade códigos fijos PF-01 sesión, PF-02 identificador, PF-03 cifrado, PF-04 escritura, PF-05 lectura, PF-06 descifrado; se muestran en error existente del selector de publicaciones. Sin capturar datos personales, rutas, claves, errores originales, telemetría ni modificar controles de aislamiento, cifrado, almacenamiento o módulo nativo. Prueba de fallos simulados y ausencia de detalles sensibles. Pendiente CI, aprobación de integración, OTA compatible y reproducción física para identificar fase; todavía no se afirma reparación. No borrar borradores ni regenerar APK preventivamente.
+
 ## Entrega visual cerrada — evidencia técnica (2026-11-28)
 
 - W2.3 PR #163 → development 43c16b37; OTA push 46188025451 grupo 064df4ce-4e1d-40e5-aadd-36244bc15d97; visor #164 1d7a5413.
