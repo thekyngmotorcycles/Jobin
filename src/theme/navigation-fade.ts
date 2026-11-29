@@ -10,3 +10,11 @@ export function bottomNavigationGeometry(bottomInset:number){
 export function sectionSatinGeometry(_trackMargin:number,_trackInset:number){
  return {left:0,right:0,top:0,bottom:0};
 }
+
+/** Profile accordion silhouette: follow the top capsule, then merge smoothly with the full-width sheet. */
+export function sectionSatinPath(width:number,height:number,trackMargin:number,trackInset:number){
+ const w=Math.max(1,width),h=Math.max(1,height),top=Math.max(0,trackInset-4);
+ const shoulder=Math.min(w/3,Math.max(12,trackMargin+(h-2*trackInset)/2));
+ const edge=h*.68;
+ return `M 0 ${edge} C ${shoulder*.42} ${edge} ${shoulder*.40} ${top} ${shoulder} ${top} H ${w-shoulder} C ${w-shoulder*.40} ${top} ${w-shoulder*.42} ${edge} ${w} ${edge} V ${h} H 0 Z`;
+}

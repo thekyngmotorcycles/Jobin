@@ -18,7 +18,7 @@ test("Creator profiles use a scrollable five-section tab bar with accessible nam
  assert.ok(tabs.includes('accessibilityRole="tab"'));
  assert.ok(tabs.includes("accessibilityState={{selected}}"));
  assert.ok(tabs.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
- assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)"),"Rounded envelope with uniform clearance");
+ assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)"),"Continuous profile envelope spanning the full container");
  assert.ok(tabs.includes("Animated.parallel")&&tabs.includes("Animated.timing(position")&&tabs.includes("Animated.timing(pillWidth"),"One continuous position and width animation");
  assert.ok(tabs.includes("width:pillWidth")&&tabs.includes("translateX:position"));
  assert.ok(!tabs.includes("borderBottomColor:selected?jt.yellow:jt.bg"));

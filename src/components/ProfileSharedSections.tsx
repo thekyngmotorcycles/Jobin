@@ -1,4 +1,5 @@
 import {Ionicons} from "@expo/vector-icons";
+import Svg,{Path} from "react-native-svg";
 import {Animated,Image,Linking,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {BottomSheet} from "./social-ui";
@@ -13,7 +14,7 @@ import {jobeenTokens} from "../theme/jobeen";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_SEGMENTED,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
 import {jcardSurfaceMetrics} from "../theme/jcard";
-import {sectionSatinGeometry} from "../theme/navigation-fade";
+import {sectionSatinGeometry,sectionSatinPath} from "../theme/navigation-fade";
 import type {BusinessCardData,CardData} from "../lib/jcard";
 import {LanguageRing, languageLabel} from "./LanguageRing";
 import {BusinessAwards} from "./JobinCard";
@@ -39,6 +40,7 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
  const {width,fontScale}=useWindowDimensions();const reducedMotion=useReducedMotion();
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
  const [viewportWidth,setViewportWidth]=useState(width);
+ const [envelope,setEnvelope]=useState<{width:number;height:number}>({width,height:PROFILE_CONTROL_RHYTHM.sectionTouchHeight});
  const compact=width<380;
  const scroller=useRef<ScrollView|null>(null);
  const [layouts,setLayouts]=useState<Partial<Record<ProfileSection,{x:number;width:number}>>>({});
@@ -67,8 +69,10 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
   previousSection.current=section;
   scroller.current?.scrollTo({x:Math.max(0,layout.x+layout.width/2-viewportWidth/2),animated:!reducedMotion});
  },[layout,section,viewportWidth,reducedMotion,position,pillWidth]);
- return <View style={{width:"100%",zIndex:5,paddingHorizontal:compact?5:10,paddingTop:PROFILE_SEGMENTED.outerVerticalPadding,paddingBottom:PROFILE_SEGMENTED.outerVerticalPadding}}>
-  <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset),backgroundColor:jt.bg}}/>
+ return <View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setEnvelope(old=>old.width===width&&old.height===height?old:{width,height});}} style={{width:"100%",zIndex:5,paddingHorizontal:compact?5:10,paddingTop:PROFILE_SEGMENTED.outerVerticalPadding,paddingBottom:PROFILE_SEGMENTED.outerVerticalPadding}}>
+  <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)}}>
+   <Svg width="100%" height="100%" viewBox={`0 0 ${Math.max(1,envelope.width)} ${Math.max(1,envelope.height)}`} preserveAspectRatio="none" accessible={false}><Path d={sectionSatinPath(envelope.width,envelope.height,compact?5:10,PROFILE_SEGMENTED.trackInset)} fill={jt.bg}/></Svg>
+  </View>
   <View style={{position:"relative"}}>
    <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.trackInset,bottom:PROFILE_SEGMENTED.trackInset,backgroundColor:track,borderColor:jt.line,borderWidth:1,borderRadius:PROFILE_SEGMENTED.radius,shadowColor:jt.floatingCardShadow,shadowOffset:{width:0,height:pinned?2:1},shadowOpacity:theme==="light"?.08:.16,shadowRadius:3,elevation:pinned?2:1}}/>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
