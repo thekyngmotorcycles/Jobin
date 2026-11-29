@@ -44,6 +44,9 @@ W3.1 integrado #174 en 0d473b48, hosted v3 aprobado (6 referencias y digest 57f8
 ## W3.3 — candidato minimalismo y rendimiento
 W3.2 integrado #176 bc7ab1ff, visor #177 e4b54b64; capturas reales confirman apilado, búsqueda literal insuficiente y arrastre lento. Propietario autorizó continuar con filtros/lupa, última tarjeta completa, búsqueda local y caché selectiva. Primera implementación sin SQL nuevo: memoria de sesión, no persistir datos revocables, lote v3 en entrada/foreground, filtro v3 de una cara al seleccionar, actualización optimista y snapshot tras mover sin recargar lote exitoso. Favoritas antes de rangos manuales; primer arrastre parte del orden de servidor y puede recolocar otras favoritas si su prioridad visual difería. Validar gesto, expansión y tamaños físicamente. Proyección diferencial server-side, miniaturas realmente menores y persistencia tras cierre pendientes de medición y autorización. CI y merge pendientes, no iniciar W4.
 
+## W3.4 — candidato de refinamiento visual
+W3.3 integrado #178 93e1bebe, visor #179 6e279093. Capturas del propietario confirman cabecera limpia, fallo de contorno exterior, categorías demasiado anchas, expansión intermedia y pérdida de panal. Autorizó aplicar correcciones usando las referencias ya aportadas, sin nueva consulta Mobbin ni generación de imágenes. Candidato: fondo continuo compartido, solape 16 dp y borde inferior oculto, presentación temporal al frente con profundidad acotada, categorías horizontales compactas, etiqueta Filtros estable y panal original local restaurado. No altera orden persistente al seleccionar ni permisos. Personalización de fondo sigue local, falta contrato público por cara y aprobación hosted; no afirmar sincronización real. Revisar CI y gesto/medidas en Jelly. No APK, SQL alojado ni producción.
+
 ## Historial técnico previo (referencia; no instrucciones activas)
 
 ## W2.2 — ritmo del perfil y creación directa de grupos (2026-11-28)

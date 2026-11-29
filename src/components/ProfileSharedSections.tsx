@@ -68,7 +68,7 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
   scroller.current?.scrollTo({x:Math.max(0,layout.x+layout.width/2-viewportWidth/2),animated:!reducedMotion});
  },[layout,section,viewportWidth,reducedMotion,position,pillWidth]);
  return <View style={{width:"100%",zIndex:5,paddingHorizontal:compact?5:10,paddingTop:PROFILE_SEGMENTED.outerVerticalPadding,paddingBottom:PROFILE_SEGMENTED.outerVerticalPadding}}>
-  <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset),borderRadius:999,backgroundColor:jt.bg}}/>
+  <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset),backgroundColor:jt.bg}}/>
   <View style={{position:"relative"}}>
    <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.trackInset,bottom:PROFILE_SEGMENTED.trackInset,backgroundColor:track,borderColor:jt.line,borderWidth:1,borderRadius:PROFILE_SEGMENTED.radius,shadowColor:jt.floatingCardShadow,shadowOffset:{width:0,height:pinned?2:1},shadowOpacity:theme==="light"?.08:.16,shadowRadius:3,elevation:pinned?2:1}}/>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"

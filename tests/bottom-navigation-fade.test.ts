@@ -25,8 +25,8 @@ test("All mobile navigation shares the same contained decorative surface",()=>{
   const s=source(p);assert.ok(s.includes("<SharedBottomNavigation"));assert.ok(!s.includes("profileOpaque"));
  }
 });
-test("Outer section envelope has equal clearance from the painted track",()=>{
- for(const margin of [5,10]){const g=sectionSatinGeometry(margin,5);assert.equal(margin-g.left,5);assert.equal(margin-g.right,5);assert.equal(g.top,0);assert.equal(g.bottom,0);}
+test("Outer section envelope reaches both screen edges independently of the capsule",()=>{
+ for(const margin of [5,10]){const g=sectionSatinGeometry(margin,5);assert.equal(g.left,0);assert.equal(g.right,0);assert.equal(g.top,0);assert.equal(g.bottom,0);}
 });
 
 test("Home header and shared lower capsule have balanced painted heights without reducing hit targets",()=>{
