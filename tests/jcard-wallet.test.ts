@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage} from "../src/lib/jcard-wallet.ts";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage,walletDragItems,walletDragDestination,walletContactUri} from "../src/lib/jcard-wallet.ts";
 import type {SavedJCard} from "../src/lib/saved-jcards";
 const make=(id:string,values:Partial<SavedJCard>={}):SavedJCard=>({targetId:id,side:"business",title:"Empresa "+id,subtitle:"Climatización HVAC",favorite:false,savedAt:"2026-11-20",available:true,...values});
 const a=make("a",{favorite:true}),b=make("b",{subtitle:"Electricidad",savedAt:"2026-11-25"}),c=make("c",{side:"personal",title:"Profesional",subtitle:"JCard personal"}),hidden=make("d",{available:false,title:"JCard no disponible",subtitle:"El propietario ocultó la tarjeta"});
@@ -85,4 +85,43 @@ test("Group input is immediately editable and adds with one action without a rev
  assert.ok(ui.includes("onSubmitEditing={addGroup}"));
  assert.ok(!ui.includes("creatingGroup")&&!ui.includes("+ Crear grupo"));
  assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
+});
+
+test("W3 personal categories require actual public official codes and do not classify hidden cards",()=>{
+ const catalog=[{code:"climate",label:"Climatización HVAC"}];
+ const x=make("p",{side:"personal",professionCode:"tecnico_hvac_aire_acondicionado",professionLabel:"Técnico HVAC",categoryCode:"climate"});
+ assert.equal(walletCategory(x,catalog).key,"personal:climate");
+ assert.equal(walletCategory({...x,available:false},catalog).key,"unavailable");
+ assert.equal(walletCategory({...x,categoryCode:"invented"},catalog).key,"personal");
+ assert.deepEqual(walletResults([x],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[x]);
+ assert.deepEqual(walletResults([{...x,available:false,title:"JCard no disponible",subtitle:"No disponible"}],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[]);
+});
+
+test("W3 availability and contact stay purpose-specific and scoped",()=>{
+ const sql=readFileSync("supabase/security-review/jcard-wallet-w3.sql","utf8");
+ const api=readFileSync("src/lib/saved-jcards.ts","utf8");
+ assert.ok(sql.includes("shared boolean not null default false"));
+ assert.ok(sql.includes("alter table jobeen_private.wallet_availability_consent enable row level security"));
+ assert.ok(sql.includes("public.jcard_public_contact_details(p_target)"));
+ assert.ok(!sql.includes("public.jcard_public_contact(p_target)"));
+ assert.ok(sql.indexOf("not coalesce(jobeen_private.can_bookmark_jcard(p_target,p_side),false)")<sql.indexOf("details:=public.jcard_public_contact_details(p_target)"));
+ assert.ok(sql.includes("jobeen_private.public_business_card_rows()"));
+ assert.ok(sql.includes("where saver_id=viewer and target_id=p_target and card_side=p_side"));
+ assert.ok(!sql.includes("auth.users"));
+ assert.ok(api.includes('rpc("jobeen_wallet_contact_action"'));
+ assert.ok(api.includes('rpc("jobeen_wallet_set_availability_preference"'));
+});
+
+test("W3 drag uses complete exact server order",()=>{
+ assert.deepEqual(walletDragItems([a,b],{total:2,keys:["b:business","a:business"]}),[b,a]);
+ assert.equal(walletDragItems([a,b],{total:251,keys:["b:business","a:business"]}),null);
+ assert.equal(walletDragItems([a,b],{total:2,keys:["b:business","x:personal"]}),null);
+ assert.equal(walletDragDestination(1,128,64,4),3);
+ assert.equal(walletDragDestination(2,-999,64,4),0);
+});
+test("W3 contact URI rejects unsafe values",()=>{
+ assert.equal(walletContactUri("phone","+1 (555) 123-4567"),"tel:+15551234567");
+ assert.equal(walletContactUri("email","a@example.com"),"mailto:a%40example.com");
+ assert.equal(walletContactUri("phone","javascript:alert(1)"),null);
+ assert.equal(walletContactUri("email","a@example.com\nBcc:x@y.com"),null);
 });

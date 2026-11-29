@@ -1,17 +1,18 @@
 import {Ionicons} from "@expo/vector-icons";
 import {CategoryGlyph} from "./CategoryGlyph";
+import {WalletOrderDialog} from "./WalletOrderDialog";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
-import {ActivityIndicator,Alert,KeyboardAvoidingView,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
+import {ActivityIndicator,Alert,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
 import {loadCatalog} from "../lib/professional-api";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
-import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
-import {listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,moveWalletCard,type SavedJCard} from "../lib/saved-jcards";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,walletDragItems,walletContactUri,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
+import {listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,moveWalletCard,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
 
 /** Saved JCards point to visible public profiles, never to stale contact snapshots. */
 export function SavedJCardsGallery({owner}:{owner:string}){
@@ -25,6 +26,8 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  const [edit,setEdit]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
  const [note,setNote]=useState("");const [selectedGroups,setSelectedGroups]=useState<string[]>([]);const [newGroup,setNewGroup]=useState("");const [editError,setEditError]=useState("");
  const [sortOpen,setSortOpen]=useState(false);
+ const [snapshot,setSnapshot]=useState<WalletOrderSnapshot|null>(null),[orderOpen,setOrderOpen]=useState(false);
+ const [contact,setContact]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null),[actionError,setActionError]=useState("");
  const [viewport,setViewport]=useState(0);const [browse,setBrowse]=useState(false);
  const cardWidth=Math.max(0,Math.min(340,viewport-26));
  const [items,setItems]=useState<SavedJCard[]>([]);
@@ -38,21 +41,22 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  const refresh=useCallback(async(expected?:MessageScope)=>{
   const generation=++revision.current;
   const valid=()=>activeRef.current&&revision.current===generation;
-  setItems([]);setReady(false);setLoading(true);setError("");
+  setItems([]);setReady(false);setLoading(true);setError("");setSnapshot(null);setContact(null);setOrderOpen(false);
   try{
    const scope=await captureMessageScope(expected??scopeRef.current??undefined);
    if(scope.owner!==owner||!valid())return;
    scopeRef.current=scope;
    const next=await listSavedJCards(owner,scope);
+   const orderSnapshot=await loadWalletOrderSnapshot(owner,scope).catch(()=>null);
    const official=await loadCatalog().then(c=>c.categories).catch(()=>[]);
    await assertMessageScope(scope);
-   if(valid()){setCatalog(official);setItems(next);setReady(true);}
+   if(valid()){setCatalog(official);setItems(next);setSnapshot(orderSnapshot);setReady(true);}
   }catch(e){if(valid()){setItems([]);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}
  },[owner]);
  useFocusEffect(useCallback(()=>{
   activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("recent");setBrowse(false);setEdit(null);setReadNote(null);setSortOpen(false);void refresh();
-  return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);};
+  return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setOrderOpen(false);setContact(null);setActionError("");};
  },[refresh]));
  const groups=useMemo(()=>ready?walletGroups(items,catalog):[],[items,catalog,ready]);
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
@@ -115,6 +119,21 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
  const manual=order==="manual"&&!query.trim()&&!category&&!privateGroup&&filter==="all";
+ const dragItems=useMemo(()=>walletDragItems(items,snapshot),[items,snapshot]);
+ const moveTo=async(item:SavedJCard,anchor:SavedJCard,after:boolean)=>{
+  const scope=scopeRef.current,generation=revision.current;if(!scope||!snapshot||!manual||!dragItems||busyRef.current||!validAction(item,scope)||!validAction(anchor,scope))return;
+  busyRef.current=true;setBusy(item.targetId+item.side);
+  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope)||!validAction(anchor,scope))return;await moveWalletCardTo(item,anchor,after,snapshot.version,owner,scope);if(revision.current===generation&&validAction(item,scope))await refresh(scope);}
+  catch{if(activeRef.current&&scopeRef.current===scope){await refresh(scope);if(activeRef.current&&scopeRef.current===scope)setActionError("El orden cambió o no pudo guardarse. Revisa la lista e inténtalo de nuevo.");}}
+  finally{busyRef.current=false;if(activeRef.current)setBusy("");}
+ };
+ const contactAction=async(kind:"message"|"phone"|"email")=>{
+  if(!contact||busyRef.current||contact.generation!==revision.current||!validAction(contact.item,contact.scope))return;
+  const {item,scope,generation}=contact;busyRef.current=true;setBusy(item.targetId+item.side);setActionError("");
+  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope))return;const result=await resolveWalletContactAction(item,kind,owner,scope);if(revision.current!==generation||!validAction(item,scope))return;if(!result){setActionError("Esta acción no está disponible o el dato no es público.");return;}if(kind==="message"){setContact(null);router.push({pathname:"/message",params:{user:item.targetId,name:item.title}});return;}const uri=result.value&&walletContactUri(kind,result.value);if(!uri){setActionError("El dato público no tiene un formato válido.");return;}await Linking.openURL(uri);if(activeRef.current&&scopeRef.current===scope)setContact(null);}
+  catch{if(activeRef.current&&scopeRef.current===scope)setActionError("No se pudo abrir el contacto. Vuelve a intentarlo.");}
+  finally{busyRef.current=false;if(activeRef.current)setBusy("");}
+ };
  const orders:readonly {id:WalletOrder;label:string}[]=[{id:"recent",label:"Guardadas recientemente"},{id:"used",label:"Más utilizadas"},{id:"favorite",label:"Favoritas primero"},{id:"name",label:"Nombre A–Z"},{id:"manual",label:"Mi orden"}];
  const chip=(label:string,selected:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected}} onPress={onPress}
   style={{position:"relative",minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,paddingHorizontal:12,paddingVertical:9,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
@@ -155,7 +174,9 @@ export function SavedJCardsGallery({owner}:{owner:string}){
      {item.favorite&&<Ionicons name="star" size={16} color={colors.yellow}/>}
     </View>
     <Text numberOfLines={2} style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:foreground}}>{item.title}</Text>
-    {!available&&<Text numberOfLines={2} style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>}
+    {available&&item.professionLabel&&<Text numberOfLines={2} style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.professionLabel}</Text>}
+     {available&&item.workStatus&&<Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary}}>{item.workStatus==="AVAILABLE"?"Disponible":"Trabajando"} · Estado declarado</Text>}
+     {!available&&<Text numberOfLines={2} style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>}
    </Pressable>
    <View style={{paddingHorizontal:12,paddingBottom:8,minHeight:typeof width==="number"?Math.max(56,lh.secondary*2*Math.max(1,fontScale)+lh.micro*Math.max(1,fontScale)+12):memberships.length||item.note?48:0,justifyContent:"space-between"}}>
     {!!item.note&&<Pressable accessibilityRole="button" accessibilityLabel="Leer nota completa" onPress={()=>void readFullNote(item)} style={{minHeight:48,gap:4,justifyContent:"center"}}><View style={{flexDirection:"row",gap:6,alignItems:"flex-start"}}><Ionicons name="lock-closed-outline" size={14} color={secondary}/><Text numberOfLines={2} ellipsizeMode="tail" style={{flex:1,fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.note}</Text></View><Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:foreground}}>Ver nota</Text></Pressable>}
@@ -163,7 +184,8 @@ export function SavedJCardsGallery({owner}:{owner:string}){
    </View>
    <View style={{borderTopWidth:1,borderTopColor:available&&dark?secondary:colors.line,flexDirection:"row",justifyContent:"flex-end",alignItems:"center",minHeight:48,flexWrap:"wrap"}}>
     {manual&&([-1,1] as const).map(direction=><Pressable key={direction} accessibilityRole="button" accessibilityLabel={direction===-1?"Mover tarjeta arriba":"Mover tarjeta abajo"} disabled={!!busy||(direction===-1?visible[0]===item:visible[visible.length-1]===item)} onPress={()=>void move(item,direction)} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><Ionicons name={direction===-1?"chevron-up":"chevron-down"} color={foreground} size={20}/></Pressable>)}
-    <Pressable accessibilityRole="button" accessibilityLabel={"Editar nota y grupos de "+item.title} disabled={!!busy} onPress={()=>startEdit(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="create-outline" size={20} color={foreground}/></Pressable>
+    {available&&snapshot&&<Pressable accessibilityRole="button" accessibilityLabel={"Contacto rápido de "+item.title} disabled={!!busy} onPress={()=>{const scope=scopeRef.current;if(scope&&validAction(item,scope)){setActionError("");setContact({item,scope,generation:revision.current});}}} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><Ionicons name="call-outline" size={20} color={foreground}/></Pressable>}
+     <Pressable accessibilityRole="button" accessibilityLabel={"Editar nota y grupos de "+item.title} disabled={!!busy} onPress={()=>startEdit(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="create-outline" size={20} color={foreground}/></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={item.favorite?"Quitar de favoritas":"Marcar como favorita"} disabled={!!busy} onPress={()=>void changeFavorite(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}>
      <Ionicons name={item.favorite?"star":"star-outline"} size={20} color={item.favorite?colors.yellow:foreground}/>
     </Pressable>
@@ -180,7 +202,7 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   </View>
   <View style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:24,backgroundColor:colors.surface,flexDirection:"row",alignItems:"center",paddingHorizontal:12,gap:8}}>
    <Ionicons name="search-outline" size={18} color={colors.ink2}/>
-   <TextInput accessibilityLabel="Buscar en mis JCards" placeholder="Buscar nombre, nota o grupo" placeholderTextColor={colors.ink2}
+   <TextInput accessibilityLabel="Buscar en mis JCards" placeholder="Buscar nombre, profesión, nota o grupo" placeholderTextColor={colors.ink2}
     value={query} onChangeText={setQuery} style={{flex:1,minWidth:0,minHeight:48,color:colors.ink,fontSize:ty.input,lineHeight:lh.input,paddingVertical:8}}/>
    {!!query&&<Pressable accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" onPress={()=>setQuery("")} style={{minHeight:48,minWidth:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="close" size={18} color={colors.ink}/></Pressable>}
   </View>
@@ -221,9 +243,14 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   </View>}
   {!loading&&!error&&ready&&items.length>0&&!overview&&<View style={{gap:8}}>
    <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>{privateGroup?privateGroups.find(g=>g.key===privateGroup)?.label??"Grupo":category?groups.find(g=>g.key===category)?.label??"Categoría":filter==="favorites"?"Favoritas":orders.find(o=>o.id===order)?.label??"JCards"} ({visible.length})</Text>
-   {manual&&<Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>Usa las flechas para mover las tarjetas. El orden se guarda en tu cuenta.</Text>}
+   {manual&&<><Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>Usa las flechas para mover las tarjetas. El orden se guarda en tu cuenta.</Text>{dragItems&&dragItems.length>1&&<Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>{setActionError("");setOrderOpen(true);}} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="reorder-three-outline" size={24} color={colors.ink}/><Text style={{color:colors.ink,fontSize:ty.action}}>Reorganizar arrastrando</Text></Pressable>}{snapshot&&snapshot.total>250&&<Text style={{color:colors.ink2,fontSize:ty.secondary}}>El arrastre requiere que toda la colección esté visible.</Text>}</>}
    {visible.length===0?<Text style={{color:colors.ink2,fontSize:ty.body,lineHeight:lh.body}}>No hay JCards con estos filtros.</Text>:visible.map(item=>tile(item,"100%"))}
   </View>}
+  {!!actionError&&!contact&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink,fontSize:ty.secondary}}>{actionError}</Text>}
+  <WalletOrderDialog items={dragItems??[]} visible={orderOpen&&manual&&ready&&!!dragItems} busy={!!busy} onClose={()=>setOrderOpen(false)} onMove={(item,anchor,after)=>void moveTo(item,anchor,after)}/>
+  <Modal visible={!!contact&&ready&&contact.generation===revision.current} transparent animationType="none" onRequestClose={()=>{if(!busyRef.current)setContact(null);}}>
+   <View style={{flex:1,justifyContent:"center",padding:16,backgroundColor:colors.uploadScrim}}><View style={{backgroundColor:colors.surface,borderRadius:20,padding:16,gap:8,maxHeight:modalMaxHeight}}><Text style={{fontSize:ty.modalTitle,color:colors.ink,fontWeight:"600"}}>Contacto rápido</Text><Text numberOfLines={2} style={{fontSize:ty.body,color:colors.ink2}}>{contact?.item.title}</Text><ScrollView style={{flexShrink:1}}>{([{kind:"message",label:"Enviar mensaje",icon:"paper-plane-outline"},{kind:"phone",label:"Llamar",icon:"call-outline"},{kind:"email",label:"Enviar correo",icon:"mail-outline"}] as const).map(a=><Pressable key={a.kind} accessibilityRole="button" disabled={!!busy} onPress={()=>void contactAction(a.kind)} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}><Ionicons name={a.icon} size={22} color={colors.ink}/><Text style={{fontSize:ty.action,color:colors.ink}}>{a.label}</Text></Pressable>)}{!!actionError&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink2,fontSize:ty.secondary}}>{actionError}</Text>}</ScrollView><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>setContact(null)} style={{minHeight:48,justifyContent:"center",alignItems:"center"}}><Text style={{color:colors.ink,fontSize:ty.action}}>Cerrar</Text></Pressable></View></View>
+  </Modal>
   <Modal visible={!!edit&&ready} transparent animationType="none" onRequestClose={()=>{if(!busyRef.current)setEdit(null);}}>
    <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":undefined} style={{flex:1,backgroundColor:colors.uploadScrim,justifyContent:"center",paddingHorizontal:16,paddingTop:insets.top+8,paddingBottom:insets.bottom+8}}>
     <View style={{maxHeight:modalMaxHeight,flexShrink:1,backgroundColor:colors.surface,borderRadius:20,overflow:"hidden"}}>
