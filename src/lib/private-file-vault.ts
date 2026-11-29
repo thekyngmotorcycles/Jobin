@@ -42,9 +42,11 @@ function associatedData(ref:PrivateFileRef){
 // Fixed diagnostic codes only; no underlying provider details.
 export type PrivateFileStage="PF-01"|"PF-02"|"PF-03"|"PF-04"|"PF-05"|"PF-06";
 export class PrivateFileOperationError extends Error {
- constructor(readonly stage:PrivateFileStage){
+ readonly stage:PrivateFileStage;
+ constructor(stage:PrivateFileStage){
   super("No se pudo completar la operación del archivo privado.");
   this.name="PrivateFileOperationError";
+  this.stage=stage;
  }
 }
 export function createPrivateFileVault(crypto:PrivateFileCrypto,files:PrivateCiphertextFiles,verify:(scope:MessageScope)=>Promise<unknown>){
