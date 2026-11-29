@@ -1,6 +1,7 @@
 import type {SavedJCard} from "./saved-jcards";
 import type {CategoryIcon} from "./business-category-art.ts";
 import {resolveCategory} from "./category-icons.ts";
+import {rankJobinLocalText} from "./jobin-search.ts";
 export type WalletOrder="recent"|"name"|"favorite"|"used"|"manual";
 export function walletSearchKey(value:string){return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").trim();}
 export type WalletCatalogCategory={code:string;label:string};
@@ -22,15 +23,15 @@ export function walletGroups(items:readonly SavedJCard[],catalog:readonly Wallet
 }
 const recent=(a:SavedJCard,b:SavedJCard)=>b.savedAt.localeCompare(a.savedAt)||a.targetId.localeCompare(b.targetId)||a.side.localeCompare(b.side);
 export function walletResults(items:readonly SavedJCard[],options:{query:string;category:string;filter:"all"|"favorites";order:WalletOrder;privateGroup?:string;catalog?:readonly WalletCatalogCategory[]}){
- const terms=walletSearchKey(options.query).split(/\s+/).filter(Boolean);
+ const scores=new Map<SavedJCard,number>();
  return items.filter(item=>{
   const category=walletCategory(item,options.catalog);
   if(options.category&&category.key!==options.category)return false;
   if(options.filter==="favorites"&&!item.favorite)return false;
   if(options.privateGroup&&!walletUnifiedGroups(item).some(g=>walletSearchKey(g)===options.privateGroup))return false;
-  const text=walletSearchKey(item.title+" "+item.subtitle+" "+(item.available?(item.professionLabel??"")+" "+(item.professionCode??""):"")+" "+category.label+" "+category.shortLabel+" "+(item.note??"")+" "+(item.groups??[]).join(" ")+" "+(item.tags??[]).join(" ")+" "+(item.available?(item.side==="business"?"negocio empresarial":"personal profesional"):""));
-  return terms.every(term=>text.includes(term));
- }).sort((a,b)=>options.order==="manual"?manualCompare(a,b):Number(b.available)-Number(a.available)||(options.order==="name"?a.title.localeCompare(b.title,"es"):options.order==="favorite"?Number(b.favorite)-Number(a.favorite)||manualCompare(a,b):options.order==="used"?usageCompare(a,b):0)||recent(a,b));
+  const text=walletSearchKey((item.available?item.title+" "+item.subtitle:"")+" "+(item.available?(item.professionLabel??"")+" "+(item.professionCode??""):"")+" "+category.label+" "+category.shortLabel+" "+(item.note??"")+" "+(item.groups??[]).join(" ")+" "+(item.tags??[]).join(" ")+" "+(item.available?(item.side==="business"?"negocio empresarial":"personal profesional"):""));
+  const score=rankJobinLocalText(options.query,text);scores.set(item,score);return score>0;
+ }).sort((a,b)=>(options.query.trim()?(scores.get(b)??0)-(scores.get(a)??0):0)||(options.order==="manual"?manualCompare(a,b):Number(b.available)-Number(a.available)||(options.order==="name"?a.title.localeCompare(b.title,"es"):options.order==="favorite"?Number(b.favorite)-Number(a.favorite)||manualCompare(a,b):options.order==="used"?usageCompare(a,b):0)||recent(a,b)));
 }
 export function walletHighlights(items:readonly SavedJCard[]){
  return items.filter(item=>item.available).sort((a,b)=>Number(b.favorite)-Number(a.favorite)||usageCompare(a,b)||recent(a,b)).slice(0,8);
@@ -103,4 +104,23 @@ export function walletStackTarget(index:number,delta:number,centers:readonly (nu
  let result=index,best=Math.abs(delta);
  for(let i=range[0];i<=range[1];i++){const center=centers[i];if(center===undefined)continue;const distance=Math.abs(center-origin-delta);if(distance<best){best=distance;result=i;}}
  return result;
+}
+
+/** A fresh authorized projection is authoritative, never merge stale public fields. */
+export function mergeWalletProjection(previous:readonly SavedJCard[],fresh:readonly SavedJCard[]):SavedJCard[]{
+ const old=new Map(previous.map(item=>[walletCardKey(item),item]));
+ return fresh.map(item=>{const before=old.get(walletCardKey(item));return before&&JSON.stringify(before)===JSON.stringify(item)?before:item;});
+}
+export function walletMoveKeys(keys:readonly string[],source:string,anchor:string,after:boolean):string[]{
+ if(source===anchor||!keys.includes(source)||!keys.includes(anchor))return [...keys];
+ const next=keys.filter(k=>k!==source),pos=next.indexOf(anchor);
+ next.splice(pos+(after?1:0),0,source);return next;
+}
+export function walletRanks(items:readonly SavedJCard[],keys:readonly string[]):SavedJCard[]{
+ const ranks=new Map(keys.map((k,i)=>[k,i]));
+ return items.map(item=>{const rank=ranks.get(walletCardKey(item));return rank===undefined||rank===item.manualRank?item:{...item,manualRank:rank};});
+}
+export function walletShortCategory(category:ReturnType<typeof walletCategory>){
+ const short:Record<string,string>={"category:climate":"HVAC","category:motorcycles":"Motos","category:maintenance":"Mant.","category:refrigeration":"Refrig."};
+ return short[category.key]??category.shortLabel;
 }

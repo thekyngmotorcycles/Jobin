@@ -4,16 +4,16 @@ import {WalletStack} from "./WalletStack";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
-import {ActivityIndicator,Alert,Animated,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
+import {ActivityIndicator,Alert,Animated,AppState,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens,jcardArtTokens} from "../theme/jobeen";
-import {JobeenHoneycomb} from "./JobinCard";
 import {Avatar} from "./social-ui";
 import {personalAvatarUrl} from "../lib/personal-jcard-photo";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
+import Reanimated,{LinearTransition,useReducedMotion} from "react-native-reanimated";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
-import {walletCategory,walletGroups,walletResults,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,walletDragItems,walletContactUri,walletCardKey,walletStackMetrics,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
+import {walletCategory,walletGroups,walletResults,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,walletDragItems,walletContactUri,walletCardKey,walletStackMetrics,mergeWalletProjection,walletMoveKeys,walletRanks,walletShortCategory,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
 import {loadWalletCatalog,listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
 
 /** Saved JCards point to visible public profiles, never to stale contact snapshots. */
@@ -28,6 +28,11 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
  const [edit,setEdit]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
  const [note,setNote]=useState("");const [selectedGroups,setSelectedGroups]=useState<string[]>([]);const [newGroup,setNewGroup]=useState("");const [editError,setEditError]=useState("");
  const [sortOpen,setSortOpen]=useState(false);
+ const [mode,setMode]=useState<"all"|"favorites"|"categories"|"groups">("all");
+ const [searchOpen,setSearchOpen]=useState(false);
+ const reducedMotion=useReducedMotion();
+ const [checkingKey,setCheckingKey]=useState<string|null>(null);
+ const selectionSeq=useRef(0);
  const [snapshot,setSnapshot]=useState<WalletOrderSnapshot|null>(null);
  const [selected,setSelected]=useState<string|null>(null);
  const [contact,setContact]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null),[actionError,setActionError]=useState("");
@@ -43,10 +48,12 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
  const initialCount=walletStackMetrics(fontScale,height).initialCount;
  const [renderLimit,setRenderLimit]=useState(initialCount);
  const listEnd=useRef<View|null>(null),lastMeasure=useRef(0),measurementPending=useRef(false);
- const refresh=useCallback(async(expected?:MessageScope)=>{
+ const refresh=useCallback(async(expected?:MessageScope,preserve=false)=>{
   const generation=++revision.current;
   const valid=()=>activeRef.current&&revision.current===generation;
-  setItems([]);setReady(false);setLoading(true);setError("");setSnapshot(null);setContact(null);setSelected(null);setRenderLimit(initialCount);
+  selectionSeq.current++;setCheckingKey(null);
+  if(!preserve){setItems([]);setReady(false);setSelected(null);setRenderLimit(initialCount);}
+  setLoading(true);setError("");setSnapshot(null);setContact(null);
   try{
    const scope=await captureMessageScope(expected??scopeRef.current??undefined);
    if(scope.owner!==owner||!valid())return;
@@ -55,23 +62,24 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    const orderSnapshot=loadWalletOrderSnapshot(owner,scope).catch(()=>null);
    const [next,official]=await Promise.all([listSavedJCards(owner,scope),loadWalletCatalog(owner,scope)]);
    await assertMessageScope(scope);
-   if(valid()){setCatalog(official);setItems(next);setReady(true);}
+   if(valid()){setCatalog(official);setItems(old=>mergeWalletProjection(old,next));setOrder(next.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);}
    void orderSnapshot.then(async value=>{try{await assertMessageScope(scope);if(valid())setSnapshot(value);}catch{/* Session changed. */}});
-  }catch(e){if(valid()){setItems([]);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
+  }catch(e){if(valid()){setItems([]);setReady(false);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}
  },[owner,initialCount]);
  useFocusEffect(useCallback(()=>{
-  activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("favorite");setEdit(null);setReadNote(null);setSortOpen(false);void refresh();
-  return()=>{activeRef.current=false;revision.current++;scopeRef.current=null;setReady(false);setItems([]);setSelected(null);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setContact(null);setActionError("");};
+  activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("favorite");setMode("all");setSearchOpen(false);setEdit(null);setReadNote(null);setSortOpen(false);void refresh();
+  return()=>{activeRef.current=false;revision.current++;selectionSeq.current++;setCheckingKey(null);scopeRef.current=null;setReady(false);setItems([]);setSelected(null);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setContact(null);setActionError("");};
  },[refresh]));
+ useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(state==="active"&&activeRef.current&&!busyRef.current)void refresh(scopeRef.current??undefined,true);});return()=>sub.remove();},[refresh]);
  const groups=useMemo(()=>ready?walletGroups(items,catalog):[],[items,catalog,ready]);
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
- const visible=useMemo(()=>ready?walletResults(items,{query,category,filter,order,privateGroup,catalog}):[],[items,query,category,filter,order,privateGroup,catalog,ready]);
+ const visible=useMemo(()=>{if(!ready)return [];const rows=walletResults(items,{query,category,filter,order,privateGroup,catalog});if(!query.trim()&&mode==="categories"&&!category)return rows.sort((a,b)=>walletCategory(a,catalog).label.localeCompare(walletCategory(b,catalog).label,"es"));if(!query.trim()&&mode==="groups"&&!privateGroup)return rows.sort((a,b)=>(walletUnifiedGroups(a)[0]??"").localeCompare(walletUnifiedGroups(b)[0]??"","es"));return rows;},[items,query,category,filter,order,privateGroup,catalog,ready,mode]);
  
  // Keep the existing parent profile ScrollView and its pinned tabs. Mount the
  // next batch only when its footer is near the window; no nested vertical list,
  // no eager download of the 250 saved portraits.
- useEffect(()=>{setRenderLimit(initialCount);setSelected(null);},[query,category,privateGroup,filter,order,initialCount]);
+ useEffect(()=>{setRenderLimit(initialCount);setSelected(null);selectionSeq.current++;setCheckingKey(null);},[query,category,privateGroup,filter,mode,initialCount]);
  const maybeExpand=useCallback((force=false)=>{
   if(!activeRef.current||!ready||visible.length<=renderLimit||!listEnd.current||measurementPending.current)return;
   const now=Date.now();if(!force&&now-lastMeasure.current<120)return;
@@ -96,7 +104,7 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    if(!validAction(item,scope))return;
    if(operation==="favorite")await setSavedJCardFavorite(item.targetId,item.side,!item.favorite,owner,scope);
    else await removeSavedJCard(item.targetId,item.side,owner,scope);
-   if(activeRef.current&&scopeRef.current===scope)await refresh(scope);
+   if(activeRef.current&&scopeRef.current===scope){await assertMessageScope(scope);setItems(old=>operation==="favorite"?old.map(row=>walletCardKey(row)===walletCardKey(item)?{...row,favorite:!item.favorite}:row):old.filter(row=>walletCardKey(row)!==walletCardKey(item)));if(operation==="remove"){setSelected(null);const next=await loadWalletOrderSnapshot(owner,scope);await assertMessageScope(scope);if(activeRef.current&&scopeRef.current===scope)setSnapshot(next);}}
   }catch(e){if(activeRef.current&&scopeRef.current===scope){setItems([]);setReady(false);setError(e instanceof Error?e.message:"No se pudo actualizar la tarjeta.");}}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
@@ -130,18 +138,20 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    await captureMessageScope(scope);
    if(revision.current!==generation||!validAction(item,scope))return;
    await updateWalletDetails(item,details,owner,scope);
-   if(revision.current===generation&&validAction(item,scope)){setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");await refresh(scope);}
+   if(revision.current===generation&&validAction(item,scope)){setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");await assertMessageScope(scope);setItems(old=>old.map(row=>walletCardKey(row)===walletCardKey(item)?{...row,...details}:row));}
   }catch{if(revision.current===generation&&activeRef.current&&scopeRef.current===scope)setEditError("No se guardaron los cambios. Vuelve a intentarlo.");}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
- const manual=order==="manual"&&!query.trim()&&!category&&!privateGroup&&filter==="all";
+ const manual=mode==="all"&&!query.trim()&&!category&&!privateGroup&&filter==="all";
  const dragItems=useMemo(()=>walletDragItems(items,snapshot),[items,snapshot]);
- const canDrag=!!dragItems&&!query.trim()&&!category&&!privateGroup&&filter==="all"&&(order==="manual"||order==="favorite");
+ const canDrag=!!dragItems&&manual&&!loading;
  const moveTo=async(item:SavedJCard,anchor:SavedJCard,after:boolean)=>{
   const scope=scopeRef.current,generation=revision.current;if(!scope||!snapshot||!canDrag||!dragItems||busyRef.current||!validAction(item,scope)||!validAction(anchor,scope))return;
   busyRef.current=true;setBusy(item.targetId+item.side);
-  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope)||!validAction(anchor,scope))return;await moveWalletCardTo(item,anchor,after,snapshot.version,owner,scope);if(revision.current===generation&&validAction(item,scope))await refresh(scope);}
-  catch{if(activeRef.current&&scopeRef.current===scope){await refresh(scope);if(activeRef.current&&scopeRef.current===scope)setActionError("El orden cambió o no pudo guardarse. Revisa la lista e inténtalo de nuevo.");}}
+  const nextKeys=walletMoveKeys(snapshot.keys,walletCardKey(item),walletCardKey(anchor),after);
+  setItems(old=>walletRanks(old,nextKeys));setOrder("manual");
+  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope)||!validAction(anchor,scope))return;await moveWalletCardTo(item,anchor,after,snapshot.version,owner,scope);const nextSnapshot=await loadWalletOrderSnapshot(owner,scope);await assertMessageScope(scope);if(revision.current===generation&&activeRef.current&&scopeRef.current===scope){if(!nextSnapshot)throw Error("Orden no confirmado");setSnapshot(nextSnapshot);setItems(old=>walletRanks(old,nextSnapshot.keys));}}
+  catch{if(activeRef.current&&scopeRef.current===scope){await refresh(scope,true);if(activeRef.current&&scopeRef.current===scope)setActionError("El orden cambió o no pudo guardarse. Revisa la lista e inténtalo de nuevo.");}}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
  const contactAction=async(kind:"message"|"phone"|"email")=>{
@@ -151,7 +161,22 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
   catch{if(activeRef.current&&scopeRef.current===scope)setActionError("No se pudo abrir el contacto. Vuelve a intentarlo.");}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
- const orders:readonly {id:WalletOrder;label:string}[]=[{id:"recent",label:"Guardadas recientemente"},{id:"used",label:"Más utilizadas"},{id:"favorite",label:"Favoritas primero"},{id:"name",label:"Nombre A–Z"},{id:"manual",label:"Mi orden"}];
+ const filterOptions=[{id:"all",label:"Todas",icon:"wallet-outline"},{id:"favorites",label:"Favoritas",icon:"star-outline"},{id:"categories",label:"Categorías",icon:"grid-outline"},{id:"groups",label:"Grupos",icon:"people-outline"}] as const;
+ const filterLabel=filterOptions.find(option=>option.id===mode)?.label??"Filtros";
+ const selectMode=(next:typeof mode)=>{setMode(next);setFilter(next==="favorites"?"favorites":"all");setCategory("");setPrivateGroup("");setSortOpen(false);};
+ const selectCard=async(item:SavedJCard)=>{
+  const key=walletCardKey(item),scope=scopeRef.current,generation=revision.current;
+  if(!scope||!validAction(item,scope)||busyRef.current)return;
+  if(selected===key&&!checkingKey){if(item.available)void openCard(item);else setSelected(null);return;}
+  setSelected(key);const request=++selectionSeq.current;setCheckingKey(key);
+  try{const rows=await listSavedJCards(owner,scope,item);await assertMessageScope(scope);
+   if(activeRef.current&&revision.current===generation&&selectionSeq.current===request&&scopeRef.current===scope){
+    const current=rows.find(row=>walletCardKey(row)===key);
+    setItems(old=>mergeWalletProjection(old,old.flatMap(row=>walletCardKey(row)===key?(current?[current]:[]):[row])));
+   }
+  }catch{if(activeRef.current&&revision.current===generation&&selectionSeq.current===request){setSelected(null);setActionError("No pudimos verificar esta JCard.");void refresh(scope,true);}}
+  finally{if(activeRef.current&&selectionSeq.current===request)setCheckingKey(null);}
+ };
  const chip=(label:string,selected:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected}} onPress={onPress}
   style={{position:"relative",minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,paddingHorizontal:12,paddingVertical:9,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius}}>
   <View pointerEvents="none" accessible={false} style={profileActionSurface(selected?colors.ink:colors.surface,selected?undefined:colors.line)}/>
@@ -175,17 +200,16 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
  const glyph=(category:ReturnType<typeof walletCategory>,size:number,color:string)=><CategoryGlyph icon={category.icon} motorcycle={category.motorcycle} size={size} color={color}/>;
  const groupChoices=walletUnifiedGroups({groups:[...selectedGroups,...privateGroups.map(g=>g.label)]});
  const modalMaxHeight=Math.max(160,height-insets.top-insets.bottom-32);
- const categoryTileWidth=viewport>8&&fontScale<=1.35?(viewport-8)/2:"100%" as const;
+ const categoryTileWidth=viewport>=270&&fontScale<=1.2?(viewport-12)/3:viewport>=160&&fontScale<=1.35?(viewport-6)/2:"100%" as const;
  const renderHeader=(item:SavedJCard,expanded:boolean)=>{
   const category=walletCategory(item,catalog),available=item.available;
   const art=jcardArtTokens(theme);
   const headerFill=available?(item.side==="business"?art.biz:art.surface):colors.surface;
   const headerInk=available?art.ink:colors.ink,headerMuted=available?(item.side==="business"?art.textSoft:art.ink2):colors.ink2;
   const secondary=colors.ink2;
-   const photo=expanded?72:40,strip=walletStackMetrics(fontScale,height).exposed;
+   const photo=expanded?60:40,strip=walletStackMetrics(fontScale,height).exposed;
   const avatar=available&&item.avatarRef?(item.side==="personal"?personalAvatarUrl(item.avatarRef):/^https:\/\//.test(item.avatarRef)?item.avatarRef:undefined):undefined;
-  return <View style={{minHeight:expanded?104:strip+8,paddingHorizontal:12,paddingTop:expanded?12:4,paddingBottom:expanded?12:12,flexDirection:"row",alignItems:"center",gap:10,backgroundColor:headerFill,overflow:"hidden"}}>
-    {expanded&&available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
+  return <View style={{minHeight:expanded?76:strip+8,paddingHorizontal:12,paddingTop:expanded?12:4,paddingBottom:expanded?12:12,flexDirection:"row",alignItems:"center",gap:10,backgroundColor:headerFill,overflow:"hidden"}}>
     {available?<Avatar key={avatar??item.targetId+item.side} uri={avatar} name={item.title} size={photo} height={photo} shape="portrait" framed={false}/>:<View style={{width:photo,height:photo,borderRadius:10,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"}}><Ionicons name="eye-off-outline" size={24} color={secondary}/></View>}
     <View style={{flex:1,minWidth:0,gap:3}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
@@ -200,7 +224,8 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    </View>;
  };
  const renderDetails=(item:SavedJCard)=>{
-  const memberships=walletUnifiedGroups(item),available=item.available,foreground=colors.ink,secondary=colors.ink2;
+  const memberships=walletUnifiedGroups(item),available=item.available&&checkingKey!==walletCardKey(item),foreground=colors.ink,secondary=colors.ink2;
+  if(checkingKey===walletCardKey(item))return <View style={{minHeight:48,justifyContent:"center"}}><ActivityIndicator color={colors.ink}/></View>;
   return <>
     <View style={{paddingHorizontal:12,borderTopWidth:1,borderTopColor:colors.line,minHeight:48,justifyContent:"center"}}>
     {!!item.note?<Pressable accessibilityRole="button" accessibilityLabel="Leer nota completa" onPress={()=>void readFullNote(item)} style={{minHeight:48,gap:2,justifyContent:"center",paddingVertical:4}}><View style={{flexDirection:"row",gap:6,alignItems:"center"}}><Ionicons name="lock-closed-outline" size={14} color={secondary}/><Text numberOfLines={1} ellipsizeMode="tail" style={{flex:1,fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.note}</Text><Ionicons name="chevron-forward" size={14} color={secondary}/></View>{memberships.length>0&&<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary}}>{memberships.join(" · ")}</Text>}</Pressable>:memberships.length>0?<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary,paddingVertical:4}}>{memberships.join(" · ")}</Text>:null}
@@ -218,22 +243,19 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    </>;
   };
  return <View style={{gap:PROFILE_CONTROL_RHYTHM.gap}} onLayout={event=>setViewport(event.nativeEvent.layout.width)}>
-  <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
-   <Text accessibilityRole="header" style={{flex:1,color:colors.ink,fontSize:ty.pageTitle,lineHeight:lh.pageTitle,fontWeight:"600"}}>Mis JCards</Text>
-   <Pressable accessibilityRole="button" accessibilityLabel="Actualizar mis JCards" disabled={loading||!!busy} onPress={()=>void refresh()} style={{minHeight:48,minWidth:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="refresh-outline" size={20} color={colors.ink}/></Pressable>
+  <View style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:48}}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Filtros" accessibilityState={{expanded:sortOpen}} onPress={()=>setSortOpen(true)} style={{minHeight:48,minWidth:88,justifyContent:"center",alignItems:"center"}}>
+    <View style={{height:36,paddingHorizontal:10,borderWidth:1,borderColor:colors.line,backgroundColor:colors.surface,borderRadius:18,flexDirection:"row",alignItems:"center",gap:6}}><Ionicons name="filter-outline" size={20} color={colors.ink}/><Text numberOfLines={1} style={{fontSize:ty.segmented,color:colors.ink,fontWeight:"500"}}>{mode==="all"?"Filtros":filterLabel}</Text></View>
+   </Pressable>
+   {!searchOpen&&<View style={{flex:1}}/>}
+   <Reanimated.View layout={reducedMotion?undefined:LinearTransition.duration(180)} style={{flex:searchOpen?1:0,minWidth:48,minHeight:48,justifyContent:"center"}}>
+    {searchOpen?<View style={{flexDirection:"row",alignItems:"center",borderWidth:1,borderColor:colors.line,borderRadius:24,backgroundColor:colors.surface,paddingLeft:10}}>
+     <TextInput autoFocus accessibilityLabel="Buscar en mis JCards" placeholder="Buscar JCards" placeholderTextColor={colors.ink2} value={query} onChangeText={setQuery} underlineColorAndroid={themeColors.transparent} style={{flex:1,minWidth:0,minHeight:48,color:colors.ink,fontSize:ty.input}}/>
+     <Pressable accessibilityRole="button" accessibilityLabel="Cerrar búsqueda" onPress={()=>{setQuery("");setSearchOpen(false);}} style={{minHeight:48,minWidth:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="close" size={20} color={colors.ink}/></Pressable>
+    </View>:<Pressable accessibilityRole="button" accessibilityLabel="Buscar en mis JCards" onPress={()=>setSearchOpen(true)} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><View style={{width:36,height:36,borderRadius:18,borderWidth:1,borderColor:colors.line,backgroundColor:colors.surface,justifyContent:"center",alignItems:"center"}}><Ionicons name="search-outline" size={22} color={colors.ink}/></View></Pressable>}
+   </Reanimated.View>
   </View>
-  <View style={{minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:24,backgroundColor:colors.surface,flexDirection:"row",alignItems:"center",paddingHorizontal:12,gap:8}}>
-   <Ionicons name="search-outline" size={18} color={colors.ink2}/>
-   <TextInput accessibilityLabel="Buscar en mis JCards" placeholder="Buscar nombre, profesión, nota o grupo" placeholderTextColor={colors.ink2}
-    value={query} onChangeText={setQuery} style={{flex:1,minWidth:0,minHeight:48,color:colors.ink,fontSize:ty.input,lineHeight:lh.input,paddingVertical:8}}/>
-   {!!query&&<Pressable accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" onPress={()=>setQuery("")} style={{minHeight:48,minWidth:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="close" size={18} color={colors.ink}/></Pressable>}
-  </View>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8}}>
-   {([{key:"all",label:"Todas"},{key:"favorites",label:"Favoritas"}] as const).map(option=>chip(option.label,filter===option.key,()=>{setFilter(option.key);setCategory("");setPrivateGroup("");setOrder("favorite");}))}
-   {chip("Categorías",!!category,()=>{setCategory("");setPrivateGroup("");setFilter("all");setOrder("favorite");})}
-   {chip("Ordenar",order!=="favorite",()=>setSortOpen(true))}
-  </ScrollView>
-  {loading&&<ActivityIndicator color={colors.ink}/>}
+  {loading&&!ready&&<ActivityIndicator color={colors.ink}/>}
   {!!error&&<View style={{gap:8}}><Text accessibilityLiveRegion="polite" style={{color:colors.ink,fontSize:ty.body,lineHeight:lh.body}}>{error}</Text>
    <Pressable accessibilityRole="button" onPress={()=>void refresh()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink,fontWeight:"600"}}>Volver a intentar</Text></Pressable>
   </View>}
@@ -242,25 +264,24 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    <Text style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",textAlign:"center",color:colors.ink}}>Todavía no guardaste ninguna JCard</Text>
    <Text style={{fontSize:ty.body,lineHeight:lh.body,textAlign:"center",color:colors.ink2}}>Guarda una JCard desde las opciones de un perfil público.</Text>
   </View>}
-  {!loading&&!error&&ready&&groups.length>0&&!query.trim()&&filter==="all"&&<View style={{gap:8}}>
-   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>Mis categorías</Text>
-   <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
+  {!error&&ready&&groups.length>0&&mode==="categories"&&<View style={{gap:8}}>
+   
+   <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
     {groups.map(group=><Pressable key={group.key} accessibilityRole="button" accessibilityState={{selected:category===group.key}} accessibilityLabel={group.label+", "+group.count+" JCards"} onPress={()=>{setCategory(c=>c===group.key?"":group.key);setPrivateGroup("");}}
      style={{width:categoryTileWidth,minHeight:64,padding:8,borderRadius:12,borderWidth:1,borderColor:category===group.key?colors.outline:colors.line,backgroundColor:category===group.key?colors.cream:colors.surface,gap:2}}>
-     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>{glyph(group,22,colors.ink)}<Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>{group.count}</Text></View>
-     <Text numberOfLines={2} ellipsizeMode="tail" style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>{group.shortLabel}</Text>
+     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:6}}>{glyph(group,22,colors.ink)}<View style={{minWidth:22,paddingHorizontal:4,height:20,borderRadius:10,alignItems:"center",justifyContent:"center",backgroundColor:colors.ink}}><Text style={{fontSize:ty.micro,color:colors.surface}}>{group.count}</Text></View></View>
+     <Text numberOfLines={2} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink,fontWeight:"600",textAlign:"center"}}>{walletShortCategory(group)}</Text>
     </Pressable>)}
    </View>
   </View>}
-  {!loading&&!error&&ready&&privateGroups.length>0&&!query.trim()&&filter==="all"&&<View style={{gap:8}}>
-   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>Mis grupos</Text>
+  {!error&&ready&&privateGroups.length>0&&mode==="groups"&&<View style={{gap:8}}>
+   
    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8}}>{privateGroups.map(group=>chip(group.label+" ("+group.count+")",privateGroup===group.key,()=>{setPrivateGroup(p=>p===group.key?"":group.key);setCategory("");}))}</ScrollView>
   </View>}
-  {!loading&&!error&&ready&&items.length>0&&<View style={{gap:8}}>
-   <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>{privateGroup?privateGroups.find(g=>g.key===privateGroup)?.label??"Grupo":category?groups.find(g=>g.key===category)?.label??"Categoría":filter==="favorites"?"Favoritas":orders.find(o=>o.id===order)?.label??"JCards"} ({visible.length})</Text>
+  {!error&&ready&&items.length>0&&<View style={{gap:8}}>
    {manual&&snapshot&&snapshot.total>250&&<Text style={{color:colors.ink2,fontSize:ty.secondary}}>El orden manual requiere que toda la colección esté visible.</Text>}
    {visible.length===0?<Text style={{color:colors.ink2,fontSize:ty.body,lineHeight:lh.body}}>No hay JCards con estos filtros.</Text>:<>
-    <WalletStack items={visible} limit={renderLimit} selected={selected} order={order} canDrag={canDrag} disabled={!!busy} scrollY={scrollY} scrollTo={scrollTo} onDragging={onDragging} onSelect={item=>{const key=walletCardKey(item);if(selected===key){if(item.available)void openCard(item);else setSelected(null);}else setSelected(key);}} onMove={(item,anchor,after)=>void moveTo(item,anchor,after)} renderHeader={renderHeader} renderDetails={renderDetails}/>
+    <WalletStack items={visible} limit={renderLimit} selected={selected} order="manual" canDrag={canDrag} disabled={!!busy} scrollY={scrollY} scrollTo={scrollTo} onDragging={onDragging} onSelect={item=>void selectCard(item)} onMove={(item,anchor,after)=>void moveTo(item,anchor,after)} renderHeader={renderHeader} renderDetails={renderDetails}/>
     {visible.length>renderLimit&&<View ref={listEnd} collapsable={false} onLayout={()=>maybeExpand(true)} style={{height:8}}/>}
    </>}
   </View>}
@@ -298,12 +319,11 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
     </View>
    </View>
   </Modal>
-  <Modal visible={sortOpen&&ready} transparent animationType="none" onRequestClose={()=>setSortOpen(false)}>
-   <View style={{flex:1,justifyContent:"flex-end",backgroundColor:colors.uploadScrim,padding:16}}>
-    <View style={{borderRadius:20,padding:16,gap:8,backgroundColor:colors.surface}}>
-     <Text accessibilityRole="header" style={{fontSize:ty.modalTitle,lineHeight:lh.modalTitle,color:colors.ink,fontWeight:"600"}}>Ordenar JCards</Text>
-     {orders.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:order===option.id}} onPress={()=>{setOrder(option.id);setSortOpen(false);if(option.id==="manual"){setQuery("");setFilter("all");setPrivateGroup("");setCategory("");}}} style={{minHeight:48,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}><Text style={{fontSize:ty.action,color:colors.ink,flex:1}}>{option.label}</Text>{order===option.id&&<Ionicons name="checkmark" size={20} color={colors.ink}/>}</Pressable>)}
-     <Pressable accessibilityRole="button" onPress={()=>setSortOpen(false)} style={{minHeight:48,justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.ink}}>Cancelar</Text></Pressable>
+  <Modal visible={sortOpen&&ready} transparent animationType="fade" onRequestClose={()=>setSortOpen(false)}>
+   <View style={{flex:1,justifyContent:"center",alignItems:"center",backgroundColor:colors.uploadScrim,padding:16}}>
+    <Pressable accessibilityLabel="Cerrar filtros" onPress={()=>setSortOpen(false)} style={{position:"absolute",top:0,bottom:0,left:0,right:0}}/>
+    <View style={{width:"100%",maxWidth:240,borderRadius:16,padding:12,backgroundColor:colors.surface}}>
+     {filterOptions.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:mode===option.id}} onPress={()=>selectMode(option.id)} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:10}}><Ionicons name={option.icon} size={20} color={colors.ink}/><Text style={{fontSize:ty.action,color:colors.ink,flex:1}}>{option.label}</Text>{mode===option.id&&<Ionicons name="checkmark" size={20} color={colors.ink}/>}</Pressable>)}
     </View>
    </View>
   </Modal>
