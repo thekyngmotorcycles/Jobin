@@ -6,7 +6,11 @@ export function walletSearchKey(value:string){return value.normalize("NFD").repl
 export type WalletCatalogCategory={code:string;label:string};
 export function walletCategory(item:SavedJCard,catalog:readonly WalletCatalogCategory[]=[]):{key:string;label:string;shortLabel:string;icon:CategoryIcon;motorcycle?:boolean}{
  if(!item.available)return {key:"unavailable",label:"No disponibles",shortLabel:"No disponibles",icon:"eye-off-outline"};
- if(item.side==="personal")return {key:"personal",label:"Profesionales",shortLabel:"Profesionales",icon:"person-circle-outline"};
+ if(item.side==="personal"){
+  const official=item.categoryCode&&catalog.find(c=>c.code===item.categoryCode);
+  if(item.professionCode&&official)return {key:"personal:"+official.code,...resolveCategory(official.code,catalog)};
+  return {key:"personal",label:"Profesionales",shortLabel:"Profesionales",icon:"person-circle-outline"};
+ }
  const raw=item.subtitle.trim()||"Negocios",resolved=resolveCategory(raw,catalog);
  return {key:"business:"+(resolved.code??walletSearchKey(raw)),...resolved};
 }
@@ -23,7 +27,7 @@ export function walletResults(items:readonly SavedJCard[],options:{query:string;
   if(options.category&&category.key!==options.category)return false;
   if(options.filter==="favorites"&&!item.favorite)return false;
   if(options.privateGroup&&!walletUnifiedGroups(item).some(g=>walletSearchKey(g)===options.privateGroup))return false;
-  const text=walletSearchKey(item.title+" "+item.subtitle+" "+category.label+" "+category.shortLabel+" "+(item.note??"")+" "+(item.groups??[]).join(" ")+" "+(item.tags??[]).join(" ")+" "+(item.available?(item.side==="business"?"negocio empresarial":"personal profesional"):""));
+  const text=walletSearchKey(item.title+" "+item.subtitle+" "+(item.available?(item.professionLabel??"")+" "+(item.professionCode??""):"")+" "+category.label+" "+category.shortLabel+" "+(item.note??"")+" "+(item.groups??[]).join(" ")+" "+(item.tags??[]).join(" ")+" "+(item.available?(item.side==="business"?"negocio empresarial":"personal profesional"):""));
   return terms.every(term=>text.includes(term));
  }).sort((a,b)=>options.order==="manual"?manualCompare(a,b):Number(b.available)-Number(a.available)||(options.order==="name"?a.title.localeCompare(b.title,"es"):options.order==="favorite"?Number(b.favorite)-Number(a.favorite):options.order==="used"?usageCompare(a,b):0)||recent(a,b));
 }
@@ -56,4 +60,23 @@ export function walletGroupStorage(labels:readonly string[]){
  const unique=walletUnifiedGroups({groups:[...labels]});
  if(unique.length>16||unique.some(x=>!x.trim()||x.length>40))throw Error("Hasta 16 grupos de 40 caracteres por tarjeta.");
  return {groups:unique.slice(0,8),tags:unique.slice(8)};
+}
+
+export const walletCardKey=(item:Pick<SavedJCard,"targetId"|"side">)=>item.targetId+":"+item.side;
+export function walletDragItems(items:readonly SavedJCard[],snapshot:{total:number;keys:readonly string[]}|null):SavedJCard[]|null{
+ if(!snapshot||snapshot.total>250||snapshot.total!==items.length||snapshot.keys.length!==items.length)return null;
+ const byKey=new Map(items.map(i=>[walletCardKey(i),i]));
+ const ordered=snapshot.keys.map(key=>byKey.get(key));
+ return ordered.every((item):item is SavedJCard=>!!item)&&new Set(snapshot.keys).size===items.length?ordered:null;
+}
+export function walletDragDestination(index:number,delta:number,rowHeight:number,count:number){
+ if(!Number.isFinite(delta)||rowHeight<=0||index<0||index>=count)return index;
+ return Math.max(0,Math.min(count-1,index+Math.round(delta/rowHeight)));
+}
+export function walletContactUri(kind:"phone"|"email",value:string){
+ const clean=value.trim();
+ if(kind==="email")return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)&&!/[\r\n]/.test(clean)?"mailto:"+encodeURIComponent(clean):null;
+ if(!/^\+?[\d\s().-]+$/.test(clean))return null;
+ const phone=clean.replace(/[^\d+]/g,"");
+ return /^\+?\d{3,20}$/.test(phone)?"tel:"+phone:null;
 }

@@ -82,6 +82,7 @@ $rank_fixture$;
 \ir ../supabase/security-review/saved-jcard-visibility.sql
 \ir ../supabase/security-review/jcard-wallet-private-organization.sql
 \ir ../supabase/security-review/personal-jcard-visibility.sql
+\ir ../supabase/security-review/jcard-wallet-w3.sql
 \ir ../supabase/security-review/account-search-privacy.sql
 \ir ../supabase/security-review/map-presence-privacy.sql
 \ir ../supabase/security-review/jshop-location-privacy.sql
@@ -231,6 +232,59 @@ select pg_temp.combined_assert((select wallet_open_count=1 and wallet_last_opene
 select pg_temp.combined_deny($q$update public.jobeen_saved_jcards set wallet_open_count=100$q$);
 select pg_temp.combined_assert(public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','personal',-1),'atomic swap of distinct faces');
 select pg_temp.combined_assert((select wallet_rank=0 from public.jobeen_saved_jcards where card_side='personal'),'manual order persisted');
+-- W3-C/D: declared status is opt-in, contact actions are freshly masked and side-scoped.
+select pg_temp.combined_assert((select work_status is null from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 default availability is not shared');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email') is null,'W3 default personal email denied');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','business','phone') is null,'W3 default business phone denied');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','message') = '{"allowed":true}'::jsonb,'W3 message navigation only');
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_availability_preference(),'W3 owner starts opted out');
+select pg_temp.combined_assert(public.jobeen_wallet_set_availability_preference(true),'W3 explicit opt in');
+select pg_temp.combined_assert(public.jobeen_wallet_availability_preference(),'W3 consent persisted for owner');
+insert into public.jcard_personal_contacts(owner_id,email_primary,phone_primary) values(auth.uid(),'wallet@fixture.invalid','5551000');
+insert into public.jcard_contact_preferences(owner_id,show_email,show_phone) values(auth.uid(),true,false);
+update public.jcard_business_details set phone='5552000',email='business@fixture.invalid' where owner_id=auth.uid();
+insert into public.jcard_visibility(owner_id,personal_enabled,business_enabled,business_show_email,business_show_phone) values(auth.uid(),true,true,false,true);
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_availability_preference(),'W3 saver cannot read target consent preference directly');
+select pg_temp.combined_assert((select work_status in ('AVAILABLE','ACTIVE') from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 consented declared status');
+select pg_temp.combined_assert((select work_status is null from public.jobeen_saved_jcard_previews_v2() where card_side='business'),'W3 no personal status on business side');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email')->>'value'='wallet@fixture.invalid','W3 published personal email');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','phone') is null,'W3 personal phone stays hidden');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','business','phone')->>'value'='5552000','W3 public business phone');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','business','email') is null,'W3 business email independent');
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcard_previews_v2() v where to_jsonb(v)::text like '%fixture.invalid%' or to_jsonb(v)::text like '%5552000%'),'W3 no contact values in previews');
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email') is null,'W3 contact requires own saved reference');
+select pg_temp.combined_deny($q$select * from jobeen_private.wallet_availability_consent$q$);
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert(public.jobeen_wallet_set_availability_preference(false),'W3 revoke status sharing');
+update public.jcard_contact_preferences set show_email=false where owner_id=auth.uid();
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select work_status is null from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 revocation takes effect on fresh preview');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email') is null,'W3 revoked email denied on action');
+
+-- W3: one atomic multi-position move, stale snapshot and independent faces.
+reset role;
+insert into public.person_professions(worker_id,profession_code,training_status,primary_profession)
+values('72222222-2222-4222-8222-222222222222','tecnico_hvac_aire_acondicionado','graduado',true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+insert into public.jobeen_saved_jcards(saver_id,target_id,card_side) values(auth.uid(),'73333333-3333-4333-8333-333333333333','personal');
+select pg_temp.combined_assert((select profession_code='tecnico_hvac_aire_acondicionado' and category_code='climate' from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 public primary profession');
+select pg_temp.combined_assert((select profession_code is null from public.jobeen_saved_jcard_previews_v2() where card_side='business'),'W3 business does not expose personal profession');
+select set_config('test.wallet_version',public.jobeen_wallet_order_snapshot()->>'version',true);
+select pg_temp.combined_assert((public.jobeen_wallet_order_snapshot()->>'total')::int=3,'W3 snapshot counts only own collection');
+select pg_temp.combined_assert(public.jobeen_wallet_move_to('72222222-2222-4222-8222-222222222222','personal','73333333-3333-4333-8333-333333333333','personal',true,current_setting('test.wallet_version')),'W3 atomic move across positions');
+select pg_temp.combined_assert((select wallet_rank=2 from public.jobeen_saved_jcards where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 target rank persisted');
+select pg_temp.combined_assert(not public.jobeen_wallet_move_to('72222222-2222-4222-8222-222222222222','personal','72222222-2222-4222-8222-222222222222','business',false,current_setting('test.wallet_version')),'W3 stale snapshot rejected');
+select pg_temp.combined_deny($q$update public.jobeen_saved_jcards set wallet_rank=100$q$);
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert((public.jobeen_wallet_order_snapshot()->>'total')::int=0,'W3 foreign collection inaccessible');
+select pg_temp.combined_assert(not public.jobeen_wallet_move_to('72222222-2222-4222-8222-222222222222','personal','72222222-2222-4222-8222-222222222222','business',false,public.jobeen_wallet_order_snapshot()->>'version'),'W3 foreign move denied');
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcard_previews_v2()),'W3 no foreign previews');
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+delete from public.jobeen_saved_jcards where target_id='73333333-3333-4333-8333-333333333333';
 select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
 select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcards),'foreign notes and collection inaccessible');
 update public.jobeen_saved_jcards set wallet_note='foreign';
@@ -238,10 +292,12 @@ select pg_temp.combined_assert(not public.jobeen_wallet_record_open('72222222-22
 select pg_temp.combined_assert(not public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','personal',1),'foreign collection cannot reorder');
 select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
 select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcards),'card subject cannot read saver notes');
-insert into public.jcard_visibility(owner_id,personal_enabled,business_enabled) values(auth.uid(),false,true);
+update public.jcard_visibility set personal_enabled=false,business_enabled=true where owner_id=auth.uid();
 select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
 select pg_temp.combined_assert(not public.jobeen_wallet_record_open('72222222-2222-4222-8222-222222222222','personal'),'hidden face cannot be opened or counted');
 select pg_temp.combined_assert((select not available and title='JCard no disponible' from public.jobeen_saved_jcard_previews() where card_side='personal'),'hidden public identity revoked');
+select pg_temp.combined_assert((select not available and profession_code is null and profession_label is null and category_code is null from public.jobeen_saved_jcard_previews_v2() where card_side='personal'),'W3 hidden face loses profession immediately');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','message') is null,'W3 hidden face denies contact action');
 select pg_temp.combined_assert((select wallet_note='private note A' and wallet_open_count=1 from public.jobeen_saved_jcards where card_side='personal'),'A-B-A private notes and counts intact');
 delete from public.jobeen_saved_jcards where card_side='personal';
 select pg_temp.combined_assert((select count(*)=1 from public.jobeen_saved_jcards),'remove hidden reference and private metadata together');
@@ -249,6 +305,10 @@ select set_config('request.jwt.claim.sub','',true);
 select pg_temp.combined_assert(not public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','business',1),'no identity cannot reorder');
 reset role;
 select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_record_open(uuid,text)','EXECUTE') and not has_function_privilege('anon','public.jobeen_wallet_move(uuid,text,integer)','EXECUTE'),'anonymous wallet actions denied');
+
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_order_snapshot()','EXECUTE') and not has_function_privilege('anon','public.jobeen_wallet_move_to(uuid,text,uuid,text,boolean,text)','EXECUTE') and not has_function_privilege('anon','public.jobeen_saved_jcard_previews_v2()','EXECUTE'),'W3 anonymous access denied');
+
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_contact_action(uuid,text,text)','EXECUTE') and not has_function_privilege('anon','public.jobeen_wallet_set_availability_preference(boolean)','EXECUTE'),'W3 anonymous consent and contact denied');
 
 -- Recovery authority: synthetic session catalog only; no hosted data.
 create table if not exists auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),not_after timestamptz);
