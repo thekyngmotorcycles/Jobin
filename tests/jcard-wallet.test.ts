@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage,walletDragItems,walletDragDestination,walletContactUri,walletStackMetrics,walletStackRange,walletStackTarget} from "../src/lib/jcard-wallet.ts";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage,walletDragItems,walletDragDestination,walletContactUri,walletStackMetrics,walletStackRange,walletStackTarget,mergeWalletProjection,walletMoveKeys,walletRanks} from "../src/lib/jcard-wallet.ts";
 import type {SavedJCard} from "../src/lib/saved-jcards";
 const make=(id:string,values:Partial<SavedJCard>={}):SavedJCard=>({targetId:id,side:"business",title:"Empresa "+id,subtitle:"Climatización HVAC",favorite:false,savedAt:"2026-11-20",available:true,...values});
 const a=make("a",{favorite:true}),b=make("b",{subtitle:"Electricidad",savedAt:"2026-11-25"}),c=make("c",{side:"personal",title:"Profesional",subtitle:"JCard personal"}),hidden=make("d",{available:false,title:"JCard no disponible",subtitle:"El propietario ocultó la tarjeta"});
@@ -71,7 +71,7 @@ test("Legacy tags become selectable groups without silent loss or duplicate coun
 });
 test("Wallet compact categories and note reader keep accessible safe-area editor",()=>{
  const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8");
- assert.ok(ui.includes("group.shortLabel"));assert.ok(ui.includes('numberOfLines={2} ellipsizeMode="tail"'));
+ assert.ok(ui.includes("walletShortCategory(group)"));assert.ok(ui.includes('numberOfLines={2} ellipsizeMode="tail"'));
  assert.ok(ui.includes("useSafeAreaInsets()"));assert.ok(ui.includes('underlineColorAndroid={themeColors.transparent}'));
  assert.ok(ui.includes('accessibilityLabel="Leer nota completa"'));assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
  assert.ok(!ui.includes("Etiquetas privadas separadas por comas"));assert.ok(!ui.includes("Grupos privados separados por comas"));
@@ -139,8 +139,8 @@ test("W3.1 personal and business cards share a single official category and filt
 });
 test("W3.1 hybrid uses public portraits and separated private organization",()=>{
  const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),api=readFileSync("src/lib/saved-jcards.ts","utf8"),sql=readFileSync("supabase/security-review/jcard-wallet-hybrid-preview.sql","utf8");
- assert.ok(ui.includes('size={photo} height={photo} shape="portrait"'));assert.ok(ui.includes("photo=expanded?72:40"));
- assert.ok(ui.includes("minHeight:expanded?104:strip+8"));
+ assert.ok(ui.includes('size={photo} height={photo} shape="portrait"'));assert.ok(ui.includes("photo=expanded?60:40"));
+ assert.ok(ui.includes("minHeight:expanded?76:strip+8"));
  assert.ok(ui.includes("backgroundColor:headerFill"));
  assert.ok(ui.includes('backgroundColor:colors.surface'));
  assert.ok(api.includes('rpc("jobeen_saved_jcard_previews_v3")'));
@@ -191,7 +191,7 @@ test("W3.2 favorites first without overwriting manual ranks and unrestricted man
 });
 test("W3.2 stack uses direct delayed gesture, one selected detail and native parent scroll",()=>{
  const stack=readFileSync("src/components/WalletStack.tsx","utf8"),ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),profile=readFileSync("src/app/(tabs)/profile.tsx","utf8");
- assert.ok(stack.includes("activateAfterLongPress(350)"));
+ assert.ok(stack.includes("activateAfterLongPress(260)"));
  assert.ok(stack.includes("props.onMove(source,anchor,d.target>d.index)"));
  assert.ok(stack.includes("p.expanded&&p.details"));
  assert.ok(stack.includes("props.scrollTo(Math.max(0,scrollOffset.current+speed))"));
@@ -201,4 +201,30 @@ test("W3.2 stack uses direct delayed gesture, one selected detail and native par
  assert.ok(ui.includes("snapshot.version,owner,scope"));
  assert.ok(profile.includes("scrollEnabled={!walletDragging}"));
  assert.ok(!ui.includes("<WalletOrderDialog"));
+});
+
+test("W3.3 local multilingual search handles synonyms and does not guess broad categories",()=>{
+ const shoes=make("s",{title:"Shoes Store",subtitle:"Comercio"}),other=make("o",{title:"Other Store",subtitle:"Comercio"}),heat=make("h",{title:"HVAC Services",subtitle:"Climatización",groups:["Miami"]});
+ const opts={category:"",filter:"all" as const,order:"favorite" as const};
+ for(const query of ["tienda de zapatos","tienda de zapatillas","zapato","shoess store"])assert.deepEqual(walletResults([shoes,other,heat],{...opts,query}),[shoes]);
+ assert.deepEqual(walletResults([shoes,other,heat],{...opts,query:"empresa calefacción en Miami"}),[heat]);
+ assert.deepEqual(walletResults([shoes,other,heat],{...opts,query:"zapatos Lima"}),[]);
+});
+test("W3.3 fresh projection reuses identical rows but never restores revoked data or removed rows",()=>{
+ const visible=make("x",{avatarRef:"old",professionLabel:"Personal",workStatus:"AVAILABLE"}),fresh={...visible},revoked=make("x",{title:"JCard no disponible",available:false,subtitle:"No disponible"});
+ assert.equal(mergeWalletProjection([visible],[fresh])[0],visible);
+ assert.deepEqual(mergeWalletProjection([visible],[revoked]),[revoked]);
+ assert.deepEqual(mergeWalletProjection([visible],[]),[]);
+ assert.deepEqual(walletMoveKeys(["a","b","c"],"c","a",false),["c","a","b"]);
+ assert.equal(walletRanks([a,b],["b:business","a:business"])[0].manualRank,1);
+});
+test("W3.3 minimal toolbar, front card and selected-card validation",()=>{
+ const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),api=readFileSync("src/lib/saved-jcards.ts","utf8"),stack=readFileSync("src/components/WalletStack.tsx","utf8");
+ assert.ok(ui.includes('accessibilityLabel="Filtros"'));assert.ok(ui.includes("flex:searchOpen?1:0"));
+ assert.ok(!ui.includes(">Ordenar JCards<"));assert.ok(!ui.includes('accessibilityLabel="Actualizar mis JCards"'));
+ assert.ok(ui.includes('mode==="categories"'));assert.ok(ui.includes('mode==="groups"'));
+ assert.ok(ui.includes("listSavedJCards(owner,scope,item)"));assert.ok(api.includes('previewRequest.eq("target_id",only.targetId).eq("card_side",only.side)'));
+ assert.ok(ui.includes("mergeWalletProjection(old,next)"));assert.ok(ui.includes("walletMoveKeys(snapshot.keys"));
+ assert.ok(stack.includes("index===p.items.length-1"));assert.ok(stack.includes("useAnimatedStyle"));assert.ok(stack.includes("runOnJS(jsMove)"));
+ assert.ok(!stack.includes(".runOnJS(true)"));assert.ok(!ui.includes("AsyncStorage"));
 });
