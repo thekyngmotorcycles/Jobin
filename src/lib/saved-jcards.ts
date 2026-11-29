@@ -68,12 +68,14 @@ export async function isSavedJCard(targetId:string,side:SavedJCardSide,expectedO
 /** Never retain contact details in favorites: fetch only current public identities.
  * If the owner disables a face, show an unavailable placeholder with a remove action.
  */
-export async function listSavedJCards(expectedOwner:string,expectedScope:MessageScope):Promise<SavedJCard[]>{
+export async function listSavedJCards(expectedOwner:string,expectedScope:MessageScope,only?:Pick<SavedJCard,"targetId"|"side">):Promise<SavedJCard[]>{
+ if(only){assertTarget(only.targetId);assertSide(only.side);}
  const scope=await sessionUser(expectedOwner,expectedScope),uid=scope.owner;
  // Preferred single batch: current public projection and only this viewer's metadata.
  const db=requireSupabase() as any;
  const metadata=new Map<string,WalletMetadata>();
- let {data,error}=await db.rpc("jobeen_saved_jcard_previews_v3");
+ const previewRequest=db.rpc("jobeen_saved_jcard_previews_v3");
+ let {data,error}=await (only?previewRequest.eq("target_id",only.targetId).eq("card_side",only.side):previewRequest);
  await assertMessageScope(scope);
  const combined=!error;
  // Compatibility only for absent RPCs; never swallow permission/network errors.
@@ -91,7 +93,7 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
   if(walletRpcMissing(error)){({data,error}=await db.rpc("jobeen_saved_jcard_previews"));await assertMessageScope(scope);}
  }
  if(error)throw new Error(error.message);
- const saved=((data??[]) as (SavedRow&WalletMetadata)[]).filter(r=>r.saver_id===uid&&UUID.test(r.target_id)&&(r.card_side==="personal"||r.card_side==="business"));
+ const saved=((data??[]) as (SavedRow&WalletMetadata)[]).filter(r=>r.saver_id===uid&&(!only||(r.target_id===only.targetId&&r.card_side===only.side))&&UUID.test(r.target_id)&&(r.card_side==="personal"||r.card_side==="business"));
  return saved.map(item=>({
   ...walletPrivateFields(combined?item:metadata.get(item.target_id+":"+item.card_side)),
   targetId:item.target_id,side:item.card_side,favorite:item.favorite,savedAt:item.created_at,
