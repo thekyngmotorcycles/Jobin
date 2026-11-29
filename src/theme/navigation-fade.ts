@@ -7,6 +7,6 @@ export function bottomNavigationGeometry(bottomInset:number){
  const {rowHeight,sideMargin,bottomGap,iconPadding,radius}=NAVIGATION_SATIN;
  return {height:rowHeight+bottomGap+bottomInset,paintHeight:rowHeight,sideMargin,radius,bottom:bottomInset+bottomGap,paddingTop:iconPadding,paddingBottom:bottomInset+bottomGap+iconPadding};
 }
-export function sectionSatinGeometry(trackMargin:number,trackInset:number){
- return {left:Math.max(0,trackMargin-trackInset),right:Math.max(0,trackMargin-trackInset),top:0,bottom:0};
+export function sectionSatinGeometry(_trackMargin:number,_trackInset:number){
+ return {left:0,right:0,top:0,bottom:0};
 }

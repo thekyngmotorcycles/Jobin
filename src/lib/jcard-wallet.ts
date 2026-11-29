@@ -86,7 +86,7 @@ export function walletContactUri(kind:"phone"|"email",value:string){
 export function walletStackMetrics(fontScale:number,viewportHeight:number){
  const scale=Math.max(1,Number.isFinite(fontScale)?fontScale:1);
  const exposed=Math.max(50,Math.ceil(12+38*scale));
- return {exposed,overlap:8,initialCount:Math.max(6,Math.min(24,Math.ceil(Math.max(0,viewportHeight)/exposed)+2))};
+ return {exposed,overlap:16,initialCount:Math.max(6,Math.min(24,Math.ceil(Math.max(0,viewportHeight)/exposed)+2))};
 }
 /** Automatic favorites never overwrite the user's persistent manual order. */
 export function walletStackRange(items:readonly SavedJCard[],index:number,order:WalletOrder):[number,number]{
@@ -123,4 +123,18 @@ export function walletRanks(items:readonly SavedJCard[],keys:readonly string[]):
 export function walletShortCategory(category:ReturnType<typeof walletCategory>){
  const short:Record<string,string>={"category:climate":"HVAC","category:motorcycles":"Motos","category:maintenance":"Mant.","category:refrigeration":"Refrig."};
  return short[category.key]??category.shortLabel;
+}
+
+/** Presentation only: a tapped card is at the front, without modifying saved rank. */
+export function walletStackPresentation<T extends Pick<SavedJCard,"targetId"|"side">>(items:readonly T[],selected:string|null):T[]{
+ if(!selected)return [...items];
+ const front=items.find(item=>walletCardKey(item)===selected);
+ return front?[...items.filter(item=>walletCardKey(item)!==selected),front]:[...items];
+}
+export function walletStackWidth(index:number,count:number,fontScale:number){
+ return fontScale>1.2?100:100-Math.min(2,Math.max(0,count-1-index))*3;
+}
+export function walletCategoryTileWidth(viewport:number,fontScale:number){
+ const count=fontScale>1.35?1:fontScale>1.2?2:viewport>=396?4:3;
+ return Math.max(80,Math.floor((Math.max(0,viewport)-(count-1)*6)/count));
 }

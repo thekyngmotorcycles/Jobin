@@ -5,12 +5,12 @@ import {useSafeAreaInsets} from "react-native-safe-area-context";
 import Reanimated,{useReducedMotion,useSharedValue,useAnimatedStyle,withTiming,runOnJS,type SharedValue} from "react-native-reanimated";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
-import {walletCardKey,walletStackMetrics,walletStackRange,walletStackTarget,type WalletOrder} from "../lib/jcard-wallet";
+import {walletCardKey,walletStackMetrics,walletStackRange,walletStackTarget,walletStackPresentation,walletStackWidth,type WalletOrder} from "../lib/jcard-wallet";
 import type {SavedJCard} from "../lib/saved-jcards";
 type Layout={y:number;height:number};
 type Drag={key:string;index:number;target:number;originScroll:number;translation:number;fingerY:number;span:number};
 type Props={items:SavedJCard[];limit:number;selected:string|null;order:WalletOrder;canDrag:boolean;disabled:boolean;scrollY?:Animated.Value;scrollTo?:(y:number)=>void;onDragging?:(active:boolean)=>void;onSelect:(item:SavedJCard)=>void;onMove:(item:SavedJCard,anchor:SavedJCard,after:boolean)=>void;renderHeader:(item:SavedJCard,expanded:boolean)=>ReactNode;renderDetails:(item:SavedJCard)=>ReactNode};
-type RowProps={item:SavedJCard;index:number;expanded:boolean;previousExpanded:boolean;exposed:number;overlap:number;enabled:boolean;disabled:boolean;dragged:boolean;dragValue:SharedValue<number>;shift:number;reduced:boolean;onLayout:(key:string,layout:Layout)=>void;onPress:()=>void;onStart:(key:string,y:number)=>void;onUpdate:(key:string,translation:number,y:number)=>void;onFinish:(key:string,commit:boolean)=>void;onAccessibleMove:(direction:-1|1)=>void;header:ReactNode;details:ReactNode};
+type RowProps={item:SavedJCard;index:number;expanded:boolean;previousExpanded:boolean;widthPercent:number;exposed:number;overlap:number;enabled:boolean;disabled:boolean;dragged:boolean;dragValue:SharedValue<number>;shift:number;reduced:boolean;onLayout:(key:string,layout:Layout)=>void;onPress:()=>void;onStart:(key:string,y:number)=>void;onUpdate:(key:string,translation:number,y:number)=>void;onFinish:(key:string,commit:boolean)=>void;onAccessibleMove:(direction:-1|1)=>void;header:ReactNode;details:ReactNode};
 function StackRow(p:RowProps){
  const {theme}=useTheme(),c=jobeenTokens(theme),key=walletCardKey(p.item);
  const latest=useRef(p);latest.current=p;
@@ -27,8 +27,8 @@ function StackRow(p:RowProps){
   .onEnd((e,success)=>{runOnJS(jsMove)(e.translationY,e.absoluteY);runOnJS(jsEnd)(success);})
   .onFinalize(()=>{active.value=false;live.value=0;runOnJS(jsEnd)(false);}),[p.enabled,p.disabled,active,live,lastStep,jsStart,jsMove,jsEnd]);
  return <View onLayout={e=>p.onLayout(key,{y:e.nativeEvent.layout.y,height:e.nativeEvent.layout.height})}
-  style={{marginTop:p.index>0&&!p.previousExpanded?-p.overlap:0,zIndex:p.dragged?1000:p.index+1}}>
-  <Reanimated.View style={[{borderRadius:14,backgroundColor:c.surface,borderWidth:1,borderColor:p.dragged?c.yellow:c.line,overflow:"hidden"},movement]}>
+  style={{alignSelf:"center",width:`${p.widthPercent}%`,marginTop:p.index>0&&!p.previousExpanded?-p.overlap:0,zIndex:p.dragged?1000:p.index+1}}>
+  <Reanimated.View style={[{borderTopLeftRadius:14,borderTopRightRadius:14,borderBottomLeftRadius:p.expanded?14:0,borderBottomRightRadius:p.expanded?14:0,backgroundColor:c.surface,borderWidth:1,borderBottomWidth:p.expanded?1:0,borderColor:p.dragged?c.yellow:c.line,overflow:"hidden"},movement]}>
    <GestureDetector gesture={gesture}><View collapsable={false}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:p.expanded,disabled:p.disabled}}
      accessibilityLabel={(p.expanded&&p.item.available?"Abrir perfil de ":"Seleccionar JCard de ")+p.item.title}
@@ -47,7 +47,8 @@ function StackRow(p:RowProps){
 export function WalletStack(p:Props){
  const {height,fontScale}=useWindowDimensions(),insets=useSafeAreaInsets(),reduced=useReducedMotion();
  const metrics=walletStackMetrics(fontScale,height),layouts=useRef(new Map<string,Layout>());
- const latest=useRef(p);latest.current=p;
+ const shown=useMemo(()=>walletStackPresentation(p.items.slice(0,p.limit),p.selected),[p.items,p.limit,p.selected]);
+ const latest=useRef({...p,items:shown});latest.current={...p,items:shown};
  const viewport=useRef({height,top:insets.top+64,bottom:insets.bottom+72});viewport.current={height,top:insets.top+64,bottom:insets.bottom+72};
  const scrollOffset=useRef(0),drag=useRef<Drag|null>(null),timer=useRef<ReturnType<typeof setInterval>|null>(null),suppressPress=useRef(0);
  const dragValue=useSharedValue(0);
@@ -63,7 +64,7 @@ export function WalletStack(p:Props){
  },[dragValue,metrics.exposed]);
  useEffect(()=>{if(!p.scrollY)return;const id=p.scrollY.addListener(({value})=>{scrollOffset.current=value;update();});return()=>p.scrollY?.removeListener(id);},[p.scrollY,update]);
  useEffect(()=>{if(!p.canDrag||p.disabled)stop();},[p.canDrag,p.disabled,stop]);
- const signature=p.items.map(walletCardKey).join("|")+":"+p.order;
+ const signature=shown.map(walletCardKey).join("|")+":"+p.order;
  useEffect(()=>{stop();},[signature,stop]);
  useEffect(()=>()=>{if(timer.current!==null)clearInterval(timer.current);if(drag.current)latest.current.onDragging?.(false);drag.current=null;},[]);
  const start=useCallback((key:string,y:number)=>{
@@ -90,12 +91,12 @@ export function WalletStack(p:Props){
   suppressPress.current=Date.now()+300;stop();
   if(commit&&props.canDrag&&!props.disabled&&source&&anchor&&walletCardKey(source)===key&&d.target!==d.index)props.onMove(source,anchor,d.target>d.index);
  },[stop]);
- return <View>{p.items.slice(0,p.limit).map((item,index)=>{
+ return <View>{shown.map((item,index)=>{
   const key=walletCardKey(item),expanded=(p.selected===key||(!p.selected&&index===p.items.length-1)),dragged=state?.key===key;
   const shift=state&&!dragged?(state.target>state.index&&index>state.index&&index<=state.target?-state.span:state.target<state.index&&index>=state.target&&index<state.index?state.span:0):0;
-  const range=walletStackRange(p.items,index,p.order);
-  return <StackRow key={key} item={item} index={index} expanded={expanded} previousExpanded={index>0&&p.selected===walletCardKey(p.items[index-1])} exposed={metrics.exposed} overlap={metrics.overlap} enabled={p.canDrag&&range[0]!==range[1]} disabled={p.disabled} dragged={dragged} dragValue={dragValue} shift={shift} reduced={reduced}
+  const range=walletStackRange(shown,index,p.order);
+  return <StackRow key={key} item={item} index={index} expanded={expanded} previousExpanded={false} widthPercent={walletStackWidth(index,shown.length,fontScale)} exposed={metrics.exposed} overlap={metrics.overlap} enabled={p.canDrag&&range[0]!==range[1]} disabled={p.disabled} dragged={dragged} dragValue={dragValue} shift={shift} reduced={reduced}
    onLayout={(k,l)=>{layouts.current.set(k,l);}} onPress={()=>{if(!drag.current&&Date.now()>=suppressPress.current)p.onSelect(item);}} onStart={start} onUpdate={move} onFinish={finish}
-   onAccessibleMove={direction=>{const dest=index+direction;if(p.canDrag&&dest>=range[0]&&dest<=range[1])p.onMove(item,p.items[dest],direction>0);}} header={p.renderHeader(item,expanded)} details={expanded?p.renderDetails(item):null}/>;
+   onAccessibleMove={direction=>{const dest=index+direction;if(p.canDrag&&dest>=range[0]&&dest<=range[1])p.onMove(item,shown[dest],direction>0);}} header={p.renderHeader(item,expanded)} details={expanded?p.renderDetails(item):null}/>;
  })}</View>;
 }
