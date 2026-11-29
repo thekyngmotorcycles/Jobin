@@ -75,7 +75,7 @@ test("Wallet compact categories and note reader keep accessible safe-area editor
  assert.ok(ui.includes("useSafeAreaInsets()"));assert.ok(ui.includes('underlineColorAndroid={themeColors.transparent}'));
  assert.ok(ui.includes('accessibilityLabel="Leer nota completa"'));assert.ok(ui.includes("walletGroupStorage(selectedGroups)"));
  assert.ok(!ui.includes("Etiquetas privadas separadas por comas"));assert.ok(!ui.includes("Grupos privados separados por comas"));
- assert.ok(ui.includes("CategoryGlyph"));assert.ok(readFileSync("src/components/CategoryGlyph.tsx","utf8").includes('name="motorbike"'));assert.ok(ui.includes("loadCatalog()"));
+ assert.ok(ui.includes("CategoryGlyph"));assert.ok(readFileSync("src/components/CategoryGlyph.tsx","utf8").includes('name="motorbike"'));assert.ok(ui.includes("loadWalletCatalog(owner,scope)"));
 });
 
 test("Group input is immediately editable and adds with one action without a reveal control",()=>{
@@ -148,4 +148,21 @@ test("W3.1 hybrid uses public portraits and separated private organization",()=>
  assert.ok(sql.includes("where s.saver_id=auth.uid()"));
  assert.ok(sql.includes("s.available and s.card_side='personal'"));
  assert.ok(sql.includes("s.available and s.card_side='business'"));
+});
+
+test("Wallet performance uses one scoped preview batch, compact catalogue and progressive rendering",()=>{
+ const api=readFileSync("src/lib/saved-jcards.ts","utf8"),ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),sql=readFileSync("supabase/security-review/jcard-wallet-hybrid-preview.sql","utf8");
+ assert.ok(api.includes("const combined=!error"));
+ assert.ok(api.includes("walletPrivateFields(combined?item:metadata.get"));
+ assert.ok(api.includes('.from("profession_categories").select("code,label").eq("active",true)'));
+ assert.ok(sql.includes("m.saver_id=s.saver_id and m.target_id=s.target_id and m.card_side=s.card_side"));
+ assert.ok(sql.includes("m.wallet_note,m.wallet_groups,m.wallet_tags"));
+ assert.ok(!sql.includes("public_business_card_rows()"));
+ assert.ok(ui.includes("initialNumToRender={2}"));
+ assert.ok(ui.includes("visible.slice(0,renderLimit)"));
+ assert.ok(ui.includes("listEnd.current===node"));
+ assert.ok(ui.includes("scrollY.addListener"));
+ assert.ok(ui.includes("scrollY.removeListener"));
+ assert.ok(!ui.includes("thumbnailUrl(")); // no paid storage transformations
+ assert.ok(readFileSync("src/app/(tabs)/profile.tsx","utf8").includes("scrollY={profileScrollY}"));
 });

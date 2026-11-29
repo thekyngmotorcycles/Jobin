@@ -2,23 +2,22 @@ import {Ionicons} from "@expo/vector-icons";
 import {CategoryGlyph} from "./CategoryGlyph";
 import {WalletOrderDialog} from "./WalletOrderDialog";
 import {router,useFocusEffect} from "expo-router";
-import {useCallback,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
-import {ActivityIndicator,Alert,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
+import {ActivityIndicator,Alert,Animated,FlatList,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens,jcardArtTokens} from "../theme/jobeen";
 import {JobeenHoneycomb} from "./JobinCard";
 import {Avatar} from "./social-ui";
 import {personalAvatarUrl} from "../lib/personal-jcard-photo";
-import {loadCatalog} from "../lib/professional-api";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
 import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,walletDragItems,walletContactUri,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
-import {listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,moveWalletCard,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
+import {loadWalletCatalog,listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,moveWalletCard,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
 
 /** Saved JCards point to visible public profiles, never to stale contact snapshots. */
-export function SavedJCardsGallery({owner}:{owner:string}){
+export function SavedJCardsGallery({owner,scrollY}:{owner:string;scrollY?:Animated.Value}){
  const {theme,colors:themeColors}=useTheme();const colors=jobeenTokens(theme);
  const {type:ty,lineHeight:lh}=useRoyalHiveTypography();
  const {height,fontScale}=useWindowDimensions();const insets=useSafeAreaInsets();
@@ -41,19 +40,22 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  const [busy,setBusy]=useState("");
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0),activeRef=useRef(false),busyRef=useRef(false);
  const [ready,setReady]=useState(false);
+ const [renderLimit,setRenderLimit]=useState(6);
+ const listEnd=useRef<View|null>(null),lastMeasure=useRef(0),measurementPending=useRef(false);
  const refresh=useCallback(async(expected?:MessageScope)=>{
   const generation=++revision.current;
   const valid=()=>activeRef.current&&revision.current===generation;
-  setItems([]);setReady(false);setLoading(true);setError("");setSnapshot(null);setContact(null);setOrderOpen(false);
+  setItems([]);setReady(false);setLoading(true);setError("");setSnapshot(null);setContact(null);setOrderOpen(false);setRenderLimit(6);
   try{
    const scope=await captureMessageScope(expected??scopeRef.current??undefined);
    if(scope.owner!==owner||!valid())return;
    scopeRef.current=scope;
-   const next=await listSavedJCards(owner,scope);
-   const orderSnapshot=await loadWalletOrderSnapshot(owner,scope).catch(()=>null);
-   const official=await loadCatalog().then(c=>c.categories).catch(()=>[]);
+   // Parallel reads; the auxiliary manual-order snapshot must not delay first paint.
+   const orderSnapshot=loadWalletOrderSnapshot(owner,scope).catch(()=>null);
+   const [next,official]=await Promise.all([listSavedJCards(owner,scope),loadWalletCatalog(owner,scope)]);
    await assertMessageScope(scope);
-   if(valid()){setCatalog(official);setItems(next);setSnapshot(orderSnapshot);setReady(true);}
+   if(valid()){setCatalog(official);setItems(next);setReady(true);}
+   void orderSnapshot.then(async value=>{try{await assertMessageScope(scope);if(valid())setSnapshot(value);}catch{/* Session changed. */}});
   }catch(e){if(valid()){setItems([]);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}
  },[owner]);
@@ -65,6 +67,25 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
  const visible=useMemo(()=>ready?walletResults(items,{query,category,filter,order,privateGroup,catalog}):[],[items,query,category,filter,order,privateGroup,catalog,ready]);
  const highlights=useMemo(()=>ready?walletHighlights(items):[],[items,ready]);
+ // Keep the existing parent profile ScrollView and its pinned tabs. Mount the
+ // next batch only when its footer is near the window; no nested vertical list,
+ // no eager download of the 250 saved portraits.
+ useEffect(()=>{setRenderLimit(6);},[query,category,privateGroup,filter,order,browse]);
+ const maybeExpand=useCallback((force=false)=>{
+  if(!activeRef.current||!ready||visible.length<=renderLimit||!listEnd.current||measurementPending.current)return;
+  const now=Date.now();if(!force&&now-lastMeasure.current<120)return;
+  lastMeasure.current=now;measurementPending.current=true;
+  const generation=revision.current,node=listEnd.current;
+  node.measureInWindow((_x,y,_w,h)=>{
+   measurementPending.current=false;
+   if(activeRef.current&&revision.current===generation&&listEnd.current===node&&h>0&&Number.isFinite(y)&&y<=height+240)setRenderLimit(n=>Math.min(visible.length,Math.max(n,renderLimit+6)));
+  });
+ },[ready,visible.length,renderLimit,height]);
+ useEffect(()=>{
+  if(!scrollY||!ready||visible.length<=renderLimit)return;
+  const id=scrollY.addListener(()=>maybeExpand());
+  return()=>scrollY.removeListener(id);
+ },[scrollY,ready,visible.length,renderLimit,maybeExpand]);
  const overview=!browse&&!query.trim()&&!category&&!privateGroup&&filter==="all"&&order==="recent";
  const validAction=(item:SavedJCard,scope:MessageScope)=>activeRef.current&&scopeRef.current===scope&&scope.owner===owner&&ready&&items.some(row=>row.targetId===item.targetId&&row.side===item.side);
  const mutate=async(item:SavedJCard,scope:MessageScope,operation:"favorite"|"remove")=>{
@@ -230,9 +251,7 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   </View>}
   {!loading&&!error&&ready&&items.length>0&&overview&&<View style={{gap:8}}>
    <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:colors.ink}}>{items.some(i=>i.available&&(i.openCount??0)>0)?"Favoritas y más utilizadas":items.some(i=>i.favorite&&i.available)?"Favoritas y recientes":"Guardadas recientemente"}</Text>
-   {cardWidth>0&&<ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardWidth+8} decelerationRate="fast" keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:8,alignItems:"stretch",paddingRight:8}}>
-    {highlights.map(item=>tile(item,cardWidth))}
-   </ScrollView>}
+   {cardWidth>0&&<FlatList horizontal data={highlights} keyExtractor={item=>item.targetId+":"+item.side} renderItem={({item})=>tile(item,cardWidth)} initialNumToRender={2} maxToRenderPerBatch={2} windowSize={3} ItemSeparatorComponent={()=> <View style={{width:8}}/>} showsHorizontalScrollIndicator={false} snapToInterval={cardWidth+8} decelerationRate="fast" keyboardShouldPersistTaps="handled" contentContainerStyle={{alignItems:"stretch",paddingRight:8}}/>}
    <Pressable accessibilityRole="button" onPress={()=>setBrowse(true)} style={{minHeight:48,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"500"}}>Ver todas ({items.length})</Text><Ionicons name="chevron-forward" size={18} color={colors.ink}/></Pressable>
   </View>}
   {!loading&&!error&&ready&&groups.length>0&&!query.trim()&&filter==="all"&&<View style={{gap:8}}>
@@ -252,7 +271,7 @@ export function SavedJCardsGallery({owner}:{owner:string}){
   {!loading&&!error&&ready&&items.length>0&&!overview&&<View style={{gap:8}}>
    <Text accessibilityRole="header" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,color:colors.ink,fontWeight:"600"}}>{privateGroup?privateGroups.find(g=>g.key===privateGroup)?.label??"Grupo":category?groups.find(g=>g.key===category)?.label??"Categoría":filter==="favorites"?"Favoritas":orders.find(o=>o.id===order)?.label??"JCards"} ({visible.length})</Text>
    {manual&&<><Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>Usa las flechas para mover las tarjetas. El orden se guarda en tu cuenta.</Text>{dragItems&&dragItems.length>1&&<Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>{setActionError("");setOrderOpen(true);}} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="reorder-three-outline" size={24} color={colors.ink}/><Text style={{color:colors.ink,fontSize:ty.action}}>Reorganizar arrastrando</Text></Pressable>}{snapshot&&snapshot.total>250&&<Text style={{color:colors.ink2,fontSize:ty.secondary}}>El arrastre requiere que toda la colección esté visible.</Text>}</>}
-   {visible.length===0?<Text style={{color:colors.ink2,fontSize:ty.body,lineHeight:lh.body}}>No hay JCards con estos filtros.</Text>:visible.map(item=>tile(item,"100%"))}
+   {visible.length===0?<Text style={{color:colors.ink2,fontSize:ty.body,lineHeight:lh.body}}>No hay JCards con estos filtros.</Text>:<>{visible.slice(0,renderLimit).map(item=>tile(item,"100%"))}{visible.length>renderLimit&&<View ref={listEnd} collapsable={false} onLayout={()=>maybeExpand(true)} style={{height:8}}/>}</>}
   </View>}
   {!!actionError&&!contact&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink,fontSize:ty.secondary}}>{actionError}</Text>}
   <WalletOrderDialog items={dragItems??[]} visible={orderOpen&&manual&&ready&&!!dragItems} busy={!!busy} onClose={()=>setOrderOpen(false)} onMove={(item,anchor,after)=>void moveTo(item,anchor,after)}/>

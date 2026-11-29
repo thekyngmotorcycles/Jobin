@@ -70,25 +70,30 @@ export async function isSavedJCard(targetId:string,side:SavedJCardSide,expectedO
  */
 export async function listSavedJCards(expectedOwner:string,expectedScope:MessageScope):Promise<SavedJCard[]>{
  const scope=await sessionUser(expectedOwner,expectedScope),uid=scope.owner;
- // The metadata query is owner-scoped, never a public card snapshot.
+ // Preferred single batch: current public projection and only this viewer's metadata.
  const db=requireSupabase() as any;
- const meta=await db.from("jobeen_saved_jcards").select("saver_id,target_id,card_side,wallet_note,wallet_groups,wallet_tags,wallet_rank,wallet_open_count,wallet_last_opened").eq("saver_id",uid);
- await assertMessageScope(scope);
- if(meta.error)throw new Error("No pudimos cargar la organización de tu billetera.");
  const metadata=new Map<string,WalletMetadata>();
- for(const row of (meta.data??[]) as WalletMetadata[]){
-  if(row.saver_id===uid&&UUID.test(row.target_id)&&(row.card_side==="personal"||row.card_side==="business"))metadata.set(row.target_id+":"+row.card_side,row);
- }
  let {data,error}=await db.rpc("jobeen_saved_jcard_previews_v3");
  await assertMessageScope(scope);
- if(walletRpcMissing(error)){({data,error}=await db.rpc("jobeen_saved_jcard_previews_v2"));await assertMessageScope(scope);}
- await assertMessageScope(scope);
- // Compatibility only for an absent RPC; never swallow permission/network errors.
- if(walletRpcMissing(error)){({data,error}=await db.rpc("jobeen_saved_jcard_previews"));await assertMessageScope(scope);}
+ const combined=!error;
+ // Compatibility only for absent RPCs; never swallow permission/network errors.
+ if(walletRpcMissing(error)){
+  const [meta,preview]=await Promise.all([
+   db.from("jobeen_saved_jcards").select("saver_id,target_id,card_side,wallet_note,wallet_groups,wallet_tags,wallet_rank,wallet_open_count,wallet_last_opened").eq("saver_id",uid),
+   db.rpc("jobeen_saved_jcard_previews_v2")
+  ]);
+  await assertMessageScope(scope);
+  if(meta.error)throw new Error("No pudimos cargar la organización de tu billetera.");
+  for(const row of (meta.data??[]) as WalletMetadata[]){
+   if(row.saver_id===uid&&UUID.test(row.target_id)&&(row.card_side==="personal"||row.card_side==="business"))metadata.set(row.target_id+":"+row.card_side,row);
+  }
+  ({data,error}=preview);
+  if(walletRpcMissing(error)){({data,error}=await db.rpc("jobeen_saved_jcard_previews"));await assertMessageScope(scope);}
+ }
  if(error)throw new Error(error.message);
- const saved=((data??[]) as SavedRow[]).filter(r=>r.saver_id===uid&&UUID.test(r.target_id)&&(r.card_side==="personal"||r.card_side==="business"));
+ const saved=((data??[]) as (SavedRow&WalletMetadata)[]).filter(r=>r.saver_id===uid&&UUID.test(r.target_id)&&(r.card_side==="personal"||r.card_side==="business"));
  return saved.map(item=>({
-  ...walletPrivateFields(metadata.get(item.target_id+":"+item.card_side)),
+  ...walletPrivateFields(combined?item:metadata.get(item.target_id+":"+item.card_side)),
   targetId:item.target_id,side:item.card_side,favorite:item.favorite,savedAt:item.created_at,
   title:!item.available?"JCard no disponible":item.title,
   subtitle:!item.available?"El propietario ocultó la tarjeta o la cuenta ya no está disponible.":item.subtitle,
@@ -171,4 +176,13 @@ export async function moveWalletCardTo(item:SavedJCard,anchor:SavedJCard,after:b
  const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_move_to",{p_target:item.targetId,p_side:item.side,p_anchor:anchor.targetId,p_anchor_side:anchor.side,p_after:after,p_version:version});
  await assertMessageScope(scope);
  if(error||data!==true)throw Error("El orden cambió o no se pudo guardar. Actualiza tus JCards y vuelve a intentarlo.");
+}
+
+/** Wallet needs only the small public category catalogue, not professions or credentials. */
+export async function loadWalletCatalog(expectedOwner:string,expectedScope:MessageScope):Promise<{code:string;label:string}[]>{
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ const {data,error}=await (requireSupabase() as any).from("profession_categories").select("code,label").eq("active",true).order("label");
+ await assertMessageScope(scope);
+ if(error)throw Error("No se pudieron cargar las categorías.");
+ return ((data??[]) as {code:string;label:string}[]).filter(c=>typeof c.code==="string"&&typeof c.label==="string");
 }
