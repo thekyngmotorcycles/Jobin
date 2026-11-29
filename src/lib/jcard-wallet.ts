@@ -8,11 +8,11 @@ export function walletCategory(item:SavedJCard,catalog:readonly WalletCatalogCat
  if(!item.available)return {key:"unavailable",label:"No disponibles",shortLabel:"No disponibles",icon:"eye-off-outline"};
  if(item.side==="personal"){
   const official=item.categoryCode&&catalog.find(c=>c.code===item.categoryCode);
-  if(item.professionCode&&official)return {key:"personal:"+official.code,...resolveCategory(official.code,catalog)};
+  if(item.professionCode&&official)return {key:"category:"+official.code,...resolveCategory(official.code,catalog)};
   return {key:"personal",label:"Profesionales",shortLabel:"Profesionales",icon:"person-circle-outline"};
  }
  const raw=item.subtitle.trim()||"Negocios",resolved=resolveCategory(raw,catalog);
- return {key:"business:"+(resolved.code??walletSearchKey(raw)),...resolved};
+ return {key:resolved.code?"category:"+resolved.code:"legacy:"+walletSearchKey(raw),...resolved,...(resolved.code&&catalog.some(c=>c.code===resolved.code)?resolveCategory(resolved.code,catalog):{})};
 }
 export function walletGroups(items:readonly SavedJCard[],catalog:readonly WalletCatalogCategory[]=[]){
  const groups=new Map<string,ReturnType<typeof walletCategory>&{count:number}>();
