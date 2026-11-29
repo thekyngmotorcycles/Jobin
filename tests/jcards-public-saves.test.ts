@@ -53,7 +53,13 @@ test("Gallery supports search, favorite and remove, and loads fresh on focus",()
  assert.ok(gallery.includes('label:"Favoritas"'));
  assert.ok(gallery.includes("setSavedJCardFavorite"));
  assert.ok(gallery.includes("removeSavedJCard"));
- assert.ok(gallery.includes('disabled={!item.available}'));
+ // A hidden reference may expand its private notes or be removed, but must
+ // never open the target profile or expose a public contact action.
+ assert.ok(gallery.includes("if(!scope||!item.available||!validAction(item,scope))return;"));
+ assert.ok(gallery.includes("if(item.available)void openCard(item);else setSelected(null);"));
+ assert.ok(gallery.includes("{available&&snapshot&&<Pressable"));
+ assert.ok(gallery.includes("if(allowed)router.push"));
+ assert.ok(gallery.includes("await recordWalletOpen(item,owner,scope)"));
  assert.ok(gallery.includes('pathname:"/jcard",params:{user:item.targetId,card:item.side}'));
 });
 test("Saved business JCards show their real category glyph, not a generic building",()=>{
@@ -61,7 +67,13 @@ test("Saved business JCards show their real category glyph, not a generic buildi
  const wallet=src("src/lib/jcard-wallet.ts");
  assert.ok(gallery.includes('walletCategory(item,catalog)'),"The preview resolves the official catalog category");
  assert.ok(gallery.includes("CategoryGlyph")&&src("src/components/CategoryGlyph.tsx").includes('name="motorbike"'),"Motorcycles use the shared glyph");
- assert.ok(wallet.includes('"person-circle-outline"'),"Personal cards retain their dedicated icon");
+ // Both faces use the live official catalogue; unknown or inactive
+ // categories share one neutral fallback instead of inventing a sector.
+ assert.ok(wallet.includes("if(item.professionCode&&official)return"));
+ assert.ok(wallet.includes('catalog.find(c=>c.code===item.categoryCode)'));
+ assert.ok(wallet.includes('catalog.find(c=>c.code===resolved.code)'));
+ assert.ok(wallet.includes('key:"uncategorized",label:"Sin categoría"'));
+ assert.ok(gallery.includes('(item.side==="business"?"Negocio":"Personal")'),"Personal and business faces remain identifiable");
  assert.ok(wallet.includes('"eye-off-outline"'),"Hidden cards retain the unavailable indicator");
  assert.ok(art.includes('climatizacion:"climate"'),"Climatización resolves to the climate category");
  assert.ok(art.includes('hvac:"climate"'),"HVAC resolves to the climate category");
