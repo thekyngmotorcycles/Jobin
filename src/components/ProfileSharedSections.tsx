@@ -40,7 +40,7 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
  const {width,fontScale}=useWindowDimensions();const reducedMotion=useReducedMotion();
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
  const [viewportWidth,setViewportWidth]=useState(width);
- const [envelope,setEnvelope]=useState({width,height:PROFILE_CONTROL_RHYTHM.sectionTouchHeight});
+ const [envelope,setEnvelope]=useState<{width:number;height:number}>({width,height:PROFILE_CONTROL_RHYTHM.sectionTouchHeight});
  const compact=width<380;
  const scroller=useRef<ScrollView|null>(null);
  const [layouts,setLayouts]=useState<Partial<Record<ProfileSection,{x:number;width:number}>>>({});
