@@ -61,3 +61,22 @@ export function walletGroupStorage(labels:readonly string[]){
  if(unique.length>16||unique.some(x=>!x.trim()||x.length>40))throw Error("Hasta 16 grupos de 40 caracteres por tarjeta.");
  return {groups:unique.slice(0,8),tags:unique.slice(8)};
 }
+
+export const walletCardKey=(item:Pick<SavedJCard,"targetId"|"side">)=>item.targetId+":"+item.side;
+export function walletDragItems(items:readonly SavedJCard[],snapshot:{total:number;keys:readonly string[]}|null):SavedJCard[]|null{
+ if(!snapshot||snapshot.total>250||snapshot.total!==items.length||snapshot.keys.length!==items.length)return null;
+ const byKey=new Map(items.map(i=>[walletCardKey(i),i]));
+ const ordered=snapshot.keys.map(key=>byKey.get(key));
+ return ordered.every((item):item is SavedJCard=>!!item)&&new Set(snapshot.keys).size===items.length?ordered:null;
+}
+export function walletDragDestination(index:number,delta:number,rowHeight:number,count:number){
+ if(!Number.isFinite(delta)||rowHeight<=0||index<0||index>=count)return index;
+ return Math.max(0,Math.min(count-1,index+Math.round(delta/rowHeight)));
+}
+export function walletContactUri(kind:"phone"|"email",value:string){
+ const clean=value.trim();
+ if(kind==="email")return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)&&!/[\r\n]/.test(clean)?"mailto:"+encodeURIComponent(clean):null;
+ if(!/^\+?[\d\s().-]+$/.test(clean))return null;
+ const phone=clean.replace(/[^\d+]/g,"");
+ return /^\+?\d{3,20}$/.test(phone)?"tel:"+phone:null;
+}

@@ -11,7 +11,7 @@ export type SavedJCard={
  note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 
-type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean};
+type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function assertTarget(id:string){if(!UUID.test(id))throw new Error("La JCard no tiene un identificador válido.");}
 async function sessionUser(expectedOwner:string,expectedScope:MessageScope){
@@ -77,8 +77,10 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
  for(const row of (meta.data??[]) as WalletMetadata[]){
   if(row.saver_id===uid&&UUID.test(row.target_id)&&(row.card_side==="personal"||row.card_side==="business"))metadata.set(row.target_id+":"+row.card_side,row);
  }
- const {data,error}=await requireSupabase().rpc("jobeen_saved_jcard_previews" as never);
+ let {data,error}=await db.rpc("jobeen_saved_jcard_previews_v2");
  await assertMessageScope(scope);
+ // Compatibility only for an absent RPC; never swallow permission/network errors.
+ if(walletRpcMissing(error)){({data,error}=await db.rpc("jobeen_saved_jcard_previews"));await assertMessageScope(scope);}
  if(error)throw new Error(error.message);
  const saved=((data??[]) as SavedRow[]).filter(r=>r.saver_id===uid&&UUID.test(r.target_id)&&(r.card_side==="personal"||r.card_side==="business"));
  return saved.map(item=>({
@@ -86,7 +88,8 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
   targetId:item.target_id,side:item.card_side,favorite:item.favorite,savedAt:item.created_at,
   title:!item.available?"JCard no disponible":item.title,
   subtitle:!item.available?"El propietario ocultó la tarjeta o la cuenta ya no está disponible.":item.subtitle,
-  available:item.available===true
+  available:item.available===true,
+  ...(item.available===true&&item.card_side==="personal"?{professionCode:item.profession_code||undefined,professionLabel:item.profession_label||undefined,categoryCode:item.category_code||undefined,workStatus:item.work_status==="ACTIVE"||item.work_status==="AVAILABLE"?item.work_status:undefined}:{})
  }));
 }
 
@@ -121,10 +124,11 @@ export async function moveWalletCard(item:SavedJCard,direction:-1|1,expectedOwne
 }
 
 /** W3 candidate clients: invoke only after hosted contract is authorized and verified. */
-export async function loadWalletAvailabilityPreference(expectedOwner:string,expectedScope:MessageScope):Promise<boolean>{
+export async function loadWalletAvailabilityPreference(expectedOwner:string,expectedScope:MessageScope):Promise<boolean|null>{
  const scope=await sessionUser(expectedOwner,expectedScope);
  const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_availability_preference");
  await assertMessageScope(scope);
+ if(walletRpcMissing(error))return null;
  if(error||typeof data!=="boolean")throw Error("No se pudo consultar la preferencia de disponibilidad.");
  return data;
 }
@@ -144,4 +148,22 @@ export async function resolveWalletContactAction(item:SavedJCard,kind:"message"|
  if(data?.allowed!==true)return null;
  if(kind==="message")return {allowed:true};
  return typeof data.value==="string"&&data.value.trim()?{allowed:true,value:data.value}:null;
+}
+
+function walletRpcMissing(error:{code?:string}|null|undefined){return error?.code==="PGRST202"||error?.code==="42883";}
+export type WalletOrderSnapshot={version:string;total:number;keys:string[]};
+export async function loadWalletOrderSnapshot(expectedOwner:string,expectedScope:MessageScope):Promise<WalletOrderSnapshot|null>{
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_order_snapshot");
+ await assertMessageScope(scope);
+ if(walletRpcMissing(error))return null;
+ if(error||typeof data?.version!=="string"||! /^[a-f0-9]{32}$/.test(data.version)||!Number.isSafeInteger(data.total)||data.total<0||!Array.isArray(data.keys)||data.keys.length!==Math.min(data.total,250)||!data.keys.every((k:unknown)=>typeof k==="string"&&UUID.test(k.split(":")[0])&&/:(personal|business)$/.test(k))||new Set(data.keys).size!==data.keys.length)throw Error("No se pudo verificar el orden de tus JCards.");
+ return {version:data.version,total:data.total,keys:data.keys};
+}
+export async function moveWalletCardTo(item:SavedJCard,anchor:SavedJCard,after:boolean,version:string,expectedOwner:string,expectedScope:MessageScope){
+ assertTarget(item.targetId);assertSide(item.side);assertTarget(anchor.targetId);assertSide(anchor.side);
+ const scope=await sessionUser(expectedOwner,expectedScope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobeen_wallet_move_to",{p_target:item.targetId,p_side:item.side,p_anchor:anchor.targetId,p_anchor_side:anchor.side,p_after:after,p_version:version});
+ await assertMessageScope(scope);
+ if(error||data!==true)throw Error("El orden cambió o no se pudo guardar. Actualiza tus JCards y vuelve a intentarlo.");
 }

@@ -1,6 +1,7 @@
 import {useMemo,useState} from "react";
 import {JOBIN_SETTINGS_GROUPS,SETTINGS_LOGOUT_ROUTE,matchesLogout} from "../../lib/jobin-settings-catalog";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
+import {WalletAvailabilitySetting} from "../../components/WalletAvailabilitySetting";
 import {menuChrome} from "../../theme/menu-chrome";
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useLocalSearchParams} from "expo-router";
@@ -37,6 +38,7 @@ export default function MenuSection(){
    {section==="centro-privacidad"&&<View style={{gap:2}}>
     <SettingsMenuRow title="Privacidad de la JCard" icon="id-card-outline" onPress={()=>router.push("/professional")}/>
     <SettingsMenuRow title="Solicitudes de mensajes" icon="chatbubble-outline" onPress={()=>router.push("/message-requests")}/>
+    <WalletAvailabilitySetting/>
    </View>}
    {section==="normas-politicas"&&<View style={{gap:2}}>
     <SettingsMenuRow title="Términos y condiciones (borrador)" icon="document-text-outline" onPress={()=>router.push("/terms")}/>
