@@ -18,6 +18,8 @@ Reutilizar exactamente las imágenes aprobadas por el propietario. Antes de gene
 
 ## Paridad obligatoria entre APK, web y visor privado — aprobación 2026-11-27
 
+**Entrega paralela ordenada por el propietario el 2026-11-29:** después de integrar un bloque autorizado, entregar conjuntamente web estable, visor privado y Android OTA compatible. Verificar los tres estados; no declarar disponibilidad antes del éxito remoto ni confundir CI con revisión física. No implica permiso de merge para candidatos futuros ni nueva APK.
+
 Antes de implementar una diferencia visual o funcional, identificar SHA de development, preview Vercel y OTA/binario Android realmente publicado; distinguir propietario/visitante, datos, tema, ancho y plataforma. Comprobar la implementación existente y recuperar la versión aprobada, sin duplicar ni sobrescribir. Si no se puede identificar la revisión instalada, declarar la incertidumbre; no asumir que falta una función. Una sola fuente de código del producto en development; el visor privado solo agrega su marco, controles y retorno web específico, sin bifurcar componentes de producto. Verificar identidad de blobs compartidos y conservar dimensiones adaptables, orden experiencia izquierda/disponibilidad derecha en una fila a tamaño normal; disponibilidad sola centrada si no hay experiencia. Accesibilidad preservada. Consultar antes de cualquier cambio visual no aprobado. No generar APK sin aprobación de la entrega exacta; OTA Android compatible de development conforme a la autorización permanente vigente. Prioridad actual: concluir perfil con el propietario antes de STREAM-UI.
 
 # JOBEEN — Protocolo permanente de ingeniería de software
