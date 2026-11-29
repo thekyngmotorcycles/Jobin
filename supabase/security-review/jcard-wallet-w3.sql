@@ -1,3 +1,17 @@
+-- Compatibility preflight: fail before creating objects if required W2/public
+-- contact contracts are absent. This is a candidate, not an automatic migration.
+do $preflight$
+begin
+ if to_regprocedure('jobeen_private.can_bookmark_jcard(uuid,text)') is null
+ or to_regprocedure('jobeen_private.saved_jcard_previews()') is null
+ or to_regprocedure('public.jcard_public_contact_details(uuid)') is null
+ or to_regprocedure('jobeen_private.public_business_card_rows()') is null
+ or to_regprocedure('public.jobeen_wallet_move(uuid,text,integer)') is null then
+  raise exception 'W3 Wallet prerequisite contracts missing';
+ end if;
+end
+$preflight$;
+
 -- W3-A/B candidate. Run only in disposable CI after the W2 and personal visibility contracts.
 -- Existing RPCs, grants, stored cards and notes remain compatible; no hosted deployment implied.
 -- The snapshot and move operate only on the authenticated owner's private collection.
@@ -158,7 +172,10 @@ begin
  or not exists(select 1 from public.jobeen_saved_jcards where saver_id=viewer and target_id=p_target and card_side=p_side) then return null; end if;
  if p_kind='message' then return jsonb_build_object('allowed',true); end if;
  if p_side='personal' then
-  details:=jobeen_private.visible_personal_contacts(p_target);
+  -- Hosted and isolated contracts share this purpose-specific masked RPC.
+  -- The visibility and own-saved-reference checks above are mandatory even
+  -- on hosted legacy versions. Never fall back to authentication contacts.
+  details:=public.jcard_public_contact_details(p_target);
   if p_kind='phone' then contact_value:=coalesce(nullif(btrim(details->>'phone_primary'),''),nullif(btrim(details->>'phone_secondary'),''));
   else contact_value:=coalesce(nullif(btrim(details->>'email_primary'),''),nullif(btrim(details->>'email_secondary'),'')); end if;
  elsif p_side='business' then

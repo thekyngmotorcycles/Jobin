@@ -102,7 +102,9 @@ test("W3 availability and contact stay purpose-specific and scoped",()=>{
  const api=readFileSync("src/lib/saved-jcards.ts","utf8");
  assert.ok(sql.includes("shared boolean not null default false"));
  assert.ok(sql.includes("alter table jobeen_private.wallet_availability_consent enable row level security"));
- assert.ok(sql.includes("jobeen_private.visible_personal_contacts(p_target)"));
+ assert.ok(sql.includes("public.jcard_public_contact_details(p_target)"));
+ assert.ok(!sql.includes("public.jcard_public_contact(p_target)"));
+ assert.ok(sql.indexOf("not coalesce(jobeen_private.can_bookmark_jcard(p_target,p_side),false)")<sql.indexOf("details:=public.jcard_public_contact_details(p_target)"));
  assert.ok(sql.includes("jobeen_private.public_business_card_rows()"));
  assert.ok(sql.includes("where saver_id=viewer and target_id=p_target and card_side=p_side"));
  assert.ok(!sql.includes("auth.users"));
