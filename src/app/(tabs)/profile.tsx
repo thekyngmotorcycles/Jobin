@@ -62,6 +62,8 @@ function ProfileScreen(){
   const [aboutSide,setAboutSide]=useState<ProfileAboutSide>(card==="business"?"business":"personal");
   const profileScroll=useRef<ScrollView|null>(null);
   const profileScrollY=useRef(new Animated.Value(0)).current;
+  const [walletDragging,setWalletDragging]=useState(false);
+  const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[]);
   const [tabOffset,setTabOffset]=useState(0);
  const [webScrollRequest,setWebScrollRequest]=useState(0);
 
@@ -385,7 +387,7 @@ function ProfileScreen(){
         </View>
       </Modal>
 
-      <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={[1]} scrollEventThrottle={16}
+      <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={[1]} scrollEventThrottle={16} scrollEnabled={!walletDragging}
         style={{flex:1}}
         contentInsetAdjustmentBehavior="never"
         onScroll={Animated.event([{nativeEvent:{contentOffset:{y:profileScrollY}}}],{
@@ -416,7 +418,7 @@ function ProfileScreen(){
           <ProfileSectionTabs section={mode} onSelect={selectSection} pinned={tabsPinned} showPrivateJCards/>
         </View>
         <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
-        {mode==="jcards"&&ownerId&&<SavedJCardsGallery key={ownerId} owner={ownerId} scrollY={profileScrollY}/>}
+        {mode==="jcards"&&ownerId&&<SavedJCardsGallery key={ownerId} owner={ownerId} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}
         {mode==="live"&&ownerId&&<ProfileCreatorCard kind="live" activeLive={currentLive}/>}
          {mode==="videos"&&ownerId&&<ProfileCreatorCard kind="flash"/>}
          {mode === "cv" && <ProfileAboutSelector side={aboutSide} onSelect={setAboutSide}/>}

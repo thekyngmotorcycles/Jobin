@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage,walletDragItems,walletDragDestination,walletContactUri} from "../src/lib/jcard-wallet.ts";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage,walletDragItems,walletDragDestination,walletContactUri,walletStackMetrics,walletStackRange,walletStackTarget} from "../src/lib/jcard-wallet.ts";
 import type {SavedJCard} from "../src/lib/saved-jcards";
 const make=(id:string,values:Partial<SavedJCard>={}):SavedJCard=>({targetId:id,side:"business",title:"Empresa "+id,subtitle:"Climatización HVAC",favorite:false,savedAt:"2026-11-20",available:true,...values});
 const a=make("a",{favorite:true}),b=make("b",{subtitle:"Electricidad",savedAt:"2026-11-25"}),c=make("c",{side:"personal",title:"Profesional",subtitle:"JCard personal"}),hidden=make("d",{available:false,title:"JCard no disponible",subtitle:"El propietario ocultó la tarjeta"});
@@ -12,18 +12,18 @@ test("Wallet search is accent insensitive, matches multiple words and retains di
  assert.equal(walletResults([a,same],{query:"",category:"",filter:"all",order:"recent"}).length,2);
 });
 test("Groups reflect real public categories only; hidden and personal cards remain distinguishable",()=>{
- assert.equal(walletCategory(c).key,"personal");assert.equal(walletCategory(hidden).key,"unavailable");
+ assert.equal(walletCategory(c).key,"uncategorized");assert.equal(walletCategory(hidden).key,"unavailable");
  assert.equal(walletGroups(items).reduce((n,g)=>n+g.count,0),4);
- assert.deepEqual(walletResults(items,{query:"",category:walletCategory(b).key,filter:"all",order:"recent"}),[b]);
+ assert.deepEqual(walletResults(items,{query:"",category:"category:maintenance",filter:"all",order:"recent",catalog:[{code:"maintenance",label:"Electricidad"}]}),[b]);
  assert.deepEqual(walletResults(items,{query:"",category:"",filter:"favorites",order:"recent"}),[a]);
  assert.deepEqual(walletHighlights(items).map(x=>x.targetId),["a","b","c"]);
 });
 test("Wallet uses shared typography, horizontal real cards and scoped fresh reads without false usage labels",()=>{
  const s=readFileSync("src/components/SavedJCardsGallery.tsx","utf8");
- assert.ok(s.includes("useRoyalHiveTypography()"));assert.ok(s.includes("snapToInterval={cardWidth+8}"));
+ assert.ok(s.includes("useRoyalHiveTypography()"));assert.ok(s.includes("<WalletStack"));
  assert.ok(s.includes("listSavedJCards(owner,scope)"));assert.ok(s.includes("await assertMessageScope(scope)"));
- assert.ok(s.includes("disabled={!item.available}"));assert.ok(s.includes("walletHighlights(items)"));
- assert.ok(s.includes("(i.openCount??0)>0"));assert.ok(s.includes("recordWalletOpen(item,owner,scope)"));assert.ok(!s.includes("DEMO_SAVED_JCARDS"));
+ assert.ok(s.includes("!item.available||!validAction"));assert.ok(s.includes('useState<WalletOrder>("favorite")'));
+ assert.ok(s.includes("setSelected(key)"));assert.ok(s.includes("recordWalletOpen(item,owner,scope)"));assert.ok(!s.includes("DEMO_SAVED_JCARDS"));
 });
 
 test("Private notes, labels and groups are searchable and group filtering preserves separate faces",()=>{
@@ -56,7 +56,7 @@ test("Wallet categories use exact official codes and short display labels withou
  const moto=make("m",{subtitle:"Motocicletas y vehículos recreativos"});
  const actual=walletCategory(moto,[{code:"motorcycles",label:moto.subtitle}]);
  assert.equal(actual.key,"category:motorcycles");assert.equal(actual.shortLabel,"Motocicletas");assert.equal(actual.label,moto.subtitle);assert.equal(actual.motorcycle,true);
- assert.equal(walletCategory(a).shortLabel,"Climatización");assert.equal(walletCategory(a).icon,"snow-outline");
+ assert.equal(walletCategory(a,[{code:"climate",label:"Climatización HVAC"}]).shortLabel,"Climatización");assert.equal(walletCategory(a,[{code:"climate",label:"Climatización HVAC"}]).icon,"snow-outline");
  assert.equal(walletCategory(make("u",{subtitle:"Unknown sector"})).icon,"grid-outline");
  assert.equal(walletCategory(make("en",{subtitle:"Motorcycles and recreational vehicles"}),[{code:"motorcycles",label:"Motorcycles and recreational vehicles"}]).key,"category:motorcycles");
 });
@@ -92,7 +92,7 @@ test("W3 personal categories require actual public official codes and do not cla
  const x=make("p",{side:"personal",professionCode:"tecnico_hvac_aire_acondicionado",professionLabel:"Técnico HVAC",categoryCode:"climate"});
  assert.equal(walletCategory(x,catalog).key,"category:climate");
  assert.equal(walletCategory({...x,available:false},catalog).key,"unavailable");
- assert.equal(walletCategory({...x,categoryCode:"invented"},catalog).key,"personal");
+ assert.equal(walletCategory({...x,categoryCode:"invented"},catalog).key,"uncategorized");
  assert.deepEqual(walletResults([x],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[x]);
  assert.deepEqual(walletResults([{...x,available:false,title:"JCard no disponible",subtitle:"No disponible"}],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[]);
 });
@@ -139,8 +139,8 @@ test("W3.1 personal and business cards share a single official category and filt
 });
 test("W3.1 hybrid uses public portraits and separated private organization",()=>{
  const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),api=readFileSync("src/lib/saved-jcards.ts","utf8"),sql=readFileSync("supabase/security-review/jcard-wallet-hybrid-preview.sql","utf8");
- assert.ok(ui.includes('size={72} height={72} shape="portrait"'));
- assert.ok(ui.includes("minHeight:104"));
+ assert.ok(ui.includes('size={photo} height={photo} shape="portrait"'));assert.ok(ui.includes("photo=expanded?72:40"));
+ assert.ok(ui.includes("minHeight:expanded?104:strip+8"));
  assert.ok(ui.includes("backgroundColor:headerFill"));
  assert.ok(ui.includes('backgroundColor:colors.surface'));
  assert.ok(api.includes('rpc("jobeen_saved_jcard_previews_v3")'));
@@ -158,11 +158,47 @@ test("Wallet performance uses one scoped preview batch, compact catalogue and pr
  assert.ok(sql.includes("m.saver_id=s.saver_id and m.target_id=s.target_id and m.card_side=s.card_side"));
  assert.ok(sql.includes("m.wallet_note,m.wallet_groups,m.wallet_tags"));
  assert.ok(!sql.includes("public_business_card_rows()"));
- assert.ok(ui.includes("initialNumToRender={2}"));
- assert.ok(ui.includes("visible.slice(0,renderLimit)"));
+ const stack=readFileSync("src/components/WalletStack.tsx","utf8");
+ assert.ok(stack.includes("p.items.slice(0,p.limit)"));assert.ok(ui.includes("limit={renderLimit}"));
  assert.ok(ui.includes("listEnd.current===node"));
  assert.ok(ui.includes("scrollY.addListener"));
  assert.ok(ui.includes("scrollY.removeListener"));
  assert.ok(!ui.includes("thumbnailUrl(")); // no paid storage transformations
  assert.ok(readFileSync("src/app/(tabs)/profile.tsx","utf8").includes("scrollY={profileScrollY}"));
+});
+
+test("W3.2 official category gate never invents a category from legacy or inactive values",()=>{
+ const catalog=[{code:"commerce",label:"Comercio y ventas"}];
+ assert.equal(walletCategory(make("m",{subtitle:"motorcycles"}),catalog).key,"uncategorized");
+ assert.equal(walletCategory(make("z",{subtitle:"Sector inventado"}),catalog).key,"uncategorized");
+ assert.equal(walletCategory(make("c",{subtitle:"Comercio"}),catalog).key,"category:commerce");
+ assert.equal(walletGroups([make("a",{subtitle:"X"}),make("b",{subtitle:"Y"})],catalog).length,1);
+});
+test("W3.2 favorites first without overwriting manual ranks and unrestricted manual movement",()=>{
+ const list=Array.from({length:5},(_,i)=>make(String(i),{manualRank:i,favorite:i===2||i===4}));
+ const opts={query:"",category:"",filter:"all" as const};
+ const auto=walletResults(list,{...opts,order:"favorite"});
+ assert.deepEqual(auto.map(x=>x.targetId),["2","4","0","1","3"]);
+ assert.deepEqual(walletResults(list,{...opts,order:"manual"}).map(x=>x.targetId),["0","1","2","3","4"]);
+ assert.deepEqual(walletStackRange(auto,1,"favorite"),[0,1]);
+ assert.deepEqual(walletStackRange(list,4,"manual"),[0,4]);
+ assert.equal(walletStackTarget(4,-200,[25,75,125,175,225],[0,4]),0);
+ assert.equal(walletStackTarget(4,-200,[25,75,125,175,225],[3,4]),3);
+ assert.equal(walletStackTarget(0,200,[25,75,125],[0,4]),2);
+ assert.ok(walletStackMetrics(1,900).initialCount>walletStackMetrics(1,500).initialCount);
+ assert.equal(walletStackMetrics(1,900).exposed,walletStackMetrics(1,500).exposed);
+ assert.ok(walletStackMetrics(1.5,500).exposed>50);
+});
+test("W3.2 stack uses direct delayed gesture, one selected detail and native parent scroll",()=>{
+ const stack=readFileSync("src/components/WalletStack.tsx","utf8"),ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),profile=readFileSync("src/app/(tabs)/profile.tsx","utf8");
+ assert.ok(stack.includes("activateAfterLongPress(350)"));
+ assert.ok(stack.includes("props.onMove(source,anchor,d.target>d.index)"));
+ assert.ok(stack.includes("p.expanded&&p.details"));
+ assert.ok(stack.includes("props.scrollTo(Math.max(0,scrollOffset.current+speed))"));
+ assert.ok(stack.includes("clearInterval(timer.current)"));
+ assert.ok(ui.includes("privateGroups.map(group=>chip"));
+ assert.ok(ui.includes("<ScrollView horizontal"));
+ assert.ok(ui.includes("snapshot.version,owner,scope"));
+ assert.ok(profile.includes("scrollEnabled={!walletDragging}"));
+ assert.ok(!ui.includes("<WalletOrderDialog"));
 });
