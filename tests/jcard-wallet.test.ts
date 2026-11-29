@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage,walletDragItems,walletDragDestination,walletContactUri,walletStackMetrics,walletStackRange,walletStackTarget,mergeWalletProjection,walletMoveKeys,walletRanks,walletStackPresentation,walletStackWidth,walletCategoryTileWidth} from "../src/lib/jcard-wallet.ts";
+import {walletCategory,walletGroups,walletResults,walletHighlights,walletPrivateGroups,walletLabels,walletUnifiedGroups,walletGroupStorage,walletDragItems,walletDragDestination,walletContactUri,walletStackMetrics,walletStackRange,walletStackTarget,mergeWalletProjection,walletMoveKeys,walletRanks,walletStackPresentation,walletStackWidth,walletStackWidthDp,walletCategoryTileWidth} from "../src/lib/jcard-wallet.ts";
 import type {SavedJCard} from "../src/lib/saved-jcards";
 const make=(id:string,values:Partial<SavedJCard>={}):SavedJCard=>({targetId:id,side:"business",title:"Empresa "+id,subtitle:"Climatización HVAC",favorite:false,savedAt:"2026-11-20",available:true,...values});
 const a=make("a",{favorite:true}),b=make("b",{subtitle:"Electricidad",savedAt:"2026-11-25"}),c=make("c",{side:"personal",title:"Profesional",subtitle:"JCard personal"}),hidden=make("d",{available:false,title:"JCard no disponible",subtitle:"El propietario ocultó la tarjeta"});
@@ -233,15 +233,18 @@ test("W3.4 presentation brings a selected card to the front without changing sav
  const original=[a,b,c,hidden],shown=walletStackPresentation(original,"b:business");
  assert.deepEqual(shown,[a,c,hidden,b]);assert.deepEqual(original,[a,b,c,hidden]);
  assert.deepEqual(walletStackPresentation(original,"missing:business"),original);
- assert.deepEqual([0,1,2].map(i=>walletStackWidth(i,3,1)),[94,97,100]);
- assert.equal(walletStackWidth(0,250,1),94);assert.equal(walletStackWidth(0,250,1.5),100);
+ assert.deepEqual([0,1,2].map(i=>walletStackWidth(i,3)),[94,97,100]);
+ assert.equal(walletStackWidth(0,250),94);
+ for(const viewport of [288,328,358,408]){assert.deepEqual([0,1,2].map(i=>walletStackWidthDp(viewport,i,3)),[viewport*.94,viewport*.97,viewport].map(n=>n).map((n,i)=>viewport*[94,97,100][i]/100));}
  assert.equal(walletCategoryTileWidth(288,1),92);assert.equal(walletCategoryTileWidth(400,1),95);
 });
 test("W3.4 front card geometry, compact categories and original art",()=>{
  const stack=readFileSync("src/components/WalletStack.tsx","utf8"),ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),tabs=readFileSync("src/components/ProfileSharedSections.tsx","utf8");
  assert.ok(stack.includes("walletStackPresentation(p.items.slice(0,p.limit),p.selected)"));
  assert.ok(stack.includes("borderBottomLeftRadius:p.expanded?14:0"));
- assert.ok(stack.includes("walletStackWidth(index,shown.length,fontScale)"));
+ assert.ok(stack.includes("walletStackWidthDp(stackWidth,index,shown.length)"));
+ assert.ok(stack.includes("width:p.widthDp>0?p.widthDp:"));
+ assert.ok(!stack.includes("walletStackWidth(index,shown.length,fontScale)"));
  assert.ok(ui.includes("walletCategoryTileWidth(viewport,fontScale)"));
  assert.ok(ui.includes("JobeenHoneycomb color={art.bizBorder} compact"));
  assert.ok(!tabs.includes("trackInset),borderRadius:999"));

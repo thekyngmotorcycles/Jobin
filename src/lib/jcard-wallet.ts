@@ -131,8 +131,12 @@ export function walletStackPresentation<T extends Pick<SavedJCard,"targetId"|"si
  const front=items.find(item=>walletCardKey(item)===selected);
  return front?[...items.filter(item=>walletCardKey(item)!==selected),front]:[...items];
 }
-export function walletStackWidth(index:number,count:number,fontScale:number){
- return fontScale>1.2?100:100-Math.min(2,Math.max(0,count-1-index))*3;
+export function walletStackWidth(index:number,count:number){
+ return 100-Math.min(2,Math.max(0,count-1-index))*3;
+}
+/** Measure the actual stack container; perspective never scales typography or depends on system font scale. */
+export function walletStackWidthDp(viewport:number,index:number,count:number){
+ return Math.max(0,viewport)*walletStackWidth(index,count)/100;
 }
 export function walletCategoryTileWidth(viewport:number,fontScale:number){
  const count=fontScale>1.35?1:fontScale>1.2?2:viewport>=396?4:3;

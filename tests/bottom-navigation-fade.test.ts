@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {bottomNavigationGeometry,HOME_NAVIGATION_SATIN,NAVIGATION_SATIN,NAVIGATION_SATIN_STOPS,sectionSatinGeometry} from "../src/theme/navigation-fade.ts";
+import {bottomNavigationGeometry,HOME_NAVIGATION_SATIN,NAVIGATION_SATIN,NAVIGATION_SATIN_STOPS,sectionSatinGeometry,sectionSatinPath} from "../src/theme/navigation-fade.ts";
 import {readFileSync} from "node:fs";
 test("Satin bottom capsule has no exterior haze and fits five 48 dp controls",()=>{
  for(const inset of [0,12,24,34,48])for(const width of [320,360,390,440]){
@@ -41,4 +41,8 @@ test("Home header and shared lower capsule have balanced painted heights without
  assert.ok(header.includes("<CompactNavigationSurface group home={showComposer}/>"));
  const surface=readFileSync("src/components/NavigationFade.tsx","utf8");
  assert.ok(surface.includes("top={7} bottom={7} radius={17}"),"Visitor profile stays compact");
+});
+
+test("Profile sheet has curved shoulders and a continuous full-width lower edge",()=>{
+ for(const w of [320,360,390,440])for(const h of [54,72]){const d=sectionSatinPath(w,h,w<380?5:10,5);assert.ok(d.startsWith("M 0 "+h*.68+" C "));assert.equal((d.match(/ C /g)||[]).length,2);assert.ok(d.endsWith(" V "+h+" H 0 Z"));assert.ok(d.includes(" "+w+" "+h*.68+" V "));assert.ok(!d.includes("NaN"));}
 });
