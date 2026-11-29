@@ -10,7 +10,16 @@
 - Royal Hive Light/Dark y opción sistema; identidad personal/empresa verificada en insignia SVG turquesa tridimensional con seis esquinas redondeadas, degradado, bisel, sombra y check blanco. Sin verificar: mismo contorno gris punteado. `CategoryGlyph` y catálogo oficial compartidos. Año de apertura declarado no acredita antigüedad: Bronce 1–<3 años, Plata 3–5, Oro >5 solo con evidencia documental independiente (menos de 1 neutro); no activar hasta aprobación de backend y privacidad. Conservar cuatro sellos de excelencia y votos históricos sin crear nuevos votos de trayectoria.
 - No rediseñar ni sustituir recursos aprobados; reutilizar los componentes y tokens actuales. Mantener paridad Android, Vercel y visor. Esta sección sustituye íntegramente las medidas y distribución obsoletas de NAV-SATIN 1/2/3 y los estados pendientes de W2.3; el historial Git conserva las versiones anteriores.
 
-W3 conserva la opción 3 aprobada de Mis JCards y la base anterior; el alcance y gates técnicos vigentes están en `docs/CHAT_HANDOFF.md`.
+W3 conserva la organización de Mis JCards aprobada; la apariencia de las mini tarjetas queda sustituida por W3.1 opción 2. El alcance y gates técnicos vigentes están en `docs/CHAT_HANDOFF.md`.
+
+## W3.1 — Mini JCard híbrida y categoría única (aprobado por el propietario)
+
+- Opción 2 aprobada: cabecera de identidad pública de la cara original, retrato/logo rectangular redondeado de 72 × 72 dp, cabecera objetivo 104 dp, panel privado neutro Royal Hive con nota/grupos condensados (lectura completa mediante toque), acciones de 48 dp. Altura de referencia ~200 dp a 300 dp de ancho, adaptable a accesibilidad y contenido; conservar contacto rápido, favorito, quitar, orden, notas y grupos. Disponibilidad solo consentida. No reproducir datos privados de la JCard ni generar imágenes. La miniatura debe actualizarse con datos públicos del titular, no copiarse al registro guardado.
+- Categorías: una única clave por código oficial, sin separar personal/negocio; mantener dos caras independientes en resultados, no duplicar bloques de una categoría. Coincidencia exacta del catálogo y alias ya autorizados; fallback genérico existente, sin inventar códigos.
+- Propuestas visuales: esquemas vectoriales/diagramas con medidas, sin imágenes elaboradas por IA salvo autorización explícita previa. No generar ni reemplazar recursos aprobados.
+- Limitación constatada: `readJCardAppearance` es preferencia local de propietario; los fondos personalizados no se publican todavía ni al perfil visitante. La cabecera candidata reutiliza acabado original de la cara y el retrato/logo público actualizado mediante proyección v3, sin publicar preferencias locales. La sincronización pública de fondo, incluida la JCard visitante, exige propuesta y autorización independiente del contrato de publicación; no leer almacenamiento de otro usuario. No afirmar que ya hereda fondos personalizados.
+
+
 
 Norma permanente UI/UX aprobada por el propietario. Leer junto con AGENTS.md y docs/JOBEEN_PRODUCT_VISION.md antes de cualquier tarea de diseño.
 

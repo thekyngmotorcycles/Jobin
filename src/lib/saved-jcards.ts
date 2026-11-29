@@ -8,10 +8,12 @@ export type SavedJCard={
  /** Optional current public projection only; never saved as a snapshot. */
  professionCode?:string;professionLabel?:string;categoryCode?:string;
  workStatus?:"AVAILABLE"|"ACTIVE";
+ /** Fresh public portrait/logo only; never persisted in saved-card metadata. */
+ avatarRef?:string;
  note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 
-type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null};
+type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null;avatar_ref?:string|null};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function assertTarget(id:string){if(!UUID.test(id))throw new Error("La JCard no tiene un identificador válido.");}
 async function sessionUser(expectedOwner:string,expectedScope:MessageScope){
@@ -77,7 +79,9 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
  for(const row of (meta.data??[]) as WalletMetadata[]){
   if(row.saver_id===uid&&UUID.test(row.target_id)&&(row.card_side==="personal"||row.card_side==="business"))metadata.set(row.target_id+":"+row.card_side,row);
  }
- let {data,error}=await db.rpc("jobeen_saved_jcard_previews_v2");
+ let {data,error}=await db.rpc("jobeen_saved_jcard_previews_v3");
+ await assertMessageScope(scope);
+ if(walletRpcMissing(error)){({data,error}=await db.rpc("jobeen_saved_jcard_previews_v2"));await assertMessageScope(scope);}
  await assertMessageScope(scope);
  // Compatibility only for an absent RPC; never swallow permission/network errors.
  if(walletRpcMissing(error)){({data,error}=await db.rpc("jobeen_saved_jcard_previews"));await assertMessageScope(scope);}
@@ -89,6 +93,7 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
   title:!item.available?"JCard no disponible":item.title,
   subtitle:!item.available?"El propietario ocultó la tarjeta o la cuenta ya no está disponible.":item.subtitle,
   available:item.available===true,
+  avatarRef:item.available===true&&typeof item.avatar_ref==="string"&&item.avatar_ref.trim()?item.avatar_ref:undefined,
   ...(item.available===true&&item.card_side==="personal"?{professionCode:item.profession_code||undefined,professionLabel:item.profession_label||undefined,categoryCode:item.category_code||undefined,workStatus:item.work_status==="ACTIVE"||item.work_status==="AVAILABLE"?item.work_status:undefined}:{})
  }));
 }

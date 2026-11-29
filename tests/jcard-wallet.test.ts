@@ -55,10 +55,10 @@ test("Wallet private mutations are scope checked; SQL restricts raw rank and use
 test("Wallet categories use exact official codes and short display labels without changing full names",()=>{
  const moto=make("m",{subtitle:"Motocicletas y vehículos recreativos"});
  const actual=walletCategory(moto,[{code:"motorcycles",label:moto.subtitle}]);
- assert.equal(actual.key,"business:motorcycles");assert.equal(actual.shortLabel,"Motocicletas");assert.equal(actual.label,moto.subtitle);assert.equal(actual.motorcycle,true);
+ assert.equal(actual.key,"category:motorcycles");assert.equal(actual.shortLabel,"Motocicletas");assert.equal(actual.label,moto.subtitle);assert.equal(actual.motorcycle,true);
  assert.equal(walletCategory(a).shortLabel,"Climatización");assert.equal(walletCategory(a).icon,"snow-outline");
  assert.equal(walletCategory(make("u",{subtitle:"Unknown sector"})).icon,"grid-outline");
- assert.equal(walletCategory(make("en",{subtitle:"Motorcycles and recreational vehicles"}),[{code:"motorcycles",label:"Motorcycles and recreational vehicles"}]).key,"business:motorcycles");
+ assert.equal(walletCategory(make("en",{subtitle:"Motorcycles and recreational vehicles"}),[{code:"motorcycles",label:"Motorcycles and recreational vehicles"}]).key,"category:motorcycles");
 });
 test("Legacy tags become selectable groups without silent loss or duplicate counts",()=>{
  const x=make("x",{groups:["Miami","Casa"],tags:["Best Shoes","casa"]});
@@ -90,7 +90,7 @@ test("Group input is immediately editable and adds with one action without a rev
 test("W3 personal categories require actual public official codes and do not classify hidden cards",()=>{
  const catalog=[{code:"climate",label:"Climatización HVAC"}];
  const x=make("p",{side:"personal",professionCode:"tecnico_hvac_aire_acondicionado",professionLabel:"Técnico HVAC",categoryCode:"climate"});
- assert.equal(walletCategory(x,catalog).key,"personal:climate");
+ assert.equal(walletCategory(x,catalog).key,"category:climate");
  assert.equal(walletCategory({...x,available:false},catalog).key,"unavailable");
  assert.equal(walletCategory({...x,categoryCode:"invented"},catalog).key,"personal");
  assert.deepEqual(walletResults([x],{query:"técnico hvac",category:"",filter:"all",order:"recent",catalog}),[x]);
@@ -124,4 +124,28 @@ test("W3 contact URI rejects unsafe values",()=>{
  assert.equal(walletContactUri("email","a@example.com"),"mailto:a%40example.com");
  assert.equal(walletContactUri("phone","javascript:alert(1)"),null);
  assert.equal(walletContactUri("email","a@example.com\nBcc:x@y.com"),null);
+});
+
+test("W3.1 personal and business cards share a single official category and filter",()=>{
+ const catalog=[{code:"commerce",label:"Comercio y ventas"},{code:"motorcycles",label:"Motocicletas"}];
+ const person=make("same",{side:"personal",professionCode:"vendedor",categoryCode:"commerce",professionLabel:"Vendedor",subtitle:"JCard personal"});
+ const business=make("same",{side:"business",subtitle:"Comercio"});
+ const moto=make("m",{subtitle:"motorcycles"});
+ assert.equal(walletCategory(person,catalog).key,"category:commerce");
+ assert.equal(walletCategory(business,catalog).key,"category:commerce");
+ assert.equal(walletGroups([person,business,moto],catalog).length,2);
+ assert.equal(walletGroups([person,business,moto],catalog).find(g=>g.key==="category:commerce")?.count,2);
+ assert.equal(walletResults([person,business,moto],{query:"",category:"category:commerce",filter:"all",order:"recent",catalog}).length,2);
+});
+test("W3.1 hybrid uses public portraits and separated private organization",()=>{
+ const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),api=readFileSync("src/lib/saved-jcards.ts","utf8"),sql=readFileSync("supabase/security-review/jcard-wallet-hybrid-preview.sql","utf8");
+ assert.ok(ui.includes('size={72} height={72} shape="portrait"'));
+ assert.ok(ui.includes("minHeight:104"));
+ assert.ok(ui.includes("backgroundColor:headerFill"));
+ assert.ok(ui.includes('backgroundColor:colors.surface'));
+ assert.ok(api.includes('rpc("jobeen_saved_jcard_previews_v3")'));
+ assert.ok(sql.includes("from jobeen_private.saved_jcard_previews_v2()"));
+ assert.ok(sql.includes("where s.saver_id=auth.uid()"));
+ assert.ok(sql.includes("s.available and s.card_side='personal'"));
+ assert.ok(sql.includes("s.available and s.card_side='business'"));
 });

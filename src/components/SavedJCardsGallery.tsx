@@ -6,7 +6,10 @@ import {useCallback,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {ActivityIndicator,Alert,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
-import {jobeenTokens} from "../theme/jobeen";
+import {jobeenTokens,jcardArtTokens} from "../theme/jobeen";
+import {JobeenHoneycomb} from "./JobinCard";
+import {Avatar} from "./social-ui";
+import {personalAvatarUrl} from "../lib/personal-jcard-photo";
 import {loadCatalog} from "../lib/professional-api";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
@@ -162,27 +165,32 @@ export function SavedJCardsGallery({owner}:{owner:string}){
  const tile=(item:SavedJCard,width:number|string)=>{
   const category=walletCategory(item,catalog),available=item.available;
   const memberships=walletUnifiedGroups(item);
-  const dark=theme==="light",baseColor=available?(dark?colors.ink:colors.surface):colors.surface;
-  const foreground=available&&dark?colors.surface:colors.ink,secondary=available&&dark?colors.silver:colors.ink2;
+  const art=jcardArtTokens(theme);
+  const headerFill=available?(item.side==="business"?art.biz:art.surface):colors.surface;
+  const headerInk=available?art.ink:colors.ink,headerMuted=available?(item.side==="business"?art.textSoft:art.ink2):colors.ink2;
+  const foreground=colors.ink,secondary=colors.ink2;
   const size=typeof width==="number"?{width}: {width:"100%" as const};
-  return <View key={item.targetId+item.side} style={{...size,borderRadius:16,backgroundColor:baseColor,borderWidth:1,borderColor:available?colors.outline:colors.line,overflow:"hidden"}}>
+  const avatar=available&&item.avatarRef?(item.side==="personal"?personalAvatarUrl(item.avatarRef):/^https:\/\//.test(item.avatarRef)?item.avatarRef:undefined):undefined;
+  return <View key={item.targetId+item.side} style={{...size,borderRadius:16,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.line,overflow:"hidden"}}>
    <Pressable accessibilityRole="button" disabled={!item.available} accessibilityLabel={"Abrir "+item.title} onPress={()=>void openCard(item)}
-    style={{minHeight:typeof width==="number"?Math.max(76,Math.round(width/1.586)-112):76,padding:12,gap:8,justifyContent:"center"}}>
-    <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
-     {glyph(category,22,foreground)}
-     <Text numberOfLines={1} style={{flex:1,color:secondary,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"600"}}>{available?category.shortLabel+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
-     {item.favorite&&<Ionicons name="star" size={16} color={colors.yellow}/>}
+    style={{minHeight:104,padding:12,flexDirection:"row",alignItems:"center",gap:12,backgroundColor:headerFill,overflow:"hidden"}}>
+    {available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
+    {available?<Avatar key={avatar??item.targetId+item.side} uri={avatar} name={item.title} size={72} height={72} shape="portrait" framed={false}/>:<View style={{width:72,height:72,borderRadius:10,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"}}><Ionicons name="eye-off-outline" size={24} color={secondary}/></View>}
+    <View style={{flex:1,minWidth:0,gap:3}}>
+     <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
+      <Text numberOfLines={1} style={{flex:1,color:headerMuted,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"500"}}>{available?category.shortLabel+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
+      {item.favorite&&<Ionicons name="star" size={14} color={colors.yellow}/>}
+     </View>
+     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} ellipsizeMode="tail" style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:headerInk}}>{item.title}</Text>
+     {available&&item.side==="personal"&&item.professionLabel&&<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:headerMuted}}>{item.professionLabel}</Text>}
+     {available&&item.workStatus&&<View accessibilityLabel={(item.workStatus==="AVAILABLE"?"Disponible":"Trabajando")+", estado declarado"} style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:4,borderRadius:10,backgroundColor:art.okBackground,paddingHorizontal:7,paddingVertical:2}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:art.okDot}}/><Text numberOfLines={1} style={{fontSize:ty.micro,lineHeight:lh.micro,color:art.okText}}>{item.workStatus==="AVAILABLE"?"Disponible":"Trabajando"}</Text></View>}
+     {!available&&<Text numberOfLines={2} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>}
     </View>
-    <Text numberOfLines={2} style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",color:foreground}}>{item.title}</Text>
-    {available&&item.professionLabel&&<Text numberOfLines={2} style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.professionLabel}</Text>}
-     {available&&item.workStatus&&<Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary}}>{item.workStatus==="AVAILABLE"?"Disponible":"Trabajando"} · Estado declarado</Text>}
-     {!available&&<Text numberOfLines={2} style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>}
    </Pressable>
-   <View style={{paddingHorizontal:12,paddingBottom:8,minHeight:typeof width==="number"?Math.max(56,lh.secondary*2*Math.max(1,fontScale)+lh.micro*Math.max(1,fontScale)+12):memberships.length||item.note?48:0,justifyContent:"space-between"}}>
-    {!!item.note&&<Pressable accessibilityRole="button" accessibilityLabel="Leer nota completa" onPress={()=>void readFullNote(item)} style={{minHeight:48,gap:4,justifyContent:"center"}}><View style={{flexDirection:"row",gap:6,alignItems:"flex-start"}}><Ionicons name="lock-closed-outline" size={14} color={secondary}/><Text numberOfLines={2} ellipsizeMode="tail" style={{flex:1,fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.note}</Text></View><Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:foreground}}>Ver nota</Text></Pressable>}
-    {memberships.length>0&&<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary}}>{memberships.join(" · ")}</Text>}
+   <View style={{paddingHorizontal:12,borderTopWidth:1,borderTopColor:colors.line,minHeight:48,justifyContent:"center"}}>
+    {!!item.note?<Pressable accessibilityRole="button" accessibilityLabel="Leer nota completa" onPress={()=>void readFullNote(item)} style={{minHeight:48,gap:2,justifyContent:"center",paddingVertical:4}}><View style={{flexDirection:"row",gap:6,alignItems:"center"}}><Ionicons name="lock-closed-outline" size={14} color={secondary}/><Text numberOfLines={1} ellipsizeMode="tail" style={{flex:1,fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.note}</Text><Ionicons name="chevron-forward" size={14} color={secondary}/></View>{memberships.length>0&&<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary}}>{memberships.join(" · ")}</Text>}</Pressable>:memberships.length>0?<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.micro,lineHeight:lh.micro,color:secondary,paddingVertical:4}}>{memberships.join(" · ")}</Text>:null}
    </View>
-   <View style={{borderTopWidth:1,borderTopColor:available&&dark?secondary:colors.line,flexDirection:"row",justifyContent:"flex-end",alignItems:"center",minHeight:48,flexWrap:"wrap"}}>
+   <View style={{borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",justifyContent:"space-evenly",alignItems:"center",minHeight:48,flexWrap:"wrap"}}>
     {manual&&([-1,1] as const).map(direction=><Pressable key={direction} accessibilityRole="button" accessibilityLabel={direction===-1?"Mover tarjeta arriba":"Mover tarjeta abajo"} disabled={!!busy||(direction===-1?visible[0]===item:visible[visible.length-1]===item)} onPress={()=>void move(item,direction)} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><Ionicons name={direction===-1?"chevron-up":"chevron-down"} color={foreground} size={20}/></Pressable>)}
     {available&&snapshot&&<Pressable accessibilityRole="button" accessibilityLabel={"Contacto rápido de "+item.title} disabled={!!busy} onPress={()=>{const scope=scopeRef.current;if(scope&&validAction(item,scope)){setActionError("");setContact({item,scope,generation:revision.current});}}} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><Ionicons name="call-outline" size={20} color={foreground}/></Pressable>}
      <Pressable accessibilityRole="button" accessibilityLabel={"Editar nota y grupos de "+item.title} disabled={!!busy} onPress={()=>startEdit(item)} style={{width:48,height:48,justifyContent:"center",alignItems:"center"}}><Ionicons name="create-outline" size={20} color={foreground}/></Pressable>

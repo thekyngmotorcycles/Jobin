@@ -58,7 +58,7 @@ const HONEYCOMB_CELLS=Array.from({length:9},(_,row)=>Array.from({length:8},(_,co
  const fade=Math.max(0,Math.min(1,(x+20)/125))*Math.max(0,Math.min(1,(165-y)/115));
  return {key:row+"-"+col,d:"M"+vertices+" Z",opacity:fade*0.45};
 })).flat();
-function JobeenHoneycomb({color,compact=false}:{color:string;compact?:boolean}){
+export function JobeenHoneycomb({color,compact=false}:{color:string;compact?:boolean}){
  return <View pointerEvents="none" style={{position:"absolute",top:0,right:0,width:compact?150:190,height:compact?118:150,overflow:"hidden"}}>
   <Svg width="100%" height="100%" viewBox="0 0 190 150" accessible={false}>
    {HONEYCOMB_CELLS.map(cell=><Path key={cell.key} d={cell.d} stroke={color} strokeWidth="1.1" strokeOpacity={cell.opacity} fill="none"/>)}
