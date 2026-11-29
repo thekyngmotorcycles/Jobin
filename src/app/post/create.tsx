@@ -14,6 +14,7 @@ import {publishHomePost,shareApprovedMedia,type FeedPostKind,type FeedAudience} 
 import {PostComposerSheets} from "../../components/PostComposerSheets";
 import {pickSecuredPhotos,previewSecuredPhoto,watchAttachmentScope} from "../../lib/private-attachment-android";
 import {POST_PHOTO_LIMIT} from "../../lib/feed-photo-layout";
+import {PrivateFileOperationError} from "../../lib/private-file-vault";
 import {draftPhotoDisplayUri} from "../../lib/post-draft-photo";
 import {emptyPostDraft,hasDraftContent,readPostDrafts,savePostDraft,deletePostDraft,restorePostDraftPhotoUrls,type PostDraft,type PostDraftPhoto} from "../../lib/post-drafts";
 import {searchPostMentions,type PostMention,type PostBusinessMention} from "../../lib/post-mentions";
@@ -293,7 +294,10 @@ export default function PostCreate(){
    if(liveScope(scope)&&draftSnapshotRef.current.id===originalDraft){
     setPhotos(current=>[...current,...fresh].slice(0,POST_PHOTO_LIMIT));setError("");
    }
-  }catch(e){if(liveScope(scope))setError(e instanceof Error?e.message:"No se pudieron seleccionar fotos.");}
+  }catch(e){
+   if(liveScope(scope))setError(e instanceof PrivateFileOperationError
+    ?e.message+" ("+e.stage+")":e instanceof Error?e.message:"No se pudieron seleccionar fotos.");
+  }
   finally{picking.current=false;}
  }
  function switchKind(next:FeedPostKind){
