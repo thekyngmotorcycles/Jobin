@@ -9,10 +9,11 @@ export function walletCategory(item:SavedJCard,catalog:readonly WalletCatalogCat
  if(item.side==="personal"){
   const official=item.categoryCode&&catalog.find(c=>c.code===item.categoryCode);
   if(item.professionCode&&official)return {key:"category:"+official.code,...resolveCategory(official.code,catalog)};
-  return {key:"personal",label:"Profesionales",shortLabel:"Profesionales",icon:"person-circle-outline"};
+  return {key:"uncategorized",label:"Sin categoría",shortLabel:"Sin categoría",icon:"grid-outline"};
  }
  const raw=item.subtitle.trim()||"Negocios",resolved=resolveCategory(raw,catalog);
- return {key:resolved.code?"category:"+resolved.code:"legacy:"+walletSearchKey(raw),...resolved,...(resolved.code&&catalog.some(c=>c.code===resolved.code)?resolveCategory(resolved.code,catalog):{})};
+ const official=resolved.code&&catalog.find(c=>c.code===resolved.code);
+ return official?{key:"category:"+official.code,...resolveCategory(official.code,catalog)}:{key:"uncategorized",label:"Sin categoría",shortLabel:"Sin categoría",icon:"grid-outline"};
 }
 export function walletGroups(items:readonly SavedJCard[],catalog:readonly WalletCatalogCategory[]=[]){
  const groups=new Map<string,ReturnType<typeof walletCategory>&{count:number}>();
@@ -29,7 +30,7 @@ export function walletResults(items:readonly SavedJCard[],options:{query:string;
   if(options.privateGroup&&!walletUnifiedGroups(item).some(g=>walletSearchKey(g)===options.privateGroup))return false;
   const text=walletSearchKey(item.title+" "+item.subtitle+" "+(item.available?(item.professionLabel??"")+" "+(item.professionCode??""):"")+" "+category.label+" "+category.shortLabel+" "+(item.note??"")+" "+(item.groups??[]).join(" ")+" "+(item.tags??[]).join(" ")+" "+(item.available?(item.side==="business"?"negocio empresarial":"personal profesional"):""));
   return terms.every(term=>text.includes(term));
- }).sort((a,b)=>options.order==="manual"?manualCompare(a,b):Number(b.available)-Number(a.available)||(options.order==="name"?a.title.localeCompare(b.title,"es"):options.order==="favorite"?Number(b.favorite)-Number(a.favorite):options.order==="used"?usageCompare(a,b):0)||recent(a,b));
+ }).sort((a,b)=>options.order==="manual"?manualCompare(a,b):Number(b.available)-Number(a.available)||(options.order==="name"?a.title.localeCompare(b.title,"es"):options.order==="favorite"?Number(b.favorite)-Number(a.favorite)||manualCompare(a,b):options.order==="used"?usageCompare(a,b):0)||recent(a,b));
 }
 export function walletHighlights(items:readonly SavedJCard[]){
  return items.filter(item=>item.available).sort((a,b)=>Number(b.favorite)-Number(a.favorite)||usageCompare(a,b)||recent(a,b)).slice(0,8);
@@ -79,4 +80,27 @@ export function walletContactUri(kind:"phone"|"email",value:string){
  if(!/^\+?[\d\s().-]+$/.test(clean))return null;
  const phone=clean.replace(/[^\d+]/g,"");
  return /^\+?\d{3,20}$/.test(phone)?"tel:"+phone:null;
+}
+
+export function walletStackMetrics(fontScale:number,viewportHeight:number){
+ const scale=Math.max(1,Number.isFinite(fontScale)?fontScale:1);
+ const exposed=Math.max(50,Math.ceil(12+38*scale));
+ return {exposed,overlap:8,initialCount:Math.max(6,Math.min(24,Math.ceil(Math.max(0,viewportHeight)/exposed)+2))};
+}
+/** Automatic favorites never overwrite the user's persistent manual order. */
+export function walletStackRange(items:readonly SavedJCard[],index:number,order:WalletOrder):[number,number]{
+ if(index<0||index>=items.length)return [0,0];
+ if(order==="manual")return [0,items.length-1];
+ if(order!=="favorite")return [index,index];
+ const source=items[index],same=(item:SavedJCard)=>item.favorite===source.favorite&&item.available===source.available;
+ let first=index,last=index;
+ while(first>0&&same(items[first-1]))first--;
+ while(last+1<items.length&&same(items[last+1]))last++;
+ return [first,last];
+}
+export function walletStackTarget(index:number,delta:number,centers:readonly (number|undefined)[],range:readonly [number,number]){
+ const origin=centers[index];if(origin===undefined||!Number.isFinite(delta))return index;
+ let result=index,best=Math.abs(delta);
+ for(let i=range[0];i<=range[1];i++){const center=centers[i];if(center===undefined)continue;const distance=Math.abs(center-origin-delta);if(distance<best){best=distance;result=i;}}
+ return result;
 }
