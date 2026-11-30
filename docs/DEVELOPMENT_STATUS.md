@@ -4,7 +4,7 @@
 
 Autorizado sobre `fix/pf-04-photo-drafts`, con PF-04 conservado. Se resuelve el permiso Android de Guardar contacto con `READ_CONTACTS` bajo acción del usuario y verificación posterior de la sesión visitante. El lote incorpora las dependencias autorizadas para LiveKit, audio, compras digitales, orientación, portapapeles, compartir, conectividad, gráficos, sensores e imágenes. [Versiones, permisos, prebuild y runtime](NATIVE_CAPABILITY_PLAN.md#lote-b-autorizado--candidato-del-pr-186-2026-11-30).
 
-Estado PENDIENTE DE INTEGRACIÓN. 592 pruebas locales aprobadas, TypeScript correcto y lint con cero errores. El autolinking Expo y React Native y el prebuild desechable pasaron para Android e iOS. Consultar el CI existente del HEAD del PR. La compilación y verificación física quedan pendientes de la autorización del propietario. La APK previa conserva su runtime.
+Estado PENDIENTE DE INTEGRACIÓN. 593 pruebas locales aprobadas, TypeScript correcto y lint con cero errores. La primera exportación del CI falló por el `expo-asset` 58.x resuelto para el peer de audio. Se unificó en 12.0.14 y pasó la exportación web local. El autolinking Expo y React Native y el prebuild desechable pasaron para Android e iOS. Consultar el CI existente del HEAD del PR. La compilación y verificación física quedan pendientes de la autorización del propietario. La APK previa conserva su runtime.
 
 ## Incidencia — selección de fotografías en publicaciones (2026-11-29)
 

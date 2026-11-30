@@ -6,7 +6,7 @@ const result=JSON.parse(readFileSync(process.argv[2],"utf8"));
 if(!Array.isArray(result.modules))throw Error("Unexpected Android autolinking result");
 const required=[
  "expo-secure-store","jobeen-private-files","expo-camera","expo-video","expo-notifications","expo-system-ui",
- "expo-contacts","@livekit/react-native-expo-plugin","expo-audio","expo-iap","expo-screen-orientation",
+ "expo-contacts","@livekit/react-native-expo-plugin","expo-audio","expo-asset","expo-iap","expo-screen-orientation",
  "expo-clipboard","expo-sharing","expo-sensors","expo-image","expo-file-system","expo-keep-awake",
 ];
 for(const name of required){

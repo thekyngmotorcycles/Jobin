@@ -24,3 +24,10 @@ test("The native lot preserves fingerprint and limits Android contacts to read p
  assert.ok(plugins.has("expo-iap")&&plugins.has("@config-plugins/react-native-webrtc"));
  assert.equal((plugins.get("expo-audio") as {enableBackgroundRecording:boolean}).enableBackgroundRecording,false);
 });
+
+test("Expo Audio and Expo 54 share a single compatible Expo Asset version",()=>{
+ const lock=JSON.parse(readFileSync("package-lock.json","utf8"));
+ const packages=lock.packages as Record<string,{version:string}>;
+ const versions=Object.entries(packages).filter(([path])=>path.endsWith("/expo-asset")).map(([,pkg])=>pkg.version);
+ assert.deepEqual(versions,["12.0.14"]);
+});
