@@ -1,5 +1,10 @@
 # Jobin — registro central de desarrollo
 
+## G1.3 — grosor de papel, opción B (2026-11-30)
+
+Propietario confirma textura G1.2 mejorada (development 2622a464, OTA grupo 040405a7-0160-4469-8338-31ae2b998553, CI 46478821295, visor 29328f2a READY) y aprueba grosor de 2.5 dp para Paper Light/Dark. Conserva ambos WebP, colores, medidas, retrato, datos, resto de fondos y Royal Hive. Elimina doble línea decorativa solo en papel, añade canto mate inferior y sombra del material en reposo, proyecta canto lateral durante giro existente y evita reflejo móvil sobre cara papel. La proyección es una simulación 2.5D con perspectiva y escala, no un motor 3D nuevo. Respeta cara visible y vista previa fija. Sin nuevas dependencias, APK, SQL ni cambios de permisos. Pendiente CI y validación visual física. Norma reiterada: propuestas con gráficos vectoriales intermedios, posiciones y medidas, no ASCII ni mockups elaborados; informes breves.
+
+
 ## G1.2 — corrección de escala del papel (2026-11-30)
 
 Propietario confirma G1.1 OTA publicada (SHA 24ef8199, grupo df310202-cfa2-4764-8af3-12ef8c69cb1f, CI 46469906959, visor 4ef5d570) y guardado visible en perfil. Rechaza textura gruesa marmoleada; aprueba opción B: grano fino, crema y gris topo, mate estático. Reutiliza referencia de papel original, filtra variaciones amplias, conserva detalle fino y reduce contraste; recorte WebP de 320×240 por material, 3008 y 3506 bytes. Mosaico fijo 128×96 dp con espejo alterno para evitar ampliación y discontinuidades; mismo render en miniatura, perfil y Wallet. Color base marfil #F5EEE5, topo #403C38. Comparación a escala realizada con los bytes exactos de ambos recursos; verificación visual física pendiente. Royal Hive y demás fondos, IDs, permisos, Supabase y diseño de tarjeta intactos. Sin APK nueva ni cambios nativos.

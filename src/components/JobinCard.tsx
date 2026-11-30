@@ -18,6 +18,7 @@ import {readJCardAppearance,readPublicJCardAppearances} from "../lib/jcard-appea
 import {getPremiumBackground,JCARD_PREMIUM_TRANSPARENT,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {JCardPremiumTexture} from "./JCardPremiumTexture";
 import {JCardMetalSurface} from "./JCardMetalSurface";
+import {paperMaterial} from "../theme/jcard-paper-depth";
 import {BUSINESS_BADGE_NEUTRAL,BUSINESS_MEDAL_COLORS} from "../theme/business-medals";
 import { memo, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { router } from "expo-router";
@@ -186,7 +187,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
           </View>
           {secondarySeals.length>5&&<Pressable accessibilityRole="button" accessibilityLabel="Ver todas las profesiones secundarias" style={profilePortrait?{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center"}:undefined} onPress={()=>setInfo("Profesiones secundarias ("+secondarySeals.length+"):\n"+secondarySeals.map((seal,index)=>(index+1)+". "+seal.profession+"\n   Especialidades: "+(seal.specialties?.length?seal.specialties.join(", "):"No declaradas")+"\n   Experiencia: "+(seal.months===undefined?"No disponible":experienceLabel(seal.months))+(seal.verified?" · Acreditación verificada":" · Sin acreditación verificada")).join("\n\n"))}><Text style={{fontSize:11,color:finish.text,textAlign:"center",textDecorationLine:"underline"}}>Ver todas ({secondarySeals.length})</Text></Pressable>}
         </View>;
-  return <View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setArtSize(prev=>prev.width===width&&prev.height===height?prev:{width,height});}} style={[s.panel, { flex:1, padding:0, gap:0, borderRadius:profilePortrait?jcardSurfaceMetrics.radius:28, borderColor:finish.line, backgroundColor:finish.start, overflow:"hidden" }]}>
+  return <View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setArtSize(prev=>prev.width===width&&prev.height===height?prev:{width,height});}} style={[s.panel, { flex:1, padding:0, gap:0, borderRadius:profilePortrait?jcardSurfaceMetrics.radius:28, borderColor:finish.line, backgroundColor:finish.start, overflow:"hidden", ...(paperMaterial(appearance)?{borderWidth:0}: {}) }]}>
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 400 650" preserveAspectRatio="none" accessible={false} pointerEvents="none">
       <Defs><LinearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
         <Stop offset="0%" stopColor={finish.start}/><Stop offset="100%" stopColor={finish.end}/>
@@ -202,7 +203,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
     {premium&&artSize.width>0&&<View pointerEvents="none" style={StyleSheet.absoluteFill}><JCardPremiumTexture id={appearance} width={artSize.width} height={artSize.height}/></View>}
     {appearance==="original"&&artSize.width>0&&<JCardMetalSurface {...artSize} radius={profilePortrait?jcardSurfaceMetrics.radius:28} light={theme==="light"}/>}
     {theme==="light"&&appearance==="original"&&<JobeenHoneycomb color={jobeen.bizBorder} compact={artSize.width>0&&artSize.width<360}/> }
-    <View pointerEvents="none" style={[StyleSheet.absoluteFillObject,{borderRadius:25,borderWidth:1,borderColor:finish.line,margin:4,opacity:0.42}]}/>
+    {!paperMaterial(appearance)&&<View pointerEvents="none" style={[StyleSheet.absoluteFillObject,{borderRadius:25,borderWidth:1,borderColor:finish.line,margin:4,opacity:0.42}]}/>}
     {profilePortrait?<View style={{flex:1,minHeight:0,paddingBottom:4}}>
       <JCardProfileIdentity portrait={profilePortrait} side="personal" name={fullDisplayName} subtitle={"@"+card.handle}
        ink={finish.text} muted={finish.secondary} verification={card.identityVerified?"Identidad verificada por Jobin.":"Identidad sin verificar."}
@@ -534,6 +535,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
    if(next>0)setMeasuredCardWidth(previous=>previous!==next?next:previous);
   }} style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth,alignSelf:"center"}}>
    <BusinessCard3D height={cardHeight} topInset={profilePortrait?.overlap??0} enabled={canFlip} initialSide={back?"business":"personal"} side={back?"business":"personal"}
+     cardWidth={surface.width} frontPaper={(showOwnerActions||visibility.personal_enabled)&&(!previewOnly||!back)?paperMaterial(previewAppearance??appearance):undefined} backPaper={(showOwnerActions||visibility.business_enabled)&&(!previewOnly||back)?paperMaterial(previewAppearance??businessAppearance):undefined}
      onSideChange={side=>{if(selectedSide===undefined)setLocalBack(side==="business");else onActiveSideChange?.(side);}} shadowColor={jcardCommon.cardShadowColor}
      frontPortrait={profilePortrait&&(showOwnerActions||visibility.personal_enabled)?<Pressable disabled={!showOwnerActions||!onEditPersonalPhoto} accessibilityRole={showOwnerActions&&onEditPersonalPhoto?"button":undefined} accessibilityLabel="Foto de JCard personal" onPress={event=>{event.stopPropagation();onEditPersonalPhoto?.();}} style={{position:"absolute",top:0,left:profilePortrait.inset,width:profilePortrait.width,height:profilePortrait.height,borderRadius:profilePortrait.radius,overflow:"hidden",zIndex:3}}><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={profilePortrait.width} height={profilePortrait.height} shape="portrait" framed={false} optimized/>{showOwnerActions&&(onEditPersonalPhoto||previewOnly)&&<ProfilePhotoEditMark/>}</Pressable>:undefined}
      backPortrait={profilePortrait&&(showOwnerActions||visibility.business_enabled)?
