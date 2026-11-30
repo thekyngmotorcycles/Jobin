@@ -35,6 +35,7 @@ class JobeenPrivateFilesModule : Module() {
     private const val TAG = 16
     private val ID = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     private val keyLock = Any()
+    private val ciphertextPublishLock = Any()
   }
 
   override fun definition() = ModuleDefinition {
@@ -237,15 +238,19 @@ class JobeenPrivateFilesModule : Module() {
     val destination = objectFile(owner, id)
     val parent = checkNotNull(destination.parentFile)
     check(parent.isDirectory || parent.mkdirs() || parent.isDirectory)
-    check(!destination.exists())
-    // A same-directory hard link publishes only complete ciphertext, without
-    // replacing an existing destination even if two operations race.
     val staged = File.createTempFile("sealed-", ".tmp", parent)
     try {
-      FileOutputStream(staged).use { stream -> stream.write(copy(input)); stream.fd.sync() }
-      Os.link(staged.absolutePath, destination.absolutePath)
+      FileOutputStream(staged).use { stream ->
+        stream.write(copy(input))
+        stream.fd.sync()
+      }
+      // Android denies hard links to ordinary apps. Rename within the same
+      // directory and keep the existence check under the app process lock.
+      synchronized(ciphertextPublishLock) {
+        check(!destination.exists())
+        Os.rename(staged.absolutePath, destination.absolutePath)
+      }
     } finally {
-      // Delete only the staging file this operation created, never final files.
       staged.delete()
     }
   }
