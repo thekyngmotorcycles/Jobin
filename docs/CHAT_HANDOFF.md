@@ -1,5 +1,10 @@
 # Jobin — continuidad de OTA compatible
 
+## G1.2 — corrección de escala del papel (2026-11-30)
+
+Propietario confirma G1.1 OTA publicada (SHA 24ef8199, grupo df310202-cfa2-4764-8af3-12ef8c69cb1f, CI 46469906959, visor 4ef5d570) y guardado visible en perfil. Rechaza textura gruesa marmoleada; aprueba opción B: grano fino, crema y gris topo, mate estático. Reutiliza referencia de papel original, filtra variaciones amplias, conserva detalle fino y reduce contraste; recorte WebP de 320×240 por material, 3008 y 3506 bytes. Mosaico fijo 128×96 dp con espejo alterno para evitar ampliación y discontinuidades; mismo render en miniatura, perfil y Wallet. Color base marfil #F5EEE5, topo #403C38. Comparación a escala realizada con los bytes exactos de ambos recursos; verificación visual física pendiente. Royal Hive y demás fondos, IDs, permisos, Supabase y diseño de tarjeta intactos. Sin APK nueva ni cambios nativos.
+
+
 ## G1.1 — Paper Light / Paper Dark (2026-11-30)
 
 Propietario confirma OTA G1 visible (grupo e0c374b0-43e9-4ddb-8e25-1f7f585d7269, SHA 1084cb48, CI 46463752420) y aprueba añadir exactamente dos fondos de papel, Royal Hive original intacto. Texturas WebP locales derivadas de la referencia de papel aportada por el propietario (256×192, 2696 y 2330 bytes), marfil crema y gris topo oscuro, sin panal ni animación. Básicos: original, paper-light, paper-dark; conservar los 29 anteriores, Off White y Navy pasan a Medium. Total 31. Corrige capa SVG blanca en clásicos con gradiente nativo alfa, sin modificar JCardStaticSurface ni Royal Hive. Comparte JCardPremiumTexture en galería, perfil y Wallet. SQL aditivo jcard-paper-backgrounds.sql amplía únicamente IDs permitidos, preserva RLS, preferencias y filas; CI desechable, hosted requiere autorización separada. No cobros, bloqueos, dependencias ni APK. Pendiente CI y prueba física de color/textura.

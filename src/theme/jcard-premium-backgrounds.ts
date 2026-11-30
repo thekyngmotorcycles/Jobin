@@ -17,8 +17,8 @@ export const JCARD_PREMIUM_BACKGROUNDS=[
 ] as const;
 /** Two approved paper materials, independent of the original Royal Hive. */
 export const JCARD_PAPER_BACKGROUNDS=[
- {id:"paper-light",name:"Paper Light",base:"#EDE9E1",ink:"#242321",line:"#C6BFB2",pattern:"paper",shadow:.12},
- {id:"paper-dark",name:"Paper Dark",base:"#413D39",ink:"#F5F1E9",line:"#746D65",pattern:"paper",shadow:.18},
+ {id:"paper-light",name:"Paper Light",base:"#F5EEE5",ink:"#242321",line:"#C6BFB2",pattern:"paper",shadow:.12},
+ {id:"paper-dark",name:"Paper Dark",base:"#403C38",ink:"#F5F1E9",line:"#746D65",pattern:"paper",shadow:.18},
 ] as const;
 export const JCARD_CLASSIC_RELIEF={
  light:["rgba(255,255,255,0.18)","rgba(255,255,255,0)","rgba(0,0,0,0.07)"],

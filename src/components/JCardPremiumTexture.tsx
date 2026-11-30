@@ -11,10 +11,19 @@ const PAPER_TEXTURES={
  "paper-light":require("../../assets/jcard/paper-light.webp"),
  "paper-dark":require("../../assets/jcard/paper-dark.webp"),
 } as const;
+// Keep physical grain scale independent of the card's size. Mirrored edges
+// match exactly so that tiles meet without visible discontinuities.
+const PAPER_TILE_WIDTH=128;
+const PAPER_TILE_HEIGHT=96;
 function PaperSurface({id,width,height,base}:{id:keyof typeof PAPER_TEXTURES;width:number;height:number;base:string}){
  const source=PAPER_TEXTURES[id];
+ const columns=Math.ceil(width/PAPER_TILE_WIDTH),rows=Math.ceil(height/PAPER_TILE_HEIGHT);
  return <View pointerEvents="none" style={{width,height,backgroundColor:base,overflow:"hidden"}}>
-  {Platform.OS==="web"?<WebImage source={source} resizeMode="cover" style={{width,height}} accessible={false}/>:<ExpoImage source={source} contentFit="cover" style={{width,height}} transition={0} cachePolicy="memory-disk" accessible={false}/>}
+  {Array.from({length:rows*columns},(_,i)=>{
+   const col=i%columns,row=Math.floor(i/columns);
+   const style={position:"absolute" as const,left:col*PAPER_TILE_WIDTH,top:row*PAPER_TILE_HEIGHT,width:PAPER_TILE_WIDTH,height:PAPER_TILE_HEIGHT,transform:[{scaleX:col%2?-1:1},{scaleY:row%2?-1:1}]};
+   return Platform.OS==="web"?<WebImage key={i} source={source} resizeMode="cover" style={style} accessible={false}/>:<ExpoImage key={i} source={source} contentFit="cover" style={style} transition={0} cachePolicy="memory-disk" accessible={false}/>;
+  })}
  </View>;
 }
 /** Visual preview only. Does not grant membership or change the saved JCard. */
