@@ -486,7 +486,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
  const appearanceOwnerScope=showOwnerActions?(profileCoverScope??publicScope):publicScope;
  const ownAppearanceScope=showOwnerActions&&appearanceOwnerScope?.owner===ownerId?appearanceOwnerScope:null;
  const [appearanceState,setAppearanceState]=useState<{target:string;scope:MessageScope;personal:JCardPremiumBackgroundId;business:JCardPremiumBackgroundId}|null>(null);
- const matchedAppearance=appearanceState&&appearanceState.target===ownerId&&(!showOwnerActions||!ownAppearanceScope||!!appearanceOwnerScope)&&(!appearanceOwnerScope||(appearanceState.scope.owner===appearanceOwnerScope.owner&&appearanceState.scope.session===appearanceOwnerScope.session))?appearanceState:null;
+ const matchedAppearance=appearanceState&&appearanceState.target===ownerId&&appearanceOwnerScope&&appearanceState.scope.owner===appearanceOwnerScope.owner&&appearanceState.scope.session===appearanceOwnerScope.session?appearanceState:null;
  const appearance=matchedAppearance?.personal??"original",businessAppearance=matchedAppearance?.business??"original";
  useFocusEffect(useCallback(()=>{
   let live=true;

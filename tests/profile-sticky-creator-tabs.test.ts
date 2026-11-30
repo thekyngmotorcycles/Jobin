@@ -48,7 +48,7 @@ test("Both own and public profile have separate scrolling hero, sticky tabs and 
  assert.ok(ui.includes("stickyHeaderIndices={stickyHeaderIndices}"));
 });
 test("Creator Home uses real published work without inventing live viewers",()=>{
- assert.ok(owner.includes('mode==="jcards"&&ownerId&&<SavedJCardsGallery key={ownerId} owner={ownerId} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>'));
+ assert.ok(owner.includes('mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>'));
  assert.ok(visitor.includes('section==="grid"'));
  assert.ok(owner.includes('ProfileOwnedPosts filter="all"'));
  assert.ok(visitor.includes('ProfilePublicPosts userId={resource.data.id} filter={section==="grid"?"all"'));
@@ -77,7 +77,8 @@ test("Creator section panels rise OVER the JCard instead of scrolling the card a
   assert.ok(page.includes("new Animated.Value(0)"),"Scroll position must be tracked on the native driver");
   assert.ok(page.includes("useNativeDriver:true"),"Do not re-render the full JCard every scroll frame");
   assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"),"Identity hero must move at half the main sheet speed");
-  assert.ok(page.includes("smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:\"clamp\"})"),"Clamp overscroll to prevent sudden JCard recoil");
+  const expectedClamp=page===owner?'smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax])':'smoothHeroParallax=heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"})';
+  assert.ok(page.includes(expectedClamp),"Clamp overscroll to prevent sudden JCard recoil");
   assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"),"Use native-driven parallax rather than freezing the JCard");
   assert.ok(page.includes("backgroundColor:jt.bg,zIndex:2"),"Opaque section body must cover the JCard beneath");
   assert.ok(page.includes("minHeight:screenHeight"),"Short feeds must still allow the section tabs to reach the top");

@@ -34,3 +34,9 @@ test("Cover caching is owner-only; history retains exact session; Wallet never d
  assert.ok(wallet.includes("catalogRequest.then"));
  assert.ok(wallet.includes("setReady(false);setItems([])"));
 });
+
+test("Cached appearance and Wallet require a current explicit session",()=>{
+ const card=read("src/components/JobinCard.tsx"),profile=read("src/app/(tabs)/profile.tsx");
+ assert.ok(card.includes("appearanceState.target===ownerId&&appearanceOwnerScope&&appearanceState.scope.owner===appearanceOwnerScope.owner&&appearanceState.scope.session===appearanceOwnerScope.session"));
+ assert.ok(profile.includes('mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession}'));
+});
