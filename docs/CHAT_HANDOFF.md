@@ -1,5 +1,10 @@
 # Jobin — continuidad de OTA compatible
 
+## P1 — rendimiento del perfil y Wallet (2026-11-30)
+
+Propietario reporta banner y apariencia tardíos, experiencia intermitente, pestañas lentas y Wallet vacía al entrar, aprueba opción B. Candidato: apariencia propia local primero y una consulta de ambas caras, memoria de sesión solo propia para portada y apariencia, limpia al cambiar sesión/cerrar; no cachear portadas de visitantes ni proyecciones revocables de Wallet. Conserva historial propio válido por sesión, nodos parallax estables, catálogo Wallet no bloquea primer listado autorizado, mantiene render progresivo existente. Sin cambios a diseños, RLS, servicios, APK o datos alojados. Objetivos latencia sujetos a medición física; no afirmar 100/300 ms sin medición. CI y aprobación merge pendientes.
+
+
 ## G1.3 — grosor de papel, opción B (2026-11-30)
 
 Propietario confirma textura G1.2 mejorada (development 2622a464, OTA grupo 040405a7-0160-4469-8338-31ae2b998553, CI 46478821295, visor 29328f2a READY) y aprueba grosor de 2.5 dp para Paper Light/Dark. Conserva ambos WebP, colores, medidas, retrato, datos, resto de fondos y Royal Hive. Elimina doble línea decorativa solo en papel, añade canto mate inferior y sombra del material en reposo, proyecta canto lateral durante giro existente y evita reflejo móvil sobre cara papel. La proyección es una simulación 2.5D con perspectiva y escala, no un motor 3D nuevo. Respeta cara visible y vista previa fija. Sin nuevas dependencias, APK, SQL ni cambios de permisos. Pendiente CI y validación visual física. Norma reiterada: propuestas con gráficos vectoriales intermedios, posiciones y medidas, no ASCII ni mockups elaborados; informes breves.

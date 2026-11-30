@@ -16,8 +16,9 @@ test("Local JCard appearance can only be read and changed by the verified owner"
  // appearance access above remains required.
  assert.ok(!card.includes("jobeen.jcard.flip.ghost"));
  assert.ok(!card.includes("AsyncStorage"));
- assert.ok(card.includes('readJCardAppearance(ownerId,"personal",scope)'));
- assert.ok(card.includes('readJCardAppearance(ownerId,"business",scope)'));
+ assert.ok(card.includes("readOwnJCardAppearanceCache(ownerId,ownAppearanceScope)"));
+ assert.ok(card.includes("refreshOwnJCardAppearances(ownerId,scope)"));
+ assert.ok(store.includes("readPublicJCardAppearances(owner,scope)"));
 });
 test("Quick composer preference is cloud-authoritative with current-session fallback only",()=>{
  const store=read("src/lib/home-preferences.ts"),header=read("src/components/SocialHeader.tsx");

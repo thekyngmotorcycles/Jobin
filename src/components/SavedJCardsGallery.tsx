@@ -68,9 +68,12 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    scopeRef.current=scope;
    // Parallel reads; the auxiliary manual-order snapshot must not delay first paint.
    const orderSnapshot=loadWalletOrderSnapshot(owner,scope).catch(()=>null);
-   const [next,official]=await Promise.all([listSavedJCards(owner,scope),loadWalletCatalog(owner,scope)]);
+   // Catalog metadata is supplemental; it must not block the fresh authorized card list.
+   const catalogRequest=loadWalletCatalog(owner,scope).catch(()=>null);
+   void catalogRequest.then(async official=>{try{await assertMessageScope(scope);if(valid()&&official)setCatalog(official);}catch{/* Scope changed. */}});
+   const next=await listSavedJCards(owner,scope);
    await assertMessageScope(scope);
-   if(valid()){setCatalog(official);setItems(old=>mergeWalletProjection(old,next));setOrder(next.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);}
+   if(valid()){setItems(old=>mergeWalletProjection(old,next));setOrder(next.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);}
    void orderSnapshot.then(async value=>{try{await assertMessageScope(scope);if(valid())setSnapshot(value);}catch{/* Session changed. */}});
   }catch(e){if(valid()){setItems([]);setReady(false);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}

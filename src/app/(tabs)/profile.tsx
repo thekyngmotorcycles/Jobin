@@ -31,7 +31,7 @@ import {loadMyMedia} from "../../lib/safety-api";
 import {hasActiveOwnLive} from "../../lib/live-preflight";
 import { ProfessionPicker } from "../../components/ProfessionPicker";
 import { useProfessionalData } from "../../state/useProfessionalData";
-import { useCallback,useEffect,useState } from "react";
+import { useCallback,useEffect,useMemo,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
 import { Animated, Keyboard, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -69,9 +69,9 @@ function ProfileScreen(){
 
   const [tabsPinned,setTabsPinned]=useState(false);
   // The JCard moves at half the section sheet's speed, as in a layered creator profile.
-  const heroParallax=Animated.multiply(profileScrollY,0.5);
+  const heroParallax=useMemo(()=>Animated.multiply(profileScrollY,0.5),[profileScrollY]);
    // Clamp the pull-down overscroll to avoid a visible JCard recoil on release.
-   const smoothHeroParallax=heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"});
+   const smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax]);
   const reducedMotion=useReducedMotion();
  useEffect(()=>{if(Platform.OS!=="web"||!webScrollRequest||tabOffset<=0)return;const frame=requestAnimationFrame(()=>scrollProfileWeb(profileScroll.current,tabOffset,!reducedMotion));return()=>cancelAnimationFrame(frame);},[webScrollRequest,tabOffset,reducedMotion]);
 
@@ -194,7 +194,7 @@ function ProfileScreen(){
    let active=true;const generation=++historyRevision.current;
    const valid=()=>active&&historyRevision.current===generation;
    historyScope.current=null;historyFormScope.current=null;
-   setHistoryState(previous=>needsHistoryDetails&&previous&&previous.owner===ownerId&&previous.session===workspaceSession&&!previous.contactsAvailable?previous:null);
+   setHistoryState(previous=>previous&&previous.owner===ownerId&&previous.session===workspaceSession?previous:null);
    setHistoryError(false);setAddOpen(false);setEditingId(null);
    setHistoryLoading(!!ownerId&&!!workspaceSession);
    if(!ownerId||!workspaceSession)return()=>{active=false;};
@@ -212,7 +212,7 @@ function ProfileScreen(){
    })();
    return()=>{active=false;clearTimeout(timeout);historyRevision.current++;historyScope.current=null;historyFormScope.current=null;};
   },[ownerId,workspaceSession,historyRetry,needsHistoryDetails]));
-  useEffect(()=>{setProfileShareOwner(null);setHistoryState(null);setAddOpen(false);setEditingId(null);setCvShareOpen(false);setBusinessOpen(false);setBusinessRating({rating:null,count:0});setEmployerLink(null);setVerifiedIdentity(false);setIncomingCV([]);},[ownerId]);
+  useEffect(()=>{setProfileShareOwner(null);setHistoryState(null);setAddOpen(false);setEditingId(null);setCvShareOpen(false);setBusinessOpen(false);setBusinessRating({rating:null,count:0});setEmployerLink(null);setVerifiedIdentity(false);setIncomingCV([]);},[ownerId,workspaceSession]);
 
  useFocusEffect(useCallback(()=>{
   const owner=workspace.data?.card.id,generation=++businessRevision.current;
