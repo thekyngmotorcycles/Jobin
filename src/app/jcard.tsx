@@ -272,7 +272,7 @@ function PublicJCardScreen(){
     })}>
    <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
     {resource.data?<ProfileIdentityHeader
-     card={<JobinCard card={{...resource.data,identityVerified:verifiedIdentity,business:publicBusiness??undefined}} ownerId={resource.data.id} initialSide={publicBusiness&&(card==="business"||!cardVisibility.personal_enabled)?"business":"personal"} selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide} awardsInAbout profileInset={16} publicVisibility={cardVisibility} publicScope={snapshot?.scope}/>}
+     card={<JobinCard card={{...resource.data,identityVerified:verifiedIdentity,business:publicBusiness??undefined}} ownerId={resource.data.id} initialSide={publicBusiness&&(card==="business"||!cardVisibility.personal_enabled)?"business":"personal"} selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} publicVisibility={cardVisibility} publicScope={snapshot?.scope}/>}
      actionsInset={16} actions={<ProfileCommunityActions user={resource.data.id} name={cardVisibility.personal_enabled?resource.data.name:publicBusiness?.name??""} url={resource.data.profileUrl} menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}
       onToggleSaved={savedReady&&cardVisibilityReady&&sideIsPublic?()=>void toggleSaved():undefined}
       onSaveContact={cardVisibilityReady&&sideIsPublic?()=>void saveVisibleContact():undefined}
