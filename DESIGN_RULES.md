@@ -1,5 +1,10 @@
 # Jobeen — DESIGN_RULES.md
 
+## B2 — acabado metal cepillado/satinado aprobado (2026-11-30)
+
+B1 integrado PR #191 en b726bb7fa712c1258ea297c7fc3e6ba305601491, CI push [46434654680](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46434654680) success, OTA Android grupo 476d362a-52c0-4d43-921e-c6e6420f90f1 fingerprint c2369c876ebc3a9a8edf3710fc19615653b3689d; web READY y visor #192 0818766d READY. Pendiente revisión física B1. Propietario aprueba B2 opción B refinada inspirada en tarjeta bancaria: grano direccional, reflexión satinada y bisel de luz. Candidato en caras originales personal/negocio, Light/Dark, fondo y panal existentes intactos, fondos personalizados intactos. Skia nativo y acelerómetro 200 ms con interpolación, solo cara activa en perfil enfocado, visible y foreground, sin movimiento reducido; sin persistencia de muestras ni permisos nuevos. Web SVG con geometría equivalente estática, sin WASM ni sensores. Sin cambio de composición, textos, tamaño, gestos, recursos, precios, dependencias o APK. Pendiente CI, aprobación separada de merge, OTA/visor y prueba física de fluidez y consumo.
+
+
 ## Base visual vigente — cierre aprobado por el propietario (2026-11-28)
 
 - Navegación inferior: un único `SharedBottomNavigation` para pestañas y stack, pastilla satinada de 52 dp, radio 26 dp, margen horizontal 10 dp y separación inferior 8 dp sobre safe area; objetivos táctiles mínimos 48 dp. Cinco iconos originales, Videos +15%, contorno inactivo y relleno activo, sin etiquetas ni cápsula activa adicional. Mismo material, posición y geometría cuando visible; sin neblina exterior. Conservar ocultamiento contextual de Home, modo inmersivo de Videos/Flashes y tratamiento de escritorio.
