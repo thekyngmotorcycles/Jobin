@@ -18,7 +18,12 @@ export function IconButton({icon,label,onPress,color,size=JOBEEN_CONTROL.icon,ba
  style={({pressed})=>({width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,borderRadius:24,alignItems:"center",justifyContent:"center",backgroundColor:background??colors.transparent,opacity:pressed ? 0.6 : 1})}>
  <Ionicons name={icon} size={size} color={color||colors.ink}/></Pressable>;
 }
-export function Avatar({uri,name,size=44,height=size,shape="circle",initials,emphasis=false,framed=true,optimized=false}:{uri?:string;name:string;size?:number;height?:number;shape?:"circle"|"portrait";initials?:string;emphasis?:boolean;framed?:boolean;optimized?:boolean}){
+type AvatarProps={uri?:string;name:string;size?:number;height?:number;shape?:"circle"|"portrait";initials?:string;emphasis?:boolean;framed?:boolean;optimized?:boolean};
+/** A change of image identity must discard the previous image's load/error state. */
+export function Avatar(props:AvatarProps){
+ return <AvatarContent key={props.uri??""} {...props}/>;
+}
+function AvatarContent({uri,name,size=44,height=size,shape="circle",initials,emphasis=false,framed=true,optimized=false}:AvatarProps){
  const [failedUri,setFailedUri]=useState<string|undefined>();const {colors,theme}=useTheme();const t=jobeenTokens(theme);
  // Circular avatars are the default everywhere except story thumbnails and the personal JCard portrait.
  // Preserve the approved Jobeen gold keyline in both geometries.
