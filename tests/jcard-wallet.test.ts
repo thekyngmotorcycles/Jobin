@@ -153,7 +153,9 @@ test("W3.1 hybrid uses public portraits and separated private organization",()=>
 test("Wallet performance uses one scoped preview batch, compact catalogue and progressive rendering",()=>{
  const api=readFileSync("src/lib/saved-jcards.ts","utf8"),ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),sql=readFileSync("supabase/security-review/jcard-wallet-hybrid-preview.sql","utf8");
  assert.ok(api.includes("const combined=!error"));
- assert.ok(api.includes("walletPrivateFields(combined?item:metadata.get"));
+ assert.ok(api.includes("mapSavedRow(item,combined?item:metadata.get"));
+ assert.ok(api.includes("...walletPrivateFields(metadata)"));
+ assert.ok(api.includes("mapSavedRow(e.row,e.row)"));
  assert.ok(api.includes('.from("profession_categories").select("code,label").eq("active",true)'));
  assert.ok(sql.includes("m.saver_id=s.saver_id and m.target_id=s.target_id and m.card_side=s.card_side"));
  assert.ok(sql.includes("m.wallet_note,m.wallet_groups,m.wallet_tags"));
