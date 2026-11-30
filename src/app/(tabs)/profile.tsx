@@ -418,7 +418,7 @@ function ProfileScreen(){
           <ProfileSectionTabs section={mode} onSelect={selectSection} pinned={tabsPinned} showPrivateJCards/>
         </View>
         <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
-        {mode==="jcards"&&ownerId&&<SavedJCardsGallery key={ownerId} owner={ownerId} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}
+        {mode==="jcards"&&ownerId&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}
         {mode==="live"&&ownerId&&<ProfileCreatorCard kind="live" activeLive={currentLive}/>}
          {mode==="videos"&&ownerId&&<ProfileCreatorCard kind="flash"/>}
          {mode === "cv" && <ProfileAboutSelector side={aboutSide} onSelect={setAboutSide}/>}

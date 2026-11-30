@@ -77,7 +77,7 @@ test("Creator section panels rise OVER the JCard instead of scrolling the card a
   assert.ok(page.includes("new Animated.Value(0)"),"Scroll position must be tracked on the native driver");
   assert.ok(page.includes("useNativeDriver:true"),"Do not re-render the full JCard every scroll frame");
   assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"),"Identity hero must move at half the main sheet speed");
-  assert.ok(page.includes("smoothHeroParallax=heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:\"clamp\"})"),"Clamp overscroll to prevent sudden JCard recoil");
+  assert.ok(page.includes("smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:\"clamp\"})"),"Clamp overscroll to prevent sudden JCard recoil");
   assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"),"Use native-driven parallax rather than freezing the JCard");
   assert.ok(page.includes("backgroundColor:jt.bg,zIndex:2"),"Opaque section body must cover the JCard beneath");
   assert.ok(page.includes("minHeight:screenHeight"),"Short feeds must still allow the section tabs to reach the top");

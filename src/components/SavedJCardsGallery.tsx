@@ -60,7 +60,9 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
   const generation=++revision.current;
   const valid=()=>activeRef.current&&revision.current===generation;
   selectionSeq.current++;setCheckingKey(null);
-  if(!preserve){setItems([]);setReady(false);setSelected(null);setRenderLimit(initialCount);}
+  // Cached rows are hidden until the fresh delta validates all permissions.
+  setReady(false);
+  if(!preserve){setItems([]);setSelected(null);setRenderLimit(initialCount);}
   setLoading(true);setError("");setSnapshot(null);setContact(null);
   try{
    const scope=await captureMessageScope(expected??scopeRef.current??undefined);
@@ -82,7 +84,7 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
   activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("favorite");setMode("all");setSearchOpen(false);setEdit(null);setReadNote(null);setSortOpen(false);void refresh();
   return()=>{activeRef.current=false;revision.current++;selectionSeq.current++;setCheckingKey(null);scopeRef.current=null;setReady(false);setItems([]);setSelected(null);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setContact(null);setActionError("");};
  },[refresh]));
- useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(state==="active"&&activeRef.current&&!busyRef.current)void refresh(scopeRef.current??undefined,true);});return()=>sub.remove();},[refresh]);
+ useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(!activeRef.current)return;if(state!=="active"){revision.current++;selectionSeq.current++;setReady(false);setSelected(null);setContact(null);setReadNote(null);return;}void refresh(scopeRef.current??undefined,true);});return()=>sub.remove();},[refresh]);
  const groups=useMemo(()=>ready?walletGroups(items,catalog):[],[items,catalog,ready]);
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
  const visible=useMemo(()=>{if(!ready)return [];const rows=walletResults(items,{query,category,filter,order,privateGroup,catalog});if(!query.trim()&&mode==="categories"&&!category)return rows.sort((a,b)=>walletCategory(a,catalog).label.localeCompare(walletCategory(b,catalog).label,"es"));if(!query.trim()&&mode==="groups"&&!privateGroup)return rows.sort((a,b)=>(walletUnifiedGroups(a)[0]??"").localeCompare(walletUnifiedGroups(b)[0]??"","es"));return rows;},[items,query,category,filter,order,privateGroup,catalog,ready,mode]);

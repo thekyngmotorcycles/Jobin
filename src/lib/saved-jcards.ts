@@ -1,4 +1,8 @@
-import {requireSupabase} from "./supabase";
+import {requireSupabase,supabase} from "./supabase";
+import {createBusinessSessionMemory} from "./business-session-memory";
+import {sessionMarkerKey} from "./session-lifetime";
+import {sessionExitFence} from "./session-exit-fence";
+import {decodeWalletDelta,walletKnownVersions,type DeltaEntry} from "./wallet-delta";
 import {getPremiumBackground,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "./message-session";
 
@@ -6,16 +10,24 @@ export type SavedJCardSide="personal"|"business";
 export type SavedJCard={
  targetId:string;side:SavedJCardSide;favorite:boolean;savedAt:string;
  title:string;subtitle:string;available:boolean;
- /** Optional current public projection only; never saved as a snapshot. */
+ /** Current public projection; volatile reuse only after a fresh authorized version check. */
  professionCode?:string;professionLabel?:string;categoryCode?:string;
  workStatus?:"AVAILABLE"|"ACTIVE";
- /** Fresh public portrait/logo only; never persisted in saved-card metadata. */
+ /** Public portrait/logo reference only; never persisted in saved-card metadata. */
  avatarRef?:string;
  backgroundId?:JCardPremiumBackgroundId;
  note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 
 type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null;avatar_ref?:string|null;background_id?:string|null};
+const walletMemory=createBusinessSessionMemory<DeltaEntry<SavedRow&WalletMetadata>[]>();
+let observedWalletSession:string|null=null;
+supabase?.auth.onAuthStateChange((event,session)=>{
+ let next:string|null=null;try{if(session)next=sessionMarkerKey(session.user.id,session.access_token);}catch{/* fail closed */}
+ if(next!==observedWalletSession||event==="SIGNED_OUT")walletMemory.clear();
+ observedWalletSession=next;
+});
+sessionExitFence.subscribe(()=>{if(sessionExitFence.current())walletMemory.clear();});
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function assertTarget(id:string){if(!UUID.test(id))throw new Error("La JCard no tiene un identificador válido.");}
 async function sessionUser(expectedOwner:string,expectedScope:MessageScope){
@@ -76,6 +88,22 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
  // Preferred single batch: current public projection and only this viewer's metadata.
  const db=requireSupabase() as any;
  const metadata=new Map<string,WalletMetadata>();
+ if(!only){
+  await assertMessageScope(scope);
+  const previous=walletMemory.read(scope)??[];
+  const delta=await db.rpc("jobeen_saved_jcard_delta",{p_known:walletKnownVersions(previous)});
+  await assertMessageScope(scope);
+  if(!delta.error){
+   try{
+    const entries=decodeWalletDelta<SavedRow&WalletMetadata>(uid,previous,delta.data);
+    const rows=entries.map(e=>mapSavedRow(e.row,e.row));
+    walletMemory.write(scope,entries.filter(e=>e.row.available===true));
+    return rows;
+   }catch(cause){walletMemory.clear();throw cause;}
+  }
+  walletMemory.clear();
+  if(!walletRpcMissing(delta.error))throw Error(delta.error.message||"No se pudo verificar tus JCards.");
+ }
  let previewRequest=db.rpc("jobeen_saved_jcard_previews_v4");
  let {data,error}=await (only?previewRequest.eq("target_id",only.targetId).eq("card_side",only.side):previewRequest);
  await assertMessageScope(scope);
@@ -101,8 +129,11 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
  }
  if(error)throw new Error(error.message);
  const saved=((data??[]) as (SavedRow&WalletMetadata)[]).filter(r=>r.saver_id===uid&&(!only||(r.target_id===only.targetId&&r.card_side===only.side))&&UUID.test(r.target_id)&&(r.card_side==="personal"||r.card_side==="business"));
- return saved.map(item=>({
-  ...walletPrivateFields(combined?item:metadata.get(item.target_id+":"+item.card_side)),
+ return saved.map(item=>mapSavedRow(item,combined?item:metadata.get(item.target_id+":"+item.card_side)));
+}
+function mapSavedRow(item:SavedRow,metadata?:WalletMetadata):SavedJCard{
+ return {
+  ...walletPrivateFields(metadata),
   targetId:item.target_id,side:item.card_side,favorite:item.favorite,savedAt:item.created_at,
   title:!item.available?"JCard no disponible":item.title,
   subtitle:!item.available?"El propietario ocultó la tarjeta o la cuenta ya no está disponible.":item.subtitle,
@@ -110,7 +141,7 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
   ...(item.available===true&&typeof item.background_id==="string"&&getPremiumBackground(item.background_id)?{backgroundId:item.background_id as JCardPremiumBackgroundId}:{}),
   avatarRef:item.available===true&&typeof item.avatar_ref==="string"&&item.avatar_ref.trim()?item.avatar_ref:undefined,
   ...(item.available===true&&item.card_side==="personal"?{professionCode:item.profession_code||undefined,professionLabel:item.profession_label||undefined,categoryCode:item.category_code||undefined,workStatus:item.work_status==="ACTIVE"||item.work_status==="AVAILABLE"?item.work_status:undefined}:{})
- }));
+ };
 }
 
 type WalletMetadata={saver_id:string;target_id:string;card_side:SavedJCardSide;wallet_note:string;wallet_groups:string[];wallet_tags:string[];wallet_rank:number|null;wallet_open_count:number;wallet_last_opened:string|null};
