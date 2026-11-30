@@ -14,3 +14,11 @@ test("Native profile image optimization keeps the approved geometry and no persi
  assert.match(cover,/key=\{current.url\} uri=\{current.url\} animate=\{false\}/);
  assert.match(read("src/components/JobinCard.tsx"),/fit="contain"/);
 });
+
+test("Avatar error state is scoped to the mounted image identity",()=>{
+ const avatar=read("src/components/social-ui.tsx");
+ assert.match(avatar,/return <AvatarContent key=\{props.uri\?\?""\} \{\.\.\.props\}\/>/);
+ assert.match(avatar,/function AvatarContent[\s\S]*?useState<string\|undefined>\(\)/);
+ assert.match(avatar,/uri&&failedUri!==uri/);
+ assert.match(avatar,/onError=\{\(\)=>setFailedUri\(uri\)\}/);
+});
