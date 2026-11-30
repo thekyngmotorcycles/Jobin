@@ -1,10 +1,22 @@
 import {JCardAdditionalFinishes} from "./JCardAdditionalFinishes";
 import {JCardFinishArtwork} from "./JCardFinishArtwork";
 import {memo,useMemo,useId} from "react";
-import {View} from "react-native";
-import {JCardStaticSurface} from "./JCardStaticSurface";
+import {Image as WebImage,Platform,StyleSheet,View} from "react-native";
+import {Image as ExpoImage} from "expo-image";
+import {LinearGradient as NativeGradient} from "expo-linear-gradient";
 import Svg,{Defs,LinearGradient,Stop,Rect,Path} from "react-native-svg";
-import {getPremiumBackground,JCARD_PREMIUM_QR_COLORS,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
+import {getPremiumBackground,JCARD_PREMIUM_QR_COLORS,JCARD_CLASSIC_RELIEF,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
+// Local immutable artwork: derived from the owner's supplied paper reference; no network.
+const PAPER_TEXTURES={
+ "paper-light":require("../../assets/jcard/paper-light.webp"),
+ "paper-dark":require("../../assets/jcard/paper-dark.webp"),
+} as const;
+function PaperSurface({id,width,height,base}:{id:keyof typeof PAPER_TEXTURES;width:number;height:number;base:string}){
+ const source=PAPER_TEXTURES[id];
+ return <View pointerEvents="none" style={{width,height,backgroundColor:base,overflow:"hidden"}}>
+  {Platform.OS==="web"?<WebImage source={source} resizeMode="cover" style={{width,height}} accessible={false}/>:<ExpoImage source={source} contentFit="cover" style={{width,height}} transition={0} cachePolicy="memory-disk" accessible={false}/>}
+ </View>;
+}
 /** Visual preview only. Does not grant membership or change the saved JCard. */
 function PremiumTexture({id,width=160,height=210}:{id:JCardPremiumBackgroundId;width?:number;height?:number}){
  const t=getPremiumBackground(id);
@@ -27,7 +39,10 @@ function PremiumTexture({id,width=160,height=210}:{id:JCardPremiumBackgroundId;w
  if(t.pattern.startsWith("finish-")&&id!=="finish-nocturne"&&id!=="finish-neon-carbon"&&id!=="finish-pearl-paper")return <JCardAdditionalFinishes id={id} width={width} height={height}/>;
  if(t.pattern.startsWith("finish-"))return <JCardFinishArtwork id={id} width={width} height={height}/>;
  if(id==="original")return null;
- if(t.pattern==="solid")return <View pointerEvents="none" style={{width,height,backgroundColor:t.base,overflow:"hidden"}}><JCardStaticSurface width={width} height={height} radius={12} light={t.ink!==JCARD_PREMIUM_QR_COLORS.paper}/></View>;
+ if(id==="paper-light"||id==="paper-dark")return <PaperSurface id={id} width={width} height={height} base={t.base}/>;
+ // Preserve the selected pigment. Native gradient respects alpha, unlike the SVG
+ // stop-color alpha path that appeared as an opaque white overlay on Android.
+ if(t.pattern==="solid")return <View pointerEvents="none" style={{width,height,backgroundColor:t.base,overflow:"hidden"}}><NativeGradient colors={t.ink===JCARD_PREMIUM_QR_COLORS.paper?JCARD_CLASSIC_RELIEF.dark:JCARD_CLASSIC_RELIEF.light} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/></View>;
  const grad="premium-"+uid;
  return <Svg width={width} height={height} viewBox="0 0 160 210" accessible={false}>
   <Defs><LinearGradient id={grad} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.base}/><Stop offset=".58" stopColor={t.base}/><Stop offset="1" stopColor={t.line} stopOpacity={t.shadow}/></LinearGradient></Defs>

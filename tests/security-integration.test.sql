@@ -85,6 +85,7 @@ $rank_fixture$;
 \ir ../supabase/security-review/jcard-wallet-w3.sql
 \ir ../supabase/security-review/jcard-wallet-hybrid-preview.sql
 \ir ../supabase/security-review/jcard-background-publication.sql
+\ir ../supabase/security-review/jcard-paper-backgrounds.sql
 \ir ../supabase/security-review/account-search-privacy.sql
 \ir ../supabase/security-review/map-presence-privacy.sql
 \ir ../supabase/security-review/jshop-location-privacy.sql
@@ -145,6 +146,12 @@ insert into public.jobeen_jcard_backgrounds(owner_id,card_side,background_id) va
 (auth.uid(),'personal','finish-black-titanium'),(auth.uid(),'business','classic-navy');
 select public.jobeen_publish_jcard_background(auth.uid(),'personal','finish-silver-royal');
 select pg_temp.combined_assert((select background_id='finish-silver-royal' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'atomic publish replaces only selected face');
+select public.jobeen_publish_jcard_background(auth.uid(),'personal','paper-light');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','paper-dark');
+select pg_temp.combined_assert((select count(*)=2 from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and background_id in ('paper-light','paper-dark')),'both paper backgrounds are publishable');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','classic-navy');
+select pg_temp.combined_assert((select background_id='classic-navy' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'old style ID retained');
+
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);

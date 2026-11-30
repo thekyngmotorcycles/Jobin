@@ -11,16 +11,34 @@ test("Metal finish is static with broad corner light, no dark central stripe",()
  for(const path of ["src/components/JCardMetalSurface.native.tsx","src/components/JCardMetalSurface.tsx"])assert.match(read(path),/JCardStaticSurface/);
  assert.doesNotMatch(surface,/Accelerometer|expo-sensors|useSharedValue|withTiming/);
  assert.equal((read("src/components/JobinCard.tsx").match(/appearance==="original"&&artSize\.width>0&&<JCardMetalSurface/g)||[]).length,2);
- assert.match(read("src/components/JCardPremiumTexture.tsx"),/t\.pattern==="solid".*JCardStaticSurface/);
+ assert.match(read("src/components/JCardPremiumTexture.tsx"),/t\.pattern==="solid".*NativeGradient/);
 });
 test("Gallery uses exact profile renderer, 3 free choices and decorative locks",()=>{
  const sample=read("src/components/JCardPremiumSample.tsx"),gallery=read("src/app/jcard-backgrounds.tsx"),catalog=read("src/theme/jcard-premium-backgrounds.ts"),card=read("src/components/JobinCard.tsx");
  assert.match(sample,/<JobinCard.*awardsInAbout profileInset=\{16\}.*previewOnly previewAppearance=\{id\}/);
  assert.doesNotMatch(sample,/QRCode|Nombre de ejemplo/);
  assert.match(card,/appearance=\{previewAppearance\?\?appearance\}/);
- assert.match(catalog,/JCARD_FREE_IDS=\["original","classic-off-white","classic-navy"\]/);
+ assert.match(catalog,/JCARD_FREE_IDS=\["original","paper-light","paper-dark"\]/);
  assert.match(gallery,/JCARD_BACKGROUND_GROUPS\.map/);
  assert.match(gallery,/name="lock-closed-outline"/);
  assert.doesNotMatch(gallery,/setGroup|scrollTo|disabled=\{[^}]*isPremiumBackground/);
  assert.match(gallery,/saveJCardAppearance\(scope.owner,selected,side,scope\)/);
+});
+
+test("Paper materials reuse the approved local source and never change Royal Hive",()=>{
+ const catalog=read("src/theme/jcard-premium-backgrounds.ts"),texture=read("src/components/JCardPremiumTexture.tsx"),sql=read("supabase/security-review/jcard-paper-backgrounds.sql");
+ assert.match(catalog,/items:\[JCARD_NO_BACKGROUND,\.\.\.JCARD_PAPER_BACKGROUNDS\]/);
+ assert.match(catalog,/items:\[\.\.\.JCARD_CLASSIC_BACKGROUNDS,\.\.\.JCARD_PREMIUM_BACKGROUNDS\]/);
+ assert.match(texture,/if\(id==="original"\)return null/);
+ assert.match(texture,/if\(id==="paper-light"\|\|id==="paper-dark"\)return <PaperSurface/);
+ assert.match(texture,/transition=\{0\}/);
+ assert.doesNotMatch(texture,/expo-sensors|Accelerometer/);
+ for(const name of ["paper-light","paper-dark"]){
+  const bytes=readFileSync("assets/jcard/"+name+".webp");
+  assert.equal(bytes.subarray(0,4).toString(),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString(),"WEBP");
+  assert.equal(bytes.readUInt32LE(4)+8,bytes.length);
+  assert.ok(bytes.length<10000);
+  assert.ok(sql.includes("'"+name+"'"));
+ }
 });
