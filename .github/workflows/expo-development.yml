@@ -26,7 +26,7 @@ on:
         options:
           - fingerprint
           - jobeen-native-20261123
-          - jobeen-native-20261123-feed-4425bdf1
+          - c2369c876ebc3a9a8edf3710fc19615653b3689d
         default: fingerprint
   workflow_call:
     inputs:
@@ -64,10 +64,10 @@ jobs:
         github.triggering_actor == 'thekyngmotorcycles' &&
         github.run_attempt == '1' &&
         inputs.platform == 'android' &&
-        inputs.android_runtime == 'jobeen-native-20261123-feed-4425bdf1')) &&
+        inputs.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d')) &&
       (inputs.android_runtime == 'fingerprint' ||
        (inputs.android_runtime == 'jobeen-native-20261123' && inputs.platform == 'android') ||
-       (inputs.android_runtime == 'jobeen-native-20261123-feed-4425bdf1' && inputs.platform == 'android'))
+       (inputs.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d' && inputs.platform == 'android'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -137,8 +137,8 @@ jobs:
             process.exitCode = 1;
           });
           JS
-      - name: Match the consolidated feed APK runtime
-        if: inputs.android_runtime == 'jobeen-native-20261123-feed-4425bdf1'
+      - name: Verify consolidated lot B APK fingerprint
+        if: inputs.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d'
         env:
           OTA_PLATFORM: ${{ inputs.platform }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -146,13 +146,13 @@ jobs:
           set -euo pipefail
           test "$OTA_PLATFORM" = android
           test -n "$EXPO_TOKEN"
-          BASE=4425bdf1b39d3085033e77296dac2ec4a528f443
+          BASE=45d8ec7a421345ab64b6c51fc0994fcfacb9aba1
           git merge-base --is-ancestor "$BASE" HEAD
           git diff --exit-code "$BASE" HEAD -- app.json app.config.js app.config.ts eas.json package.json package-lock.json modules android ios plugins .gitignore .easignore .fingerprintignore fingerprint.config.js fingerprint.config.ts babel.config.js metro.config.js
           node --input-type=module <<'JS'
           const appId='a6befb1a-dc03-45a8-a18c-294643e99434';
-          const buildId='4497923f-9f26-47ae-bfd9-92864b677028';
-          const runtime='jobeen-native-20261123-feed-4425bdf1';
+          const buildId='41e50738-6514-4fd5-8b90-2a3a1f744829';
+          const runtime='c2369c876ebc3a9a8edf3710fc19615653b3689d';
           const response=await fetch('https://api.expo.dev/graphql',{
             method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.EXPO_TOKEN},
             body:JSON.stringify({query:'query VerifiedPreview($appId: String!) { app { byId(appId: $appId) { builds(offset: 0, limit: 20) { id status platform runtime { version } buildProfile artifacts { buildUrl applicationArchiveUrl } } } } }',variables:{appId}})
@@ -164,19 +164,8 @@ jobs:
             throw Error('The approved installed Android APK is not verified.');
           console.log('Verified APK '+buildId+' runtime '+runtime);
           JS
-          node <<'JS'
-          const {readFileSync,writeFileSync}=require('node:fs');
-          const {resolveRuntimeVersionAsync}=require('expo-updates/utils/build/resolveRuntimeVersionAsync');
-          const config=JSON.parse(readFileSync('app.json','utf8'));
-          const runtime='jobeen-native-20261123-feed-4425bdf1';
-          if(config.expo?.runtimeVersion?.policy!=='fingerprint'||config.expo.android?.package!=='com.thekyngmotorcycles.jobin')throw Error('Unexpected APK config');
-          config.expo.android.runtimeVersion = runtime;
-          writeFileSync('app.json',JSON.stringify(config,null,2)+'\n');
-          resolveRuntimeVersionAsync(process.cwd(),'android',{}, {workflowOverride:'managed'}).then(result=>{
-            if (result.runtimeVersion !== runtime) throw Error('Android runtime mismatch');
-            console.log('Android OTA runtime: '+result.runtimeVersion);
-          }).catch(error=>{console.error(error.message);process.exitCode=1;});
-          JS
+          npx eas-cli@27.1.0 fingerprint:generate --platform android --environment preview --json > "$RUNNER_TEMP/lot-b-fingerprint.json"
+          node -e 'const value=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(value.hash!==process.argv[2])throw Error("Lot B fingerprint mismatch");console.log("Verified lot B fingerprint "+value.hash)' "$RUNNER_TEMP/lot-b-fingerprint.json" 'c2369c876ebc3a9a8edf3710fc19615653b3689d'
       - name: Verify the approved commit is still current development
         env:
           GH_READ_TOKEN: ${{ github.token }}

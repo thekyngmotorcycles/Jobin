@@ -1,5 +1,10 @@
 # Jobin — continuidad de OTA compatible
 
+## Bloque B1 — nueva APK, OTA e imágenes (2026-11-30)
+
+Propietario confirma APK disponible y autoriza preparar OTA e imágenes de JCards, Wallet y perfiles, sin rediseño. Build EAS 41e50738-6514-4fd5-8b90-2a3a1f744829 FINISHED, Android preview, fuente 45d8ec7a421345ab64b6c51fc0994fcfacb9aba1, fingerprint c2369c876ebc3a9a8edf3710fc19615653b3689d; evidencia [build](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46350494004) y [estado remoto](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46352957523). Candidato adapta publicador existente al fingerprint real sin sobrescribir app.json; verifica build, configuración nativa y fingerprint preview antes de publicar. ProfileImage usa Expo Image nativo con cachePolicy none, URL sin modificar y transición breve respetando movimiento reducido; web conserva RN Image, geometrías y fallback. Portadas sin animación ni caché añadida. No se cambian permisos, recursos, SQL, paquetes, gastos ni APK. Pendiente CI, autorización de merge, publicación OTA verificada y prueba física.
+
+
 ## Lote nativo B — PR #186 (2026-11-30)
 
 El propietario autorizó ampliar el candidato PF-04 `e0e969e0` en la misma rama. El [manifiesto del lote](NATIVE_CAPABILITY_PLAN.md#lote-b-autorizado--candidato-del-pr-186-2026-11-30) recoge las versiones npm, el permiso mínimo del formulario de contactos y el prebuild desechable Android/iOS. Las funciones futuras siguen sin consumidores. Comprobar el CI del HEAD del [PR #186](https://github.com/thekyngmotorcycles/Jobin/pull/186) y mantener el candidato pendiente de autorización de integración y APK. Confirmar el fingerprint del binario real antes de preparar otra OTA.

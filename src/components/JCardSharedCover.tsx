@@ -1,5 +1,5 @@
 import {useCallback,useRef,useState} from "react";
-import {Image,Modal,Pressable,ScrollView,Text,View} from "react-native";
+import {Modal,Pressable,ScrollView,Text,View} from "react-native";
 import {useFocusEffect} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import {JCARD_PROFILE_COVER_RATIO} from "../theme/jcard";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {readSharedCover,publishSharedCover,removeSharedCover,type SharedCover} from "../lib/jcard-shared-cover";
 import {Button} from "./ui";
+import {ProfileImage} from "./ProfileImage";
 import {ProfilePhotoEditMark} from "./ProfilePhotoEditMark";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {JobinLoadingIndicator} from "./JobinLoadingGears";
@@ -92,7 +93,7 @@ function ScopedJCardSharedCover({target,scope,editable=false,height}:SharedCover
  const close=()=>{if(!busyRef.current){setOpen(false);setDraft(null);setError("");}};
  return <>
   <View style={{height,backgroundColor:t.line,overflow:"hidden"}}>
-   {!!current?.url&&<Image key={current.url} source={{uri:current.url}} resizeMode="cover" style={{width:"100%",height:"100%"}}/>}
+   {!!current?.url&&<ProfileImage key={current.url} uri={current.url} animate={false} style={{width:"100%",height:"100%"}}/>}
    {owner&&<Pressable accessibilityRole="button" accessibilityLabel="Editar portada compartida" onPress={()=>{setOpen(true);setDraft(null);}} style={{position:"absolute",left:4,top:4,width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
     <ProfilePhotoEditMark cover/>
    </Pressable>}
@@ -103,7 +104,7 @@ function ScopedJCardSharedCover({target,scope,editable=false,height}:SharedCover
      <ScrollView contentContainerStyle={{gap:12}} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={{fontSize:18,fontWeight:"700",color:modal.text}}>Portada compartida</Text>
       <View style={{width:"100%",aspectRatio:JCARD_PROFILE_COVER_RATIO,borderRadius:12,overflow:"hidden",backgroundColor:t.line}}>
-       {!!(candidate||current?.url)&&<Image source={{uri:candidate||current!.url!}} resizeMode="cover" style={{width:"100%",height:"100%"}}/>}
+       {!!(candidate||current?.url)&&<ProfileImage uri={candidate||current!.url!} animate={false} style={{width:"100%",height:"100%"}}/>}
       </View>
       <Text style={{color:modal.muted,lineHeight:19}}>La portada será visible para quienes puedan visitar tu perfil, independientemente de la cara de JCard que muestres. Solo se publica al confirmar.</Text>
       {!!error&&<Text accessibilityLiveRegion="polite" style={{color:modal.muted}}>{error}</Text>}
