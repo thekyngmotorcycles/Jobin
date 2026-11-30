@@ -27,7 +27,11 @@ test("Compact chrome and editing marks preserve touch targets and private-only e
  assert.ok(surface.includes("top={7} bottom={7} radius={17}"));
  assert.ok(mark.includes("width:18,height:18"));
  assert.ok(mark.includes('pointerEvents="none"'));
- assert.ok(card.includes("showOwnerActions&&onEditPersonalPhoto&&<ProfilePhotoEditMark/>"));
+ assert.ok(card.includes("showOwnerActions&&(onEditPersonalPhoto||previewOnly)&&<ProfilePhotoEditMark/>"));
+ assert.ok(card.includes("disabled={!showOwnerActions||!onEditPersonalPhoto}"),"A preview mark must not enable editing.");
+ const preview=read("src/components/JCardPremiumSample.tsx");
+ assert.ok(preview.includes('pointerEvents="none"'));
+ assert.ok(preview.includes("previewOnly previewAppearance={id}"));
  assert.ok(card.includes("!!onEdit&&<ProfilePhotoEditMark/>"));
  assert.ok(cover.includes("{owner&&<Pressable"));
 });
