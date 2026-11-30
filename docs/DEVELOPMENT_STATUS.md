@@ -2,7 +2,9 @@
 
 ## Incidencia — selección de fotografías en publicaciones (2026-11-29)
 
-Propietario reporta Android 0/10 tras elegir fotos y mensaje «No se pudo completar la operación del archivo privado». Autorizó diagnóstico y corrección focalizados; no autorización separada de merge o APK. Mensaje de private-file-vault no distingue fase. Candidato añade códigos fijos PF-01 sesión, PF-02 identificador, PF-03 cifrado, PF-04 escritura, PF-05 lectura, PF-06 descifrado; se muestran en error existente del selector de publicaciones. Sin capturar datos personales, rutas, claves, errores originales, telemetría ni modificar controles de aislamiento, cifrado, almacenamiento o módulo nativo. Prueba de fallos simulados y ausencia de detalles sensibles. Pendiente CI, aprobación de integración, OTA compatible y reproducción física para identificar fase; todavía no se afirma reparación. No borrar borradores ni regenerar APK preventivamente.
+El PR #184 añadió diagnósticos fijos por fase. El propietario reprodujo PF-04 en Android con base `7fd6e9ad`. El adaptador TypeScript delega la escritura a `createCiphertext`, que publicaba el archivo con `Os.link`. SELinux prohíbe los enlaces duros a aplicaciones Android ordinarias. La prueba física identifica la fase de escritura y el puente enmascara el `errno`. [Política SELinux de Android](https://github.com/LineageOS/android_system_sepolicy/blob/lineage-22.2/private/app_neverallows.te#L109-L115).
+
+El candidato sincroniza el temporal cifrado y lo renombra de forma atómica en el mismo directorio. La comprobación de destino y el renombrado comparten el bloqueo del proceso para conservar los archivos previos. Se mantienen las rutas `noBackupFilesDir`, el cifrado y el ámbito por cuenta y sesión. La regresión del escritor falla en la base y las pruebas del borrador cubren una y diez fotos, recuperación con la misma cuenta y rechazo de otra. La APK actual contiene el escritor anterior. Pendiente validación física de una y varias fotos y reapertura de borradores en un APK autorizado con el cambio nativo.
 
 ## Entrega visual cerrada — evidencia técnica (2026-11-28)
 
