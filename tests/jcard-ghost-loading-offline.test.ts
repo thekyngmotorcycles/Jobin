@@ -184,7 +184,9 @@ test("Profile faces show personal counts only and present languages and services
  assert.ok(personal.includes("<ProfileConnectionCountRow"));
  assert.ok(!business.includes("<ProfileConnectionCountRow"));
  assert.match(business,/profilePortrait\?<View style=\{\{flex:1,minHeight:0,paddingBottom:4\}\}>[\s\S]*?profileName[\s\S]*?profileCategory[\s\S]*?BusinessReviewSummary[\s\S]*?\{contactRows\}/);
- assert.ok(card.includes('resizeMode="contain"'));
+ assert.ok(card.includes('fit="contain"'));
+ const image=source("src/components/ProfileImage.tsx");
+ assert.ok(image.includes("contentFit={fit}")&&image.includes("resizeMode={fit}"));
  for(const path of ["src/app/(tabs)/profile.tsx","src/app/jcard.tsx"]){
   const app=source(path);
   assert.ok(app.includes("<ProfilePersonalLanguages languages={"));
