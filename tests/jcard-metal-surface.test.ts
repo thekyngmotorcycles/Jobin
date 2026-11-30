@@ -32,6 +32,11 @@ test("Paper materials reuse the approved local source and never change Royal Hiv
  assert.match(texture,/if\(id==="original"\)return null/);
  assert.match(texture,/if\(id==="paper-light"\|\|id==="paper-dark"\)return <PaperSurface/);
  assert.match(texture,/transition=\{0\}/);
+ assert.match(texture,/PAPER_TILE_WIDTH=128/);
+ assert.match(texture,/PAPER_TILE_HEIGHT=96/);
+ assert.match(texture,/scaleX:col%2\?-1:1/);
+ assert.match(texture,/scaleY:row%2\?-1:1/);
+ assert.match(texture,/width:PAPER_TILE_WIDTH,height:PAPER_TILE_HEIGHT/);
  assert.doesNotMatch(texture,/expo-sensors|Accelerometer/);
  for(const name of ["paper-light","paper-dark"]){
   const bytes=readFileSync("assets/jcard/"+name+".webp");
@@ -39,6 +44,9 @@ test("Paper materials reuse the approved local source and never change Royal Hiv
   assert.equal(bytes.subarray(8,12).toString(),"WEBP");
   assert.equal(bytes.readUInt32LE(4)+8,bytes.length);
   assert.ok(bytes.length<10000);
+  // VP8 lossy WebP dimensions: keep original grain at a fixed tile scale.
+  assert.equal(bytes.readUInt16LE(26)&0x3fff,320);
+  assert.equal(bytes.readUInt16LE(28)&0x3fff,240);
   assert.ok(sql.includes("'"+name+"'"));
  }
 });
