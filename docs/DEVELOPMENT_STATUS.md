@@ -1,5 +1,10 @@
 # Jobin — registro central de desarrollo
 
+## P2 — presentación completa del perfil propio (2026-11-30)
+
+P1 integrado a61a83fd; Supabase delta aplicado y comprobado invoker/RLS/anon, CI 46526603892, OTA grupo 274a07f8-2aa2-4d9b-8150-f861293bd520 publicada 17:28 EST, visor 300717a READY. Propietario reporta nueva entrada Home→Perfil aún parcial; versión realmente instalada no confirmada. Aprueba P2: una sola presentación inicial de portada, apariencia y contadores, barrera de render con historial propio, reutiliza esqueleto y memoria de sesión; historial cacheado sin contacto/dirección; hijos consumen presentación ya cargada y no duplican consultas; actualizaciones explícitas de portada/contadores mantienen presentación sincronizada. Sin caché de visitantes, sin cambios de RLS, DB, APK ni diseño. Pendiente CI y prueba física de reentrada, primera entrada, edición y sesión A/B.
+
+
 ## P1 ampliado — Wallet incremental en el mismo PR #203
 
 Propietario autoriza incluir caché de JCards ajenas con validación de permisos y versiones en lote. RPC delta security invoker reutiliza v4 autorizado; manifiesto completo de hasta 250 referencias, SHA-256 de proyección enmascarada, filas cambiadas o no disponibles completas, coincidencias disponibles solo versión. Caché volátil de una cuenta/sesión, limpia en cambio de sesión y salida, sin disco ni datos de contacto; nunca mostrar antes de respuesta válida, desaparición de referencias ausentes, acciones siguen revalidando. Conserva v4 como fallback solo ante RPC ausente. Reduce bytes y trabajo cliente, no garantiza menor latencia SQL (v4 se evalúa completo). SQL de revisión con pruebas aisladas; requiere autorización alojada y merge separados. No nuevos servicios, APK ni cambios de políticas RLS. Corregido test de parallax para conservar la comprobación del clamp con useMemo. Pendiente CI y medición física.

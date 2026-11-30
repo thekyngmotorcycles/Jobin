@@ -6,6 +6,7 @@ import {ActivityIndicator,Pressable,Text,TextInput,View} from "react-native";
 import {requireSupabase} from "../lib/supabase";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {contactCount,myContacts,replyContactRequest,removeContactRequest,type ContactPerson} from "../lib/professional-contacts";
+import {rememberOwnCounts,type OwnCounts} from "../lib/own-profile-memory";
 import {useUi} from "./ui";
 import {BottomSheet} from "./social-ui";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
@@ -40,17 +41,18 @@ export function ProfileConnectionCountRow({ink,muted,line,numberSize=14,labelSiz
  </View>;
 }
 
-type ProfileFollowCountsProps={userId:string;refreshKey?:number;contactsMenuRef?:Ref<ProfileContactsHandle>;children?:ReactNode;countsInCard?:boolean;expectedScope?:MessageScope|null};
+type ProfileFollowCountsProps={userId:string;refreshKey?:number;contactsMenuRef?:Ref<ProfileContactsHandle>;children?:ReactNode;countsInCard?:boolean;expectedScope?:MessageScope|null;ownCounts?:OwnCounts;onOwnCountsChange?:(counts:OwnCounts,scope:MessageScope)=>void};
 export function ProfileFollowCounts(props:ProfileFollowCountsProps){
  // A new target or verified session must never inherit a previous owner's sheet or rows.
  const key=JSON.stringify([props.userId,props.expectedScope?.owner??null,props.expectedScope?.session??null,!!props.countsInCard]);
  return <ScopedProfileFollowCounts key={key} {...props}/>;
 }
-function ScopedProfileFollowCounts({userId,refreshKey=0,contactsMenuRef,children,countsInCard=false,expectedScope}:ProfileFollowCountsProps){
+function ScopedProfileFollowCounts({userId,refreshKey=0,contactsMenuRef,children,countsInCard=false,expectedScope,ownCounts,onOwnCountsChange}:ProfileFollowCountsProps){
  const {colors,s}=useUi();
  const scopeRef=useRef<MessageScope|null>(null),countRevision=useRef(0),listRevision=useRef(0);
  const [summary,setSummary]=useState<{target:string;viewer:string;followers:number|null;contacts:number}|null>(null);
- const counts=summary?.target===userId?summary:null;
+ const managed=!!ownCounts&&expectedScope?.owner===userId;
+ const counts=managed&&ownCounts?{...ownCounts,target:userId,viewer:userId}:summary?.target===userId?summary:null;
  const viewer=counts?.viewer??"";
  const [sheet,setSheet]=useState(false);
  const [tab,setTab]=useState<ListType>("followers");
@@ -75,11 +77,11 @@ function ScopedProfileFollowCounts({userId,refreshKey=0,contactsMenuRef,children
    ]);
    if(followers.error)throw new Error("No se pudieron cargar los contadores.");
    await assertMessageScope(scope);
-   if(countRevision.current===generation){scopeRef.current=scope;setSummary({target:userId,viewer:scope.owner,followers:followers.count,contacts});}
+   if(countRevision.current===generation){scopeRef.current=scope;setSummary({target:userId,viewer:scope.owner,followers:followers.count,contacts});if(managed&&scope.owner===userId){const value={followers:followers.count,contacts};await rememberOwnCounts(userId,scope,value);if(countRevision.current===generation)onOwnCountsChange?.(value,scope);}}
   }catch{if(countRevision.current===generation){scopeRef.current=null;setSummary(null);}}
- },[userId,countsInCard,expectedScope?.owner,expectedScope?.session]);
+ },[userId,countsInCard,expectedScope?.owner,expectedScope?.session,managed,onOwnCountsChange]);
  // Focus and explicit refresh share one trigger; do not also request on mount.
- useFocusEffect(useCallback(()=>{void refreshCounts();return()=>{scopeRef.current=null;countRevision.current++;listRevision.current++;setSummary(null);setSheet(false);setPendingRemove(null);contactMutation.current=null;setBusy("");setRows([]);setContactRows([]);};},[refreshCounts,refreshKey]));
+ useFocusEffect(useCallback(()=>{if(managed&&expectedScope)scopeRef.current=expectedScope;else void refreshCounts();return()=>{scopeRef.current=null;countRevision.current++;listRevision.current++;setSummary(null);setSheet(false);setPendingRemove(null);contactMutation.current=null;setBusy("");setRows([]);setContactRows([]);};},[refreshCounts,refreshKey,managed,expectedScope?.owner,expectedScope?.session]));
  const isOwner=!!viewer&&viewer===userId;
 
  async function loadConnections(kind:ListType){

@@ -31,6 +31,8 @@ import {loadMyMedia} from "../../lib/safety-api";
 import {hasActiveOwnLive} from "../../lib/live-preflight";
 import { ProfessionPicker } from "../../components/ProfessionPicker";
 import { useProfessionalData } from "../../state/useProfessionalData";
+import {useOwnProfilePresentation} from "../../state/useOwnProfilePresentation";
+import {readOwnHistoryMemory,rememberOwnHistory} from "../../lib/own-profile-memory";
 import { useCallback,useEffect,useMemo,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
 import { Animated, Keyboard, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
@@ -173,6 +175,7 @@ function ProfileScreen(){
   const workspace = useProfessionalData(loadWorkspace,true);
   const ownerId=workspace.data?.card.id;
   const workspaceSession=workspace.scope?.session;
+  const presentation=useOwnProfilePresentation(workspace.scope);
   useEffect(()=>setAboutSide(card==="business"?"business":"personal"),[card,ownerId,workspaceSession]);
   const media=useProfessionalData(loadMyMedia,false,true,!!ownerId&&!!workspaceSession);
   const currentLive=hasActiveOwnLive({ownerId,workspaceScope:workspace.scope,mediaScope:media.scope,error:!!media.error||media.loading,media:media.data});
@@ -202,9 +205,14 @@ function ProfileScreen(){
    const timeout=setTimeout(()=>{if(valid()){active=false;setHistoryError(true);setHistoryLoading(false);}},20_000);
    void(async()=>{
     try{
-     const scope=await captureMessageScope({owner,session:workspaceSession});
+     const expected={owner,session:workspaceSession};
+     const cached=await readOwnHistoryMemory(owner,expected);
+     if(!valid())return;
+     if(cached)setHistoryState(previous=>previous?.owner===owner&&previous.session===workspaceSession?previous:{...expected,...cached});
+     const scope=await captureMessageScope(expected);
      if(!valid())return;
      const result=await loadCloudHistory(owner,scope,needsHistoryDetails);
+     await rememberOwnHistory(owner,scope,result);
      if(!valid())return;
      historyScope.current=scope;setHistoryState({...scope,...result});
     }catch{if(valid())setHistoryError(true);}
@@ -323,6 +331,7 @@ function ProfileScreen(){
      await change(owner,scope);
      if(!valid())return;
      const result=await loadCloudHistory(owner,scope);
+     await rememberOwnHistory(owner,scope,result);
      if(!valid())return;
      setHistoryState({...scope,...result});
      historyFormScope.current=null;historyEntryId.current=null;
@@ -357,6 +366,9 @@ function ProfileScreen(){
     return {code:profession.profession_code,name:profession.label,icon:(matchedSeal?.icon??catalog?.icon??"briefcase-outline") as JCardSeal["icon"],months:experienceKnown?employmentMonths(matchingHistory):undefined,verified:matchedSeal?.verified??false};
   });
 
+  const heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory;
+  const heroError=presentation.error||(historyError?"No se pudo cargar la experiencia. Reintenta.":"");
+  const retryHero=()=>{workspace.reload();presentation.reload();retryHistory();};
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[s.screen,{backgroundColor:jt.bg}]}>
       <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent={false}>
@@ -400,17 +412,17 @@ function ProfileScreen(){
         showsVerticalScrollIndicator={false}>
         <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
         <ProfileIdentityHeader
-          card={workspace.data?.card ? <><JobinCard card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} profileCoverScope={workspace.scope} ownerQuickActions={{onMore:openProfileMenu,onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
+          card={workspace.data?.card&&heroReady&&presentation.current ? <><JobinCard ownAppearance={presentation.current.appearance} ownCover={presentation.current.cover} onOwnCoverChange={presentation.updateCover} card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} profileCoverScope={workspace.scope} ownerQuickActions={{onMore:openProfileMenu,onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
             {!!workspace.error&&isJCardConnectivityError(workspace.error)&&<View style={{marginTop:12,paddingHorizontal:16}}>
               <JCardOfflineNotice retry={workspace.reload} cached/>
             </View>}
-           </> : <JCardLoadState loading={workspace.loading} error={workspace.error||"No se pudo recuperar la JCard. Vuelve a intentarlo."} retry={workspace.reload} profileInset={16}/>}
+           </> : <JCardLoadState loading={workspace.loading||(!heroError&&!!workspace.data?.card&&!heroReady)} error={heroError||workspace.error||"No se pudo recuperar la JCard. Vuelve a intentarlo."} retry={retryHero} profileInset={16}/>}
           actions={(notice||historyError&&ownerId)?<View style={{paddingHorizontal:16,gap:12}}>
            {!!notice&&<Notice text={notice} onClose={()=>setNotice("")}/>}
            {historyError&&ownerId&&<PageState kind="error" message="No se pudo recuperar el historial privado. Vuelve a intentarlo." actionLabel="Reintentar" onAction={retryHistory}/>}
           </View>:null}
           trust={workspace.data?.card?<ProfessionalTrustMark worker={workspace.data.card.id} inset={16}/>:null}
-          profileUserId={workspace.data?.card?.id} contactsMenuRef={contactsMenuRef} countsInCard expectedScope={workspace.scope}
+          profileUserId={heroReady?workspace.data?.card?.id:undefined} contactsMenuRef={contactsMenuRef} countsInCard expectedScope={workspace.scope} ownCounts={presentation.current?.counts} onOwnCountsChange={presentation.updateCounts}
         />
         </Animated.View>
         <View

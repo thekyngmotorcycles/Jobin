@@ -48,7 +48,7 @@ test("Offline gear indicator is static and has retry, cached JCard remains visib
  assert.ok(state.includes("Mostrando la última JCard guardada"));
  assert.ok(state.includes("isJCardConnectivityError"));
  assert.ok(owner.includes("<JCardOfflineNotice retry={workspace.reload} cached/>"));
- assert.ok(owner.includes("<JCardLoadState loading={workspace.loading}"));
+ assert.ok(owner.includes("<JCardLoadState loading={workspace.loading||"));
  assert.ok(publicCard.includes("<JCardLoadState loading={resource.loading}"));
  assert.ok(!publicCard.includes("<ProfessionalStatus loading={resource.loading}"));
 });
