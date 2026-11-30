@@ -165,7 +165,7 @@ jobs:
           console.log('Verified APK '+buildId+' runtime '+runtime);
           JS
           npx eas-cli@27.1.0 fingerprint:generate --platform android --environment preview --json > "$RUNNER_TEMP/lot-b-fingerprint.json"
-          node -e 'const value=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(value.hash!==process.argv[2])throw Error("Lot B fingerprint mismatch");console.log("Verified lot B fingerprint "+value.hash)' "$RUNNER_TEMP/lot-b-fingerprint.json" 'c2369c876ebc3a9a8edf3710fc19615653b3689d'
+          node scripts/verify-eas-fingerprint.mjs "$RUNNER_TEMP/lot-b-fingerprint.json" 'c2369c876ebc3a9a8edf3710fc19615653b3689d'
       - name: Verify the approved commit is still current development
         env:
           GH_READ_TOKEN: ${{ github.token }}

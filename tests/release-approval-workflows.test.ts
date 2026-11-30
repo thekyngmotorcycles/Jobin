@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
+import {verifyFingerprint} from "../scripts/verify-eas-fingerprint.mjs";
 
 const folder = ".github/workflows";
 function workflow(name: string): string {
@@ -124,7 +125,7 @@ test("Consolidated Android APK OTA uses the same manual publisher and verifies n
  assert.ok(text.includes("build.status!=='FINISHED'"));
  assert.ok(text.includes("build.runtime?.version!==runtime"));
  assert.ok(text.includes("fingerprint:generate --platform android --environment preview"));
- assert.ok(text.includes("value.hash!==process.argv[2]"));
+ assert.ok(text.includes("node scripts/verify-eas-fingerprint.mjs"));
  const lot=text.slice(text.indexOf("Verify consolidated lot B APK fingerprint"),text.indexOf("Verify the approved commit is still current development"));
  assert.doesNotMatch(lot,/writeFileSync|runtimeVersion\s*=\s*runtime/);
  assert.ok(text.indexOf("Verify consolidated lot B APK fingerprint")<text.indexOf("Publish only the explicitly approved OTA"));
@@ -170,4 +171,18 @@ test("Automatic OTA is owner-only, current development, Android compatible, and 
  ]) assert.ok(publisher.includes(check),check);
  assert.ok(publisher.indexOf("Verify the approved commit is still current development")<publisher.indexOf("Publish only the explicitly approved OTA"));
  assert.doesNotMatch(publisher,/--branch\s+production|--environment\s+production|\beas-cli@[^\s]+\s+build\b/);
+});
+
+
+test("EAS fingerprint accepts a leading environment notice without weakening hash validation",()=>{
+ const expected="c2369c876ebc3a9a8edf3710fc19615653b3689d";
+ const payload=JSON.stringify({sources:[],hash:expected},null,2);
+ const notice='Environment variables loaded from the "preview" environment on EAS: EXAMPLE.\n\n';
+ assert.equal(verifyFingerprint(payload,expected),expected);
+ assert.equal(verifyFingerprint(notice+payload,expected),expected);
+ assert.equal(verifyFingerprint("\u001b[36m"+notice+"\u001b[0m"+payload,expected),expected);
+ assert.throws(()=>verifyFingerprint(notice,expected),/JSON missing/);
+ assert.throws(()=>verifyFingerprint(notice+payload+"\nextra",expected),/Invalid EAS fingerprint JSON/);
+ assert.throws(()=>verifyFingerprint(notice+JSON.stringify({sources:[],hash:"0".repeat(40)}),expected),/fingerprint mismatch/);
+ assert.throws(()=>verifyFingerprint(JSON.stringify({hash:expected}),expected),/fingerprint mismatch/);
 });
