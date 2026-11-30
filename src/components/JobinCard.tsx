@@ -14,7 +14,7 @@ import {personalAvatarUrl} from "../lib/personal-jcard-photo";
 import {readJCardVisibility,DEFAULT_JCARD_VISIBILITY,type JCardVisibility} from "../lib/jcard-visibility";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {useFocusEffect} from "expo-router";
-import {readJCardAppearance,readPublicJCardAppearances} from "../lib/jcard-appearance";
+import {readOwnJCardAppearanceCache,refreshOwnJCardAppearances,readPublicJCardAppearances} from "../lib/jcard-appearance";
 import {getPremiumBackground,JCARD_PREMIUM_TRANSPARENT,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {JCardPremiumTexture} from "./JCardPremiumTexture";
 import {JCardMetalSurface} from "./JCardMetalSurface";
@@ -483,26 +483,34 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
   void(async()=>{try{const scope=await captureMessageScope(publicScope);const [value,details]=await Promise.all([loadPublicContact(ownerId,scope),loadVisiblePersonalContactDetails(ownerId,scope)]);await assertMessageScope(scope);if(live)setContact({...value,details});}catch{if(live)setContact({email:null,phone:null});}})();
   return()=>{live=false;setContact({email:null,phone:null});};
  },[ownerId,publicScope,publicVisibility?.personal_enabled,previewOnly]));
- const [appearance,setAppearance]=useState<JCardPremiumBackgroundId>("original");
- const [businessAppearance,setBusinessAppearance]=useState<JCardPremiumBackgroundId>("original");
+ const appearanceOwnerScope=showOwnerActions?(profileCoverScope??publicScope):publicScope;
+ const ownAppearanceScope=showOwnerActions&&appearanceOwnerScope?.owner===ownerId?appearanceOwnerScope:null;
+ const [appearanceState,setAppearanceState]=useState<{target:string;scope:MessageScope;personal:JCardPremiumBackgroundId;business:JCardPremiumBackgroundId}|null>(null);
+ const matchedAppearance=appearanceState&&appearanceState.target===ownerId&&appearanceOwnerScope&&appearanceState.scope.owner===appearanceOwnerScope.owner&&appearanceState.scope.session===appearanceOwnerScope.session?appearanceState:null;
+ const appearance=matchedAppearance?.personal??"original",businessAppearance=matchedAppearance?.business??"original";
  useFocusEffect(useCallback(()=>{
-  let live=true;setAppearance("original");setBusinessAppearance("original");
+  let live=true;
+  if(!ownAppearanceScope)setAppearanceState(null);
   if(!ownerId||previewOnly)return()=>{live=false;};
   void(async()=>{try{
-   const scope=await captureMessageScope(publicScope);
+   if(ownAppearanceScope){
+    const cached=await readOwnJCardAppearanceCache(ownerId,ownAppearanceScope);
+    if(live)setAppearanceState({target:ownerId,scope:ownAppearanceScope,...cached});
+   }
+   const scope=await captureMessageScope(appearanceOwnerScope??undefined);
    if(!live)return;
    if(!showOwnerActions){
     const visible=await readPublicJCardAppearances(ownerId,scope);
-    if(live){setAppearance(visible.personal??"original");setBusinessAppearance(visible.business??"original");}
+    if(live)setAppearanceState({target:ownerId,scope,personal:visible.personal??"original",business:visible.business??"original"});
     return;
    }
    if(scope.owner!==ownerId||!live)return;
-   const [personal,business]=await Promise.all([readJCardAppearance(ownerId,"personal",scope),readJCardAppearance(ownerId,"business",scope)]);
+   const next=await refreshOwnJCardAppearances(ownerId,scope);
    await assertMessageScope(scope);
-   if(live){setAppearance(personal);setBusinessAppearance(business);}
-  }catch{/* Default appearance until verified. */}})();
-  return()=>{live=false;setAppearance("original");setBusinessAppearance("original");};
- },[ownerId,showOwnerActions,publicScope,previewOnly]));
+   if(live)setAppearanceState({target:ownerId,scope,...next});
+  }catch{/* Own verified cosmetic snapshot may remain; visitors fail closed. */}})();
+  return()=>{live=false;if(!ownAppearanceScope)setAppearanceState(null);};
+ },[ownerId,showOwnerActions,appearanceOwnerScope?.owner,appearanceOwnerScope?.session,previewOnly]));
  const [loadedVisibility,setVisibility]=useState(DEFAULT_JCARD_VISIBILITY);
  const visibility=publicVisibility??loadedVisibility;
  useFocusEffect(useCallback(()=>{let live=true;if(!previewOnly&&ownerId&&!publicVisibility)void readJCardVisibility(ownerId).then(v=>{if(live)setVisibility(v);}).catch(()=>{});return()=>{live=false;};},[ownerId,publicVisibility,previewOnly]));
