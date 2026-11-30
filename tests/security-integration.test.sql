@@ -84,6 +84,7 @@ $rank_fixture$;
 \ir ../supabase/security-review/personal-jcard-visibility.sql
 \ir ../supabase/security-review/jcard-wallet-w3.sql
 \ir ../supabase/security-review/jcard-wallet-hybrid-preview.sql
+\ir ../supabase/security-review/jcard-background-publication.sql
 \ir ../supabase/security-review/account-search-privacy.sql
 \ir ../supabase/security-review/map-presence-privacy.sql
 \ir ../supabase/security-review/jshop-location-privacy.sql
@@ -134,6 +135,31 @@ insert into storage.objects(bucket_id,name) values
  ('jobeen-post-draft-photos','a1111111-1111-4111-8111-111111111111/combined-draft.jpg');
 insert into public.jobeen_feed_posts(author_id,body,kind,photo_paths,audience,audience_followers,photo_bucket)
  values('a1111111-1111-4111-8111-111111111111','combined private post','photos',array['a1111111-1111-4111-8111-111111111111/combined.jpg'],'private',true,'jobeen-private-post-photos');
+
+
+-- Published appearance follows the exact face authorization; all catalog IDs allowed in dev.
+select pg_temp.combined_assert(not has_table_privilege('anon','public.jobeen_jcard_backgrounds','SELECT'),'anonymous appearance denied');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+insert into public.jobeen_jcard_backgrounds(owner_id,card_side,background_id) values
+(auth.uid(),'personal','finish-black-titanium'),(auth.uid(),'business','classic-navy');
+select public.jobeen_publish_jcard_background(auth.uid(),'personal','finish-silver-royal');
+select pg_temp.combined_assert((select background_id='finish-silver-royal' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'atomic publish replaces only selected face');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert((select count(*)=2 from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111'),'visitor reads only published styles');
+with changed as (update public.jobeen_jcard_backgrounds set background_id='original' where owner_id='a1111111-1111-4111-8111-111111111111' returning owner_id)
+select pg_temp.combined_assert((select count(*)=0 from changed),'visitor cannot edit appearance');
+select pg_temp.combined_deny($q$insert into public.jobeen_jcard_backgrounds(owner_id,card_side,background_id) values('c3333333-3333-4333-8333-333333333333','personal','original')$q$);
+reset role;
+update public.jcard_visibility set personal_enabled=false where owner_id='a1111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert((select count(*)=1 from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111' and card_side='business'),'business style remains visible');
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111' and card_side='personal'),'hidden face style denied');
+reset role;
+update public.jcard_visibility set personal_enabled=true where owner_id='a1111111-1111-4111-8111-111111111111';
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);

@@ -134,7 +134,8 @@ test("Full-width 5:2 cover has independent geometry on own and visitor profiles"
   }
  }
  const card=source("src/components/JobinCard.tsx");
- assert.ok(card.includes("<JCardProfileLayers portrait={profilePortrait}"));
+ assert.ok(card.includes("<JCardProfileLayers portrait={previewOnly?undefined:profilePortrait}"));
+ assert.ok(card.includes("topInset={profilePortrait?.overlap??0}"),"Both profiles and the preview retain the original portrait overlap.");
  assert.ok(!card.includes("marginBottom:-(profilePortrait.overlap"));
  const owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx");
  for(const [screen,inset] of [[owner,16],[visitor,16]] as const){

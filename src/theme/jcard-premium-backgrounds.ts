@@ -41,3 +41,12 @@ export const JCARD_DEFAULT_RELIEF_COLORS = {
  c12: "#F0D79B",
  c13: "#34436B",
 } as const;
+
+/** Commercial classification only: the development gallery does not enforce entitlements. */
+export const JCARD_FREE_IDS=["original","classic-off-white","classic-navy"] as const;
+export const JCARD_BACKGROUND_GROUPS=[
+ {label:"Básicos",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_CLASSIC_BACKGROUNDS.filter(item=>item.id==="classic-off-white"||item.id==="classic-navy")]},
+ {label:"Medium",access:"Premium",items:[...JCARD_CLASSIC_BACKGROUNDS.filter(item=>item.id!=="classic-off-white"&&item.id!=="classic-navy"),...JCARD_PREMIUM_BACKGROUNDS]},
+ {label:"Premium",access:"Premium",items:[...JCARD_FINISH_BACKGROUNDS]},
+] as const;
+export function isPremiumBackground(id:JCardPremiumBackgroundId){return !JCARD_FREE_IDS.some(free=>free===id);}
