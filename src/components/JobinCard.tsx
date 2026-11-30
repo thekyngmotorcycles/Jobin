@@ -20,7 +20,7 @@ import {JCardPremiumTexture} from "./JCardPremiumTexture";
 import {BUSINESS_BADGE_NEUTRAL,BUSINESS_MEDAL_COLORS} from "../theme/business-medals";
 import { memo, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { router } from "expo-router";
-import { Alert, Animated, Image, Linking, Modal, Pressable as NativePressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Alert, Animated, Linking, Modal, Pressable as NativePressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import {JCardShareSheet} from "./JCardShareSheet";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -28,6 +28,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop, Path, Circle, SvgXml, ClipPath, 
 import {WORDMARK_XML} from "../theme/wordmark";
 
 import { Avatar } from "./social-ui";
+import {ProfileImage} from "./ProfileImage";
 import { Button, useUi } from "./ui";
 import { useTheme, type ThemeName } from "../state/ThemeProvider";
 import { displayedRating, jcardTier, sealRows, type CardData, type BusinessCardData } from "../lib/jcard";
@@ -226,7 +227,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
     <View style={{ padding:theme==="light"?12:jcardLayout.padding, gap:theme==="light"?5:8, flex:1, justifyContent:"space-between" }}>
       <View style={{ paddingTop:8, flexDirection:"row", alignItems:"flex-start", justifyContent:"space-between" }}>
         <Pressable disabled={!onEditPhoto} accessibilityRole={onEditPhoto?"button":undefined} accessibilityLabel={onEditPhoto?"Cambiar foto de JCard personal":undefined} onPress={event=>{event.stopPropagation();onEditPhoto?.();}} style={{width:theme==="light"?92:jcardLayout.avatar+8,height:theme==="light"?101:jcardLayout.avatar*1.1+8,justifyContent:"center",alignItems:"center",minWidth:44,minHeight:44}}>
-          <View style={{width:theme==="light"?90:jcardLayout.avatar+10,height:theme==="light"?99:jcardLayout.avatar*1.1+10,borderRadius:14,alignItems:"center",justifyContent:"center",overflow:"hidden"}}><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={theme==="light"?80:jcardLayout.avatar} height={theme==="light"?88:jcardLayout.avatar*1.1} shape="portrait" framed={false}/></View>
+          <View style={{width:theme==="light"?90:jcardLayout.avatar+10,height:theme==="light"?99:jcardLayout.avatar*1.1+10,borderRadius:14,alignItems:"center",justifyContent:"center",overflow:"hidden"}}><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={theme==="light"?80:jcardLayout.avatar} height={theme==="light"?88:jcardLayout.avatar*1.1} shape="portrait" framed={false} optimized/></View>
         </Pressable>
         {!inlineIdentity&&onShare&&<Pressable accessibilityRole="button" accessibilityLabel="Compartir JCard personal" onPress={event=>{event.stopPropagation();onShare();}} style={{width:44,height:44,alignItems:"center",justifyContent:"center"}}><Ionicons name="share-social-outline" size={20} color={finish.text}/></Pressable>}
         {inlineIdentity&&<View style={{flex:1,minWidth:0,justifyContent:"center",paddingLeft:8,paddingTop:8}}><View style={{alignItems:"flex-start",minWidth:0}}>
@@ -357,14 +358,7 @@ function BusinessProfileLogo({uri,portrait,theme,onEdit}:{uri?:string|null;portr
   onPress={event=>{event.stopPropagation();onEdit?.();}}
   style={{position:"absolute",top,right:portrait.inset,minWidth:JOBEEN_CONTROL.touchTarget,
    minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"flex-end",zIndex:3}}>
-   {uri?<Image source={{uri}} resizeMode="contain" style={{width,height,borderRadius:radius}}
-    onLoad={({nativeEvent})=>{
-     // Native returns a source size. React Native Web forwards the image load event.
-     const browserImage=(nativeEvent as unknown as {target?:{naturalWidth:number;naturalHeight:number}}).target;
-     const sourceWidth=nativeEvent.source?.width??browserImage?.naturalWidth;
-     const sourceHeight=nativeEvent.source?.height??browserImage?.naturalHeight;
-     if(sourceWidth&&sourceHeight)setAspectRatio(sourceWidth/sourceHeight);
-    }}/>:<View style={{width,height,borderRadius:radius,backgroundColor:colors.cream,alignItems:"center",justifyContent:"center"}}>
+   {uri?<ProfileImage uri={uri} fit="contain" style={{width,height,borderRadius:radius}} onDimensions={(sourceWidth,sourceHeight)=>setAspectRatio(sourceWidth/sourceHeight)}/>:<View style={{width,height,borderRadius:radius,backgroundColor:colors.cream,alignItems:"center",justifyContent:"center"}}>
     <Ionicons name="person-outline" size={27} color={colors.ink}/>
    </View>}
    {!!onEdit&&<ProfilePhotoEditMark/>}
@@ -454,7 +448,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
     </ScrollView>
    </View>:<>
    <View style={{flexDirection:"row",alignItems:"center",gap:9,marginTop:5,paddingRight:5}}>
-    <Pressable disabled={!canEditMedia} accessibilityLabel="Foto del negocio" onPress={event=>{event.stopPropagation();onEditMedia?.("avatar");}} style={{width:64,height:70.4,borderRadius:14,backgroundColor:jobeen.surface,alignItems:"center",justifyContent:"center",overflow:"hidden",flexShrink:0}}>{b?.avatarUrl?<Image source={{uri:b.avatarUrl}} resizeMode="cover" style={{width:60,height:66,borderRadius:11}}/>:<Ionicons name="person-outline" size={27} color={businessIconInk}/>}</Pressable>
+    <Pressable disabled={!canEditMedia} accessibilityLabel="Foto del negocio" onPress={event=>{event.stopPropagation();onEditMedia?.("avatar");}} style={{width:64,height:70.4,borderRadius:14,backgroundColor:jobeen.surface,alignItems:"center",justifyContent:"center",overflow:"hidden",flexShrink:0}}>{b?.avatarUrl?<ProfileImage uri={b.avatarUrl} style={{width:60,height:66,borderRadius:11}}/>:<Ionicons name="person-outline" size={27} color={businessIconInk}/>}</Pressable>
     <View style={{flex:1,minWidth:0,gap:3}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:3}}><Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={{flexShrink:1,fontSize:15,lineHeight:18,fontWeight:"700",color:finish.text}}>{businessName?wrapBusinessCardName(businessName):"Cargando negocio…"}</Text><Pressable accessibilityRole="button" accessibilityLabel="Verificación de empresa" onPress={event=>{event.stopPropagation();setShowBusinessVerification(true);}} hitSlop={{top:7,bottom:7,right:6,left:0}} style={{width:18,height:20,alignItems:"center",justifyContent:"center",flexShrink:0}}><IdentityBadge verified={b?.licenseVerified===true}/></Pressable></View>
      <View style={{flexDirection:"row",alignItems:"center",gap:4}}><CategoryGlyph value={category} size={14} color={businessIconInk}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{flexShrink:1,fontSize:12,color:finish.secondary}}>{company?category:"JCard de negocio"}</Text></View>
@@ -532,7 +526,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
   }} style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth,alignSelf:"center"}}>
    <BusinessCard3D height={cardHeight} topInset={profilePortrait?.overlap??0} enabled={canFlip} initialSide={back?"business":"personal"} side={back?"business":"personal"}
      onSideChange={side=>{if(selectedSide===undefined)setLocalBack(side==="business");else onActiveSideChange?.(side);}} shadowColor={jcardCommon.cardShadowColor}
-     frontPortrait={profilePortrait&&(showOwnerActions||visibility.personal_enabled)?<Pressable disabled={!showOwnerActions||!onEditPersonalPhoto} accessibilityRole={showOwnerActions&&onEditPersonalPhoto?"button":undefined} accessibilityLabel="Foto de JCard personal" onPress={event=>{event.stopPropagation();onEditPersonalPhoto?.();}} style={{position:"absolute",top:0,left:profilePortrait.inset,width:profilePortrait.width,height:profilePortrait.height,borderRadius:profilePortrait.radius,overflow:"hidden",zIndex:3}}><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={profilePortrait.width} height={profilePortrait.height} shape="portrait" framed={false}/>{showOwnerActions&&onEditPersonalPhoto&&<ProfilePhotoEditMark/>}</Pressable>:undefined}
+     frontPortrait={profilePortrait&&(showOwnerActions||visibility.personal_enabled)?<Pressable disabled={!showOwnerActions||!onEditPersonalPhoto} accessibilityRole={showOwnerActions&&onEditPersonalPhoto?"button":undefined} accessibilityLabel="Foto de JCard personal" onPress={event=>{event.stopPropagation();onEditPersonalPhoto?.();}} style={{position:"absolute",top:0,left:profilePortrait.inset,width:profilePortrait.width,height:profilePortrait.height,borderRadius:profilePortrait.radius,overflow:"hidden",zIndex:3}}><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={profilePortrait.width} height={profilePortrait.height} shape="portrait" framed={false} optimized/>{showOwnerActions&&onEditPersonalPhoto&&<ProfilePhotoEditMark/>}</Pressable>:undefined}
      backPortrait={profilePortrait&&(showOwnerActions||visibility.business_enabled)?
       <BusinessProfileLogo key={card.business?.avatarUrl} uri={card.business?.avatarUrl} portrait={profilePortrait} theme={cardTheme}
        onEdit={showOwnerActions&&onEditBusinessMedia?()=>onEditBusinessMedia("avatar"):undefined}/>:undefined}
