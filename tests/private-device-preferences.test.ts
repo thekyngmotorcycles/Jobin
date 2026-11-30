@@ -8,7 +8,9 @@ test("Local JCard appearance can only be read and changed by the verified owner"
  assert.ok(store.includes("await assertMessageScope(scope)"));
  assert.ok(store.includes("serializePrivateWrite(key(owner,side)"));
  assert.ok(gallery.includes("saveJCardAppearance(scope.owner,selected,side,scope)"));
- assert.ok(card.includes("if(!ownerId||!showOwnerActions)"));
+ assert.ok(card.includes("if(!ownerId||previewOnly)"));
+ assert.ok(card.includes("readPublicJCardAppearances(ownerId,scope)"));
+ assert.ok(store.includes("p_owner:owner,p_side:side,p_background:id"));
  assert.ok(card.includes("if(scope.owner!==ownerId||!live)return;"));
  // The approved redesign removed the optional tutorial entirely; owner-only
  // appearance access above remains required.

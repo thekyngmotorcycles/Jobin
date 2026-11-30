@@ -1,4 +1,5 @@
 import {requireSupabase} from "./supabase";
+import {getPremiumBackground,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "./message-session";
 
 export type SavedJCardSide="personal"|"business";
@@ -10,10 +11,11 @@ export type SavedJCard={
  workStatus?:"AVAILABLE"|"ACTIVE";
  /** Fresh public portrait/logo only; never persisted in saved-card metadata. */
  avatarRef?:string;
+ backgroundId?:JCardPremiumBackgroundId;
  note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 
-type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null;avatar_ref?:string|null};
+type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null;avatar_ref?:string|null;background_id?:string|null};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function assertTarget(id:string){if(!UUID.test(id))throw new Error("La JCard no tiene un identificador válido.");}
 async function sessionUser(expectedOwner:string,expectedScope:MessageScope){
@@ -74,9 +76,14 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
  // Preferred single batch: current public projection and only this viewer's metadata.
  const db=requireSupabase() as any;
  const metadata=new Map<string,WalletMetadata>();
- const previewRequest=db.rpc("jobeen_saved_jcard_previews_v3");
+ let previewRequest=db.rpc("jobeen_saved_jcard_previews_v4");
  let {data,error}=await (only?previewRequest.eq("target_id",only.targetId).eq("card_side",only.side):previewRequest);
  await assertMessageScope(scope);
+ if(walletRpcMissing(error)){
+  previewRequest=db.rpc("jobeen_saved_jcard_previews_v3");
+  ({data,error}=await (only?previewRequest.eq("target_id",only.targetId).eq("card_side",only.side):previewRequest));
+  await assertMessageScope(scope);
+ }
  const combined=!error;
  // Compatibility only for absent RPCs; never swallow permission/network errors.
  if(walletRpcMissing(error)){
@@ -100,6 +107,7 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
   title:!item.available?"JCard no disponible":item.title,
   subtitle:!item.available?"El propietario ocultó la tarjeta o la cuenta ya no está disponible.":item.subtitle,
   available:item.available===true,
+  ...(item.available===true&&typeof item.background_id==="string"&&getPremiumBackground(item.background_id)?{backgroundId:item.background_id as JCardPremiumBackgroundId}:{}),
   avatarRef:item.available===true&&typeof item.avatar_ref==="string"&&item.avatar_ref.trim()?item.avatar_ref:undefined,
   ...(item.available===true&&item.card_side==="personal"?{professionCode:item.profession_code||undefined,professionLabel:item.profession_label||undefined,categoryCode:item.category_code||undefined,workStatus:item.work_status==="ACTIVE"||item.work_status==="AVAILABLE"?item.work_status:undefined}:{})
  }));

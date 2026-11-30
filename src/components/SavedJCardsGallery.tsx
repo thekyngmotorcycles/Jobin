@@ -2,6 +2,8 @@ import {Ionicons} from "@expo/vector-icons";
 import {CategoryGlyph} from "./CategoryGlyph";
 import {WalletStack} from "./WalletStack";
 import {JobeenHoneycomb} from "./JobinCard";
+import {JCardPremiumTexture} from "./JCardPremiumTexture";
+import {getPremiumBackground,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
@@ -16,6 +18,11 @@ import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
 import {walletCategory,walletGroups,walletResults,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,walletDragItems,walletContactUri,walletCardKey,walletStackMetrics,mergeWalletProjection,walletMoveKeys,walletRanks,walletShortCategory,walletCategoryTileWidth,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
 import {loadWalletCatalog,listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
+
+function WalletBackground({id}:{id:JCardPremiumBackgroundId}){
+ const [size,setSize]=useState({width:0,height:0});
+ return <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,bottom:0}} onLayout={e=>{const {width,height}=e.nativeEvent.layout;setSize(p=>p.width===width&&p.height===height?p:{width,height});}}>{size.width>0&&size.height>0&&<JCardPremiumTexture id={id} {...size}/>}</View>;
+}
 
 /** Saved JCards point to visible public profiles, never to stale contact snapshots. */
 export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:string;scrollY?:Animated.Value;scrollTo?:(y:number)=>void;onDragging?:(active:boolean)=>void}){
@@ -204,13 +211,14 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
  const renderHeader=(item:SavedJCard,expanded:boolean)=>{
   const category=walletCategory(item,catalog),available=item.available;
   const art=jcardArtTokens(theme);
-  const headerFill=available?(item.side==="business"?art.biz:art.surface):colors.surface;
-  const headerInk=available?art.ink:colors.ink,headerMuted=available?(item.side==="business"?art.textSoft:art.ink2):colors.ink2;
+  const chosen=available&&item.backgroundId&&item.backgroundId!=="original"?getPremiumBackground(item.backgroundId):null;
+  const headerFill=available?(chosen?.base??(item.side==="business"?art.biz:art.surface)):colors.surface;
+  const headerInk=available?(chosen?.ink??art.ink):colors.ink,headerMuted=available?(chosen?.ink??(item.side==="business"?art.textSoft:art.ink2)):colors.ink2;
   const secondary=colors.ink2;
    const photo=expanded?60:40,{exposed:strip,overlap}=walletStackMetrics(fontScale,height);
   const avatar=available&&item.avatarRef?(item.side==="personal"?personalAvatarUrl(item.avatarRef):/^https:\/\//.test(item.avatarRef)?item.avatarRef:undefined):undefined;
   return <View style={{minHeight:expanded?76:strip+overlap,paddingHorizontal:12,paddingTop:expanded?12:4,paddingBottom:expanded?12:overlap+2,flexDirection:"row",alignItems:"center",gap:10,backgroundColor:headerFill,overflow:"hidden"}}>
-    {available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
+    {chosen&&item.backgroundId?<WalletBackground id={item.backgroundId}/>:available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
     {available?<Avatar key={avatar??item.targetId+item.side} uri={avatar} name={item.title} size={photo} height={photo} shape="portrait" framed={false} optimized/>:<View style={{width:photo,height:photo,borderRadius:10,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"}}><Ionicons name="eye-off-outline" size={24} color={secondary}/></View>}
     <View style={{flex:1,minWidth:0,gap:3}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:4}}>

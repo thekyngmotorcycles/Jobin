@@ -1,11 +1,14 @@
 import {JCardAdditionalFinishes} from "./JCardAdditionalFinishes";
 import {JCardFinishArtwork} from "./JCardFinishArtwork";
-import {memo,useMemo} from "react";
+import {memo,useMemo,useId} from "react";
+import {View} from "react-native";
+import {JCardStaticSurface} from "./JCardStaticSurface";
 import Svg,{Defs,LinearGradient,Stop,Rect,Path} from "react-native-svg";
-import {getPremiumBackground,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
+import {getPremiumBackground,JCARD_PREMIUM_QR_COLORS,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 /** Visual preview only. Does not grant membership or change the saved JCard. */
 function PremiumTexture({id,width=160,height=210}:{id:JCardPremiumBackgroundId;width?:number;height?:number}){
  const t=getPremiumBackground(id);
+ const uid=useId().replace(/[^a-zA-Z0-9]/g,"");
  const paths=useMemo(()=>Array.from({length:13},(_,i)=>{
   const n=i*12;
   switch(t?.pattern){
@@ -24,8 +27,8 @@ function PremiumTexture({id,width=160,height=210}:{id:JCardPremiumBackgroundId;w
  if(t.pattern.startsWith("finish-")&&id!=="finish-nocturne"&&id!=="finish-neon-carbon"&&id!=="finish-pearl-paper")return <JCardAdditionalFinishes id={id} width={width} height={height}/>;
  if(t.pattern.startsWith("finish-"))return <JCardFinishArtwork id={id} width={width} height={height}/>;
  if(id==="original")return null;
- if(t.pattern==="solid")return <Svg width={width} height={height} viewBox="0 0 160 210" accessible={false}><Rect width="160" height="210" rx="12" fill={t.base}/></Svg>;
- const grad="premium-"+id;
+ if(t.pattern==="solid")return <View pointerEvents="none" style={{width,height,backgroundColor:t.base,overflow:"hidden"}}><JCardStaticSurface width={width} height={height} radius={12} light={t.ink!==JCARD_PREMIUM_QR_COLORS.paper}/></View>;
+ const grad="premium-"+uid;
  return <Svg width={width} height={height} viewBox="0 0 160 210" accessible={false}>
   <Defs><LinearGradient id={grad} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={t.base}/><Stop offset=".58" stopColor={t.base}/><Stop offset="1" stopColor={t.line} stopOpacity={t.shadow}/></LinearGradient></Defs>
   <Rect width="160" height="210" rx="12" fill={t.base}/>
