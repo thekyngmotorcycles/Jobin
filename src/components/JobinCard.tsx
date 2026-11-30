@@ -3,6 +3,8 @@ import {presentJCardContact} from "../lib/jcard-save-contact";
 import {BusinessCard3D,CardFlipInteractionContext} from "./BusinessCard3D";
 import {ProfileConnectionCountRow} from "./ProfileFollowCounts";
 import {JCardSharedCover} from "./JCardSharedCover";
+import type {OwnAppearancePair} from "../lib/own-profile-memory";
+import type {SharedCover} from "../lib/jcard-shared-cover";
 import {ProfilePhotoEditMark} from "./ProfilePhotoEditMark";
 import {JCardProfileLayers} from "./JCardProfileLayers";
 import {JCardProfileIdentity} from "./JCardProfileIdentity";
@@ -473,7 +475,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
 
  </View>;
 }
-export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,onEditPersonalPhoto,ownerId,showOwnerActions=false,initialSide="personal",selectedSide,employerLink,onDemoSaveContact,onActiveSideChange,ownerQuickActions,publicVisibility,publicScope,awardsInAbout=false,profileCoverScope,profileInset=0,previewAppearance,previewOnly=false}:{card:CardData;previewTheme?:ThemeName;onEditBusiness?:()=>void;onEditBusinessMedia?:(slot:"banner"|"avatar")=>void;onEditPersonalPhoto?:()=>void;ownerId?:string;showOwnerActions?:boolean;initialSide?:"personal"|"business";selectedSide?:"personal"|"business";employerLink?:{id:string;name:string;handle:string}|null;onDemoSaveContact?:()=>void;onActiveSideChange?:(side:"personal"|"business")=>void;ownerQuickActions?:{onMore?:()=>void;onPanel:()=>void;onLive:()=>void;liveLabel:string};publicVisibility?:JCardVisibility;publicScope?:MessageScope;awardsInAbout?:boolean;profileCoverScope?:MessageScope|null;profileInset?:number;metalScrollY?:Animated.Value;previewAppearance?:JCardPremiumBackgroundId;previewOnly?:boolean}){
+export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,onEditPersonalPhoto,ownerId,showOwnerActions=false,initialSide="personal",selectedSide,employerLink,onDemoSaveContact,onActiveSideChange,ownerQuickActions,publicVisibility,publicScope,awardsInAbout=false,profileCoverScope,profileInset=0,previewAppearance,previewOnly=false,ownAppearance,ownCover,onOwnCoverChange}:{card:CardData;previewTheme?:ThemeName;onEditBusiness?:()=>void;onEditBusinessMedia?:(slot:"banner"|"avatar")=>void;onEditPersonalPhoto?:()=>void;ownerId?:string;showOwnerActions?:boolean;initialSide?:"personal"|"business";selectedSide?:"personal"|"business";employerLink?:{id:string;name:string;handle:string}|null;onDemoSaveContact?:()=>void;onActiveSideChange?:(side:"personal"|"business")=>void;ownerQuickActions?:{onMore?:()=>void;onPanel:()=>void;onLive:()=>void;liveLabel:string};publicVisibility?:JCardVisibility;publicScope?:MessageScope;awardsInAbout?:boolean;profileCoverScope?:MessageScope|null;profileInset?:number;metalScrollY?:Animated.Value;previewAppearance?:JCardPremiumBackgroundId;previewOnly?:boolean;ownAppearance?:OwnAppearancePair;ownCover?:SharedCover;onOwnCoverChange?:(cover:SharedCover,scope:MessageScope)=>void}){
  const {theme}=useTheme();const {colors}=useUi(false);const {width,fontScale}=useWindowDimensions();const {type:profileType,lineHeight:profileLine,adaptive}=useRoyalHiveTypography();
  const [measuredCardWidth,setMeasuredCardWidth]=useState(0);
  const [contact,setContact]=useState<{email:string|null;phone:string|null;details?:PersonalContactDetails}>({email:null,phone:null});
@@ -487,9 +489,11 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
  const ownAppearanceScope=showOwnerActions&&appearanceOwnerScope?.owner===ownerId?appearanceOwnerScope:null;
  const [appearanceState,setAppearanceState]=useState<{target:string;scope:MessageScope;personal:JCardPremiumBackgroundId;business:JCardPremiumBackgroundId}|null>(null);
  const matchedAppearance=appearanceState&&appearanceState.target===ownerId&&appearanceOwnerScope&&appearanceState.scope.owner===appearanceOwnerScope.owner&&appearanceState.scope.session===appearanceOwnerScope.session?appearanceState:null;
- const appearance=matchedAppearance?.personal??"original",businessAppearance=matchedAppearance?.business??"original";
+ const managedAppearance=!!ownAppearanceScope&&!!ownAppearance;
+ const appearance=(managedAppearance?ownAppearance?.personal:matchedAppearance?.personal)??"original",businessAppearance=(managedAppearance?ownAppearance?.business:matchedAppearance?.business)??"original";
  useFocusEffect(useCallback(()=>{
   let live=true;
+  if(managedAppearance)return()=>{live=false;};
   if(!ownAppearanceScope)setAppearanceState(null);
   if(!ownerId||previewOnly)return()=>{live=false;};
   void(async()=>{try{
@@ -510,7 +514,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
    if(live)setAppearanceState({target:ownerId,scope,...next});
   }catch{/* Own verified cosmetic snapshot may remain; visitors fail closed. */}})();
   return()=>{live=false;if(!ownAppearanceScope)setAppearanceState(null);};
- },[ownerId,showOwnerActions,appearanceOwnerScope?.owner,appearanceOwnerScope?.session,previewOnly]));
+ },[ownerId,showOwnerActions,appearanceOwnerScope?.owner,appearanceOwnerScope?.session,previewOnly,managedAppearance]));
  const [loadedVisibility,setVisibility]=useState(DEFAULT_JCARD_VISIBILITY);
  const visibility=publicVisibility??loadedVisibility;
  useFocusEffect(useCallback(()=>{let live=true;if(!previewOnly&&ownerId&&!publicVisibility)void readJCardVisibility(ownerId).then(v=>{if(live)setVisibility(v);}).catch(()=>{});return()=>{live=false;};},[ownerId,publicVisibility,previewOnly]));
@@ -536,7 +540,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
  const sideLink=(side:"personal"|"business")=>card.profileUrl+(card.profileUrl.includes("?")?"&":"?")+"card="+side;
  const sideLabel=(side:"personal"|"business")=>side==="business"?(card.business?.name?.trim()||card.name):card.name;
  return <>
-  <JCardProfileLayers portrait={previewOnly?undefined:profilePortrait} cover={height=><JCardSharedCover target={ownerId} scope={profileCoverScope??publicScope} editable={showOwnerActions} height={height}/>}>
+  <JCardProfileLayers portrait={previewOnly?undefined:profilePortrait} cover={height=><JCardSharedCover target={ownerId} scope={profileCoverScope??publicScope} editable={showOwnerActions} height={height} ownCover={ownCover} onOwnCoverChange={onOwnCoverChange}/>}>
   <View pointerEvents="box-none" style={{width:"100%",paddingHorizontal:profilePortrait?profileInset:0}}>
   <View onLayout={event=>{
    const next=Math.round(event.nativeEvent.layout.width);
