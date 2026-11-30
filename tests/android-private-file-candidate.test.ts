@@ -14,14 +14,20 @@ test("Android-only candidate uses nonexported per-owner keys and noBackup app st
  assert.ok(native.includes('.setRandomizedEncryptionRequired(true)'));
  assert.ok(native.includes('.setKeySize(256)'));
  assert.ok(native.includes('context.noBackupFilesDir'));
- assert.ok(native.includes('Os.link(staged.absolutePath, destination.absolutePath)'));
- assert.ok(native.includes('stream.fd.sync()'));
- assert.ok(!native.includes("destination.delete()"));
  assert.ok(!native.includes("getEncoded()"));
  assert.ok(bridge.includes('if(Platform.OS!=="android")throw'));
  assert.ok(bridge.includes('if(!native||typeof native.readPicked!=="function"'));
  assert.ok(bridge.includes("createPrivateFileVault(crypto,files,assertMessageScope)"));
  assert.ok(!bridge.includes("AsyncStorage")&&!bridge.includes("Math.random"));
+});
+
+test("Android publishes synced ciphertext with a same-directory rename and preserves existing drafts",()=>{
+ const native=read("modules/jobeen-private-files/android/src/main/java/expo/modules/jobeenprivatefiles/JobeenPrivateFilesModule.kt");
+ const writer=native.slice(native.indexOf("  private fun createCiphertext("),native.indexOf("  private fun ciphertextSize("));
+ assert.match(writer,/val staged = File.createTempFile\("sealed-", "\.tmp", parent\)/);
+ assert.doesNotMatch(writer,/Os\.link\(|destination\.delete\(\)/);
+ assert.match(writer,/FileOutputStream\(staged\)\.use\s*{[^}]*stream\.fd\.sync\(\)\s*}[\s\S]*?synchronized\(ciphertextPublishLock\)\s*{\s*check\(!destination\.exists\(\)\)\s*Os\.rename\(staged\.absolutePath, destination\.absolutePath\)/);
+ assert.match(writer,/finally\s*{\s*staged\.delete\(\)/);
 });
 
 test("Native compression preserves bounded output and does not lower storage isolation",()=>{

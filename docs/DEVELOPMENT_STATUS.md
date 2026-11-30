@@ -1,8 +1,16 @@
 # Jobin — registro central de desarrollo
 
+## Lote nativo B — PR #186 (2026-11-30)
+
+Autorizado sobre `fix/pf-04-photo-drafts`, con PF-04 conservado. Se resuelve el permiso Android de Guardar contacto con `READ_CONTACTS` bajo acción del usuario y verificación posterior de la sesión visitante. El lote incorpora las dependencias autorizadas para LiveKit, audio, compras digitales, orientación, portapapeles, compartir, conectividad, gráficos, sensores e imágenes. [Versiones, permisos, prebuild y runtime](NATIVE_CAPABILITY_PLAN.md#lote-b-autorizado--candidato-del-pr-186-2026-11-30).
+
+Estado PENDIENTE DE INTEGRACIÓN. 593 pruebas locales aprobadas, TypeScript correcto y lint con cero errores. La primera exportación del CI falló por el `expo-asset` 58.x resuelto para el peer de audio. Se unificó en 12.0.14 y pasó la exportación web local. El autolinking Expo y React Native y el prebuild desechable pasaron para Android e iOS. Consultar el CI existente del HEAD del PR. La compilación y verificación física quedan pendientes de la autorización del propietario. La APK previa conserva su runtime.
+
 ## Incidencia — selección de fotografías en publicaciones (2026-11-29)
 
-Propietario reporta Android 0/10 tras elegir fotos y mensaje «No se pudo completar la operación del archivo privado». Autorizó diagnóstico y corrección focalizados; no autorización separada de merge o APK. Mensaje de private-file-vault no distingue fase. Candidato añade códigos fijos PF-01 sesión, PF-02 identificador, PF-03 cifrado, PF-04 escritura, PF-05 lectura, PF-06 descifrado; se muestran en error existente del selector de publicaciones. Sin capturar datos personales, rutas, claves, errores originales, telemetría ni modificar controles de aislamiento, cifrado, almacenamiento o módulo nativo. Prueba de fallos simulados y ausencia de detalles sensibles. Pendiente CI, aprobación de integración, OTA compatible y reproducción física para identificar fase; todavía no se afirma reparación. No borrar borradores ni regenerar APK preventivamente.
+El PR #184 añadió diagnósticos fijos por fase. El propietario reprodujo PF-04 en Android con base `7fd6e9ad`. El adaptador TypeScript delega la escritura a `createCiphertext`, que publicaba el archivo con `Os.link`. SELinux prohíbe los enlaces duros a aplicaciones Android ordinarias. La prueba física identifica la fase de escritura y el puente enmascara el `errno`. [Política SELinux de Android](https://github.com/LineageOS/android_system_sepolicy/blob/lineage-22.2/private/app_neverallows.te#L109-L115).
+
+El candidato sincroniza el temporal cifrado y lo renombra de forma atómica en el mismo directorio. La comprobación de destino y el renombrado comparten el bloqueo del proceso para conservar los archivos previos. Se mantienen las rutas `noBackupFilesDir`, el cifrado y el ámbito por cuenta y sesión. La regresión del escritor falla en la base y las pruebas del borrador cubren una y diez fotos, recuperación con la misma cuenta y rechazo de otra. La APK actual contiene el escritor anterior. Pendiente validación física de una y varias fotos y reapertura de borradores en un APK autorizado con el cambio nativo.
 
 ## Entrega visual cerrada — evidencia técnica (2026-11-28)
 

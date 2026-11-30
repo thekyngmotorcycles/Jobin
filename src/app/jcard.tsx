@@ -84,7 +84,10 @@ function PublicJCardScreen(){
     contact={name:origin.data.name,phone:details.phone_primary||details.phone_secondary||base.phone,email:details.email_primary||details.email_secondary||base.email};
    }
    await assertMessageScope(origin.scope);
-   if(valid())await presentJCardContact(contact);
+   if(valid())await presentJCardContact(contact,async()=>{
+    await assertMessageScope(origin.scope);
+    return valid();
+   });
   }catch(e){if(valid())Alert.alert("Guardar contacto",e instanceof Error?e.message:"No se pudo abrir el contacto.");}
   finally{if(contactSaveGuard.current===operation)contactSaveGuard.current=null;}
  };

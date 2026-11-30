@@ -1,6 +1,24 @@
 # Jobeen — inventario y lote nativo consolidado
 Fecha 2026-11-24. Propietario solicita planificación exhaustiva y reglas permanentes antes de otra APK. Referencia: Master Plan v1.5 §10, AGENTS.md §0.3. Binario Android anterior EAS 4497923f-9f26-47ae-bfd9-92864b677028, SHA 4425bdf1b39d3085033e77296dac2ec4a528f443, runtime jobeen-native-20261123-feed-4425bdf1. Candidato inspeccionado e16ae3d0dc6f981cb5c2bc7ab989e8d1e8c8042d, PR #109, CI 45428235131 success. Inventario por manifiesto/config/lockfile/código, no inspección binaria nueva ni validación física de todas las funciones. No SDK instalado ni build solicitado por este inventario.
 
+## Lote B autorizado — candidato del PR #186 (2026-11-30)
+
+El propietario autorizó preparar el lote sobre PF-04 (`e0e969e0`) en `fix/pf-04-photo-drafts`. El lockfile se resolvió con npm sobre Expo 54.0.38, React Native 0.81.5, React 19.1.0 y New Architecture. [Autorización](https://github.com/thekyngmotorcycles/Jobin/pull/186#issuecomment-7267611776).
+
+| Capacidad | Versión resuelta y configuración |
+|---|---|
+| PF-04, fotos de borrador | Módulo local `jobeen-private-files` con renombrado atómico, mismo almacén `noBackupFilesDir` y mismas claves |
+| Contacto desde JCard | `expo-contacts` 15.0.11 existente. Android pide `READ_CONTACTS` al guardar. Se bloquea `WRITE_CONTACTS`, se revalida la sesión visitante tras el permiso y el usuario confirma en el formulario del sistema |
+| Lives y conectividad (fase 03) | `@livekit/react-native` 3.2.0, `@livekit/react-native-webrtc` 150.2.0, `livekit-client` 2.25.0, plugin LiveKit 1.2.0 y plugin WebRTC 13.0.0 (peer Expo ^54). NetInfo 11.4.1 |
+| Audio de voz en primer plano (fase 07) | `expo-audio` 1.1.1 con grabación en segundo plano desactivada en el plugin. Se bloquea el permiso de servicio de reproducción de fondo que aporta su manifiesto. Se declara `expo-asset` 12.0.14 para compartir la versión de Expo 54 y evitar la copia 58.x que npm eligió para el peer abierto de `expo-audio` y rompió la exportación inicial |
+| Compras digitales (fase 09) | `expo-iap` 3.4.13 con su plugin, OpenIAP Google 1.3.28 y Apple 1.3.15. Conserva el plugin Gradle de Expo Modules presente en SDK 54. Permiso `com.android.vending.BILLING` preparado para la integración posterior |
+| Orientación, edición e imágenes | `expo-screen-orientation` 9.0.9 sin fijar orientación, Skia 2.2.12, `expo-image` 3.0.11 y `expo-sensors` 15.0.8 |
+| Intercambio y capacidades existentes | `expo-clipboard` 8.0.8 y `expo-sharing` 14.0.8. `expo-file-system` 19.0.24 y `expo-keep-awake` 15.0.8 siguen autovinculados desde Expo, sin duplicarlos como dependencias directas |
+
+`npm ci` y `expo install --check` correctos. Autolinking Expo y React Native comprobado en Android e iOS. El prebuild desechable de ambas plataformas generó el manifiesto Android con `READ_CONTACTS`, reglas de exclusión para escritura, superposición y reproducción de fondo, y configuración de Google Play. iOS conservó el mínimo 15.1 y los repositorios de pods oficiales. WebRTC y OpenIAP respondieron en Maven Central. La plantilla Expo ya incluye JitPack para AudioSwitch y el proxy de Codex denegó esa consulta con HTTP 403. La resolución final de Gradle y CocoaPods y las pruebas físicas quedan para la compilación autorizada.
+
+Los módulos nuevos carecen de consumidores de aplicación en este lote. El plugin oficial registra la inicialización nativa de LiveKit, sin abrir salas ni iniciar cámara o micrófono. Se aplazan captura de pantalla, audio de fondo, blur, FFmpeg y activación de servicios y pagos. Se conserva el proyecto, paquete, perfil `preview`, canal `development` y política `fingerprint`. El binario instalado mantiene su runtime anterior. Para futuras OTA se debe confirmar el runtime y SHA de la APK consolidada real y aprobar por separado cualquier cambio del publicador existente. No usar un runtime fijo para salvar la diferencia nativa.
+
 ## 1. Cobertura por fase
 | Fase / capacidad | Evidencia y ruta | Decisión de planificación |
 |---|---|---|
