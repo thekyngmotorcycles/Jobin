@@ -28,7 +28,7 @@ export async function saveJCardAppearance(owner:string,id:JCardPremiumBackground
  const scope=await confirm(owner,expectedScope);
  await serializePrivateWrite(key(owner,side),async()=>{
   await assertMessageScope(scope);
-  const {error}=await requireSupabase().from("jobeen_jcard_backgrounds" as never).upsert({owner_id:owner,card_side:side,background_id:id} as never,{onConflict:"owner_id,card_side"});
+  const {error}=await requireSupabase().rpc("jobeen_publish_jcard_background" as never,{p_owner:owner,p_side:side,p_background:id} as never);
   if(error)throw Error("No se pudo sincronizar el fondo. Inténtalo de nuevo.");
   await assertMessageScope(scope);
   // Remote is authoritative; a local cache failure cannot undo confirmed publication.

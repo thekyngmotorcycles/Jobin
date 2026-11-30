@@ -20,6 +20,20 @@ create policy "jcard background owner insert" on public.jobeen_jcard_backgrounds
 create policy "jcard background owner update" on public.jobeen_jcard_backgrounds for update to authenticated using(
  owner_id=(select auth.uid()) and exists(select 1 from public.profiles p where p.id=owner_id and p.deactivated_at is null)
 ) with check(owner_id=(select auth.uid()));
+-- Atomic upsert sets only the mutable column, keeping ownership and face immutable.
+create function public.jobeen_publish_jcard_background(p_owner uuid,p_side text,p_background text)
+returns void language plpgsql security invoker set search_path='' as $publish$
+begin
+ if p_owner is distinct from (select auth.uid()) or (select auth.uid()) is null then
+  raise exception 'Appearance owner mismatch' using errcode='42501';
+ end if;
+ insert into public.jobeen_jcard_backgrounds(owner_id,card_side,background_id)
+ values(p_owner,p_side,p_background)
+ on conflict(owner_id,card_side) do update set background_id=excluded.background_id;
+end
+$publish$;
+revoke all on function public.jobeen_publish_jcard_background(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.jobeen_publish_jcard_background(uuid,text,text) to authenticated;
 -- One batch, same existing v3 authorization and metadata; no copies into Wallet rows.
 create function public.jobeen_saved_jcard_previews_v4()
 returns table(saver_id uuid,target_id uuid,card_side text,favorite boolean,created_at timestamptz,
