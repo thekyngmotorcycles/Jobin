@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Lote nativo B — PR #186 (2026-11-30)
+
+El propietario autorizó ampliar el candidato PF-04 `e0e969e0` en la misma rama. El [manifiesto del lote](NATIVE_CAPABILITY_PLAN.md#lote-b-autorizado--candidato-del-pr-186-2026-11-30) recoge las versiones npm, el permiso mínimo del formulario de contactos y el prebuild desechable Android/iOS. Las funciones futuras siguen sin consumidores. Comprobar el CI del HEAD del [PR #186](https://github.com/thekyngmotorcycles/Jobin/pull/186) y mantener el candidato pendiente de autorización de integración y APK. Confirmar el fingerprint del binario real antes de preparar otra OTA.
+
 ## PF-04 — escritura del borrador de publicaciones (2026-11-30)
 
 Base `7fd6e9ad` y rama `fix/pf-04-photo-drafts`. La prueba física confirmó PF-04. `createCiphertext` intentaba publicar con un enlace duro prohibido por SELinux. El candidato usa renombrado atómico en el mismo directorio tras sincronizar el temporal, con comprobación de destino bajo el bloqueo del proceso para conservar los borradores. La APK `4497923f-9f26-47ae-bfd9-92864b677028` conserva el escritor nativo anterior y la corrección requiere un binario autorizado. La regresión de código y la selección simulada de una y diez fotos cubren el candidato. Para la comprobación física, seleccionar una y varias fotos, reabrir el borrador en la cuenta de origen y verificar que la otra cuenta carezca de acceso. La autorización actual cubre el PR y el CI existente.
