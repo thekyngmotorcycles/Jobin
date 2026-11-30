@@ -15,9 +15,18 @@ export const JCARD_PREMIUM_BACKGROUNDS=[
  {id:"silver-fog",name:"Silver Fog",base:"#DEE1E2",ink:"#282D32",line:"#9AA4AA",pattern:"mist",shadow:.16},
  {id:"bronze-dune",name:"Bronze Dune",base:"#66503E",ink:"#FAF2E7",line:"#B08D6B",pattern:"dune",shadow:.25},
 ] as const;
-export type JCardPremiumBackgroundId=typeof JCARD_PREMIUM_BACKGROUNDS[number]["id"]|typeof JCARD_CLASSIC_BACKGROUNDS[number]["id"]|typeof JCARD_NO_BACKGROUND["id"]|typeof JCARD_FINISH_BACKGROUNDS[number]["id"];
+/** Two approved paper materials, independent of the original Royal Hive. */
+export const JCARD_PAPER_BACKGROUNDS=[
+ {id:"paper-light",name:"Paper Light",base:"#EDE9E1",ink:"#242321",line:"#C6BFB2",pattern:"paper",shadow:.12},
+ {id:"paper-dark",name:"Paper Dark",base:"#413D39",ink:"#F5F1E9",line:"#746D65",pattern:"paper",shadow:.18},
+] as const;
+export const JCARD_CLASSIC_RELIEF={
+ light:["rgba(255,255,255,0.18)","rgba(255,255,255,0)","rgba(0,0,0,0.07)"],
+ dark:["rgba(255,255,255,0.12)","rgba(255,255,255,0)","rgba(0,0,0,0.15)"],
+} as const;
+export type JCardPremiumBackgroundId=typeof JCARD_PAPER_BACKGROUNDS[number]["id"]|typeof JCARD_PREMIUM_BACKGROUNDS[number]["id"]|typeof JCARD_CLASSIC_BACKGROUNDS[number]["id"]|typeof JCARD_NO_BACKGROUND["id"]|typeof JCARD_FINISH_BACKGROUNDS[number]["id"];
 export const JCARD_DEFAULT_BACKGROUND_ID="original" as const;
-export function getPremiumBackground(id:string){return [...JCARD_CLASSIC_BACKGROUNDS,...JCARD_PREMIUM_BACKGROUNDS,...JCARD_FINISH_BACKGROUNDS,JCARD_NO_BACKGROUND].find(item=>item.id===id)??null;}
+export function getPremiumBackground(id:string){return [...JCARD_CLASSIC_BACKGROUNDS,...JCARD_PREMIUM_BACKGROUNDS,...JCARD_FINISH_BACKGROUNDS,...JCARD_PAPER_BACKGROUNDS,JCARD_NO_BACKGROUND].find(item=>item.id===id)??null;}
 
 /** Neutral QR swatches shared by premium JCard previews. */
 export const JCARD_PREMIUM_QR_COLORS = {paper:"#FFFFFF",ink:"#111111"} as const;
@@ -43,10 +52,10 @@ export const JCARD_DEFAULT_RELIEF_COLORS = {
 } as const;
 
 /** Commercial classification only: the development gallery does not enforce entitlements. */
-export const JCARD_FREE_IDS=["original","classic-off-white","classic-navy"] as const;
+export const JCARD_FREE_IDS=["original","paper-light","paper-dark"] as const;
 export const JCARD_BACKGROUND_GROUPS=[
- {label:"Básicos",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_CLASSIC_BACKGROUNDS.filter(item=>item.id==="classic-off-white"||item.id==="classic-navy")]},
- {label:"Medium",access:"Premium",items:[...JCARD_CLASSIC_BACKGROUNDS.filter(item=>item.id!=="classic-off-white"&&item.id!=="classic-navy"),...JCARD_PREMIUM_BACKGROUNDS]},
+ {label:"Básicos",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_PAPER_BACKGROUNDS]},
+ {label:"Medium",access:"Premium",items:[...JCARD_CLASSIC_BACKGROUNDS,...JCARD_PREMIUM_BACKGROUNDS]},
  {label:"Premium",access:"Premium",items:[...JCARD_FINISH_BACKGROUNDS]},
 ] as const;
 export function isPremiumBackground(id:JCardPremiumBackgroundId){return !JCARD_FREE_IDS.some(free=>free===id);}
