@@ -30,8 +30,9 @@ function mount(config:{
  cardError?:Error;visibilityError?:Error;loadBusiness?:()=>Promise<unknown>;
 }={}){
  const state:unknown[]=[],refs:{current:unknown}[]=[];
+ const memos:{deps:readonly unknown[];value:unknown}[]=[];
  const effects:(()=>void|(()=>void))[]=[];
- let cursor=0,refCursor=0,businessReads=0,cvReads=0;
+ let cursor=0,refCursor=0,memoCursor=0,businessReads=0,cvReads=0;
  let currentScope={owner:config.viewer??stranger,session:"viewer-session"};
  const route={user:author,card:config.requestedSide};
  const visibility={personal_enabled:config.personal??true,business_enabled:config.businessVisible??true};
@@ -44,7 +45,11 @@ function mount(config:{
    if(!(index in state))state[index]=initial;
    return [state[index],(next:unknown)=>{state[index]=next;}];
   },useRef:(initial:unknown)=>refs[refCursor++]??(refs[refCursor-1]={current:initial}),
-  useCallback:(fn:unknown)=>fn,useEffect:()=>{}},
+  useMemo:(factory:()=>unknown,deps:readonly unknown[])=>{
+   const index=memoCursor++,prior=memos[index];
+   if(prior&&prior.deps.length===deps.length&&deps.every((value,i)=>Object.is(value,prior.deps[i])))return prior.value;
+   const value=factory();memos[index]={deps:[...deps],value};return value;
+  },useCallback:(fn:unknown)=>fn,useEffect:()=>{}},
   "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"Fragment"},
   "react-native":{Platform:{OS:"android"},Animated:{Value:AnimatedValue,multiply:()=>new AnimatedValue(),event:()=>()=>{}},
    useWindowDimensions:()=>({height:720,width:320,fontScale:1})},
@@ -84,7 +89,7 @@ function mount(config:{
  new Function("require","module","exports",outputText)((name:string)=>modules[name]??components,module,module.exports);
  const {default:Page}=module.exports as {default:()=>Element};
  function render(){
-  cursor=0;refCursor=0;effects.length=0;
+  cursor=0;refCursor=0;memoCursor=0;effects.length=0;
   const root=Page();
   assert.equal(root.type,"ProfileTypographyScope","Visitor route must opt into the scoped typography");
   const screen=root.props.children as Element;

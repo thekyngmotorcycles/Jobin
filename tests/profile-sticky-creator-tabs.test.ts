@@ -19,8 +19,8 @@ test("Creator profiles use a scrollable five-section tab bar with accessible nam
  assert.ok(tabs.includes("accessibilityState={{selected}}"));
  assert.ok(tabs.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
  assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)"),"Continuous profile envelope spanning the full container");
- assert.ok(tabs.includes("Animated.parallel")&&tabs.includes("Animated.timing(position")&&tabs.includes("Animated.timing(pillWidth"),"One continuous position and width animation");
- assert.ok(tabs.includes("width:pillWidth")&&tabs.includes("translateX:position"));
+ assert.ok(tabs.includes("position.value=withTiming(nextLayout.x")&&tabs.includes("pillWidth.value=withTiming(nextLayout.width"),"One continuous UI-thread position and width animation");
+ assert.ok(tabs.includes("width:pillWidth.value")&&tabs.includes("translateX:position.value"));
  assert.ok(!tabs.includes("borderBottomColor:selected?jt.yellow:jt.bg"));
  assert.ok(tabs.includes('color:selected?activeInk:jt.ink'));
  assert.ok(!tabs.includes("name={tab.icon}"));
@@ -77,7 +77,7 @@ test("Creator section panels rise OVER the JCard instead of scrolling the card a
   assert.ok(page.includes("new Animated.Value(0)"),"Scroll position must be tracked on the native driver");
   assert.ok(page.includes("useNativeDriver:true"),"Do not re-render the full JCard every scroll frame");
   assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"),"Identity hero must move at half the main sheet speed");
-  const expectedClamp=page===owner?'smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax])':'smoothHeroParallax=heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"})';
+  const expectedClamp='smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax])';
   assert.ok(page.includes(expectedClamp),"Clamp overscroll to prevent sudden JCard recoil");
   assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"),"Use native-driven parallax rather than freezing the JCard");
   assert.ok(page.includes("backgroundColor:jt.bg,zIndex:2"),"Opaque section body must cover the JCard beneath");

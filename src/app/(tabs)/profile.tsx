@@ -70,6 +70,7 @@ function ProfileScreen(){
   const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[]);
   const [tabOffset,setTabOffset]=useState(0);
  const [webScrollRequest,setWebScrollRequest]=useState(0);
+ const handledWebScroll=useRef(0),lastScrollY=useRef(0),pinnedRef=useRef(false);
 
   const [tabsPinned,setTabsPinned]=useState(false);
   // The JCard moves at half the section sheet's speed, as in a layered creator profile.
@@ -77,13 +78,38 @@ function ProfileScreen(){
    // Clamp the pull-down overscroll to avoid a visible JCard recoil on release.
    const smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax]);
   const reducedMotion=useReducedMotion();
- useEffect(()=>{if(Platform.OS!=="web"||!webScrollRequest||tabOffset<=0)return;const frame=requestAnimationFrame(()=>scrollProfileWeb(profileScroll.current,tabOffset,!reducedMotion));return()=>cancelAnimationFrame(frame);},[webScrollRequest,tabOffset,reducedMotion]);
+ useEffect(()=>{
+  if(Platform.OS!=="web"||webScrollRequest===handledWebScroll.current||tabOffset<=0)return;
+  const frame=requestAnimationFrame(()=>{
+   handledWebScroll.current=webScrollRequest;
+   if(Math.abs(lastScrollY.current-tabOffset)>2)scrollProfileWeb(profileScroll.current,tabOffset,lastScrollY.current<tabOffset&&!reducedMotion);
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[webScrollRequest,tabOffset,reducedMotion]);
+ const onProfileScroll=useMemo(()=>Animated.event([{nativeEvent:{contentOffset:{y:profileScrollY}}}],{
+  useNativeDriver:true,
+  listener:(event:NativeSyntheticEvent<NativeScrollEvent>)=>{
+   const y=event.nativeEvent.contentOffset.y;
+   lastScrollY.current=y;
+   const pinned=tabOffset>0&&y>=tabOffset-2;
+   if(pinnedRef.current!==pinned){pinnedRef.current=pinned;setTabsPinned(pinned);}
+  }
+ }),[profileScrollY,tabOffset]);
 
   const selectSection=(next:Mode)=>{
-    setMode(next);
-    if(Platform.OS==="web")setWebScrollRequest(v=>v+1);
-  else if(tabOffset>0)profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
-  };
+  if(next===mode)return;
+  const y=lastScrollY.current;
+  // A pinned menu must not fight vertical momentum when only its capsule changes.
+  // Deep in a section, reset to its top before replacing the content.
+  if(tabOffset>0&&y>tabOffset+2){
+   if(Platform.OS==="web")scrollProfileWeb(profileScroll.current,tabOffset,false);
+   else profileScroll.current?.scrollTo({y:tabOffset,animated:false});
+  }else if(tabOffset>0&&y<tabOffset-2){
+   if(Platform.OS==="web")setWebScrollRequest(v=>v+1);
+   else profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
+  }
+  setMode(next);
+ };
   const [verifiedIdentity,setVerifiedIdentity]=useState(false);
   const [profileToolsOpen,setProfileToolsOpen]=useState(false);
   const [profileShareOwner,setProfileShareOwner]=useState<string|null>(null);
@@ -412,13 +438,7 @@ function ProfileScreen(){
         style={{flex:1}}
         contentInsetAdjustmentBehavior="never"
         overScrollMode="never" bounces={false} removeClippedSubviews={false}
-        onScroll={Animated.event([{nativeEvent:{contentOffset:{y:profileScrollY}}}],{
-          useNativeDriver:true,
-          listener:(event:NativeSyntheticEvent<NativeScrollEvent>)=>{
-            const pinned=tabOffset>0&&event.nativeEvent.contentOffset.y>=tabOffset-2;
-            setTabsPinned(previous=>previous===pinned?previous:pinned);
-          }
-        })}
+        onScroll={onProfileScroll}
         showsVerticalScrollIndicator={false}>
         <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
         <ProfileIdentityHeader

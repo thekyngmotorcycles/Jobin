@@ -29,7 +29,7 @@ test("Both selectors paint the background and selection inside independent touch
   assert.ok(source.includes('pointerEvents="none"'));
   assert.ok(source.includes('useReducedMotion()'));
  }
- assert.ok(section.includes("Animated.parallel")&&section.includes("width:pillWidth")&&section.includes("translateX:position"));
+ assert.ok(section.includes("position.value=withTiming")&&section.includes("width:pillWidth.value")&&section.includes("translateX:position.value"));
  assert.ok(section.includes("alignItems:\"stretch\"")&&section.includes("<ScrollView horizontal"));
  assert.ok(about.includes("if(!personalAvailable||!businessAvailable)return null"));
  assert.ok(about.includes("outputRange:[0,half]")&&about.includes("width-2*PROFILE_SEGMENTED.horizontalInset"));

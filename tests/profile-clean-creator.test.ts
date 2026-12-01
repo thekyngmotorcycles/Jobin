@@ -40,5 +40,5 @@ test("Section compact threshold cannot depend on its own measured width",()=>{
  assert.ok(tabs.includes("const compact=width<380"));
  assert.ok(!tabs.includes("compact=viewportWidth"));
  assert.ok(tabs.includes("Math.round(event.nativeEvent.layout.width)"));
- assert.ok(tabs.includes("Animated.parallel"));
+ assert.ok(tabs.includes("position.value=withTiming")&&tabs.includes("pillWidth.value=withTiming"));
 });
