@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Lectura prioritaria en cada chat nuevo y antes de cada tarea
+
+Aplicar la norma de presentación visual situada al principio de `AGENTS.md` y `DESIGN_RULES.md`: SVG reales de fidelidad intermedia, composición y medidas, explicación breve por alternativa. Nunca ASCII, imágenes generadas elaboradas ni texto solo para propuestas visuales. No volver a pedir al propietario esta preferencia. Esta regla es permanente y no autoriza modificaciones de la aplicación ni del catálogo JCards pendiente de aprobación.
+
 ## P3 — Wallet B+B, caché rápida y conservación equilibrada (2026-11-30)
 
 P2 físicamente aprobado: propietario confirma perfil y portada conservados Home→Perfil; development 86110fd0, CI 46531188998, OTA 6c3e06bc-41e2-4391-a68b-ce4de067d186, visor 15f377bf READY. Wallet aún tarda 5 s con 8 tarjetas. Propietario aprueba B+B: 250 guardadas, 100 favoritas incluidas, 180 días de inactividad, aviso 15 días, favoritas sin caducidad; precarga, ventana de render, caché y actualización selectiva. Candidato: memoria de sesión de miniaturas, vigencia máxima 120 s, refresco 60 s en Wallet; autorización de apertura/acciones siempre nueva, en error de verificación se oculta. Precarga tras perfil listo + 1.8 s, solo datos y una solicitud concurrente, no Home ni fotos masivas. Imágenes Wallet memoria nativa con clave de sesión, resto de imágenes conserva política; render costoso limitado a ventana cercana con shells para arrastre. SQL candidato límites en servidor, mantenimiento solo al visitar Wallet, sin tarea global/gasto; si primera visita tardía, gracia completa 15 días. No borrado masivo de colecciones existentes fuera de reglas. Pendiente CI, autorización SQL alojado y merge, medición física y comprobar Home sin regresión. La revocación de vista previa no es instantánea entre verificaciones; no se almacenan contactos ajenos.
