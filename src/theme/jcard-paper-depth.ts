@@ -4,10 +4,12 @@ export const JCARD_PAPER_PERSPECTIVE=1000;
 export const jcardPaperDepth={
  light:{edge:"#CFC3B1",shadow:"0px 7px 15px rgba(66,52,34,0.20)"},
  dark:{edge:"#665F57",shadow:"0px 7px 15px rgba(0,0,0,0.25)"},
+ sand:{edge:"#9C896D",shadow:"0px 7px 15px rgba(66,52,34,0.20)"},
+ slate:{edge:"#657278",shadow:"0px 7px 15px rgba(0,0,0,0.22)"},
 } as const;
 export type JCardPaperMaterial=typeof jcardPaperDepth[keyof typeof jcardPaperDepth];
 export function paperMaterial(id:string):JCardPaperMaterial|undefined{
- return id==="paper-light"?jcardPaperDepth.light:id==="paper-dark"?jcardPaperDepth.dark:undefined;
+ return id==="paper-light"?jcardPaperDepth.light:id==="paper-dark"?jcardPaperDepth.dark:id==="paper-sand"?jcardPaperDepth.sand:id==="paper-slate"?jcardPaperDepth.slate:undefined;
 }
 /** Project the near cut edge around the same origin and perspective as the face. */
 export function paperEdgeProjection(angle:number,width:number,height:number,topInset:number){

@@ -153,6 +153,31 @@ select public.jobeen_publish_jcard_background(auth.uid(),'business','paper-dark'
 select pg_temp.combined_assert((select count(*)=2 from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and background_id in ('paper-light','paper-dark')),'both paper backgrounds are publishable');
 select public.jobeen_publish_jcard_background(auth.uid(),'business','classic-navy');
 select pg_temp.combined_assert((select background_id='classic-navy' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'old style ID retained');
+-- Extend the real published catalog while old styles are already stored.
+reset role;
+\ir ../supabase/security-review/jcard-material-backgrounds.sql
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select background_id='classic-navy' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'existing legacy selection survives material extension');
+do $material$
+declare material text;
+begin
+ foreach material in array array['paper-sand','paper-slate','plastic-frost-clear','plastic-gloss-white','plastic-smoke-black','plastic-satin-blue','plastic-brushed-polymer','metal-brushed-silver','metal-graphite','metal-titanium-gold','metal-black-satin','metal-gunmetal-edge'] loop
+  perform public.jobeen_publish_jcard_background(auth.uid(),'personal',material);
+  if not exists(select 1 from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal' and background_id=material) then
+   raise exception 'Material did not publish: %',material;
+  end if;
+  if not exists(select 1 from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business' and background_id='classic-navy') then
+   raise exception 'Material publication modified the other face';
+  end if;
+ end loop;
+ begin
+  perform public.jobeen_publish_jcard_background(auth.uid(),'personal','unknown-material');
+  raise exception 'Unknown material unexpectedly accepted';
+ exception when check_violation then null; end;
+end $material$;
+select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'invalid material cannot overwrite last valid selection');
+
 
 reset role;
 set local role authenticated;
@@ -160,6 +185,8 @@ select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222'
 select pg_temp.combined_assert((select count(*)=2 from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111'),'visitor reads only published styles');
 with changed as (update public.jobeen_jcard_backgrounds set background_id='original' where owner_id='a1111111-1111-4111-8111-111111111111' returning owner_id)
 select pg_temp.combined_assert((select count(*)=0 from changed),'visitor cannot edit appearance');
+select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111' and card_side='personal'),'visitor sees authorized new material unchanged');
+select pg_temp.combined_deny($q$select public.jobeen_publish_jcard_background('a1111111-1111-4111-8111-111111111111','personal','paper-sand')$q$);
 select pg_temp.combined_deny($q$insert into public.jobeen_jcard_backgrounds(owner_id,card_side,background_id) values('c3333333-3333-4333-8333-333333333333','personal','original')$q$);
 reset role;
 update public.jcard_visibility set personal_enabled=false where owner_id='a1111111-1111-4111-8111-111111111111';
