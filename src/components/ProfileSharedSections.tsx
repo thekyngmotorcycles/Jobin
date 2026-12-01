@@ -1,7 +1,7 @@
 import {Ionicons} from "@expo/vector-icons";
 import Svg,{Path} from "react-native-svg";
 import {Animated,Image,Linking,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
-import {useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from "react";
 import {BottomSheet} from "./social-ui";
 import {languageProgress} from "../lib/profile-progress";
 import {profileProgressColors} from "../theme/profile-progress";
@@ -24,6 +24,7 @@ import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/m
 import {useFocusEffect} from "expo-router";
 import {loadVisiblePersonalContactDetails,type PersonalContactDetails} from "../lib/jcard-contact";
 import {personalProfileContactRows} from "../lib/jcard-profile-contacts";
+import type {ProfilePin} from "../lib/profile-section-scroll";
 
 export type ProfileSection="grid"|"jcards"|"cv"|"videos"|"live";
 const tabs=[
@@ -35,9 +36,16 @@ const tabs=[
 ] as const;
 const visitorTabs=tabs.filter(tab=>tab.id!=="jcards");
 type TabLayout={x:number;width:number};
+const unpinned:ProfilePin={getSnapshot:()=>false,subscribe:()=>()=>{}};
+
+function ProfileSectionTrack({pin=unpinned}:{pin?:ProfilePin}){
+ const pinned=useSyncExternalStore(pin.subscribe,pin.getSnapshot,pin.getSnapshot);
+ const {theme}=useTheme(),jt=jobeenTokens(theme);
+ return <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.trackInset,bottom:PROFILE_SEGMENTED.trackInset,backgroundColor:jt.surface,borderColor:jt.line,borderWidth:1,borderRadius:PROFILE_SEGMENTED.radius,shadowColor:jt.floatingCardShadow,shadowOffset:{width:0,height:pinned?2:1},shadowOpacity:theme==="light"?.08:.16,shadowRadius:3,elevation:pinned?2:1}}/>;
+}
 
 /** Opaque full-width accordion sheet with one elevated, moving selection capsule. */
-export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCards=false}:{section:ProfileSection;onSelect:(section:ProfileSection)=>void;pinned?:boolean;showPrivateJCards?:boolean}){
+export function ProfileSectionTabs({section,onSelect,pin,showPrivateJCards=false}:{section:ProfileSection;onSelect:(section:ProfileSection)=>void;pin?:ProfilePin;showPrivateJCards?:boolean}){
  const {theme}=useTheme();const jt=jobeenTokens(theme);
  const {width,fontScale}=useWindowDimensions();const reducedMotion=useReducedMotion();
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
@@ -53,7 +61,6 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
  const x=layout?.x??0,pillWidth=layout?.width??0;
  const pill=useSharedValue<TabLayout>({x:0,width:0});
  const hasPlacedPill=useRef(false);
- const track=jt.surface;
  const active=jt.ink,activeInk=jt.surface;
  const pillMotion=useAnimatedStyle(()=>({width:pill.value.width,transform:[{translateX:pill.value.x}]}));
  const labelMotion=useAnimatedStyle(()=>({transform:[{translateX:-pill.value.x}]}));
@@ -75,7 +82,7 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
    <Svg width="100%" height="100%" viewBox={`0 0 ${Math.max(1,envelope.width)} ${Math.max(1,envelope.height)}`} preserveAspectRatio="none" accessible={false}><Path d={sectionSatinPath(envelope.width,envelope.height,compact?5:10,PROFILE_SEGMENTED.trackInset)} fill={jt.bg}/></Svg>
   </View>
   <View style={{position:"relative"}}>
-   <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.trackInset,bottom:PROFILE_SEGMENTED.trackInset,backgroundColor:track,borderColor:jt.line,borderWidth:1,borderRadius:PROFILE_SEGMENTED.radius,shadowColor:jt.floatingCardShadow,shadowOffset:{width:0,height:pinned?2:1},shadowOpacity:theme==="light"?.08:.16,shadowRadius:3,elevation:pinned?2:1}}/>
+   <ProfileSectionTrack pin={pin}/>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
     onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setViewportWidth(current=>current===next?current:next);}} ref={scroller} contentContainerStyle={{flexGrow:1,alignItems:"stretch",paddingHorizontal:PROFILE_SEGMENTED.horizontalInset}}>
     {visibleTabs.map(tab=>{

@@ -1,8 +1,10 @@
+import Animated,{useAnimatedStyle,type SharedValue} from "react-native-reanimated";
+import {profileChromeRetreat,type ProfilePin} from "../lib/profile-section-scroll";
 import {useProfileSectionNavigation} from "../state/useProfileSectionNavigation";
 import { ProfileCommunityActions } from "../components/ProfileCommunityActions";
 import { ProfessionalTrustMark } from "../components/ProfessionalTrustMark";
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {Alert,Animated,Pressable,Text,View,useWindowDimensions} from "react-native";
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
+import {Alert,Pressable,Text,View,useWindowDimensions} from "react-native";
 import {CompactNavigationSurface} from "../components/NavigationFade";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useTabClearance} from "../theme/navigation";
@@ -34,6 +36,19 @@ import {isSavedJCard,removeSavedJCard,saveVisibleJCard,type SavedJCardSide} from
 import type {BusinessCardData} from "../lib/jcard";
 import {loadPublicContact,loadVisiblePersonalContactDetails} from "../lib/jcard-contact";
 import {presentJCardContact,type JCardContact} from "../lib/jcard-save-contact";
+function VisitorProfileChrome({top,scrollY,tabOffset,pin,children}:{top:number;scrollY:SharedValue<number>;tabOffset:number;pin:ProfilePin;children:ReactNode}){
+ const pinned=useSyncExternalStore(pin.subscribe,pin.getSnapshot,pin.getSnapshot);
+ const retreat=useAnimatedStyle(()=>{
+  const progress=profileChromeRetreat(scrollY.value,tabOffset,NAVIGATION_ROW_HEIGHT);
+  return {transform:[{translateY:-NAVIGATION_ROW_HEIGHT*progress}],opacity:1-progress};
+ });
+ return <Animated.View pointerEvents={pinned?"none":"box-none"}
+  style={[{position:"absolute",top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT,
+   flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:16,paddingVertical:8},retreat]}>
+  {children}
+ </Animated.View>;
+}
+
 export default function PublicJCard(){return <ProfileTypographyScope><PublicJCardScreen/></ProfileTypographyScope>;}
 function PublicJCardScreen(){
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
@@ -133,19 +148,7 @@ function PublicJCardScreen(){
   return()=>{publicRevision.current++;setPublicSnapshot(null);};
  },[user,card,publicRetry]));
  const resource={data:snapshot?.data??null,loading:publicLoading,error:publicError,reload:()=>setPublicRetry(v=>v+1)};
- const {section,selectSection,profileScroll,profileScrollY,tabOffset,setTabOffset,tabsPinned,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation();
- const heroParallax=useMemo(()=>Animated.multiply(profileScrollY,0.5),[profileScrollY]);
-  const smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax]);
- const retreatStart=Math.max(1,tabOffset-NAVIGATION_ROW_HEIGHT);
- const retreatEnd=Math.max(retreatStart+1,tabOffset);
- const topHeaderOffset=profileScrollY.interpolate({
-  inputRange:[0,retreatStart,retreatEnd],
-  outputRange:[0,0,-NAVIGATION_ROW_HEIGHT],extrapolate:"clamp"
- });
- const topHeaderOpacity=profileScrollY.interpolate({
-  inputRange:[0,retreatStart,retreatEnd],
-  outputRange:[1,1,0],extrapolate:"clamp"
- });
+ const {section,selectSection,profileScroll,profileScrollY,scrollY,tabOffset,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation();
  const [verifiedIdentity,setVerifiedIdentity]=useState(false);
  useEffect(()=>{
   setVerifiedIdentity(false);
@@ -226,11 +229,7 @@ function PublicJCardScreen(){
  return <>
   <Stack.Screen options={{headerShown:false}}/>
   <SafeAreaView edges={["top","left","right"]} style={[s.screen,{backgroundColor:jt.bg}]}>
-   <Animated.View pointerEvents={tabsPinned?"none":"box-none"}
-    style={{position:"absolute",top:insets.top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT,
-     flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:16,paddingVertical:8,
-     transform:[{translateY:topHeaderOffset}],opacity:topHeaderOpacity}}>
-    
+   <VisitorProfileChrome top={insets.top} scrollY={scrollY} tabOffset={tabOffset} pin={pin}>
     <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={()=>router.back()}
      style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
       <CompactNavigationSurface/>
@@ -242,13 +241,13 @@ function PublicJCardScreen(){
      <CompactNavigationSurface/>
      <Ionicons name="ellipsis-horizontal" size={20} color={colors.ink}/>
     </Pressable>}
-   </Animated.View>
-   <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={resource.data?[1]:undefined}
+   </VisitorProfileChrome>
+   <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={!androidSticky&&resource.data?[1]:undefined}
     scrollEventThrottle={16} showsVerticalScrollIndicator={false}
-    style={{flex:1}} overScrollMode="never" bounces={false} alwaysBounceVertical={false}
+    style={{flex:1}} overScrollMode="never" bounces={false} alwaysBounceVertical={false} removeClippedSubviews={false}
     contentInsetAdjustmentBehavior="never" contentContainerStyle={{paddingBottom:contentBottom}}
     onScroll={onProfileScroll} onScrollBeginDrag={onScrollBeginDrag}>
-   <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
+   <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={[{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0},heroStyle]}>
     {resource.data?<ProfileIdentityHeader
      card={<JobinCard card={{...resource.data,identityVerified:verifiedIdentity,business:publicBusiness??undefined}} ownerId={resource.data.id} initialSide={publicBusiness&&(card==="business"||!cardVisibility.personal_enabled)?"business":"personal"} selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} publicVisibility={cardVisibility} publicScope={snapshot?.scope}/>}
      actionsInset={16} actions={<ProfileCommunityActions user={resource.data.id} name={cardVisibility.personal_enabled?resource.data.name:publicBusiness?.name??""} url={resource.data.profileUrl} menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}
@@ -259,10 +258,10 @@ function PublicJCardScreen(){
      profileUserId={resource.data.id} countsInCard expectedScope={publicScope}
     />:<JCardLoadState loading={resource.loading} error={resource.error} retry={resource.reload} profileInset={16}/>}
    </Animated.View>
-   {!!resource.data&&<View
-    style={{zIndex:3,width:"100%",maxWidth:1180,alignSelf:"center"}}>
-    <ProfileSectionTabs section={section} onSelect={selectSection} pinned={tabsPinned}/>
-   </View>}
+   {!!resource.data&&<Animated.View collapsable={false}
+    style={[{zIndex:androidSticky?10:3,width:"100%",maxWidth:1180,alignSelf:"center"},androidSticky&&tabsStyle]}>
+    <ProfileSectionTabs section={section} onSelect={selectSection} pin={pin}/>
+   </Animated.View>}
    {!!resource.data&&<View style={{width:"100%",maxWidth:1180,alignSelf:"center",gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:section==="cv"&&cardVisibility.personal_enabled&&!!publicBusiness?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:20,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
 
     {section==="cv"&&<ProfileAboutSelector side={activeCardSide} onSelect={setActiveCardSide} personalAvailable={cardVisibility.personal_enabled} businessAvailable={!!publicBusiness}/>}

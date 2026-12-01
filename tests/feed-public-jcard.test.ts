@@ -4,6 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 import {resolveProfileCardSide} from "../src/lib/jcard-profile-side.ts";
 import {royalHiveTypography} from "../src/theme/typography.ts";
+import * as profileScroll from "../src/lib/profile-section-scroll.ts";
 
 const author="a1111111-1111-4111-8111-111111111111";
 const stranger="b2222222-2222-4222-8222-222222222222";
@@ -41,11 +42,11 @@ function mount(config:{
  const visibility={personal_enabled:config.personal??true,business_enabled:config.businessVisible??true};
  const module={exports:{}};
  const jsx=(type:Element["type"],props:Element["props"])=>({type,props});
- class AnimatedValue{interpolate() {return 0;}}
+ class AnimatedValue{setValue() {}}
  const modules:Record<string,unknown>={
   react:{useState:(initial:unknown)=>{
    const index=cursor++;
-   if(!(index in state))state[index]=initial;
+   if(!(index in state))state[index]=typeof initial==="function"?initial():initial;
    return [state[index],(next:unknown)=>{state[index]=typeof next==="function"?next(state[index]):next;}];
   },useRef:(initial:unknown)=>refs[refCursor++]??(refs[refCursor-1]={current:initial}),
   useMemo:(factory:()=>unknown,deps:readonly unknown[])=>{
@@ -54,12 +55,14 @@ function mount(config:{
    const value=factory();memos[index]={deps:[...deps],value};return value;
   },useCallback:(fn:unknown)=>fn,useEffect:()=>{},useLayoutEffect:()=>{}},
   "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"Fragment"},
-  "react-native":{Platform:{OS:"android"},Animated:{Value:AnimatedValue,multiply:()=>new AnimatedValue(),event:()=>()=>{}},
+  "react-native":{Platform:{OS:"android"},Animated:{Value:AnimatedValue},
    useWindowDimensions:()=>({height:720,width:320,fontScale:1})},
   "expo-router":{Stack:{Screen:"Screen"},router:{},useLocalSearchParams:()=>route,
    useFocusEffect:(effect:()=>void|(()=>void))=>effects.push(effect)},
   "react-native-safe-area-context":{useSafeAreaInsets:()=>({top:0}),SafeAreaView:"SafeAreaView"},
-  "react-native-reanimated":{useReducedMotion:()=>false},
+  "react-native-reanimated":{default:{View:"AnimatedView",ScrollView:"AnimatedScrollView"},useReducedMotion:()=>false,
+   useSharedValue:(value:number)=>({value}),useAnimatedScrollHandler:(fn:unknown)=>fn,useAnimatedStyle:()=>({})},
+  "../lib/profile-section-scroll":profileScroll,
   "../theme/navigation":{useTabClearance:()=>({contentBottom:0}),NAVIGATION_ROW_HEIGHT:50},
   "../theme/jobeen":{jobeenTokens:()=>({})},
   "../theme/ProfileTypographyScope":{ProfileTypographyScope:"ProfileTypographyScope",useRoyalHiveTypography:()=>royalHiveTypography(320,true)},
