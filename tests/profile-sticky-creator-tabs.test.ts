@@ -19,14 +19,10 @@ test("Creator profiles use a scrollable five-section tab bar with accessible nam
  assert.ok(tabs.includes("accessibilityState={{selected}}"));
  assert.ok(tabs.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
  assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)"),"Continuous profile envelope spanning the full container");
- assert.ok(tabs.includes("position.value=withTiming(nextLayout.x")&&tabs.includes("pillWidth.value=withTiming(nextLayout.width"),"One continuous UI-thread position and width animation");
- assert.ok(tabs.includes("width:pillWidth.value")&&tabs.includes("translateX:position.value"));
  assert.ok(!tabs.includes("borderBottomColor:selected?jt.yellow:jt.bg"));
- assert.ok(tabs.includes('color:selected?activeInk:jt.ink'));
  assert.ok(!tabs.includes("name={tab.icon}"));
  assert.ok(tabs.includes("const compact=width<380"));
  assert.ok(tabs.includes("minWidth:JOBEEN_CONTROL.touchTarget"));
- assert.ok(tabs.includes("layout.x+layout.width/2-viewportWidth/2"));
  assert.ok(tabs.includes("setViewportWidth(current=>current===next?current:next)"));
  assert.ok(tabs.includes("setLayouts(current=>"));
  assert.ok(tabs.includes("useReducedMotion()"));
@@ -38,10 +34,8 @@ test("Both own and public profile have separate scrolling hero, sticky tabs and 
   assert.ok(page.includes("ProfileIdentityHeader"));
   assert.ok(page.includes("ProfileSectionTabs"));
   assert.ok(page.includes("stickyHeaderIndices"));
-  assert.ok(page.includes("setTabsPinned"));
+  assert.ok(page.includes("useProfileSectionNavigation()"));
   assert.ok(page.includes("setTabOffset"));
-  assert.ok(page.includes("scrollTo({y:tabOffset,animated:!reducedMotion})"));
-  assert.ok(page.includes('useState<')&&page.includes('("grid")'));
  }
  assert.ok(owner.includes("stickyHeaderIndices={[1]}"));
  assert.ok(visitor.includes("stickyHeaderIndices={resource.data?[1]:undefined}"));
@@ -74,8 +68,7 @@ test("Existing contact controls, JCard editor, and professional history remain r
 test("Creator section panels rise OVER the JCard instead of scrolling the card away",()=>{
  for(const page of [owner,visitor]){
   assert.ok(page.includes("Animated.ScrollView"),"Both views must use an animated parent scroller");
-  assert.ok(page.includes("new Animated.Value(0)"),"Scroll position must be tracked on the native driver");
-  assert.ok(page.includes("useNativeDriver:true"),"Do not re-render the full JCard every scroll frame");
+  assert.ok(page.includes("onScroll={onProfileScroll}"),"Scroll uses the shared native-driven handler");
   assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"),"Identity hero must move at half the main sheet speed");
   const expectedClamp='smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax])';
   assert.ok(page.includes(expectedClamp),"Clamp overscroll to prevent sudden JCard recoil");

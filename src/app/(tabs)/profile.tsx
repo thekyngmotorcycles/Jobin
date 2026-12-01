@@ -1,4 +1,4 @@
-import {scrollProfileWeb} from "../../lib/profile-section-scroll";
+import {useProfileSectionNavigation} from "../../state/useProfileSectionNavigation";
 import {consumePersonalPhotoChange} from "../../lib/personal-jcard-photo";
 import {jobeenModalTokens} from "../../theme/modals";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../../theme/ProfileTypographyScope";
@@ -16,12 +16,11 @@ import { loadCloudHistory,readCloudBusiness,writeCloudHistory,deleteCloudHistory
 import { useTabClearance } from "../../theme/navigation";
 import {useRef} from "react";
 import type {ProfileContactsHandle} from "../../components/ProfileFollowCounts";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileSection,type ProfileAboutSide} from "../../components/ProfileSharedSections";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileAboutSide} from "../../components/ProfileSharedSections";
 import {SavedJCardsGallery} from "../../components/SavedJCardsGallery";
 import {warmWallet} from "../../lib/saved-jcards";
 import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
 import {ProfessionalHistoryGrid} from "../../components/ProfessionalHistoryGrid";
-import {useReducedMotion} from "react-native-reanimated";
 import {ProfileOwnedPosts} from "../../components/ProfileOwnedPosts";
 import {SettingsDrawerHeader} from "../../components/SettingsDrawerHeader";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
@@ -37,7 +36,7 @@ import {useOwnProfilePresentation} from "../../state/useOwnProfilePresentation";
 import {readOwnHistoryMemory,rememberOwnHistory} from "../../lib/own-profile-memory";
 import { useCallback,useEffect,useMemo,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
-import { Animated, Keyboard, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Animated, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -51,8 +50,6 @@ import { Button, Notice, PageState, useUi } from "../../components/ui";
 import { canDeleteApprovedEmployment, canSendHistory } from "../../lib/rules";
 import { DEMO_PROFILE, DEMO_REQUESTING_COMPANIES, type EmploymentEntry } from "../../lib/me";
 
-type Mode=ProfileSection;
-
 function validPhoneLabel(value:string):boolean{
  const label=value.trim();if(!label)return true;
  if(/^[^\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]{1,4}$/u.test(label))return true;
@@ -62,54 +59,13 @@ export default function Profile(){return <ProfileTypographyScope><ProfileScreen/
 function ProfileScreen(){
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
   const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
-  const [mode,setMode]=useState<Mode>("grid");
+  const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,setTabOffset,tabsPinned,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation();
   const [aboutSide,setAboutSide]=useState<ProfileAboutSide>(card==="business"?"business":"personal");
-  const profileScroll=useRef<ScrollView|null>(null);
-  const profileScrollY=useRef(new Animated.Value(0)).current;
   const [walletDragging,setWalletDragging]=useState(false);
-  const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[]);
-  const [tabOffset,setTabOffset]=useState(0);
- const [webScrollRequest,setWebScrollRequest]=useState(0);
- const handledWebScroll=useRef(0),lastScrollY=useRef(0),pinnedRef=useRef(false);
-
-  const [tabsPinned,setTabsPinned]=useState(false);
-  // The JCard moves at half the section sheet's speed, as in a layered creator profile.
+  const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[profileScroll]);
+  // The JCard moves at half the section sheet's speed.
   const heroParallax=useMemo(()=>Animated.multiply(profileScrollY,0.5),[profileScrollY]);
-   // Clamp the pull-down overscroll to avoid a visible JCard recoil on release.
-   const smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax]);
-  const reducedMotion=useReducedMotion();
- useEffect(()=>{
-  if(Platform.OS!=="web"||webScrollRequest===handledWebScroll.current||tabOffset<=0)return;
-  const frame=requestAnimationFrame(()=>{
-   handledWebScroll.current=webScrollRequest;
-   if(Math.abs(lastScrollY.current-tabOffset)>2)scrollProfileWeb(profileScroll.current,tabOffset,lastScrollY.current<tabOffset&&!reducedMotion);
-  });
-  return()=>cancelAnimationFrame(frame);
- },[webScrollRequest,tabOffset,reducedMotion]);
- const onProfileScroll=useMemo(()=>Animated.event([{nativeEvent:{contentOffset:{y:profileScrollY}}}],{
-  useNativeDriver:true,
-  listener:(event:NativeSyntheticEvent<NativeScrollEvent>)=>{
-   const y=event.nativeEvent.contentOffset.y;
-   lastScrollY.current=y;
-   const pinned=tabOffset>0&&y>=tabOffset-2;
-   if(pinnedRef.current!==pinned){pinnedRef.current=pinned;setTabsPinned(pinned);}
-  }
- }),[profileScrollY,tabOffset]);
-
-  const selectSection=(next:Mode)=>{
-  if(next===mode)return;
-  const y=lastScrollY.current;
-  // A pinned menu must not fight vertical momentum when only its capsule changes.
-  // Deep in a section, reset to its top before replacing the content.
-  if(tabOffset>0&&y>tabOffset+2){
-   if(Platform.OS==="web")scrollProfileWeb(profileScroll.current,tabOffset,false);
-   else profileScroll.current?.scrollTo({y:tabOffset,animated:false});
-  }else if(tabOffset>0&&y<tabOffset-2){
-   if(Platform.OS==="web")setWebScrollRequest(v=>v+1);
-   else profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
-  }
-  setMode(next);
- };
+  const smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax]);
   const [verifiedIdentity,setVerifiedIdentity]=useState(false);
   const [profileToolsOpen,setProfileToolsOpen]=useState(false);
   const [profileShareOwner,setProfileShareOwner]=useState<string|null>(null);
@@ -118,7 +74,7 @@ function ProfileScreen(){
   const openProfileMenu=()=>setProfileToolsOpen(true);
   const closeProfileMenu=()=>setProfileToolsOpen(false);
   const {width:screenWidth,height:screenHeight}=useWindowDimensions();
-  useEffect(()=>{if(view==="cv"||view==="grid"||view==="videos")setMode(view);},[view]);
+  useEffect(()=>{if(view==="cv"||view==="grid"||view==="videos")setMode(view);},[view,setMode]);
   const [cvShareOpen,setCvShareOpen]=useState(false);
   const cvScope=useRef<MessageScope|null>(null),cvRevision=useRef(0);
   const [incomingCV,setIncomingCV]=useState<IdentifiedCVRequest[]>([]);
@@ -438,7 +394,7 @@ function ProfileScreen(){
         style={{flex:1}}
         contentInsetAdjustmentBehavior="never"
         overScrollMode="never" bounces={false} removeClippedSubviews={false}
-        onScroll={onProfileScroll}
+        onScroll={onProfileScroll} onScrollBeginDrag={onScrollBeginDrag}
         showsVerticalScrollIndicator={false}>
         <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
         <ProfileIdentityHeader

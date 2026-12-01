@@ -1,5 +1,13 @@
 # Jobin — registro central de desarrollo
 
+## P4.2 — sincronización del menú medio del perfil (2026-12-01)
+
+Base publicada `b3da4150`, [CI y OTA Android](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46663075916) grupo `f09e1ab0-5384-4d56-a68b-d949e9a96fc0`, visor `d99eefab`. En Chromium a 320 dp se reprodujo que P4.1 cambiaba ambos colores por selección mientras la pastilla seguía en tránsito, dejando la etiqueta anterior del color de la pastilla y la nueva del color de la pista.
+
+En P4.2 la selección confirmada controla el panel y el destino de una sola geometría animada en Reanimated. La pastilla recorta el texto de contraste según su posición real, con las etiquetas fijas en sus medidas aprobadas. Los dos perfiles comparten el anclaje vertical y deduplican el desplazamiento programático durante el recorrido. Se conserva el parallax y el menú fijo en el anclaje.
+
+623 pruebas locales y TypeScript aprobados, lint con cero errores. 16 escenarios en Chromium con el componente real y datos ficticios en 320, 360, 390 y 440 dp, Light/Dark y perfil propio/visitante. Se comprobaron pulsaciones rápidas, inversión de la pastilla, anchuras estables y cruces del umbral vertical. PENDIENTE DE INTEGRACIÓN y validación física. Tras aprobación de merge, verificar la OTA Android y el visor Vercel `/device-preview.html` para el mismo SHA. P5 requiere aprobación visual del propietario.
+
 ## P4.1 — corrección de sincronía del acordeón y pastilla (2026-12-01)
 
 P4 publicado en development 06413fbf, CI 46657044620, OTA 3b5bf17c-663b-40a6-aa8d-e8989b493a53; visor a3281a63 READY. Propietario reporta rebotes persistentes y pastilla trabada. Corrección dentro del alcance visual aprobado: pastilla con Reanimated UI-thread para ancho/posición, iniciar al toque, destino idempotente, geometría de etiquetas estable conservando pesos visuales, no centrar si no hay desbordamiento; ambos perfiles mantienen parallax 0.5 y sticky header, memoizan evento, actualizan pinned solo en cruce, no emiten scroll si ya alineado, resetean sin animación al cambiar sección desde profundidad, y consumen una sola solicitud web. Se conservan apariencia, secciones, alcance de datos, permisos, dependencias y APK. Hipótesis de jank por JS/reinicio/scroll competidor, no prueba física del origen exacto; pendiente CI, aprobación de merge y revalidación física Android/web. P5 sigue pendiente.

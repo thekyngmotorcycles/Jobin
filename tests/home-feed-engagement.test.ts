@@ -111,8 +111,8 @@ test("Creator profiles show Acerca de, Todo, En vivo and Videos; private JCards 
  const api=source("src/lib/social-content.ts");
  const order=['id:"cv"','id:"grid"','id:"live"','id:"videos"','id:"jcards"'].map(key=>sections.indexOf(key));
  assert.ok(order.every((position,index)=>position>0&&(index===0||position>order[index-1])));
- assert.ok(own.includes('useState<Mode>("grid")'));
- assert.ok(visitor.includes('useState<ProfileSection>("grid")'));
+ assert.ok(own.includes('useProfileSectionNavigation()'));
+ assert.ok(visitor.includes('useProfileSectionNavigation()'));
  assert.ok(own.includes('<ProfileOwnedPosts filter="all"/>'));
  assert.ok(own.includes('<ProfileOwnedPosts filter="videos"/>'));
  assert.ok(visitor.includes("<ProfilePublicPosts userId={resource.data.id}"));
