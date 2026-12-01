@@ -63,7 +63,7 @@ test("Personal JCard languages, links and identity badges avoid swallowing empty
  assert.ok(source.includes('hitSlop={{top:6,bottom:6,right:6,left:0}}'));
  assert.ok(!source.includes('accessibilityLabel="Ampliar código QR personal"'));
  assert.ok(source.includes('onPress={()=>void share(back?"business":"personal")}'));
- assert.ok(source.includes('accessibilityLabel="Ver experiencia por profesión"'));
+ assert.ok(source.includes('accessibilityLabel={"Ver experiencia por profesión: "+experience}'));
 });
 
 test("Dark JCard language rings are sized in layout instead of a transformed touch surface",()=>{

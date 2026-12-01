@@ -1,3 +1,4 @@
+import {materialTextStyle} from "../theme/jcard-material-finish";
 import {Ionicons} from "@expo/vector-icons";
 import {CategoryGlyph} from "./CategoryGlyph";
 import {WalletStack} from "./WalletStack";
@@ -20,9 +21,9 @@ import {walletCategory,walletGroups,walletResults,walletPrivateGroups,walletUnif
 import {WALLET_REFRESH_MS,WALLET_PREVIEW_TTL_MS,walletInactiveDays,WALLET_RETENTION_DAYS,WALLET_WARNING_DAYS} from "../lib/wallet-warm-policy";
 import {loadWalletCatalog,listSavedJCards,warmWallet,readWalletPreview,patchWalletPreview,maintainWallet,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
 
-function WalletBackground({id}:{id:JCardPremiumBackgroundId}){
+function WalletBackground({id,favorite}:{id:JCardPremiumBackgroundId;favorite:boolean}){
  const [size,setSize]=useState({width:0,height:0});
- return <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,bottom:0}} onLayout={e=>{const {width,height}=e.nativeEvent.layout;setSize(p=>p.width===width&&p.height===height?p:{width,height});}}>{size.width>0&&size.height>0&&<JCardPremiumTexture id={id} {...size}/>}</View>;
+ return <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,bottom:0}} onLayout={e=>{const {width,height}=e.nativeEvent.layout;setSize(p=>p.width===width&&p.height===height?p:{width,height});}}>{size.width>0&&size.height>0&&<JCardPremiumTexture id={id} {...size} priority={favorite?"high":"normal"}/>}</View>;
 }
 
 /** Placeholder geometry uses the actual stack metrics, with no identity data or gestures. */
@@ -266,21 +267,22 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
   const category=walletCategory(item,catalog),available=item.available;
   const art=jcardArtTokens(theme);
   const chosen=available&&item.backgroundId&&item.backgroundId!=="original"?getPremiumBackground(item.backgroundId):null;
+  const relief=available?materialTextStyle(item.backgroundId??"original"):undefined;
   const headerFill=available?(chosen?.base??(item.side==="business"?art.biz:art.surface)):colors.surface;
   const headerInk=available?(chosen?.ink??art.ink):colors.ink,headerMuted=available?(chosen?.ink??(item.side==="business"?art.textSoft:art.ink2)):colors.ink2;
   const secondary=colors.ink2;
    const photo=expanded?60:40,{exposed:strip,overlap}=walletStackMetrics(fontScale,height);
   const avatar=available&&item.avatarRef?(item.side==="personal"?personalAvatarUrl(item.avatarRef):/^https:\/\//.test(item.avatarRef)?item.avatarRef:undefined):undefined;
   return <View style={{minHeight:expanded?76:strip+overlap,paddingHorizontal:12,paddingTop:expanded?12:4,paddingBottom:expanded?12:overlap+2,flexDirection:"row",alignItems:"center",gap:10,backgroundColor:headerFill,overflow:"hidden"}}>
-    {chosen&&item.backgroundId?<WalletBackground id={item.backgroundId}/>:available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
+    {chosen&&item.backgroundId?<WalletBackground id={item.backgroundId} favorite={item.favorite}/>:available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
     {available?<Avatar key={avatar??item.targetId+item.side} uri={avatar} name={item.title} size={photo} height={photo} shape="portrait" framed={false} optimized memoryScope={scopeRef.current?.session}/>:<View style={{width:photo,height:photo,borderRadius:10,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"}}><Ionicons name="eye-off-outline" size={24} color={secondary}/></View>}
     <View style={{flex:1,minWidth:0,gap:3}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
-      <Text numberOfLines={1} style={{flex:1,color:headerMuted,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"500"}}>{available?category.shortLabel+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
+      <Text numberOfLines={1} style={[{flex:1,color:headerMuted,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"500"},relief]}>{available?category.shortLabel+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
       {item.favorite&&<Ionicons name="star" size={14} color={colors.yellow}/>}
      </View>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} ellipsizeMode="tail" style={{fontSize:expanded?ty.sectionTitle:ty.action,lineHeight:expanded?lh.sectionTitle:lh.action,fontWeight:"600",color:headerInk}}>{item.title}</Text>
-     {expanded&&available&&item.side==="personal"&&item.professionLabel&&<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:headerMuted}}>{item.professionLabel}</Text>}
+     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} ellipsizeMode="tail" style={[{fontSize:expanded?ty.sectionTitle:ty.action,lineHeight:expanded?lh.sectionTitle:lh.action,fontWeight:"600",color:headerInk},relief]}>{item.title}</Text>
+     {expanded&&available&&item.side==="personal"&&item.professionLabel&&<Text numberOfLines={1} ellipsizeMode="tail" style={[{fontSize:ty.secondary,lineHeight:lh.secondary,color:headerMuted},relief]}>{item.professionLabel}</Text>}
      {expanded&&available&&item.workStatus&&<View accessibilityLabel={(item.workStatus==="AVAILABLE"?"Disponible":"Trabajando")+", estado declarado"} style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:4,borderRadius:10,backgroundColor:art.okBackground,paddingHorizontal:7,paddingVertical:2}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:art.okDot}}/><Text numberOfLines={1} style={{fontSize:ty.micro,lineHeight:lh.micro,color:art.okText}}>{item.workStatus==="AVAILABLE"?"Disponible":"Trabajando"}</Text></View>}
      {expanded&&available&&!item.favorite&&walletInactiveDays(item)>=WALLET_RETENTION_DAYS-WALLET_WARNING_DAYS&&<Text style={{fontSize:ty.micro,color:headerMuted}}>Por vencer · abre o marca favorita</Text>}
      {expanded&&!available&&<Text numberOfLines={2} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>}

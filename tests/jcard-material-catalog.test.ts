@@ -1,36 +1,115 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {readFileSync} from "node:fs";
-import {materialFinish,materialGrain} from "../src/theme/jcard-material-finish.ts";
-const read=(path:string)=>readFileSync(path,"utf8");
-const ids=["paper-sand","paper-slate","plastic-frost-clear","plastic-gloss-white","plastic-smoke-black","plastic-satin-blue","plastic-brushed-polymer","metal-brushed-silver","metal-graphite","metal-titanium-gold","metal-black-satin","metal-gunmetal-edge"];
-test("Fifteen selectable material choices, legacy rendering retained, matching SQL allowlist",()=>{
- const catalog=read("src/theme/jcard-premium-backgrounds.ts");
- const groups=catalog.slice(catalog.indexOf("export const JCARD_BACKGROUND_GROUPS="),catalog.indexOf("export function isPremiumBackground"));
- assert.match(groups,/label:"Papel",access:"Gratis"/);
- assert.match(groups,/label:"Plástico duro",access:"Plan intermedio"/);
- assert.match(groups,/label:"Metal",access:"Plan superior"/);
- assert.doesNotMatch(groups,/JCARD_CLASSIC_BACKGROUNDS|JCARD_PREMIUM_BACKGROUNDS|JCARD_FINISH_BACKGROUNDS/);
- for(const [array,count] of [["JCARD_PAPER_BACKGROUNDS",4],["JCARD_PLASTIC_BACKGROUNDS",5],["JCARD_METAL_BACKGROUNDS",5]] as const){
-  const block=catalog.split("export const "+array+"=[")[1].split("] as const")[0];
-  assert.equal((block.match(/id:/g)||[]).length,count);
+import {JCARD_BACKGROUND_GROUPS,getPremiumBackground,isPremiumBackground} from "../src/theme/jcard-premium-backgrounds.ts";
+import {JCARD_MATERIAL_VERSION,isRenderedMaterial,jcardMaterialFinishes,materialTextStyle} from "../src/theme/jcard-material-finish.ts";
+import {createMaterialCache,createMaterialDecodeQueue,materialDetailKey,materialPresentation,MATERIAL_DETAIL_SIZE,MATERIAL_PREVIEW_SIZE} from "../src/lib/jcard-material-cache.ts";
+
+const path=(name:string)=>readFileSync(name,"utf8");
+test("The three groups each offer five materials and retired styles still resolve",()=>{
+ const groups=JCARD_BACKGROUND_GROUPS;
+ assert.deepEqual(groups.map(group=>group.items.length),[5,5,5]);
+ assert.deepEqual(groups[0].items.map(item=>item.id),["original","paper-light","paper-dark","paper-linen","paper-kraft"]);
+ for(const id of ["paper-sand","paper-slate","classic-navy","finish-black-titanium"]){
+  assert.ok(getPremiumBackground(id));
+  assert.ok(groups.every(group=>group.items.every(item=>item.id!==id)));
  }
- const sql=read("supabase/security-review/jcard-material-backgrounds.sql");
- const previous=read("supabase/security-review/jcard-paper-backgrounds.sql");
- for(const id of ids){assert.ok(catalog.includes('id:"'+id+'"'));assert.ok(sql.includes("'"+id+"'"));}
+ assert.ok(groups[0].items.every(item=>!isPremiumBackground(item.id)));
+ assert.ok(groups.slice(1).every(group=>group.items.every(item=>isPremiumBackground(item.id))));
+ const sql=path("supabase/security-review/jcard-material-engine.sql");
+ const previous=path("supabase/security-review/jcard-material-backgrounds.sql");
  for(const id of previous.match(/'[^']+'/g)??[])assert.ok(sql.includes(id));
+ for(const {items} of groups)for(const {id} of items)assert.ok(sql.includes("'"+id+"'"));
  assert.doesNotMatch(sql,/disable row level|grant |delete from|update public/i);
 });
-test("Static material surfaces have bounded deterministic grain, no unknown patterns",()=>{
- for(const pattern of ["plastic-frost","plastic-gloss","plastic-satin","plastic-brushed","metal-brushed","metal-satin","metal-edge"])assert.ok(materialFinish(pattern));
- assert.equal(materialFinish("constructor"),null);
- assert.equal(materialFinish("original"),null);
- for(const [w,h] of [[320,220],[120,80],[520,440]]){
-  const a=materialGrain(w,h);assert.equal(a,materialGrain(w,h));assert.ok((a.match(/M /g)||[]).length<=96);assert.doesNotMatch(a,/NaN|Infinity/);
+
+test("New materials ship two complete WebP sizes and a matching inline fallback",()=>{
+ const sources=path("src/theme/jcard-material-assets.ts");
+ let total=0;
+ for(const id of Object.keys(jcardMaterialFinishes)){
+  const definition=sources.split('\n').find(row=>row.trimStart().startsWith('"'+id+'":'));
+  assert.ok(definition?.includes("data:image/webp;base64,"));
+  for(const [tier,[width,height]] of Object.entries({preview:MATERIAL_PREVIEW_SIZE,full:MATERIAL_DETAIL_SIZE})){
+   const filename=`v${JCARD_MATERIAL_VERSION}-${id}-${tier}.webp`;
+   assert.ok(definition?.includes(filename));
+   const bytes=readFileSync("assets/jcard/materials/"+filename);
+   assert.equal(bytes.subarray(0,4).toString(),"RIFF");
+   assert.equal(bytes.readUInt32LE(4)+8,bytes.length);
+   assert.equal(bytes.subarray(8,16).toString(),"WEBPVP8 ");
+   assert.equal(bytes.readUInt16LE(26)&0x3fff,width);
+   assert.equal(bytes.readUInt16LE(28)&0x3fff,height);
+   total+=bytes.length;
+  }
  }
- assert.equal(materialGrain(0,100),"");
- const texture=read("src/components/JCardPremiumTexture.tsx");
- assert.match(texture,/grainOpacity=\{0.13\}/);
- assert.match(texture,/JCardMaterialSurface pattern=\{t.pattern\}/);
- assert.doesNotMatch(read("src/components/JCardMaterialSurface.tsx"),/Accelerometer|useSharedValue|withTiming/);
+ assert.ok(total<1024*1024,"the complete catalog stays under 1 MiB of new assets");
+ assert.equal(isRenderedMaterial("constructor"),false);
+ assert.equal(isRenderedMaterial("original"),false);
+ assert.notDeepEqual(materialTextStyle("paper-linen"),materialTextStyle("metal-graphite"));
+ assert.notDeepEqual(materialTextStyle("plastic-frost-clear"),materialTextStyle("metal-graphite"));
+ assert.match(path("src/components/JCardPremiumTexture.tsx"),/grainOpacity=\{0.13\}/);
+ assert.doesNotMatch(path("src/components/JCardMaterialSurface.tsx"),/Canvas|Accelerometer|useSharedValue|withTiming/);
+});
+
+test("Materials share resolution buckets and the decoded LRU accounts for bytes",()=>{
+ assert.equal(materialPresentation(300,95,false,3),"preview","Wallet always uses thumbnails");
+ assert.equal(materialPresentation(100,80,true,2),"preview");
+ assert.equal(materialPresentation(288,230,true,1),"full");
+ assert.notEqual(materialDetailKey("paper-linen",1),materialDetailKey("paper-linen",2));
+ const cache=createMaterialCache<string>(10);
+ cache.retain("linen","A",4);cache.retain("kraft","B",4);
+ assert.equal(cache.read("linen"),"A");
+ cache.retain("metal","C",4);
+ assert.equal(cache.read("kraft"),undefined);
+ assert.equal(cache.bytes,8);
+ cache.retain("linen","original",3);
+ cache.retain("too large","D",12);
+ assert.equal(cache.read("linen"),"original");
+ assert.equal(cache.read("too large"),undefined);
+ assert.equal(cache.bytes,7);
+ cache.clear();
+ assert.equal(cache.bytes,0);
+ assert.equal(cache.read("metal"),undefined);
+});
+
+test("Obsolete jobs skip decoding, active consumers share one result, and canceled views stay silent",async()=>{
+ const queued:(()=>void)[]=[],decoded:string[]=[],published:string[]=[];
+ const queue=createMaterialDecodeQueue<string>(run=>queued.push(run));
+ const subscribe=(id:string,receiver:string)=>queue.request(id,async()=>{decoded.push(id);return id;},id=>published.push(receiver+":"+id));
+ const cancelFirst=subscribe("linen","previous");
+ const cancelSecond=subscribe("metal","hidden");
+ subscribe("metal","active");
+ subscribe("metal","second active");
+ cancelFirst();cancelSecond();
+ while(queued.length){
+  queued.shift()!();
+  await new Promise<void>(resolve=>setImmediate(resolve));
+ }
+ assert.deepEqual(decoded,["metal"]);
+ assert.deepEqual(published,["active:metal","second active:metal"]);
+});
+
+test("All 24 exported surfaces preserve 4.5:1 contrast with their information ink",async()=>{
+ const {default:initialize}=await import("canvaskit-wasm");
+ const skia=await initialize();
+ const channel=Array.from({length:256},(_,i)=>i<=10?i/255/12.92:Math.pow((i/255+.055)/1.055,2.4));
+ const luminance=(r:number,g:number,b:number)=>.2126*channel[r]+.7152*channel[g]+.0722*channel[b];
+ for(const [id,material] of Object.entries(jcardMaterialFinishes)){
+  const ink=Buffer.from(material.ink.slice(1),"hex");
+  const inkLuminance=luminance(ink[0],ink[1],ink[2]);
+  for(const tier of ["preview","full"]){
+   const image=skia.MakeImageFromEncoded(readFileSync(`assets/jcard/materials/v${JCARD_MATERIAL_VERSION}-${id}-${tier}.webp`));
+   assert.ok(image);
+   try{
+    const pixels=image.readPixels(0,0,{width:image.width(),height:image.height(),alphaType:skia.AlphaType.Opaque,
+     colorType:skia.ColorType.RGBA_8888,colorSpace:skia.ColorSpace.SRGB});
+    assert.ok(pixels instanceof Uint8Array);
+    let minimum=Infinity;
+    for(let n=0;n<pixels.length;n+=4){
+     const l=luminance(pixels[n],pixels[n+1],pixels[n+2]);
+     minimum=Math.min(minimum,(Math.max(l,inkLuminance)+.05)/(Math.min(l,inkLuminance)+.05));
+    }
+    assert.ok(minimum>=4.5,`${id} ${tier} contrast ${minimum.toFixed(3)}:1`);
+   }finally{image.delete();}
+  }
+ }
 });

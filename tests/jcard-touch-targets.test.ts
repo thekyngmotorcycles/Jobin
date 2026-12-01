@@ -7,7 +7,7 @@ const ring=readFileSync("src/components/LanguageRing.tsx","utf8");
 const flip=readFileSync("src/components/BusinessCard3D.tsx","utf8");
 
 test("Business location touch target is content-sized, not stretched across the card",()=>{
- const match=card.match(/\{!!b\?\.location&&<Pressable[\s\S]*?\{b\.location\}<\/Text><\/Pressable>\}/);
+ const match=card.match(/\{!!b\?\.location&&<Pressable[\s\S]*?\{b\.location\}<\/JCardMaterialText><\/Pressable>\}/);
  assert.ok(match,"business location link exists");
  const target=match[0];
  assert.ok(target.includes('alignSelf:"flex-start"'));

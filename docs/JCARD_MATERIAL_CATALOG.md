@@ -1,5 +1,7 @@
 # Renovación de fondos JCard — 2026-12-01
 
+Este registro describe el PR #214. El catálogo vigente y el CHECK v4 están en el [registro central de desarrollo](DEVELOPMENT_STATUS.md).
+
 Trabajo aislado de P4.2 (Codex). Propietario confirma los doce fondos de la propuesta además de Royal Hive, Paper Light y Paper Dark. Catálogo seleccionable: 15 (5 por grupo). Los 28 antiguos se retiran de la selección, conservando sus IDs, recursos, lectura y render para JCards ya guardadas. No se migran preferencias automáticamente.
 
 - Papel, gratis: Royal Hive, Paper Light, Paper Dark, Paper Sand, Paper Slate.
