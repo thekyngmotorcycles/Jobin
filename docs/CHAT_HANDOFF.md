@@ -1,5 +1,12 @@
 # Jobin — continuidad de OTA compatible
 
+## P4.1 — corrección de sincronía del acordeón y pastilla (2026-12-01)
+
+P4 publicado en development 06413fbf, CI 46657044620, OTA 3b5bf17c-663b-40a6-aa8d-e8989b493a53; visor a3281a63 READY. Propietario reporta rebotes persistentes y pastilla trabada. Corrección dentro del alcance visual aprobado: pastilla con Reanimated UI-thread para ancho/posición, iniciar al toque, destino idempotente, geometría de etiquetas estable conservando pesos visuales, no centrar si no hay desbordamiento; ambos perfiles mantienen parallax 0.5 y sticky header, memoizan evento, actualizan pinned solo en cruce, no emiten scroll si ya alineado, resetean sin animación al cambiar sección desde profundidad, y consumen una sola solicitud web. Se conservan apariencia, secciones, alcance de datos, permisos, dependencias y APK. Hipótesis de jank por JS/reinicio/scroll competidor, no prueba física del origen exacto; pendiente CI, aprobación de merge y revalidación física Android/web. P5 sigue pendiente.
+
+CI 46661034111: database, lint y typecheck correctos; 616/621 pruebas. Las cinco pruebas de perfil público fallan antes de ejecutar sus comprobaciones porque el harness simulado de React no implementaba useMemo. Se añade memoización con dependencias comparadas por Object.is y cursor reiniciado por render; las cinco pruebas y sus aserciones permanecen intactas. Nuevo CI pendiente.
+
+
 ## P4 — fluidez y precarga inteligente, opción B (2026-11-30)
 
 Propietario confirma P3 mejora de 5 a 2–3 s, reporta cara empresarial vacía al volver de Home/JShop y salto de scroll. Aprueba P4 B. Base c6fffe0e, CI push 46560638131, OTA 1cdb9896-9f89-4760-952a-87d79d6c04ab, visor 58a21c0a READY. Candidato: retener datos propios por propietario y sesión al enfocar, coalescer consulta de negocio e invalidar al editar/salir; precargar negocio y Wallet secuencialmente tras feed listo + 1.8 s, cancelar secuencia pendiente al salir; conservar TTL y verificaciones P3. Esqueleto animado de Wallet con anchos y métricas reales, sin identidades ni gestos y respeta movimiento reducido; desactivar overscroll elástico y recorte de hijos en perfil propio manteniendo parallax aprobado. El efecto del scroll y la latencia requieren prueba física. Prioridad inicial fija JCard propia→Wallet; adaptación por frecuencia/medición y splash P5 pendientes. Sin SQL, cambios nativos, APK, nuevas dependencias o cambios de diseño de tarjeta. Pendiente CI y autorización de merge. No avanzar a fondos hasta revisión física.

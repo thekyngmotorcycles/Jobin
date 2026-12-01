@@ -5,7 +5,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {BottomSheet} from "./social-ui";
 import {languageProgress} from "../lib/profile-progress";
 import {profileProgressColors} from "../theme/profile-progress";
-import {useReducedMotion} from "react-native-reanimated";
+import Reanimated,{useAnimatedStyle,useReducedMotion,useSharedValue,withTiming} from "react-native-reanimated";
 import type {ReactNode,ComponentProps,Ref} from "react";
 import {ProfileFollowCounts,type ProfileContactsHandle} from "./ProfileFollowCounts";
 import type {OwnCounts} from "../lib/own-profile-memory";
@@ -45,31 +45,34 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
  const compact=width<380;
  const scroller=useRef<ScrollView|null>(null);
  const [layouts,setLayouts]=useState<Partial<Record<ProfileSection,{x:number;width:number}>>>({});
- const position=useRef(new Animated.Value(0)).current;
- const pillWidth=useRef(new Animated.Value(0)).current;
- const initialized=useRef(false);
- const previousSection=useRef<ProfileSection|null>(null);
+ const position=useSharedValue(0);
+ const pillWidth=useSharedValue(0);
+ const destination=useRef<{section:ProfileSection;x:number;width:number}|null>(null);
  const layout=layouts[section];
  const track=jt.surface;
  const active=jt.ink,activeInk=jt.surface;
+ const pillMotion=useAnimatedStyle(()=>({width:pillWidth.value,transform:[{translateX:position.value}]}));
+ const movePill=useCallback((next:ProfileSection,nextLayout:{x:number;width:number})=>{
+  const old=destination.current;
+  if(old?.section===next&&old.x===nextLayout.x&&old.width===nextLayout.width)return;
+  destination.current={section:next,...nextLayout};
+  // UI-thread interpolation: neither a heavy section render nor repeated layout
+  // notifications should stop/restart a capsule already travelling.
+  if(!old||reducedMotion||old.section===next){
+   position.value=nextLayout.x;pillWidth.value=nextLayout.width;
+  }else{
+   position.value=withTiming(nextLayout.x,{duration:230});
+   pillWidth.value=withTiming(nextLayout.width,{duration:230});
+  }
+ },[position,pillWidth,reducedMotion]);
+ useEffect(()=>{if(layout)movePill(section,layout);},[layout,section,movePill]);
  useEffect(()=>{
   if(!layout)return;
-  const changed=previousSection.current!==section;
-  if(!initialized.current||reducedMotion||!changed){
-   position.setValue(layout.x);pillWidth.setValue(layout.width);initialized.current=true;
-  }else{
-   const transition=Animated.parallel([
-    Animated.timing(position,{toValue:layout.x,duration:230,useNativeDriver:false}),
-    Animated.timing(pillWidth,{toValue:layout.width,duration:230,useNativeDriver:false})
-   ]);
-   transition.start();
-   previousSection.current=section;
-   scroller.current?.scrollTo({x:Math.max(0,layout.x+layout.width/2-viewportWidth/2),animated:!reducedMotion});
-   return()=>transition.stop();
-  }
-  previousSection.current=section;
-  scroller.current?.scrollTo({x:Math.max(0,layout.x+layout.width/2-viewportWidth/2),animated:!reducedMotion});
- },[layout,section,viewportWidth,reducedMotion,position,pillWidth]);
+  const right=Math.max(0,...Object.values(layouts).map(item=>item.x+item.width));
+  const maxScroll=Math.max(0,right+PROFILE_SEGMENTED.horizontalInset-viewportWidth);
+  if(maxScroll>0)scroller.current?.scrollTo({x:Math.min(maxScroll,Math.max(0,layout.x+layout.width/2-viewportWidth/2)),animated:!reducedMotion});
+ },[layout,layouts,viewportWidth,reducedMotion]);
+ const labelStyle={fontSize:adaptive?JOBEEN_TYPE.segmented:compact&&fontScale<=1.15?JOBEEN_TYPE.input-2:JOBEEN_TYPE.input-1,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.segmented}:{}),textAlign:"center" as const};
  return <View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setEnvelope(old=>old.width===width&&old.height===height?old:{width,height});}} style={{width:"100%",zIndex:5,paddingHorizontal:compact?5:10,paddingTop:PROFILE_SEGMENTED.outerVerticalPadding,paddingBottom:PROFILE_SEGMENTED.outerVerticalPadding}}>
   <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)}}>
    <Svg width="100%" height="100%" viewBox={`0 0 ${Math.max(1,envelope.width)} ${Math.max(1,envelope.height)}`} preserveAspectRatio="none" accessible={false}><Path d={sectionSatinPath(envelope.width,envelope.height,compact?5:10,PROFILE_SEGMENTED.trackInset)} fill={jt.bg}/></Svg>
@@ -78,16 +81,21 @@ export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCa
    <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.trackInset,bottom:PROFILE_SEGMENTED.trackInset,backgroundColor:track,borderColor:jt.line,borderWidth:1,borderRadius:PROFILE_SEGMENTED.radius,shadowColor:jt.floatingCardShadow,shadowOffset:{width:0,height:pinned?2:1},shadowOpacity:theme==="light"?.08:.16,shadowRadius:3,elevation:pinned?2:1}}/>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
     onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setViewportWidth(current=>current===next?current:next);}} ref={scroller} contentContainerStyle={{flexGrow:1,alignItems:"stretch",paddingHorizontal:PROFILE_SEGMENTED.horizontalInset}}>
-    {!!layout&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{position:"absolute",top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,left:0,width:pillWidth,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active,transform:[{translateX:position}]}}/>}
+    {!!layout&&<Reanimated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{position:"absolute",top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,left:0,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active},pillMotion]}/>}
     {(showPrivateJCards?tabs:visitorTabs).map(tab=>{
      const selected=section===tab.id;
      return <Pressable key={tab.id} accessibilityRole="tab" accessibilityLabel={tab.label}
-       accessibilityState={{selected}} aria-selected={selected} onPress={()=>onSelect(tab.id)}
+       accessibilityState={{selected}} aria-selected={selected} onPress={()=>{if(selected)return;const target=layouts[tab.id];if(target)movePill(tab.id,target);onSelect(tab.id);}}
        onLayout={event=>{const x=Math.round(event.nativeEvent.layout.x),width=Math.round(event.nativeEvent.layout.width);setLayouts(current=>current[tab.id]?.x===x&&current[tab.id]?.width===width?current:{...current,[tab.id]:{x,width}});}}
        style={{minHeight:PROFILE_CONTROL_RHYTHM.sectionTouchHeight,minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0,
         paddingHorizontal:compact?3:7,paddingVertical:PROFILE_SEGMENTED.textPadding,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_SEGMENTED.radius}}>
       {!layout&&selected&&<View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active}}/>}
-      <Text style={{fontSize:adaptive?JOBEEN_TYPE.segmented:compact&&fontScale<=1.15?JOBEEN_TYPE.input-2:JOBEEN_TYPE.input-1,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.segmented}:{}),fontWeight:adaptive&&!selected?"500":"600",color:selected?activeInk:jt.ink,textAlign:"center"}}>{tab.label}</Text>
+      <View style={{position:"relative"}}>
+       {/* Measure every tab with the same weight; the visible label retains its
+           approved selected/unselected weights without resizing the track. */}
+       <Text accessible={false} importantForAccessibility="no-hide-descendants" style={[labelStyle,{fontWeight:"600",opacity:0}]}>{tab.label}</Text>
+       <Text accessible={false} style={[labelStyle,{position:"absolute",left:0,right:0,top:0,fontWeight:adaptive&&!selected?"500":"600",color:selected?activeInk:jt.ink}]}>{tab.label}</Text>
+      </View>
      </Pressable>;
     })}
    </ScrollView>
