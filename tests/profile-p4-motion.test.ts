@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import type {ProfileSection} from "../src/components/ProfileSharedSections.tsx";
-import {scrollProfileWeb} from "../src/lib/profile-section-scroll.ts";
+import * as scroll from "../src/lib/profile-section-scroll.ts";
 import {JOBEEN_CONTROL,PROFILE_SEGMENTED,PROFILE_CONTROL_RHYTHM} from "../src/theme/control-metrics.ts";
 import {royalHiveTypography} from "../src/theme/typography.ts";
 
@@ -26,7 +26,7 @@ function load<T>(path:string,modules:Modules):T{
 function hooks(){
  const slots:unknown[]=[];
  const effects:(()=>void)[]=[];
- let cursor=0;
+ let cursor=0,stateWrites=0;
  const slot=<T>(initial:T)=>{
   const index=cursor++;
   if(!(index in slots))slots[index]=initial;
@@ -36,9 +36,15 @@ function hooks(){
   const index=slot({current});
   return slots[index] as {current:T};
  };
- const useState=<T>(initial:T)=>{
-  const index=slot(initial);
-  return [slots[index],(next:T|((before:T)=>T))=>{slots[index]=typeof next==="function"?(next as (before:T)=>T)(slots[index] as T):next;}];
+ const useState=<T>(initial:T|(()=>T))=>{
+  const index=cursor++;
+  if(!(index in slots))slots[index]=typeof initial==="function"?(initial as ()=>T)():initial;
+  return [slots[index],(next:T|((before:T)=>T))=>{
+   const before=slots[index] as T;
+   const value=typeof next==="function"?(next as (before:T)=>T)(before):next;
+   if(!Object.is(value,before))stateWrites++;
+   slots[index]=value;
+  }];
  };
  const useEffect=(effect:()=>void,deps:unknown[])=>{
   const index=slot<unknown[]|null>(null),prior=slots[index] as unknown[]|null;
@@ -49,6 +55,7 @@ function hooks(){
  return {
   react:{useRef,useState,useEffect,useLayoutEffect:useEffect,useMemo:(factory:()=>unknown)=>factory(),useCallback:(callback:unknown)=>callback},
   render<T>(component:()=>T){cursor=0;const result=component();for(const effect of effects.splice(0))effect();return result;},
+  stateWrites:()=>stateWrites,
  };
 }
 const jsx=(type:string,props:Node["props"]):Node=>({type,props});
@@ -69,9 +76,10 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
  const commands:{y:number;animated:boolean}[]=[];
  const horizontal:{x:number;animated:boolean}[]=[];
  const timing:Timing[]=[];
+ const pendingScroll:(()=>void)[]=[];
  let clock=0;
  const scroller={scrollTo:(command:{y:number;animated:boolean})=>commands.push(command),
-  getScrollableNode:()=>platform==="web"?{scrollTo:({top,behavior}:{top:number;behavior:string})=>commands.push({y:top,animated:behavior==="smooth"})}:undefined};
+  getScrollableNode:()=>platform==="web"?{scrollTo:()=>assert.fail("RN Web overwrites the DOM scrollTo method"),scroll:({top,behavior}:{top:number;behavior:string})=>commands.push({y:top,animated:behavior==="smooth"})}:undefined};
  const reanimated={
   __esModule:true,default:{View:"AnimatedView"},useReducedMotion:()=>reducedMotion,
   useAnimatedStyle:(worklet:()=>unknown)=>worklet,
@@ -94,9 +102,14 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
  };
  const reanimatedHooks={"react-native-reanimated":reanimated};
  const {useProfileSectionNavigation}=load<typeof import("../src/state/useProfileSectionNavigation.ts")>("src/state/useProfileSectionNavigation.ts",{
-  ...reanimatedHooks,react:navHooks.react,"../lib/profile-section-scroll":{scrollProfileWeb},
+  "react-native-reanimated":{...reanimated,
+   useSharedValue:(value:number)=>navHooks.react.useRef({value}).current,
+   useAnimatedScrollHandler:(handler:unknown)=>handler,
+   runOnJS:(callback:(y:number)=>void)=>(y:number)=>pendingScroll.push(()=>callback(y)),
+  },
+  react:navHooks.react,"../lib/profile-section-scroll":scroll,
   "react-native":{
-   Platform:{OS:platform},Animated:{Value:class{},event:(_:unknown,{listener}:{listener:unknown})=>listener},
+   Platform:{OS:platform},Animated:{Value:class{setValue(){}}},
   },
  });
  const {ProfileSectionTabs}=load<typeof import("../src/components/ProfileSharedSections.tsx")>("src/components/ProfileSharedSections.tsx",{
@@ -108,7 +121,8 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
   "../theme/ProfileTypographyScope":{useRoyalHiveTypography:()=>royalHiveTypography(width,true)},
   "../theme/navigation-fade":{sectionSatinGeometry:()=>({}),sectionSatinPath:()=>""},
  });
- let navigation=navHooks.render(useProfileSectionNavigation);
+ const renderNavigation=()=>navHooks.render(()=>useProfileSectionNavigation(owner));
+ let navigation=renderNavigation();
  type ScrollRef=NonNullable<typeof navigation.profileScroll.current>;
  navigation.profileScroll.current=scroller as unknown as ScrollRef;
  navigation.setTabOffset(360);
@@ -116,16 +130,16 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
  const buttons=()=>nodes(tree,node=>node.props.accessibilityRole==="tab");
  const parts=(id:string)=>nodes(tree,node=>node.props.testID===id);
  function render(){
-  navigation=navHooks.render(useProfileSectionNavigation);
+  navigation=renderNavigation();
   tree=tabHooks.render(()=>ProfileSectionTabs({
-   section:navigation.section,onSelect:navigation.selectSection,pinned:navigation.tabsPinned,showPrivateJCards:owner,
+   section:navigation.section,onSelect:navigation.selectSection,pin:navigation.pin,showPrivateJCards:owner,
   })) as unknown as Node;
  }
  render();
- const scroll=nodes(tree,node=>node.type==="ScrollView")[0];
- scroll.props.ref.current={scrollTo:(command:{x:number;animated:boolean})=>horizontal.push(command)};
+ const tabScroll=nodes(tree,node=>node.type==="ScrollView")[0];
+ tabScroll.props.ref.current={scrollTo:(command:{x:number;animated:boolean})=>horizontal.push(command)};
  const viewport=width-(width<380?10:20);
- scroll.props.onLayout({nativeEvent:{layout:{width:viewport}}});
+ tabScroll.props.onLayout({nativeEvent:{layout:{width:viewport}}});
  const minimums=owner?[76,50,61,58,57]:[83,58,68,65];
  const remaining=viewport-minimums.reduce((sum,n)=>sum+n,0)-2*PROFILE_SEGMENTED.horizontalInset;
  const widths=minimums.map(size=>size+Math.max(0,Math.floor(remaining/minimums.length)));
@@ -139,9 +153,12 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
   const frame=style(pill.props.style);
   return {x:frame.transform[0].translateX,width:frame.width};
  }
- function scrollTo(y:number){(navigation.onProfileScroll as unknown as (event:unknown)=>void)({nativeEvent:{contentOffset:{y}}});render();}
+ function scrollFrame(y:number){(navigation.onProfileScroll as unknown as (event:unknown)=>void)({contentOffset:{y}});}
+ function flushScroll(){for(const callback of pendingScroll.splice(0))callback();}
+ function scrollTo(y:number){scrollFrame(y);flushScroll();render();}
  return {
-  buttons,parts,render,geometry,layouts,commands,horizontal,timing,scrollTo,
+  buttons,parts,render,geometry,layouts,commands,horizontal,timing,scrollTo,scrollFrame,flushScroll,
+  navigationWrites:navHooks.stateWrites,
   navigation:()=>navigation,press:(index:number)=>buttons()[index].props.onPress(),
   advance:(ms:number)=>{clock+=ms;},
  };
@@ -205,20 +222,48 @@ test("The vertical accordion honors reversals and real scroll position on Androi
   f.scrollTo(270);f.press(2);f.render();
   assert.deepEqual(f.commands,[{y:360,animated:true}]);
   f.scrollTo(110);
-  assert.equal(f.navigation().tabsPinned,false);
+  assert.equal(f.navigation().pin.getSnapshot(),false);
   assert.equal(f.commands.length,1,"A direction reversal must not trigger another scroll");
   f.navigation().onScrollBeginDrag();
   f.press(0);f.render();
   assert.deepEqual(f.commands.at(-1),{y:360,animated:true});
   f.scrollTo(361);f.press(4);f.render();
-  assert.equal(f.navigation().tabsPinned,true);
+  assert.equal(f.navigation().pin.getSnapshot(),true);
   assert.equal(f.commands.length,2,"At the pin point a tap does not move the vertical scroll");
   f.scrollTo(840);f.press(1);f.render();
   assert.deepEqual(f.commands.at(-1),{y:360,animated:false});
   f.scrollTo(360);f.scrollTo(349);f.scrollTo(120);f.scrollTo(0);
-  assert.equal(f.navigation().tabsPinned,false);
+  assert.equal(f.navigation().pin.getSnapshot(),false);
   assert.equal(f.commands.length,3);
  }
+});
+
+test("Android pins its in-flow menu from the same UI sample as the hero, even with React behind",()=>{
+ const f=mount(320,true);
+ const {pin,heroStyle,tabsStyle,androidSticky}=f.navigation();
+ const pinStates:boolean[]=[];
+ const unsubscribe=pin.subscribe(()=>pinStates.push(pin.getSnapshot()));
+ const capsule=f.geometry();
+ const writes=f.navigationWrites();
+ assert.equal(androidSticky,true);
+ for(const y of [-8,0,307,353,358,359,360,361,394,800,415,360,358,340,120,0]){
+  f.scrollFrame(y);
+  const tabsY=360-y+style(tabsStyle).transform[0].translateY;
+  assert.equal(tabsY,Math.max(0,360-y),"The menu stays at its measured anchor or the viewport top");
+  assert.equal(style(heroStyle).transform[0].translateY,Math.max(0,Math.min(320,y/2)));
+  assert.deepEqual(f.geometry(),capsule,"Vertical scrolling must not touch the selection capsule");
+ }
+ assert.deepEqual(pinStates,[],"The UI position does not require a React commit");
+ f.flushScroll();
+ assert.deepEqual(pinStates,[true,false],"Only the pin crossings notify the shadow and controls");
+ assert.equal(f.navigationWrites(),writes,"The profile screen receives no React state writes from a scroll frame");
+ assert.deepEqual(f.commands,[],"User scrolling never issues a second scroll command");
+ unsubscribe();
+});
+
+test("Visitor chrome keeps its approved position and opacity through the same retreat interval",()=>{
+ assert.deepEqual([0,300,308,334,360,500,350,308].map(y=>scroll.profileChromeRetreat(y,360,52)),
+  [0,0,0,0.5,1,1,42/52,0]);
 });
 test("Reduced motion snaps on the same committed section, and route selection leaves vertical position alone",()=>{
  const f=mount(320,true,true);
