@@ -23,14 +23,14 @@ test("Own appearance loads both faces in one remote read, never a visitor cache"
  assert.ok(card.includes("if(!showOwnerActions){"));
  assert.ok(card.includes("readPublicJCardAppearances(ownerId,scope)"));
 });
-test("Cover caching is owner-only; history retains exact session; Wallet never displays stale visitors on reentry",()=>{
+test("Cover caching is owner-only; history retains exact session; Wallet previews remain bounded to an authorized session",()=>{
  const cover=read("src/components/JCardSharedCover.tsx"),profile=read("src/app/(tabs)/profile.tsx"),wallet=read("src/components/SavedJCardsGallery.tsx");
  assert.ok(cover.includes("if(owner){const cached=await readOwnCoverMemory(target,scope)"));
  assert.ok(cover.includes("if(!owner)setLoaded(null)"));
  assert.ok(cover.includes("await rememberOwnCover(target!,origin,{path:null,url:null})"));
  assert.ok(profile.includes("previous.owner===ownerId&&previous.session===workspaceSession?previous:null"));
  assert.ok(profile.includes("useMemo(()=>Animated.multiply"));
- assert.ok(wallet.includes("const next=await listSavedJCards(owner,scope)"));
+ assert.ok(wallet.includes("await warmWallet(owner,scope)"));
  assert.ok(wallet.includes("catalogRequest.then"));
  assert.ok(wallet.includes("setReady(false);setItems([])"));
 });

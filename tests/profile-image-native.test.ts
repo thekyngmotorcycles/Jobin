@@ -4,7 +4,10 @@ import {test} from "node:test";
 const read=(name:string)=>readFileSync(name,"utf8");
 test("Native profile image optimization keeps the approved geometry and no persistent image cache",()=>{
  const image=read("src/components/ProfileImage.tsx");
- assert.match(image,/cachePolicy="none"/);
+ assert.match(image,/cachePolicy=\{publicMemory\?"memory":"none"\}/);
+ assert.match(image,/cacheKey:memoryScope\+":"\+uri/);
+ assert.match(image,/const publicMemory=!!memoryScope&&isPublicWalletImage\(uri\)/);
+ assert.ok(!image.includes('"memory-disk"'));
  assert.match(image,/recyclingKey=\{uri\}/);
  assert.match(image,/animate&&!reduceMotion\?100:0/);
  assert.match(image,/Platform.OS==="web"/);

@@ -48,7 +48,7 @@ test("Both own and public profile have separate scrolling hero, sticky tabs and 
  assert.ok(ui.includes("stickyHeaderIndices={stickyHeaderIndices}"));
 });
 test("Creator Home uses real published work without inventing live viewers",()=>{
- assert.ok(owner.includes('mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>'));
+ assert.ok(owner.includes('mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} expectedSession={workspaceSession} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>'));
  assert.ok(visitor.includes('section==="grid"'));
  assert.ok(owner.includes('ProfileOwnedPosts filter="all"'));
  assert.ok(visitor.includes('ProfilePublicPosts userId={resource.data.id} filter={section==="grid"?"all"'));

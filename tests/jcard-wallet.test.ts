@@ -21,7 +21,7 @@ test("Groups reflect real public categories only; hidden and personal cards rema
 test("Wallet uses shared typography, horizontal real cards and scoped fresh reads without false usage labels",()=>{
  const s=readFileSync("src/components/SavedJCardsGallery.tsx","utf8");
  assert.ok(s.includes("useRoyalHiveTypography()"));assert.ok(s.includes("<WalletStack"));
- assert.ok(s.includes("listSavedJCards(owner,scope)"));assert.ok(s.includes("await assertMessageScope(scope)"));
+ assert.ok(s.includes("await warmWallet(owner,scope)"));assert.ok(s.includes("await assertMessageScope(scope)"));
  assert.ok(s.includes("!item.available||!validAction"));assert.ok(s.includes('useState<WalletOrder>("favorite")'));
  assert.ok(s.includes("setSelected(key)"));assert.ok(s.includes("recordWalletOpen(item,owner,scope)"));assert.ok(!s.includes("DEMO_SAVED_JCARDS"));
 });
@@ -226,7 +226,7 @@ test("W3.3 minimal toolbar, front card and selected-card validation",()=>{
  assert.ok(!ui.includes(">Ordenar JCards<"));assert.ok(!ui.includes('accessibilityLabel="Actualizar mis JCards"'));
  assert.ok(ui.includes('mode==="categories"'));assert.ok(ui.includes('mode==="groups"'));
  assert.ok(ui.includes("listSavedJCards(owner,scope,item)"));assert.ok(api.includes('previewRequest.eq("target_id",only.targetId).eq("card_side",only.side)'));
- assert.ok(ui.includes("mergeWalletProjection(old,next)"));assert.ok(ui.includes("walletMoveKeys(snapshot.keys"));
+ assert.ok(ui.includes("mergeWalletProjection(old,verified.items)"));assert.ok(ui.includes("walletMoveKeys(snapshot.keys"));
  assert.ok(stack.includes("index===p.items.length-1"));assert.ok(stack.includes("useAnimatedStyle"));assert.ok(stack.includes("runOnJS(jsMove)"));
  assert.ok(!stack.includes(".runOnJS(true)"));assert.ok(!ui.includes("AsyncStorage"));
 });

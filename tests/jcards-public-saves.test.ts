@@ -46,9 +46,10 @@ test("Saved collection is readable and editable only by the user who saved it",(
  assert.ok(api.includes("setSavedJCardFavorite"));
  assert.ok(api.includes("removeSavedJCard"));
 });
-test("Gallery supports search, favorite and remove, and loads fresh on focus",()=>{
+test("Gallery supports search, favorite and remove, and restores scoped previews on focus",()=>{
  assert.ok(gallery.includes("useFocusEffect"));
- assert.ok(gallery.includes("listSavedJCards(owner,scope)"));
+ assert.ok(gallery.includes("await warmWallet(owner,scope)"));
+ assert.ok(gallery.includes("await readWalletPreview(owner,scope)"));
  assert.ok(gallery.includes("Buscar en mis JCards"));
  assert.ok(gallery.includes('label:"Favoritas"'));
  assert.ok(gallery.includes("setSavedJCardFavorite"));

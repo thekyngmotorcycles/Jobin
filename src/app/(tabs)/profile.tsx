@@ -18,6 +18,8 @@ import {useRef} from "react";
 import type {ProfileContactsHandle} from "../../components/ProfileFollowCounts";
 import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileSection,type ProfileAboutSide} from "../../components/ProfileSharedSections";
 import {SavedJCardsGallery} from "../../components/SavedJCardsGallery";
+import {warmWallet} from "../../lib/saved-jcards";
+import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
 import {ProfessionalHistoryGrid} from "../../components/ProfessionalHistoryGrid";
 import {useReducedMotion} from "react-native-reanimated";
 import {ProfileOwnedPosts} from "../../components/ProfileOwnedPosts";
@@ -367,6 +369,13 @@ function ProfileScreen(){
   });
 
   const heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory;
+  // No prefetch on Home, before the hero is ready, or while Wallet itself loads.
+  useFocusEffect(useCallback(()=>{
+   if(!heroReady||!ownerId||!workspaceSession||mode==="jcards")return;
+   const scope={owner:ownerId,session:workspaceSession};
+   const timer=setTimeout(()=>{void warmWallet(ownerId,scope).catch(()=>{});},WALLET_PRELOAD_DELAY_MS);
+   return()=>clearTimeout(timer);
+  },[heroReady,ownerId,workspaceSession,mode]));
   const heroError=presentation.error||(historyError?"No se pudo cargar la experiencia. Reintenta.":"");
   const retryHero=()=>{workspace.reload();presentation.reload();retryHistory();};
   return (
@@ -430,7 +439,7 @@ function ProfileScreen(){
           <ProfileSectionTabs section={mode} onSelect={selectSection} pinned={tabsPinned} showPrivateJCards/>
         </View>
         <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
-        {mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}
+        {mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} expectedSession={workspaceSession} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}
         {mode==="live"&&ownerId&&<ProfileCreatorCard kind="live" activeLive={currentLive}/>}
          {mode==="videos"&&ownerId&&<ProfileCreatorCard kind="flash"/>}
          {mode === "cv" && <ProfileAboutSelector side={aboutSide} onSelect={setAboutSide}/>}
