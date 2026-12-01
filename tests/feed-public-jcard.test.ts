@@ -16,6 +16,9 @@ const routeSource=readFileSync("src/app/jcard.tsx","utf8");
 const {outputText}=ts.transpileModule(routeSource,{
  fileName:"jcard.tsx",compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}
 });
+const navigationJs=ts.transpileModule(readFileSync("src/state/useProfileSectionNavigation.ts","utf8"),{
+ compilerOptions:{module:ts.ModuleKind.CommonJS},
+}).outputText;
 
 type Element={type:string|(()=>Element);props:Record<string,unknown>};
 function find(node:unknown,type:string):Element|undefined{
@@ -43,13 +46,13 @@ function mount(config:{
   react:{useState:(initial:unknown)=>{
    const index=cursor++;
    if(!(index in state))state[index]=initial;
-   return [state[index],(next:unknown)=>{state[index]=next;}];
+   return [state[index],(next:unknown)=>{state[index]=typeof next==="function"?next(state[index]):next;}];
   },useRef:(initial:unknown)=>refs[refCursor++]??(refs[refCursor-1]={current:initial}),
   useMemo:(factory:()=>unknown,deps:readonly unknown[])=>{
    const index=memoCursor++,prior=memos[index];
    if(prior&&prior.deps.length===deps.length&&deps.every((value,i)=>Object.is(value,prior.deps[i])))return prior.value;
    const value=factory();memos[index]={deps:[...deps],value};return value;
-  },useCallback:(fn:unknown)=>fn,useEffect:()=>{}},
+  },useCallback:(fn:unknown)=>fn,useEffect:()=>{},useLayoutEffect:()=>{}},
   "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"Fragment"},
   "react-native":{Platform:{OS:"android"},Animated:{Value:AnimatedValue,multiply:()=>new AnimatedValue(),event:()=>()=>{}},
    useWindowDimensions:()=>({height:720,width:320,fontScale:1})},
@@ -86,7 +89,11 @@ function mount(config:{
   }}
  };
  const components=new Proxy({}, {get:(_target,key)=>String(key)});
- new Function("require","module","exports",outputText)((name:string)=>modules[name]??components,module,module.exports);
+ const requireFixture=(name:string)=>modules[name]??components;
+ const navigationModule={exports:{}};
+ new Function("require","exports",navigationJs)(requireFixture,navigationModule.exports);
+ modules["../state/useProfileSectionNavigation"]=navigationModule.exports;
+ new Function("require","module","exports",outputText)(requireFixture,module,module.exports);
  const {default:Page}=module.exports as {default:()=>Element};
  function render(){
   cursor=0;refCursor=0;memoCursor=0;effects.length=0;

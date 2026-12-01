@@ -19,8 +19,8 @@ test("Saved JCards are private; visitor tabs do not expose owner gallery",()=>{
  assert.ok(tabs.includes("showPrivateJCards=false"));
  assert.ok(!visitor.includes("showPrivateJCards"));
  assert.ok(!visitor.includes("SavedJCardsGallery"));
- assert.ok(owner.includes('useState<Mode>("grid")'));
- assert.ok(visitor.includes('useState<ProfileSection>("grid")'));
+ assert.ok(owner.includes('useProfileSectionNavigation()'));
+ assert.ok(visitor.includes('useProfileSectionNavigation()'));
 });
 test("Saved JCards are live references; only a genuinely empty collection shows an empty state",()=>{
  assert.ok(gallery.includes("Todavía no guardaste ninguna JCard"));
@@ -36,6 +36,6 @@ test("Preserve both already-approved parallax accordion interactions verbatim",(
   assert.ok(page.includes("stickyHeaderIndices"));
   assert.equal(page.includes("topHeaderOffset=profileScrollY.interpolate("),page===visitor,"Only visitor retains top navigation retreat");
   assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"));
-  assert.ok(page.includes("setTabsPinned"));
+  assert.ok(page.includes("pinned={tabsPinned}"));
  }
 });
