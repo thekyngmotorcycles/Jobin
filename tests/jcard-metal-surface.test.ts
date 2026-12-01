@@ -13,12 +13,12 @@ test("Metal finish is static with broad corner light, no dark central stripe",()
  assert.equal((read("src/components/JobinCard.tsx").match(/appearance==="original"&&artSize\.width>0&&<JCardMetalSurface/g)||[]).length,2);
  assert.match(read("src/components/JCardPremiumTexture.tsx"),/t\.pattern==="solid".*NativeGradient/);
 });
-test("Gallery uses exact profile renderer, 3 free choices and decorative locks",()=>{
+test("Gallery uses exact profile renderer, 5 free choices and decorative locks",()=>{
  const sample=read("src/components/JCardPremiumSample.tsx"),gallery=read("src/app/jcard-backgrounds.tsx"),catalog=read("src/theme/jcard-premium-backgrounds.ts"),card=read("src/components/JobinCard.tsx");
  assert.match(sample,/<JobinCard.*awardsInAbout profileInset=\{16\}.*previewOnly previewAppearance=\{id\}/);
  assert.doesNotMatch(sample,/QRCode|Nombre de ejemplo/);
  assert.match(card,/appearance=\{previewAppearance\?\?appearance\}/);
- assert.match(catalog,/JCARD_FREE_IDS=\["original","paper-light","paper-dark"\]/);
+ assert.match(catalog,/JCARD_FREE_IDS=\["original","paper-light","paper-dark","paper-sand","paper-slate"\]/);
  assert.match(gallery,/JCARD_BACKGROUND_GROUPS\.map/);
  assert.match(gallery,/name="lock-closed-outline"/);
  assert.doesNotMatch(gallery,/setGroup|scrollTo|disabled=\{[^}]*isPremiumBackground/);
@@ -31,7 +31,7 @@ test("Paper materials reuse the approved local source and never change Royal Hiv
  const groups=catalog.slice(catalog.indexOf("export const JCARD_BACKGROUND_GROUPS="),catalog.indexOf("export function isPremiumBackground"));
  assert.doesNotMatch(groups,/JCARD_CLASSIC_BACKGROUNDS|JCARD_PREMIUM_BACKGROUNDS|JCARD_FINISH_BACKGROUNDS/);
  assert.match(groups,/label:"Papel",access:"Gratis"/);
- assert.match(catalog,/getPremiumBackground\(id:string\)\{return \[\.\.\.JCARD_CLASSIC_BACKGROUNDS,\.\.\.JCARD_PREMIUM_BACKGROUNDS,\.\.\.JCARD_FINISH_BACKGROUNDS,\.\.\.JCARD_PAPER_BACKGROUNDS,JCARD_NO_BACKGROUND\]/);
+ assert.match(catalog,/getPremiumBackground\(id:string\)\{return \[\.\.\.JCARD_CLASSIC_BACKGROUNDS,\.\.\.JCARD_PREMIUM_BACKGROUNDS,\.\.\.JCARD_FINISH_BACKGROUNDS,\.\.\.JCARD_PAPER_BACKGROUNDS,JCARD_NO_BACKGROUND,\.\.\.JCARD_PLASTIC_BACKGROUNDS,\.\.\.JCARD_METAL_BACKGROUNDS\]/);
  assert.match(texture,/if\(id==="original"\)return null/);
  assert.match(texture,/if\(id==="paper-light"\|\|id==="paper-dark"\)return <PaperSurface/);
  assert.match(texture,/transition=\{0\}/);

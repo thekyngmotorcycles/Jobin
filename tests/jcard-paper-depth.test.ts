@@ -6,6 +6,8 @@ test("Paper depth is exactly 2.5 dp and never assigned to other backgrounds",()=
  assert.equal(JCARD_PAPER_DEPTH,2.5);
  assert.ok(paperMaterial("paper-light"));
  assert.ok(paperMaterial("paper-dark"));
+ assert.ok(paperMaterial("paper-sand"));
+ assert.ok(paperMaterial("paper-slate"));
  assert.notEqual(paperMaterial("paper-light")?.edge,paperMaterial("paper-dark")?.edge);
  for(const id of ["original","classic-navy","finish-pearl-paper","finish-black-titanium"])assert.equal(paperMaterial(id),undefined);
 });
