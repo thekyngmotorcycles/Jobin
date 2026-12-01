@@ -1,3 +1,14 @@
+## Norma obligatoria de presentación visual — orden del propietario, 2026-11-30
+
+**Leer y aplicar antes de cada tarea o reanudación, incluso en un chat nuevo.** Vinculante para ChatGPT, Codex, Work y cualquier colaborador de Jobin. La preferencia no es opcional ni depende de recordar conversaciones anteriores.
+
+- Toda propuesta o comparación visual de UI, tarjetas, materiales, menús, animaciones y distribución debe acompañarse de gráficos vectoriales SVG de fidelidad intermedia, integrados en la respuesta, con una explicación breve junto a cada alternativa.
+- Mostrar la composición, posiciones, tamaños y proporciones, colores, bordes, sombras, profundidad y textura esquemática cuando sean relevantes. Mantener las mismas dimensiones de referencia entre alternativas; indicar las medidas propuestas en dp y aclarar cualquier exageración gráfica. Para JCards, conservar la geometría y distribución aprobadas, no inventar otra tarjeta.
+- Usar formas vectoriales, degradados suaves y patrones ligeros; miniaturas con suficiente detalle para entender la propuesta en el móvil, sin fotografías ficticias ni pósteres. No usar diagramas ASCII, líneas de caracteres, cajas de texto como sustituto del gráfico ni explicaciones exclusivamente textuales para un diseño visual.
+- **Prohibido invocar generación de imágenes (incluidas imágenes rasterizadas que imiten un estilo vectorial) para estas propuestas**, salvo solicitud expresa y específica del propietario de una imagen elaborada. Pedir una propuesta visual o un gráfico SVG no es autorización de generación de imágenes. Si el medio no admite SVG integrado, usar un SVG real creado por código como alternativa, no convertirlo en una imagen generada.
+- Ofrecer las alternativas solicitadas (habitualmente tres cuando hay que elegir), con diferencias claras, una recomendación breve y las consecuencias de rendimiento cuando correspondan. No repetir la misma información en varias listas. No implementar diseños ni sustituir recursos aprobados sin autorización.
+- Comprobación previa a enviar: ¿es un gráfico vectorial real, de detalle intermedio, legible en móvil, acompañado de texto breve y fiel al diseño existente? Si no cumple, corregir la propuesta antes de entregarla. No pedir al propietario que vuelva a explicar esta norma.
+
 ## Autorización permanente de OTA Android compatible — propietario, 2026-11-27
 
 El propietario concede autorización permanente para publicar OTA compatibles de desarrollo, sin una nueva confirmación por entrega. Esta excepción específica prevalece sobre toda exigencia anterior de aprobación separada por SHA o prohibición de publicación automática de OTA de desarrollo; NO modifica la obligación de aprobar el trabajo, diseño y merge a development antes de integrar. No equivale a permiso para otros despliegues.

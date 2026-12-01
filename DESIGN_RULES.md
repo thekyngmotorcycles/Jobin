@@ -1,5 +1,16 @@
 # Jobeen — DESIGN_RULES.md
 
+## Norma obligatoria de presentación visual — orden del propietario, 2026-11-30
+
+**Leer y aplicar antes de cada tarea o reanudación, incluso en un chat nuevo.** Vinculante para ChatGPT, Codex, Work y cualquier colaborador de Jobin. La preferencia no es opcional ni depende de recordar conversaciones anteriores.
+
+- Toda propuesta o comparación visual de UI, tarjetas, materiales, menús, animaciones y distribución debe acompañarse de gráficos vectoriales SVG de fidelidad intermedia, integrados en la respuesta, con una explicación breve junto a cada alternativa.
+- Mostrar la composición, posiciones, tamaños y proporciones, colores, bordes, sombras, profundidad y textura esquemática cuando sean relevantes. Mantener las mismas dimensiones de referencia entre alternativas; indicar las medidas propuestas en dp y aclarar cualquier exageración gráfica. Para JCards, conservar la geometría y distribución aprobadas, no inventar otra tarjeta.
+- Usar formas vectoriales, degradados suaves y patrones ligeros; miniaturas con suficiente detalle para entender la propuesta en el móvil, sin fotografías ficticias ni pósteres. No usar diagramas ASCII, líneas de caracteres, cajas de texto como sustituto del gráfico ni explicaciones exclusivamente textuales para un diseño visual.
+- **Prohibido invocar generación de imágenes (incluidas imágenes rasterizadas que imiten un estilo vectorial) para estas propuestas**, salvo solicitud expresa y específica del propietario de una imagen elaborada. Pedir una propuesta visual o un gráfico SVG no es autorización de generación de imágenes. Si el medio no admite SVG integrado, usar un SVG real creado por código como alternativa, no convertirlo en una imagen generada.
+- Ofrecer las alternativas solicitadas (habitualmente tres cuando hay que elegir), con diferencias claras, una recomendación breve y las consecuencias de rendimiento cuando correspondan. No repetir la misma información en varias listas. No implementar diseños ni sustituir recursos aprobados sin autorización.
+- Comprobación previa a enviar: ¿es un gráfico vectorial real, de detalle intermedio, legible en móvil, acompañado de texto breve y fiel al diseño existente? Si no cumple, corregir la propuesta antes de entregarla. No pedir al propietario que vuelva a explicar esta norma.
+
 ## G1.3 — grosor de papel, opción B (2026-11-30)
 
 Propietario confirma textura G1.2 mejorada (development 2622a464, OTA grupo 040405a7-0160-4469-8338-31ae2b998553, CI 46478821295, visor 29328f2a READY) y aprueba grosor de 2.5 dp para Paper Light/Dark. Conserva ambos WebP, colores, medidas, retrato, datos, resto de fondos y Royal Hive. Elimina doble línea decorativa solo en papel, añade canto mate inferior y sombra del material en reposo, proyecta canto lateral durante giro existente y evita reflejo móvil sobre cara papel. La proyección es una simulación 2.5D con perspectiva y escala, no un motor 3D nuevo. Respeta cara visible y vista previa fija. Sin nuevas dependencias, APK, SQL ni cambios de permisos. Pendiente CI y validación visual física. Norma reiterada: propuestas con gráficos vectoriales intermedios, posiciones y medidas, no ASCII ni mockups elaborados; informes breves.
