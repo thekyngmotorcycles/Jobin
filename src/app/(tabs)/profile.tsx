@@ -10,7 +10,7 @@ import {assertMessageScope,captureMessageScope,type MessageScope} from "../../li
 import {identityVerified} from "../../lib/identity-status";
 import {pickBusinessGalleryPhoto,uploadBusinessPhoto} from "../../lib/business-media";
 import {assertAccountOwner} from "../../lib/account-scope";
-import {EMPTY_BUSINESS_CARD,readScopedBusinessCard,writeScopedBusinessCard,clearBusinessCardMemory} from "../../lib/business-card-cache";
+import {EMPTY_BUSINESS_CARD,readScopedBusinessCard,writeScopedBusinessCard,clearBusinessCardMemory,refreshScopedBusinessCard} from "../../lib/business-card-cache";
 import { employmentMonths,experienceLabel } from "../../lib/employment";
 import { loadCloudHistory,readCloudBusiness,writeCloudHistory,deleteCloudHistory,writeCloudBusiness,readBusinessRating } from "../../lib/jcard-cloud";
 import { useTabClearance } from "../../theme/navigation";
@@ -127,6 +127,7 @@ function ProfileScreen(){
   const [businessCategoryQuery,setBusinessCategoryQuery]=useState("");
   const [business,setBusiness]=useState<BusinessCardData>(EMPTY_BUSINESS_CARD);
   const [businessOwner,setBusinessOwner]=useState("");
+  const [businessSession,setBusinessSession]=useState("");
   const businessScope=useRef<MessageScope|null>(null),businessRevision=useRef(0);
   const [businessDraft,setBusinessDraft]=useState({name:"",opened:"",closed:"",services:"",category:"",email:"",emailSecondary:"",phone:"",phoneSecondary:"",phoneLabel:"",phoneSecondaryLabel:"",location:""});
   // Business records are loaded only for the authenticated owner below; never import an unscoped legacy card.
@@ -135,7 +136,7 @@ function ProfileScreen(){
   const [businessImageBusy,setBusinessImageBusy]=useState(false);
   async function replaceBusinessImage(slot:"banner"|"avatar"){
    const scope=businessScope.current;
-   if(!scope||scope.owner!==businessOwner||scope.owner!==workspace.data?.card.id||businessImageBusy)return;
+   if(!scope||scope.owner!==businessOwner||scope.session!==businessSession||scope.owner!==workspace.data?.card.id||businessImageBusy)return;
    if(slot==="avatar"){router.push({pathname:"/personal-avatar-editor",params:{target:"business"}});return;}
    setBusinessImageBusy(true);
    try{
@@ -228,7 +229,8 @@ function ProfileScreen(){
   const owner=workspace.data?.card.id,generation=++businessRevision.current;
   let active=true;
   const valid=()=>active&&businessRevision.current===generation;
-  businessScope.current=null;setBusinessOwner("");setBusiness(EMPTY_BUSINESS_CARD);
+  // Do not blank an already authorized owner/session while refreshing on focus.
+   businessScope.current=null;
   if(!owner||!workspaceSession)return()=>{active=false;};
   void(async()=>{
    let scope:MessageScope|null=null;
@@ -238,20 +240,18 @@ function ProfileScreen(){
     if(consumePersonalPhotoChange(scope))void workspace.reload();
     const cached=await readScopedBusinessCard(owner,scope);
     if(!valid())return;
-    if(cached){setBusiness(cached);setBusinessOwner(owner);}
-    const row=await readCloudBusiness(owner,scope);
+    if(cached){businessScope.current=scope;setBusiness(cached);setBusinessOwner(owner);setBusinessSession(scope.session);}
+    const current=await refreshScopedBusinessCard(owner,scope);
     await assertMessageScope(scope);
     if(!valid())return;
-    const current={...EMPTY_BUSINESS_CARD,...(row??{})};
-    clearBusinessCardMemory();
-    if(row)await writeScopedBusinessCard(owner,current,scope);
-    if(!valid())return;
-    businessScope.current=scope;setBusiness(current);setBusinessOwner(owner);
+    businessScope.current=scope;setBusiness(current);setBusinessOwner(owner);setBusinessSession(scope.session);
    }catch{
     if(!valid())return;
     const cached=scope?await readScopedBusinessCard(owner,scope).catch(()=>null):null;
     if(valid()){
-     businessScope.current=null;setBusiness(cached??EMPTY_BUSINESS_CARD);setBusinessOwner(cached?owner:"");
+     businessScope.current=null;
+     if(cached&&scope){setBusiness(cached);setBusinessOwner(owner);setBusinessSession(scope.session);}
+     // Existing data is shown only if its owner AND session still match.
      setNotice("No se pudo sincronizar la JCard de negocio. Verifica tu conexión.");
     }
    }
@@ -369,7 +369,7 @@ function ProfileScreen(){
   });
 
   const heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory;
-  // No prefetch on Home, before the hero is ready, or while Wallet itself loads.
+  // Fallback prefetch when Home was skipped; warmWallet coalesces same-session requests.
   useFocusEffect(useCallback(()=>{
    if(!heroReady||!ownerId||!workspaceSession||mode==="jcards")return;
    const scope={owner:ownerId,session:workspaceSession};
@@ -411,6 +411,7 @@ function ProfileScreen(){
       <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={[1]} scrollEventThrottle={16} scrollEnabled={!walletDragging}
         style={{flex:1}}
         contentInsetAdjustmentBehavior="never"
+        overScrollMode="never" bounces={false} removeClippedSubviews={false}
         onScroll={Animated.event([{nativeEvent:{contentOffset:{y:profileScrollY}}}],{
           useNativeDriver:true,
           listener:(event:NativeSyntheticEvent<NativeScrollEvent>)=>{
@@ -421,7 +422,7 @@ function ProfileScreen(){
         showsVerticalScrollIndicator={false}>
         <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
         <ProfileIdentityHeader
-          card={workspace.data?.card&&heroReady&&presentation.current ? <><JobinCard ownAppearance={presentation.current.appearance} ownCover={presentation.current.cover} onOwnCoverChange={presentation.updateCover} card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} profileCoverScope={workspace.scope} ownerQuickActions={{onMore:openProfileMenu,onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
+          card={workspace.data?.card&&heroReady&&presentation.current ? <><JobinCard ownAppearance={presentation.current.appearance} ownCover={presentation.current.cover} onOwnCoverChange={presentation.updateCover} card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id&&businessSession===workspaceSession?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} profileCoverScope={workspace.scope} ownerQuickActions={{onMore:openProfileMenu,onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
             {!!workspace.error&&isJCardConnectivityError(workspace.error)&&<View style={{marginTop:12,paddingHorizontal:16}}>
               <JCardOfflineNotice retry={workspace.reload} cached/>
             </View>}
@@ -443,7 +444,7 @@ function ProfileScreen(){
         {mode==="live"&&ownerId&&<ProfileCreatorCard kind="live" activeLive={currentLive}/>}
          {mode==="videos"&&ownerId&&<ProfileCreatorCard kind="flash"/>}
          {mode === "cv" && <ProfileAboutSelector side={aboutSide} onSelect={setAboutSide}/>}
-        {mode==="cv"&&aboutSide==="business"&&ownerId&&<ProfileBusinessAbout business={businessOwner===ownerId&&businessScope.current?.owner===ownerId&&businessScope.current?.session===workspaceSession?business:undefined} target={ownerId} scope={businessScope.current?.owner===ownerId&&businessScope.current?.session===workspaceSession?businessScope.current:null} onEdit={editBusiness}/>}
+        {mode==="cv"&&aboutSide==="business"&&ownerId&&<ProfileBusinessAbout business={businessOwner===ownerId&&businessSession===workspaceSession?business:undefined} target={ownerId} scope={businessScope.current?.owner===ownerId&&businessScope.current?.session===workspaceSession?businessScope.current:null} onEdit={editBusiness}/>}
         {mode === "cv" && aboutSide==="personal" && (
           <View style={{gap:PROFILE_CONTROL_RHYTHM.gap}}>
             {ownerId&&workspace.scope?.owner===ownerId&&<ProfilePersonalContact target={ownerId} scope={workspace.scope}/>}
