@@ -1,9 +1,10 @@
+import {isRenderedMaterial} from "../theme/jcard-material-finish";
 import {JCardMaterialSurface} from "./JCardMaterialSurface";
 import {JCardAdditionalFinishes} from "./JCardAdditionalFinishes";
 import {JCardFinishArtwork} from "./JCardFinishArtwork";
 import {memo,useMemo,useId} from "react";
 import {Image as WebImage,Platform,StyleSheet,View} from "react-native";
-import {Image as ExpoImage} from "expo-image";
+import {Image as ExpoImage,type ImageProps} from "expo-image";
 import {LinearGradient as NativeGradient} from "expo-linear-gradient";
 import Svg,{Defs,LinearGradient,Stop,Rect,Path} from "react-native-svg";
 import {getPremiumBackground,JCARD_PREMIUM_QR_COLORS,JCARD_CLASSIC_RELIEF,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
@@ -28,10 +29,10 @@ function PaperSurface({id,width,height,base,grainOpacity=1}:{id:keyof typeof PAP
  </View>;
 }
 /** Visual preview only. Does not grant membership or change the saved JCard. */
-function PremiumTexture({id,width=160,height=210}:{id:JCardPremiumBackgroundId;width?:number;height?:number}){
+function PremiumTexture({id,width=160,height=210,detail=false,active=true,priority}:{id:JCardPremiumBackgroundId;width?:number;height?:number;detail?:boolean;active?:boolean;priority?:ImageProps["priority"]}){
  const t=getPremiumBackground(id);
  const uid=useId().replace(/[^a-zA-Z0-9]/g,"");
- const paths=useMemo(()=>Array.from({length:13},(_,i)=>{
+ const paths=useMemo(()=>!t||isRenderedMaterial(id)||t.pattern==="paper"||t.pattern==="solid"||t.pattern.startsWith("finish-")?[]:Array.from({length:13},(_,i)=>{
   const n=i*12;
   switch(t?.pattern){
    case "ripple":return `M ${-60+n} 220 Q ${90+n} 115 ${-35+n} -20`;
@@ -44,14 +45,14 @@ function PremiumTexture({id,width=160,height=210}:{id:JCardPremiumBackgroundId;w
    case "mist":return `M -30 ${n*1.7} C 40 ${n*1.7-20} 110 ${n*1.7+20} 190 ${n*1.7-15}`;
    case "dune":return `M -30 ${n*1.8} Q 75 ${n*1.8-65} 190 ${n*1.8+10}`;
   }
- }),[t?.pattern]);
+ }),[id,t]);
  if(!t)return null;
  if(t.pattern.startsWith("finish-")&&id!=="finish-nocturne"&&id!=="finish-neon-carbon"&&id!=="finish-pearl-paper")return <JCardAdditionalFinishes id={id} width={width} height={height}/>;
  if(t.pattern.startsWith("finish-"))return <JCardFinishArtwork id={id} width={width} height={height}/>;
  if(id==="original")return null;
  if(id==="paper-light"||id==="paper-dark")return <PaperSurface id={id} width={width} height={height} base={t.base}/>;
  if(id==="paper-sand"||id==="paper-slate")return <PaperSurface id="paper-light" width={width} height={height} base={t.base} grainOpacity={0.13}/>;
- if(t.pattern.startsWith("plastic-")||t.pattern.startsWith("metal-"))return <JCardMaterialSurface pattern={t.pattern} base={t.base} line={t.line} width={width} height={height}/>;
+ if(isRenderedMaterial(id))return <JCardMaterialSurface key={id} id={id} width={width} height={height} detail={detail} active={active} priority={priority}/>;
  // Preserve the selected pigment. Native gradient respects alpha, unlike the SVG
  // stop-color alpha path that appeared as an opaque white overlay on Android.
  if(t.pattern==="solid")return <View pointerEvents="none" style={{width,height,backgroundColor:t.base,overflow:"hidden"}}><NativeGradient colors={t.ink===JCARD_PREMIUM_QR_COLORS.paper?JCARD_CLASSIC_RELIEF.dark:JCARD_CLASSIC_RELIEF.light} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/></View>;

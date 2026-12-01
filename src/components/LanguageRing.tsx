@@ -1,5 +1,6 @@
+import {JCardMaterialText} from "./JCardMaterialDetails";
 import Svg,{Path,Defs,LinearGradient,Stop} from "react-native-svg";
-import {Text,View} from "react-native";
+import {View} from "react-native";
 import {proficiencyColors} from "../theme/jcard";
 export const LANGUAGE_LEVELS=[
  {label:"Básico",value:20,code:"A1–A2"},
@@ -100,6 +101,6 @@ export function LanguageRing({name,value,color,track,size=52,accentColor}:{name:
    <Path d={wavyArc(1)} stroke={track} strokeWidth="5" fill="none"/>
    <Path d={wavyArc(progress)} stroke={activeColor} strokeWidth="6" fill="none" strokeLinecap="round"/>
   </Svg>
-  <Text style={{color,fontSize:Math.max(12,Math.round(size*19/52)),fontWeight:"800"}}>{languageFlag(name)}</Text>
+  <JCardMaterialText style={{color,fontSize:Math.max(12,Math.round(size*19/52)),fontWeight:"800"}}>{languageFlag(name)}</JCardMaterialText>
  </View>;
 }

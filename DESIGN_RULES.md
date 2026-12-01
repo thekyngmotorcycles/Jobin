@@ -199,3 +199,10 @@ Mostrar avance real/declarado de forma clara, barras incompletas sin castigo, do
 ## Recursos visuales aprobados y eficiencia — 2026-11-27
 
 Reutilizar exactamente las imágenes aprobadas por el propietario. Antes de generar, sustituir o modificar cualquier imagen, explicar motivo, beneficio y pedir autorización expresa; no generar variantes por iniciativa propia. Priorizar recursos existentes y evitar consumo innecesario de IA. No confundir una referencia aprobada con autorización de reemplazarla. El nombre comercial actual es Jobin.
+
+### JCard Material Engine — opciones 3, B y C
+
+- Mantener el arte Royal Hive, la huella general, la composición y el giro aprobados. Radio exterior de 9 dp, canto visual de 3 dp y bisel de 1,5 dp para el catálogo nuevo. Iluminación estática. El texto usa un relieve de aproximadamente 0,7 dp con contraste suficiente para etiquetas pequeñas.
+- Papel mate con fibra y foil, plástico con relieve hacia afuera, metal con reflexión direccional y grabado hacia adentro. Paper Light y Paper Dark reutilizan sus WebP aprobados. Paper Sand y Paper Slate quedan fuera de la selección y conservan su aspecto para tarjetas guardadas.
+- El retrato sobresale arriba a la izquierda y el logo arriba a la derecha con su caja, proporciones y controles actuales. Soporte del mismo material dentro de la caja, con bisel de 0,8 dp y profundidad de 0,7 dp. Mantener colores y contenido de la imagen.
+- Experiencia a la izquierda y disponibilidad a la derecha sobre la propia superficie, con indicador pequeño y separador de 1 dp. Centrar disponibilidad cuando falte experiencia. La franja visual mide aproximadamente 36 dp y sus controles conservan el mínimo táctil y la adaptación a textos grandes.

@@ -1,3 +1,4 @@
+import {JCardMaterialText} from "./JCardMaterialDetails";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {createContext,useContext,useCallback,useImperativeHandle,useRef,useState,type Ref,type ReactNode} from "react";
@@ -34,8 +35,8 @@ export function ProfileConnectionCountRow({ink,muted,line,numberSize=14,labelSiz
     <Pressable accessibilityRole={isOwner?"button":undefined} accessibilityLabel={item.label+": "+(item.value??"no disponible")+(isOwner?", ver lista":"")}
      disabled={!isOwner} onTouchStart={isOwner?()=>markInteractive?.():undefined} onPress={event=>{event.stopPropagation();openList(item.id);}}
      style={{flex:1,minWidth:0,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",gap:4,alignItems:"center",justifyContent:"center",paddingHorizontal:2}}>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:numberSize,fontWeight:"800",color:ink??colors.ink,flexShrink:1}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</Text>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:labelSize,color:muted??colors.muted,flexShrink:1}}>{item.label}</Text>
+     <JCardMaterialText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:numberSize,fontWeight:"800",color:ink??colors.ink,flexShrink:1}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</JCardMaterialText>
+     <JCardMaterialText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:labelSize,color:muted??colors.muted,flexShrink:1}}>{item.label}</JCardMaterialText>
     </Pressable>
    </View>)}
  </View>;
