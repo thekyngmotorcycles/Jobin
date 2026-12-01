@@ -1,8 +1,8 @@
-import {scrollProfileWeb} from "../lib/profile-section-scroll";
+import {useProfileSectionNavigation} from "../state/useProfileSectionNavigation";
 import { ProfileCommunityActions } from "../components/ProfileCommunityActions";
 import { ProfessionalTrustMark } from "../components/ProfessionalTrustMark";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {Alert,Animated,Platform,Pressable,ScrollView,Text,View,useWindowDimensions,type NativeScrollEvent,type NativeSyntheticEvent} from "react-native";
+import {Alert,Animated,Pressable,Text,View,useWindowDimensions} from "react-native";
 import {CompactNavigationSurface} from "../components/NavigationFade";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useTabClearance} from "../theme/navigation";
@@ -13,8 +13,7 @@ import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {NAVIGATION_ROW_HEIGHT} from "../theme/navigation";
 import {jobeenTokens} from "../theme/jobeen";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileSection} from "../components/ProfileSharedSections";
-import {useReducedMotion} from "react-native-reanimated";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages} from "../components/ProfileSharedSections";
 import {ProfilePublicPosts} from "../components/ProfileOwnedPosts";
 import {router,Stack,useFocusEffect} from "expo-router";
 import { approvedCV,cvRequests,requestCV } from "../lib/cv-access";
@@ -134,15 +133,7 @@ function PublicJCardScreen(){
   return()=>{publicRevision.current++;setPublicSnapshot(null);};
  },[user,card,publicRetry]));
  const resource={data:snapshot?.data??null,loading:publicLoading,error:publicError,reload:()=>setPublicRetry(v=>v+1)};
- const [section,setSection]=useState<ProfileSection>("grid");
-
- const profileScroll=useRef<ScrollView|null>(null);
- const profileScrollY=useRef(new Animated.Value(0)).current;
- const [tabOffset,setTabOffset]=useState(0);
- const [webScrollRequest,setWebScrollRequest]=useState(0);
- const handledWebScroll=useRef(0),lastScrollY=useRef(0),pinnedRef=useRef(false);
-
- const [tabsPinned,setTabsPinned]=useState(false);
+ const {section,selectSection,profileScroll,profileScrollY,tabOffset,setTabOffset,tabsPinned,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation();
  const heroParallax=useMemo(()=>Animated.multiply(profileScrollY,0.5),[profileScrollY]);
   const smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax]);
  const retreatStart=Math.max(1,tabOffset-NAVIGATION_ROW_HEIGHT);
@@ -155,39 +146,6 @@ function PublicJCardScreen(){
   inputRange:[0,retreatStart,retreatEnd],
   outputRange:[1,1,0],extrapolate:"clamp"
  });
- const reducedMotion=useReducedMotion();
- useEffect(()=>{
-  if(Platform.OS!=="web"||webScrollRequest===handledWebScroll.current||tabOffset<=0)return;
-  const frame=requestAnimationFrame(()=>{
-   handledWebScroll.current=webScrollRequest;
-   if(Math.abs(lastScrollY.current-tabOffset)>2)scrollProfileWeb(profileScroll.current,tabOffset,lastScrollY.current<tabOffset&&!reducedMotion);
-  });
-  return()=>cancelAnimationFrame(frame);
- },[webScrollRequest,tabOffset,reducedMotion]);
- const onProfileScroll=useMemo(()=>Animated.event([{nativeEvent:{contentOffset:{y:profileScrollY}}}],{
-  useNativeDriver:true,
-  listener:(event:NativeSyntheticEvent<NativeScrollEvent>)=>{
-   const y=event.nativeEvent.contentOffset.y;
-   lastScrollY.current=y;
-   const pinned=tabOffset>0&&y>=tabOffset-2;
-   if(pinnedRef.current!==pinned){pinnedRef.current=pinned;setTabsPinned(pinned);}
-  }
- }),[profileScrollY,tabOffset]);
-
- function selectSection(next:ProfileSection){
-  if(next===section)return;
-  const y=lastScrollY.current;
-  // A pinned menu must not fight vertical momentum when only its capsule changes.
-  // Deep in a section, reset to its top before replacing the content.
-  if(tabOffset>0&&y>tabOffset+2){
-   if(Platform.OS==="web")scrollProfileWeb(profileScroll.current,tabOffset,false);
-   else profileScroll.current?.scrollTo({y:tabOffset,animated:false});
-  }else if(tabOffset>0&&y<tabOffset-2){
-   if(Platform.OS==="web")setWebScrollRequest(v=>v+1);
-   else profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
-  }
-  setSection(next);
- }
  const [verifiedIdentity,setVerifiedIdentity]=useState(false);
  useEffect(()=>{
   setVerifiedIdentity(false);
@@ -289,7 +247,7 @@ function PublicJCardScreen(){
     scrollEventThrottle={16} showsVerticalScrollIndicator={false}
     style={{flex:1}} overScrollMode="never" bounces={false} alwaysBounceVertical={false}
     contentInsetAdjustmentBehavior="never" contentContainerStyle={{paddingBottom:contentBottom}}
-    onScroll={onProfileScroll}>
+    onScroll={onProfileScroll} onScrollBeginDrag={onScrollBeginDrag}>
    <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
     {resource.data?<ProfileIdentityHeader
      card={<JobinCard card={{...resource.data,identityVerified:verifiedIdentity,business:publicBusiness??undefined}} ownerId={resource.data.id} initialSide={publicBusiness&&(card==="business"||!cardVisibility.personal_enabled)?"business":"personal"} selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} publicVisibility={cardVisibility} publicScope={snapshot?.scope}/>}
