@@ -28,7 +28,10 @@ test("Gallery uses exact profile renderer, 3 free choices and decorative locks",
 test("Paper materials reuse the approved local source and never change Royal Hive",()=>{
  const catalog=read("src/theme/jcard-premium-backgrounds.ts"),texture=read("src/components/JCardPremiumTexture.tsx"),sql=read("supabase/security-review/jcard-paper-backgrounds.sql");
  assert.match(catalog,/items:\[JCARD_NO_BACKGROUND,\.\.\.JCARD_PAPER_BACKGROUNDS\]/);
- assert.match(catalog,/items:\[\.\.\.JCARD_CLASSIC_BACKGROUNDS,\.\.\.JCARD_PREMIUM_BACKGROUNDS\]/);
+ const groups=catalog.slice(catalog.indexOf("export const JCARD_BACKGROUND_GROUPS="),catalog.indexOf("export function isPremiumBackground"));
+ assert.doesNotMatch(groups,/JCARD_CLASSIC_BACKGROUNDS|JCARD_PREMIUM_BACKGROUNDS|JCARD_FINISH_BACKGROUNDS/);
+ assert.match(groups,/label:"Papel",access:"Gratis"/);
+ assert.match(catalog,/getPremiumBackground\(id:string\)\{return \[\.\.\.JCARD_CLASSIC_BACKGROUNDS,\.\.\.JCARD_PREMIUM_BACKGROUNDS,\.\.\.JCARD_FINISH_BACKGROUNDS,\.\.\.JCARD_PAPER_BACKGROUNDS,JCARD_NO_BACKGROUND\]/);
  assert.match(texture,/if\(id==="original"\)return null/);
  assert.match(texture,/if\(id==="paper-light"\|\|id==="paper-dark"\)return <PaperSurface/);
  assert.match(texture,/transition=\{0\}/);

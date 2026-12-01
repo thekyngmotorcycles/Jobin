@@ -53,9 +53,10 @@ export const JCARD_DEFAULT_RELIEF_COLORS = {
 
 /** Commercial classification only: the development gallery does not enforce entitlements. */
 export const JCARD_FREE_IDS=["original","paper-light","paper-dark"] as const;
+/** New selections only: keep legacy definitions in getPremiumBackground so
+ * previously saved own/public JCards and Wallet previews remain unchanged.
+ * Further materials enter this gallery only after explicit design approval. */
 export const JCARD_BACKGROUND_GROUPS=[
- {label:"Básicos",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_PAPER_BACKGROUNDS]},
- {label:"Medium",access:"Premium",items:[...JCARD_CLASSIC_BACKGROUNDS,...JCARD_PREMIUM_BACKGROUNDS]},
- {label:"Premium",access:"Premium",items:[...JCARD_FINISH_BACKGROUNDS]},
+ {label:"Papel",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_PAPER_BACKGROUNDS]},
 ] as const;
 export function isPremiumBackground(id:JCardPremiumBackgroundId){return !JCARD_FREE_IDS.some(free=>free===id);}
