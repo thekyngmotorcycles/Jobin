@@ -99,8 +99,10 @@ export async function readWalletPreview(owner:string,scope:MessageScope,maxAge?:
 }
 export function patchWalletPreview(scope:MessageScope,targetId:string,side:SavedJCardSide,patch:(row:SavedJCard)=>SavedJCard|null){
  const cached=walletPresentation.read(scope);
- walletGeneration++;pendingWallet=null;walletMemory.clear();
- if(cached)walletPresentation.write(scope,{...cached,items:cached.items.flatMap(row=>row.targetId===targetId&&row.side===side?(patch(row)?[patch(row)!]:[]):[row])});
+ walletGeneration++;pendingWallet=null;
+ const versions=walletMemory.read(scope);
+ if(versions)walletMemory.write(scope,versions.filter(e=>e.key!==targetId+":"+side));
+ if(cached)walletPresentation.write(scope,{...cached,items:cached.items.flatMap(row=>{if(row.targetId!==targetId||row.side!==side)return [row];const updated=patch(row);return updated?[updated]:[];})});
 }
 export async function warmWallet(owner:string,scope:MessageScope,force=false):Promise<SavedJCard[]>{
  const cached=await readWalletPreview(owner,scope,WALLET_REFRESH_MS);

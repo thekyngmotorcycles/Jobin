@@ -102,6 +102,6 @@ export function WalletStack(p:Props){
   const near=!windowRange||!layout||expanded||dragged||!!state||layout.y+layout.height>=windowRange.start&&layout.y<=windowRange.end;
   return <StackRow key={key} item={item} index={index} expanded={expanded} previousExpanded={false} widthPercent={walletStackWidth(index,shown.length)} widthDp={walletStackWidthDp(stackWidth,index,shown.length)} exposed={metrics.exposed} overlap={metrics.overlap} enabled={p.canDrag&&range[0]!==range[1]} disabled={p.disabled} dragged={dragged} dragValue={dragValue} shift={shift} reduced={reduced}
    onLayout={(k,l)=>{layouts.current.set(k,l);}} onPress={()=>{if(!drag.current&&Date.now()>=suppressPress.current)p.onSelect(item);}} onStart={start} onUpdate={move} onFinish={finish}
-   onAccessibleMove={direction=>{const dest=index+direction;if(p.canDrag&&dest>=range[0]&&dest<=range[1])p.onMove(item,shown[dest],direction>0);}} header={near?p.renderHeader(item,expanded):<View style={{height:metrics.exposed+metrics.overlap}}/>} details={expanded?p.renderDetails(item):null}/>;
+   onAccessibleMove={direction=>{const dest=index+direction;if(p.canDrag&&dest>=range[0]&&dest<=range[1])p.onMove(item,shown[dest],direction>0);}} header={near?p.renderHeader(item,expanded):<View style={{height:Math.max(metrics.exposed+metrics.overlap,(layout?.height??0)-1)}}/>} details={expanded?p.renderDetails(item):null}/>;
  })}</View>;
 }

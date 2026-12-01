@@ -21,7 +21,7 @@ test("Groups reflect real public categories only; hidden and personal cards rema
 test("Wallet uses shared typography, horizontal real cards and scoped fresh reads without false usage labels",()=>{
  const s=readFileSync("src/components/SavedJCardsGallery.tsx","utf8");
  assert.ok(s.includes("useRoyalHiveTypography()"));assert.ok(s.includes("<WalletStack"));
- assert.ok(s.includes("listSavedJCards(owner,scope)"));assert.ok(s.includes("await assertMessageScope(scope)"));
+ assert.ok(s.includes("await warmWallet(owner,scope)"));assert.ok(s.includes("await assertMessageScope(scope)"));
  assert.ok(s.includes("!item.available||!validAction"));assert.ok(s.includes('useState<WalletOrder>("favorite")'));
  assert.ok(s.includes("setSelected(key)"));assert.ok(s.includes("recordWalletOpen(item,owner,scope)"));assert.ok(!s.includes("DEMO_SAVED_JCARDS"));
 });

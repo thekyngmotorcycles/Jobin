@@ -6,7 +6,7 @@ import {JCardPremiumTexture} from "./JCardPremiumTexture";
 import {getPremiumBackground,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
+import {assertMessageScope,captureMessageScope,readMessageScope,type MessageScope} from "../lib/message-session";
 import {ActivityIndicator,Alert,Animated,AppState,KeyboardAvoidingView,Linking,Modal,Platform,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens,jcardArtTokens} from "../theme/jobeen";
@@ -65,20 +65,22 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
   if(!preserve){setSelected(null);setRenderLimit(initialCount);}
   setLoading(true);setError("");
   try{
-   const scope=await captureMessageScope(expected??scopeRef.current??undefined);
-   if(scope.owner!==owner||!valid())return;
+   const scope=await readMessageScope();
+   const origin=expected??scopeRef.current;
+   if(scope.owner!==owner||(origin&&(origin.owner!==scope.owner||origin.session!==scope.session)))throw Error("La cuenta cambió.");
+   if(!valid())return;
    scopeRef.current=scope;
    const cached=await readWalletPreview(owner,scope);
    if(!valid())return;
-   if(cached){setItems(old=>mergeWalletProjection(old,cached.items));setPreviewUntil(cached.verifiedAt+WALLET_PREVIEW_TTL_MS);setReady(true);setLoading(false);}
+   if(cached){setItems(old=>mergeWalletProjection(old,cached.items));setPreviewUntil(cached.verifiedAt+WALLET_PREVIEW_TTL_MS);setOrder(previous=>preserve?previous:cached.items.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);setLoading(false);}
    else{setReady(false);setItems([]);setSelected(null);setContact(null);}
    const orderSnapshot=loadWalletOrderSnapshot(owner,scope).catch(()=>null);
    const catalogRequest=loadWalletCatalog(owner,scope).catch(()=>null);
    void catalogRequest.then(async official=>{try{await assertMessageScope(scope);if(valid()&&official)setCatalog(official);}catch{/* Scope changed. */}});
-   const next=await warmWallet(owner,scope);
+   await warmWallet(owner,scope);
    await assertMessageScope(scope);
    const verified=await readWalletPreview(owner,scope);
-   if(valid()&&verified){setItems(old=>mergeWalletProjection(old,next));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setOrder(previous=>preserve?previous:next.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);}
+   if(valid()&&verified){setItems(old=>mergeWalletProjection(old,verified.items));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setOrder(previous=>preserve?previous:verified.items.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);}
    void orderSnapshot.then(async value=>{try{await assertMessageScope(scope);if(valid())setSnapshot(value);}catch{/* Session changed. */}});
    // Maintenance only after the owner opens Wallet; never from speculative prefetch.
    if(valid()&&Date.now()-maintenanceAt.current>=WALLET_REFRESH_MS){
@@ -86,8 +88,8 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
     void maintainWallet(owner,scope).then(async result=>{
      if(!result||!valid())return;
      setRetentionWarning(result.warning);
-     if(result.removed){const fresh=await warmWallet(owner,scope,true);const verified=await readWalletPreview(owner,scope);if(valid()&&verified){setItems(old=>mergeWalletProjection(old,fresh));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setSnapshot(null);}}
-    }).catch(()=>{/* Retry maintenance on later foreground refresh. */});
+     if(result.removed){setReady(false);setItems([]);setPreviewUntil(0);setSelected(null);setContact(null);setReadNote(null);setLoading(true);await warmWallet(owner,scope,true);const verified=await readWalletPreview(owner,scope);if(valid()&&verified){setItems(old=>mergeWalletProjection(old,verified.items));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setSnapshot(null);setReady(true);setLoading(false);}}
+    }).catch(()=>{if(valid()){setLoading(false);setError("No se pudo comprobar la conservación de JCards. Vuelve a intentarlo.");}});
    }
   }catch(e){if(valid()){setItems([]);setReady(false);setPreviewUntil(0);setError("No pudimos verificar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}
@@ -136,7 +138,7 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    if(operation==="favorite")await setSavedJCardFavorite(item.targetId,item.side,!item.favorite,owner,scope);
    else await removeSavedJCard(item.targetId,item.side,owner,scope);
    if(activeRef.current&&scopeRef.current===scope){await assertMessageScope(scope);setItems(old=>operation==="favorite"?old.map(row=>walletCardKey(row)===walletCardKey(item)?{...row,favorite:!item.favorite}:row):old.filter(row=>walletCardKey(row)!==walletCardKey(item)));if(operation==="remove"){setSelected(null);const next=await loadWalletOrderSnapshot(owner,scope);await assertMessageScope(scope);if(activeRef.current&&scopeRef.current===scope)setSnapshot(next);}}
-  }catch(e){if(activeRef.current&&scopeRef.current===scope){setItems([]);setReady(false);setError(e instanceof Error?e.message:"No se pudo actualizar la tarjeta.");}}
+  }catch(e){if(activeRef.current&&scopeRef.current===scope){setActionError(e instanceof Error?e.message:"No se pudo actualizar la tarjeta.");}}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
  const changeFavorite=(item:SavedJCard)=>{const scope=scopeRef.current;if(scope)void mutate(item,scope,"favorite");};

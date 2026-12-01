@@ -16,3 +16,10 @@ test("Warm presentation never extends authorization via local edits; individual 
  assert.ok(sql.includes("s.saver_id=viewer and not s.favorite"));assert.ok(sql.includes("interval '180 days'"));assert.ok(sql.includes("interval '15 days'"));
  assert.ok(sql.includes(">=250")&&sql.includes(">=100"));
 });
+
+test("Warm preview is read before remote requests and single-card changes retain other versions",()=>{
+ const ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),api=readFileSync("src/lib/saved-jcards.ts","utf8");
+ assert.ok(ui.indexOf("const scope=await readMessageScope()")<ui.indexOf("const cached=await readWalletPreview(owner,scope)"));
+ assert.ok(ui.indexOf("const cached=await readWalletPreview(owner,scope)")<ui.indexOf("await warmWallet(owner,scope)"));
+ assert.ok(api.includes('versions.filter(e=>e.key!==targetId+":"+side)'));
+});
