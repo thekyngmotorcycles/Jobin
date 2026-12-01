@@ -50,7 +50,8 @@ test("Conversation uses exactly one screen header for the recipient",()=>{
  assert.ok(message.includes('accessibilityLabel="Volver"'));
 });
 test("Public profile has the overlay header and only three bottom actions",()=>{
- assert.ok(profile.includes('top:insets.top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT'));
+ assert.ok(profile.includes('<VisitorProfileChrome top={insets.top}'));
+ assert.ok(profile.includes('top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT'));
  assert.ok(profile.includes('accessibilityLabel="Opciones del perfil"'));
  assert.ok(profile.includes('menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}'));
  assert.ok(actions.includes('width:PROFILE_CONTROL_RHYTHM.actionTouchHeight,minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight'));

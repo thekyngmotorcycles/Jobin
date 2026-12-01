@@ -111,14 +111,14 @@ test("Creator profiles show Acerca de, Todo, En vivo and Videos; private JCards 
  const api=source("src/lib/social-content.ts");
  const order=['id:"cv"','id:"grid"','id:"live"','id:"videos"','id:"jcards"'].map(key=>sections.indexOf(key));
  assert.ok(order.every((position,index)=>position>0&&(index===0||position>order[index-1])));
- assert.ok(own.includes('useProfileSectionNavigation()'));
- assert.ok(visitor.includes('useProfileSectionNavigation()'));
+ assert.ok(own.includes('useProfileSectionNavigation('));
+ assert.ok(visitor.includes('useProfileSectionNavigation('));
  assert.ok(own.includes('<ProfileOwnedPosts filter="all"/>'));
  assert.ok(own.includes('<ProfileOwnedPosts filter="videos"/>'));
  assert.ok(visitor.includes("<ProfilePublicPosts userId={resource.data.id}"));
  assert.ok(sections.includes("<ScrollView horizontal"));
- assert.ok(own.includes("stickyHeaderIndices={[1]}"));
- assert.ok(visitor.includes("stickyHeaderIndices={resource.data?[1]:undefined}"));
+ assert.ok(own.includes("stickyHeaderIndices={androidSticky?undefined:[1]}"));
+ assert.ok(visitor.includes("stickyHeaderIndices={!androidSticky&&resource.data?[1]:undefined}"));
  assert.ok(grid.includes("loadAllProfilePosts(viewer,target,scope)"));
  assert.ok(grid.includes("loadPublishedMedia(scope)"));
  assert.ok(grid.includes('filter==="videos"?"video":"live"'));

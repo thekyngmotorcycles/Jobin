@@ -24,7 +24,8 @@ test("Both selectors paint the background and selection inside independent touch
   assert.ok(source.includes("paddingVertical:PROFILE_SEGMENTED.textPadding"));
   const track=source===section?"PROFILE_SEGMENTED.trackInset":"PROFILE_CONTROL_RHYTHM.aboutTrackInset";
   const pill=source===section?"PROFILE_SEGMENTED.pillInset":"PROFILE_CONTROL_RHYTHM.aboutPillInset";
-  assert.ok(source.includes(`top:${track},bottom:${track}`));
+  const trackSource=source===section?shared.slice(shared.indexOf("function ProfileSectionTrack"),shared.indexOf("export function ProfileSectionTabs")):source;
+  assert.ok(trackSource.includes(`top:${track},bottom:${track}`));
   assert.equal(source.split(`top:${pill},bottom:${pill}`).length-1,2);
   assert.ok(source.includes('pointerEvents="none"'));
   assert.ok(source.includes('useReducedMotion()'));

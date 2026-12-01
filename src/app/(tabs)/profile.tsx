@@ -1,3 +1,4 @@
+import Animated from "react-native-reanimated";
 import {useProfileSectionNavigation} from "../../state/useProfileSectionNavigation";
 import {consumePersonalPhotoChange} from "../../lib/personal-jcard-photo";
 import {jobeenModalTokens} from "../../theme/modals";
@@ -34,9 +35,9 @@ import { ProfessionPicker } from "../../components/ProfessionPicker";
 import { useProfessionalData } from "../../state/useProfessionalData";
 import {useOwnProfilePresentation} from "../../state/useOwnProfilePresentation";
 import {readOwnHistoryMemory,rememberOwnHistory} from "../../lib/own-profile-memory";
-import { useCallback,useEffect,useMemo,useState } from "react";
+import { useCallback,useEffect,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
-import { Animated, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -59,13 +60,10 @@ export default function Profile(){return <ProfileTypographyScope><ProfileScreen/
 function ProfileScreen(){
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
   const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
-  const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,setTabOffset,tabsPinned,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation();
+  const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(true);
   const [aboutSide,setAboutSide]=useState<ProfileAboutSide>(card==="business"?"business":"personal");
   const [walletDragging,setWalletDragging]=useState(false);
   const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[profileScroll]);
-  // The JCard moves at half the section sheet's speed.
-  const heroParallax=useMemo(()=>Animated.multiply(profileScrollY,0.5),[profileScrollY]);
-  const smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax]);
   const [verifiedIdentity,setVerifiedIdentity]=useState(false);
   const [profileToolsOpen,setProfileToolsOpen]=useState(false);
   const [profileShareOwner,setProfileShareOwner]=useState<string|null>(null);
@@ -390,13 +388,13 @@ function ProfileScreen(){
         </View>
       </Modal>
 
-      <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={[1]} scrollEventThrottle={16} scrollEnabled={!walletDragging}
+      <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={androidSticky?undefined:[1]} scrollEventThrottle={16} scrollEnabled={!walletDragging}
         style={{flex:1}}
         contentInsetAdjustmentBehavior="never"
         overScrollMode="never" bounces={false} removeClippedSubviews={false}
         onScroll={onProfileScroll} onScrollBeginDrag={onScrollBeginDrag}
         showsVerticalScrollIndicator={false}>
-        <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
+        <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={[{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0},heroStyle]}>
         <ProfileIdentityHeader
           card={workspace.data?.card&&heroReady&&presentation.current ? <><JobinCard ownAppearance={presentation.current.appearance} ownCover={presentation.current.cover} onOwnCoverChange={presentation.updateCover} card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id&&businessSession===workspaceSession?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} profileCoverScope={workspace.scope} ownerQuickActions={{onMore:openProfileMenu,onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
             {!!workspace.error&&isJCardConnectivityError(workspace.error)&&<View style={{marginTop:12,paddingHorizontal:16}}>
@@ -411,10 +409,9 @@ function ProfileScreen(){
           profileUserId={heroReady?workspace.data?.card?.id:undefined} contactsMenuRef={contactsMenuRef} countsInCard expectedScope={workspace.scope} ownCounts={presentation.current?.counts} onOwnCountsChange={presentation.updateCounts}
         />
         </Animated.View>
-        <View
-          style={{zIndex:3}}>
-          <ProfileSectionTabs section={mode} onSelect={selectSection} pinned={tabsPinned} showPrivateJCards/>
-        </View>
+        <Animated.View collapsable={false} style={[{zIndex:androidSticky?10:3},androidSticky&&tabsStyle]}>
+          <ProfileSectionTabs section={mode} onSelect={selectSection} pin={pin} showPrivateJCards/>
+        </Animated.View>
         <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
         {mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} expectedSession={workspaceSession} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}
         {mode==="live"&&ownerId&&<ProfileCreatorCard kind="live" activeLive={currentLive}/>}
