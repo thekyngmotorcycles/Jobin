@@ -16,6 +16,8 @@ test("P4 warms business then Wallet only after Home data; no retention side effe
  assert.ok(h.includes("if(loading||!scope)return"));
  assert.ok(h.indexOf("await warmOwnBusinessCard(scope)")<h.indexOf("await warmWallet(scope.owner,scope)"));
  assert.ok(h.includes("live=false;clearTimeout(timer)"));
+ assert.ok(h.includes('const canPrefetch=()=>live&&AppState.currentState!=="background"'));
+ assert.ok(h.includes("if(canPrefetch())await warmWallet(scope.owner,scope)"));
  assert.ok(!h.includes("maintainWallet("));
 });
 test("P4 Wallet first load uses stack skeleton and own profile prevents native overscroll",()=>{

@@ -213,15 +213,18 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
  useFocusEffect(useCallback(()=>{
   if(loading||!scope)return;
   let live=true;
+  // Read AppState anew after every await: the app can enter the background
+  // while either session validation or the business request is in flight.
+  const canPrefetch=()=>live&&AppState.currentState!=="background";
   const timer=setTimeout(()=>{void(async()=>{
    try{
-    if(!live||AppState.currentState==="background")return;
+    if(!canPrefetch())return;
     await assertMessageScope(scope);
-    if(!live)return;
+    if(!canPrefetch())return;
     await warmOwnBusinessCard(scope).catch(()=>{});
-    if(!live||AppState.currentState==="background")return;
+    if(!canPrefetch())return;
     await assertMessageScope(scope);
-    if(live)await warmWallet(scope.owner,scope);
+    if(canPrefetch())await warmWallet(scope.owner,scope);
    }catch{/* Speculative prefetch must never block Home. */}
   })();},WALLET_PRELOAD_DELAY_MS);
   return()=>{live=false;clearTimeout(timer);};
