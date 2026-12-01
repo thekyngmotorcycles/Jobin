@@ -87,6 +87,7 @@ $rank_fixture$;
 \ir ../supabase/security-review/jcard-background-publication.sql
 \ir ../supabase/security-review/jcard-paper-backgrounds.sql
 \ir ../supabase/security-review/jcard-wallet-delta.sql
+\ir ../supabase/security-review/jcard-wallet-retention.sql
 \ir ../supabase/security-review/account-search-privacy.sql
 \ir ../supabase/security-review/map-presence-privacy.sql
 \ir ../supabase/security-review/jshop-location-privacy.sql
@@ -353,6 +354,28 @@ select pg_temp.combined_assert((select wallet_note='private note A' and wallet_o
 delete from public.jobeen_saved_jcards where card_side='personal';
 select pg_temp.combined_assert((select count(*)=1 from public.jobeen_saved_jcards),'remove hidden reference and private metadata together');
 select pg_temp.combined_assert(jsonb_array_length(public.jobeen_saved_jcard_delta(current_setting('test.wallet_known')::jsonb))=1,'delta omits removed references');
+reset role;
+update public.jobeen_saved_jcards set created_at=now()-interval '200 days' where saver_id='71111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'warning')::int=1,'expired old reference receives notice before deletion');
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=0,'no immediate deletion before grace');
+reset role;
+update public.jobeen_saved_jcards set wallet_expiry_notice_at=now()-interval '16 days' where saver_id='71111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+update public.jobeen_saved_jcards set favorite=true where card_side='business';
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=0,'favorites never expire');
+update public.jobeen_saved_jcards set favorite=false where card_side='business';
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'warning')::int=1,'unfavorite starts notice period again');
+reset role;
+update public.jobeen_saved_jcards set wallet_expiry_notice_at=now()-interval '16 days' where saver_id='71111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=0,'foreign wallet maintenance cannot remove owner rows');
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=1,'expired nonfavorite removed after full notice');
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_maintenance()','EXECUTE'),'anonymous maintenance denied');
 select set_config('request.jwt.claim.sub','',true);
 select pg_temp.combined_assert(not public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','business',1),'no identity cannot reorder');
 reset role;

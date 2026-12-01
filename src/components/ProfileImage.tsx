@@ -3,9 +3,9 @@ import {Image as NativeImage,Platform,type DimensionValue} from "react-native";
 import {useReducedMotion} from "react-native-reanimated";
 import {userImageSource} from "../lib/media-urls";
 
-type Props={uri:string;style:{width:DimensionValue;height:DimensionValue;borderRadius?:number};fit?:"cover"|"contain";label?:string;onError?:()=>void;onDimensions?:(width:number,height:number)=>void;animate?:boolean};
+type Props={uri:string;style:{width:DimensionValue;height:DimensionValue;borderRadius?:number};fit?:"cover"|"contain";label?:string;onError?:()=>void;onDimensions?:(width:number,height:number)=>void;animate?:boolean;memoryScope?:string};
 /** Preserve original sizing and fresh-source policy; only the native decoder changes. */
-export function ProfileImage({uri,style,fit="cover",label,onError,onDimensions,animate=true}:Props){
+export function ProfileImage({uri,style,fit="cover",label,onError,onDimensions,animate=true,memoryScope}:Props){
  const reduceMotion=useReducedMotion();
  const source=userImageSource(uri);
  if(Platform.OS==="web")return <NativeImage key={uri} source={source} style={style} resizeMode={fit} accessibilityLabel={label} onError={onError} onLoad={({nativeEvent})=>{
@@ -13,5 +13,5 @@ export function ProfileImage({uri,style,fit="cover",label,onError,onDimensions,a
   const width=nativeEvent.source?.width??browserImage?.naturalWidth,height=nativeEvent.source?.height??browserImage?.naturalHeight;
   if(width&&height)onDimensions?.(width,height);
  }}/>;
- return <ExpoImage key={uri} recyclingKey={uri} source={{uri,headers:source.headers}} style={style} contentFit={fit} cachePolicy="none" transition={animate&&!reduceMotion?100:0} accessibilityLabel={label} onError={onError} onLoad={({source:loaded})=>{if(loaded.width&&loaded.height)onDimensions?.(loaded.width,loaded.height);}}/>;
+ return <ExpoImage key={uri} recyclingKey={uri} source={memoryScope?{uri,cacheKey:memoryScope+":"+uri}:{uri,headers:source.headers}} style={style} contentFit={fit} cachePolicy={memoryScope?"memory":"none"} transition={animate&&!reduceMotion?100:0} accessibilityLabel={label} onError={onError} onLoad={({source:loaded})=>{if(loaded.width&&loaded.height)onDimensions?.(loaded.width,loaded.height);}}/>;
 }

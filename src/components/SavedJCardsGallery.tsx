@@ -17,7 +17,8 @@ import Reanimated,{LinearTransition,useReducedMotion} from "react-native-reanima
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
 import {walletCategory,walletGroups,walletResults,walletPrivateGroups,walletUnifiedGroups,walletGroupStorage,walletSearchKey,walletDragItems,walletContactUri,walletCardKey,walletStackMetrics,mergeWalletProjection,walletMoveKeys,walletRanks,walletShortCategory,walletCategoryTileWidth,type WalletCatalogCategory,type WalletOrder} from "../lib/jcard-wallet";
-import {loadWalletCatalog,listSavedJCards,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
+import {WALLET_REFRESH_MS,WALLET_PREVIEW_TTL_MS,walletInactiveDays,WALLET_RETENTION_DAYS,WALLET_WARNING_DAYS} from "../lib/wallet-warm-policy";
+import {loadWalletCatalog,listSavedJCards,warmWallet,readWalletPreview,patchWalletPreview,maintainWallet,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
 
 function WalletBackground({id}:{id:JCardPremiumBackgroundId}){
  const [size,setSize]=useState({width:0,height:0});
@@ -53,38 +54,55 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
  const [busy,setBusy]=useState("");
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0),activeRef=useRef(false),busyRef=useRef(false);
  const [ready,setReady]=useState(false);
+ const [previewUntil,setPreviewUntil]=useState(0),[retentionWarning,setRetentionWarning]=useState(0);
+ const maintenanceAt=useRef(0);
  const initialCount=walletStackMetrics(fontScale,height).initialCount;
  const [renderLimit,setRenderLimit]=useState(initialCount);
  const listEnd=useRef<View|null>(null),lastMeasure=useRef(0),measurementPending=useRef(false);
  const refresh=useCallback(async(expected?:MessageScope,preserve=false)=>{
   const generation=++revision.current;
   const valid=()=>activeRef.current&&revision.current===generation;
-  selectionSeq.current++;setCheckingKey(null);
-  // Cached rows are hidden until the fresh delta validates all permissions.
-  setReady(false);
-  if(!preserve){setItems([]);setSelected(null);setRenderLimit(initialCount);}
-  setLoading(true);setError("");setSnapshot(null);setContact(null);
+  if(!preserve){setSelected(null);setRenderLimit(initialCount);}
+  setLoading(true);setError("");
   try{
    const scope=await captureMessageScope(expected??scopeRef.current??undefined);
    if(scope.owner!==owner||!valid())return;
    scopeRef.current=scope;
-   // Parallel reads; the auxiliary manual-order snapshot must not delay first paint.
+   const cached=await readWalletPreview(owner,scope);
+   if(!valid())return;
+   if(cached){setItems(old=>mergeWalletProjection(old,cached.items));setPreviewUntil(cached.verifiedAt+WALLET_PREVIEW_TTL_MS);setReady(true);setLoading(false);}
+   else{setReady(false);setItems([]);setSelected(null);setContact(null);}
    const orderSnapshot=loadWalletOrderSnapshot(owner,scope).catch(()=>null);
-   // Catalog metadata is supplemental; it must not block the fresh authorized card list.
    const catalogRequest=loadWalletCatalog(owner,scope).catch(()=>null);
    void catalogRequest.then(async official=>{try{await assertMessageScope(scope);if(valid()&&official)setCatalog(official);}catch{/* Scope changed. */}});
-   const next=await listSavedJCards(owner,scope);
+   const next=await warmWallet(owner,scope);
    await assertMessageScope(scope);
-   if(valid()){setItems(old=>mergeWalletProjection(old,next));setOrder(next.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);}
+   const verified=await readWalletPreview(owner,scope);
+   if(valid()&&verified){setItems(old=>mergeWalletProjection(old,next));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setOrder(previous=>preserve?previous:next.some(i=>i.manualRank!=null)?"manual":"favorite");setReady(true);}
    void orderSnapshot.then(async value=>{try{await assertMessageScope(scope);if(valid())setSnapshot(value);}catch{/* Session changed. */}});
-  }catch(e){if(valid()){setItems([]);setReady(false);setError("No pudimos cargar tus JCards. Vuelve a intentarlo.");}}
+   // Maintenance only after the owner opens Wallet; never from speculative prefetch.
+   if(valid()&&Date.now()-maintenanceAt.current>=WALLET_REFRESH_MS){
+    maintenanceAt.current=Date.now();
+    void maintainWallet(owner,scope).then(async result=>{
+     if(!result||!valid())return;
+     setRetentionWarning(result.warning);
+     if(result.removed){const fresh=await warmWallet(owner,scope,true);const verified=await readWalletPreview(owner,scope);if(valid()&&verified){setItems(old=>mergeWalletProjection(old,fresh));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setSnapshot(null);}}
+    }).catch(()=>{/* Retry maintenance on later foreground refresh. */});
+   }
+  }catch(e){if(valid()){setItems([]);setReady(false);setPreviewUntil(0);setError("No pudimos verificar tus JCards. Vuelve a intentarlo.");}}
   finally{if(valid())setLoading(false);}
  },[owner,initialCount]);
  useFocusEffect(useCallback(()=>{
-  activeRef.current=true;scopeRef.current=null;setQuery("");setFilter("all");setCategory("");setPrivateGroup("");setOrder("favorite");setMode("all");setSearchOpen(false);setEdit(null);setReadNote(null);setSortOpen(false);void refresh();
-  return()=>{activeRef.current=false;revision.current++;selectionSeq.current++;setCheckingKey(null);scopeRef.current=null;setReady(false);setItems([]);setSelected(null);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setContact(null);setActionError("");};
+  activeRef.current=true;void refresh();
+  return()=>{activeRef.current=false;revision.current++;selectionSeq.current++;setCheckingKey(null);scopeRef.current=null;setReady(false);setItems([]);setPreviewUntil(0);setSelected(null);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setContact(null);setActionError("");};
  },[refresh]));
- useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(!activeRef.current)return;if(state!=="active"){revision.current++;selectionSeq.current++;setReady(false);setSelected(null);setContact(null);setReadNote(null);return;}void refresh(scopeRef.current??undefined,true);});return()=>sub.remove();},[refresh]);
+ useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(!activeRef.current)return;if(state!=="active"){revision.current++;selectionSeq.current++;setReady(false);setPreviewUntil(0);setSelected(null);setContact(null);setReadNote(null);return;}void refresh(scopeRef.current??undefined,true);});return()=>sub.remove();},[refresh]);
+ useEffect(()=>{
+  if(!ready||!previewUntil)return;
+  const timer=setTimeout(()=>{if(activeRef.current){setReady(false);setItems([]);setSelected(null);setContact(null);setReadNote(null);if(!busyRef.current)void refresh(scopeRef.current??undefined,true);}},Math.max(0,previewUntil-Date.now()));
+  const interval=setInterval(()=>{if(activeRef.current&&!busyRef.current&&!checkingKey&&!edit&&!contact&&!readNote&&!sortOpen)void refresh(scopeRef.current??undefined,true);},WALLET_REFRESH_MS);
+  return()=>{clearTimeout(timer);clearInterval(interval);};
+ },[ready,previewUntil,refresh,checkingKey,edit,contact,readNote,sortOpen]);
  const groups=useMemo(()=>ready?walletGroups(items,catalog):[],[items,catalog,ready]);
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
  const visible=useMemo(()=>{if(!ready)return [];const rows=walletResults(items,{query,category,filter,order,privateGroup,catalog});if(!query.trim()&&mode==="categories"&&!category)return rows.sort((a,b)=>walletCategory(a,catalog).label.localeCompare(walletCategory(b,catalog).label,"es"));if(!query.trim()&&mode==="groups"&&!privateGroup)return rows.sort((a,b)=>(walletUnifiedGroups(a)[0]??"").localeCompare(walletUnifiedGroups(b)[0]??"","es"));return rows;},[items,query,category,filter,order,privateGroup,catalog,ready,mode]);
@@ -132,7 +150,7 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
   if(!scope||!item.available||!validAction(item,scope))return;
   if(busyRef.current)return;
   busyRef.current=true;setBusy(item.targetId+item.side);
-  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope))return;const allowed=await recordWalletOpen(item,owner,scope);if(revision.current===generation&&validAction(item,scope)){if(allowed)router.push({pathname:"/jcard",params:{user:item.targetId,card:item.side}});else await refresh(scope);}}
+  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope))return;const allowed=await recordWalletOpen(item,owner,scope);if(revision.current===generation&&validAction(item,scope)){if(allowed)router.push({pathname:"/jcard",params:{user:item.targetId,card:item.side}});else{const masked={...item,title:"JCard no disponible",subtitle:"Esta tarjeta ya no está disponible para visualizar.",available:false,avatarRef:undefined,backgroundId:undefined,professionCode:undefined,professionLabel:undefined,categoryCode:undefined,workStatus:undefined};patchWalletPreview(scope,item.targetId,item.side,()=>masked);setItems(old=>old.map(row=>walletCardKey(row)===walletCardKey(item)?masked:row));Alert.alert("JCard no disponible","Esta tarjeta ya no está disponible para visualizar.");}}}
   catch{if(activeRef.current&&scopeRef.current===scope){setItems([]);setReady(false);setError("No pudimos abrir la JCard. Vuelve a intentarlo.");}}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
@@ -184,9 +202,11 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
   try{const rows=await listSavedJCards(owner,scope,item);await assertMessageScope(scope);
    if(activeRef.current&&revision.current===generation&&selectionSeq.current===request&&scopeRef.current===scope){
     const current=rows.find(row=>walletCardKey(row)===key);
+    patchWalletPreview(scope,item.targetId,item.side,()=>current??null);
+    if(!current||!current.available)Alert.alert("JCard no disponible","Esta tarjeta ya no está disponible para visualizar.");
     setItems(old=>mergeWalletProjection(old,old.flatMap(row=>walletCardKey(row)===key?(current?[current]:[]):[row])));
    }
-  }catch{if(activeRef.current&&revision.current===generation&&selectionSeq.current===request){setSelected(null);setActionError("No pudimos verificar esta JCard.");void refresh(scope,true);}}
+  }catch{if(activeRef.current&&revision.current===generation&&selectionSeq.current===request){setSelected(null);setActionError("No pudimos verificar esta JCard.");}}
   finally{if(activeRef.current&&selectionSeq.current===request)setCheckingKey(null);}
  };
  const chip=(label:string,selected:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected}} onPress={onPress}
@@ -224,7 +244,7 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
   const avatar=available&&item.avatarRef?(item.side==="personal"?personalAvatarUrl(item.avatarRef):/^https:\/\//.test(item.avatarRef)?item.avatarRef:undefined):undefined;
   return <View style={{minHeight:expanded?76:strip+overlap,paddingHorizontal:12,paddingTop:expanded?12:4,paddingBottom:expanded?12:overlap+2,flexDirection:"row",alignItems:"center",gap:10,backgroundColor:headerFill,overflow:"hidden"}}>
     {chosen&&item.backgroundId?<WalletBackground id={item.backgroundId}/>:available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
-    {available?<Avatar key={avatar??item.targetId+item.side} uri={avatar} name={item.title} size={photo} height={photo} shape="portrait" framed={false} optimized/>:<View style={{width:photo,height:photo,borderRadius:10,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"}}><Ionicons name="eye-off-outline" size={24} color={secondary}/></View>}
+    {available?<Avatar key={avatar??item.targetId+item.side} uri={avatar} name={item.title} size={photo} height={photo} shape="portrait" framed={false} optimized memoryScope={scopeRef.current?.session}/>:<View style={{width:photo,height:photo,borderRadius:10,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"}}><Ionicons name="eye-off-outline" size={24} color={secondary}/></View>}
     <View style={{flex:1,minWidth:0,gap:3}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
       <Text numberOfLines={1} style={{flex:1,color:headerMuted,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"500"}}>{available?category.shortLabel+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</Text>
@@ -233,6 +253,7 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} ellipsizeMode="tail" style={{fontSize:expanded?ty.sectionTitle:ty.action,lineHeight:expanded?lh.sectionTitle:lh.action,fontWeight:"600",color:headerInk}}>{item.title}</Text>
      {expanded&&available&&item.side==="personal"&&item.professionLabel&&<Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:headerMuted}}>{item.professionLabel}</Text>}
      {expanded&&available&&item.workStatus&&<View accessibilityLabel={(item.workStatus==="AVAILABLE"?"Disponible":"Trabajando")+", estado declarado"} style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:4,borderRadius:10,backgroundColor:art.okBackground,paddingHorizontal:7,paddingVertical:2}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:art.okDot}}/><Text numberOfLines={1} style={{fontSize:ty.micro,lineHeight:lh.micro,color:art.okText}}>{item.workStatus==="AVAILABLE"?"Disponible":"Trabajando"}</Text></View>}
+     {expanded&&available&&!item.favorite&&walletInactiveDays(item)>=WALLET_RETENTION_DAYS-WALLET_WARNING_DAYS&&<Text style={{fontSize:ty.micro,color:headerMuted}}>Por vencer · abre o marca favorita</Text>}
      {expanded&&!available&&<Text numberOfLines={2} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:secondary}}>{item.subtitle}</Text>}
     </View>
    </View>;
@@ -270,6 +291,7 @@ export function SavedJCardsGallery({owner,scrollY,scrollTo,onDragging}:{owner:st
    </Reanimated.View>
   </View>
   {loading&&!ready&&<ActivityIndicator color={colors.ink}/>}
+  {ready&&retentionWarning>0&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink2,fontSize:ty.secondary}}>Hay {retentionWarning} JCards no favoritas próximas a vencer. Ábrelas o márcalas como favoritas para conservarlas.</Text>}
   {!!error&&<View style={{gap:8}}><Text accessibilityLiveRegion="polite" style={{color:colors.ink,fontSize:ty.body,lineHeight:lh.body}}>{error}</Text>
    <Pressable accessibilityRole="button" onPress={()=>void refresh()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink,fontWeight:"600"}}>Volver a intentar</Text></Pressable>
   </View>}

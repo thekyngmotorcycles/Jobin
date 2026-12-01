@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
+import {memo,useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {Animated,Pressable,View,useWindowDimensions} from "react-native";
 import {Gesture,GestureDetector} from "react-native-gesture-handler";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
@@ -11,7 +11,7 @@ type Layout={y:number;height:number};
 type Drag={key:string;index:number;target:number;originScroll:number;translation:number;fingerY:number;span:number};
 type Props={items:SavedJCard[];limit:number;selected:string|null;order:WalletOrder;canDrag:boolean;disabled:boolean;scrollY?:Animated.Value;scrollTo?:(y:number)=>void;onDragging?:(active:boolean)=>void;onSelect:(item:SavedJCard)=>void;onMove:(item:SavedJCard,anchor:SavedJCard,after:boolean)=>void;renderHeader:(item:SavedJCard,expanded:boolean)=>ReactNode;renderDetails:(item:SavedJCard)=>ReactNode};
 type RowProps={item:SavedJCard;index:number;expanded:boolean;previousExpanded:boolean;widthPercent:number;widthDp:number;exposed:number;overlap:number;enabled:boolean;disabled:boolean;dragged:boolean;dragValue:SharedValue<number>;shift:number;reduced:boolean;onLayout:(key:string,layout:Layout)=>void;onPress:()=>void;onStart:(key:string,y:number)=>void;onUpdate:(key:string,translation:number,y:number)=>void;onFinish:(key:string,commit:boolean)=>void;onAccessibleMove:(direction:-1|1)=>void;header:ReactNode;details:ReactNode};
-function StackRow(p:RowProps){
+const StackRow=memo(function StackRow(p:RowProps){
  const {theme}=useTheme(),c=jobeenTokens(theme),key=walletCardKey(p.item);
  const latest=useRef(p);latest.current=p;
  const offset=useSharedValue(0),live=useSharedValue(0),active=useSharedValue(false),lastStep=useSharedValue(0);
@@ -42,12 +42,13 @@ function StackRow(p:RowProps){
    {p.expanded&&p.details}
   </Reanimated.View>
  </View>;
-}
+});
 /** Reuse profile scroll; mount a bounded initial window, never nest a vertical scroll. */
 export function WalletStack(p:Props){
  const {height,fontScale}=useWindowDimensions(),insets=useSafeAreaInsets(),reduced=useReducedMotion();
  const metrics=walletStackMetrics(fontScale,height),layouts=useRef(new Map<string,Layout>());
  const [stackWidth,setStackWidth]=useState(0);
+ const root=useRef<View|null>(null),[windowRange,setWindowRange]=useState<{start:number;end:number}|null>(null),lastWindow=useRef(0),measuring=useRef(false);
  const shown=useMemo(()=>walletStackPresentation(p.items.slice(0,p.limit),p.selected),[p.items,p.limit,p.selected]);
  const latest=useRef({...p,items:shown});latest.current={...p,items:shown};
  const viewport=useRef({height,top:insets.top+64,bottom:insets.bottom+72});viewport.current={height,top:insets.top+64,bottom:insets.bottom+72};
@@ -65,6 +66,8 @@ export function WalletStack(p:Props){
  },[dragValue,metrics.exposed]);
  useEffect(()=>{if(!p.scrollY)return;const id=p.scrollY.addListener(({value})=>{scrollOffset.current=value;update();});return()=>p.scrollY?.removeListener(id);},[p.scrollY,update]);
  useEffect(()=>{if(!p.canDrag||p.disabled)stop();},[p.canDrag,p.disabled,stop]);
+ const measureWindow=useCallback(()=>{if(!root.current||measuring.current||Date.now()-lastWindow.current<120)return;lastWindow.current=Date.now();measuring.current=true;root.current.measureInWindow((_x,y,_w,h)=>{measuring.current=false;if(h>0&&Number.isFinite(y)){const start=Math.floor((-y-height*.75)/metrics.exposed)*metrics.exposed,end=start+height*2.5;setWindowRange(old=>old?.start===start&&old.end===end?old:{start,end});}});},[height,metrics.exposed]);
+ useEffect(()=>{if(!p.scrollY)return;const id=p.scrollY.addListener(()=>measureWindow());return()=>p.scrollY?.removeListener(id);},[p.scrollY,measureWindow]);
  const signature=shown.map(walletCardKey).join("|")+":"+p.order;
  useEffect(()=>{stop();},[signature,stop]);
  useEffect(()=>()=>{if(timer.current!==null)clearInterval(timer.current);if(drag.current)latest.current.onDragging?.(false);drag.current=null;},[]);
@@ -92,12 +95,13 @@ export function WalletStack(p:Props){
   suppressPress.current=Date.now()+300;stop();
   if(commit&&props.canDrag&&!props.disabled&&source&&anchor&&walletCardKey(source)===key&&d.target!==d.index)props.onMove(source,anchor,d.target>d.index);
  },[stop]);
- return <View style={{width:"100%"}} onLayout={e=>{const next=e.nativeEvent.layout.width;setStackWidth(previous=>previous===next?previous:next);}}>{shown.map((item,index)=>{
+ return <View ref={root} collapsable={false} style={{width:"100%"}} onLayout={e=>{const next=e.nativeEvent.layout.width;setStackWidth(previous=>previous===next?previous:next);measureWindow();}}>{shown.map((item,index)=>{
   const key=walletCardKey(item),expanded=(p.selected===key||(!p.selected&&index===p.items.length-1)),dragged=state?.key===key;
   const shift=state&&!dragged?(state.target>state.index&&index>state.index&&index<=state.target?-state.span:state.target<state.index&&index>=state.target&&index<state.index?state.span:0):0;
-  const range=walletStackRange(shown,index,p.order);
+  const range=walletStackRange(shown,index,p.order),layout=layouts.current.get(key);
+  const near=!windowRange||!layout||expanded||dragged||!!state||layout.y+layout.height>=windowRange.start&&layout.y<=windowRange.end;
   return <StackRow key={key} item={item} index={index} expanded={expanded} previousExpanded={false} widthPercent={walletStackWidth(index,shown.length)} widthDp={walletStackWidthDp(stackWidth,index,shown.length)} exposed={metrics.exposed} overlap={metrics.overlap} enabled={p.canDrag&&range[0]!==range[1]} disabled={p.disabled} dragged={dragged} dragValue={dragValue} shift={shift} reduced={reduced}
    onLayout={(k,l)=>{layouts.current.set(k,l);}} onPress={()=>{if(!drag.current&&Date.now()>=suppressPress.current)p.onSelect(item);}} onStart={start} onUpdate={move} onFinish={finish}
-   onAccessibleMove={direction=>{const dest=index+direction;if(p.canDrag&&dest>=range[0]&&dest<=range[1])p.onMove(item,shown[dest],direction>0);}} header={p.renderHeader(item,expanded)} details={expanded?p.renderDetails(item):null}/>;
+   onAccessibleMove={direction=>{const dest=index+direction;if(p.canDrag&&dest>=range[0]&&dest<=range[1])p.onMove(item,shown[dest],direction>0);}} header={near?p.renderHeader(item,expanded):<View style={{height:metrics.exposed+metrics.overlap}}/>} details={expanded?p.renderDetails(item):null}/>;
  })}</View>;
 }

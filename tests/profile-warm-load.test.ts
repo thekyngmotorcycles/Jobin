@@ -30,7 +30,7 @@ test("Cover caching is owner-only; history retains exact session; Wallet never d
  assert.ok(cover.includes("await rememberOwnCover(target!,origin,{path:null,url:null})"));
  assert.ok(profile.includes("previous.owner===ownerId&&previous.session===workspaceSession?previous:null"));
  assert.ok(profile.includes("useMemo(()=>Animated.multiply"));
- assert.ok(wallet.includes("const next=await listSavedJCards(owner,scope)"));
+ assert.ok(wallet.includes("const next=await warmWallet(owner,scope)"));
  assert.ok(wallet.includes("catalogRequest.then"));
  assert.ok(wallet.includes("setReady(false);setItems([])"));
 });
