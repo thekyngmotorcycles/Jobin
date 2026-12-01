@@ -19,9 +19,9 @@ test("Declared date is not evidence and anniversary tiers use a separate full da
  assert.equal(verifiedTenureTier("2023-11-28",now),"silver");assert.equal(verifiedTenureTier("2021-11-28",now),"silver");assert.equal(verifiedTenureTier("2021-11-27",now),"gold");
 });
 test("Web scroll uses its own node and both profiles measure the hero",()=>{
- const calls:unknown[]=[];scrollProfileWeb({getScrollableNode:()=>({scrollTo:(o:unknown)=>calls.push(o)}),scrollTo:o=>calls.push(o)},250,false);
+ const calls:unknown[]=[];scrollProfileWeb({getScrollableNode:()=>({scroll:(o:unknown)=>calls.push(o)}),scrollTo:o=>calls.push(o)},250,false);
  assert.deepEqual(calls,[{top:250,behavior:"instant"}]);
- for(const path of ["src/app/(tabs)/profile.tsx","src/app/jcard.tsx"]){const ui=readFileSync(path,"utf8");assert.ok(ui.includes("setTabOffset(event.nativeEvent.layout.height)"));assert.ok(ui.includes("scrollProfileWeb(profileScroll.current"));}
+ for(const path of ["src/app/(tabs)/profile.tsx","src/app/jcard.tsx"]){const ui=readFileSync(path,"utf8");assert.ok(ui.includes("setTabOffset(event.nativeEvent.layout.height)"));assert.ok(ui.includes("useProfileSectionNavigation("));}
 });
 test("Identity and excellence use shared components, no self-attested tenure badge",()=>{
  const card=readFileSync("src/components/JobinCard.tsx","utf8"),badge=readFileSync("src/components/IdentityBadge.tsx","utf8"),review=readFileSync("src/app/reviews.tsx","utf8");

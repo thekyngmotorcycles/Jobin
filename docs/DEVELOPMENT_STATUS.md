@@ -1,5 +1,25 @@
 # Jobin — registro central de desarrollo
 
+## P4.3 — estabilidad durante el scroll del perfil (2026-12-01)
+
+PENDIENTE DE INTEGRACIÓN. Base publicada `e3911bc9` (PR #215). OTA Android `389e6670-a1eb-4f27-a902-737fd2692ce0`, runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d`, visor `b46eb3e9`. En la revisión física se aprobaron la pastilla y sus etiquetas. Quedó pendiente un destello al deslizar hacia arriba. [CI y publicación de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46693368532)
+
+Reproducción controlada con el código de React Native 0.81.5 en la ruta Fabric de Android. Con el anclaje a 360 dp y un scroll de 428 dp, el encabezado fijo tenía una compensación de 68 dp. Un commit de React aplicó después el valor JS anterior de 32 dp y el menú quedó 36 dp por encima de su anclaje. El cruce del umbral también actualizaba el perfil completo para cambiar la sombra y los controles. La reproducción ejecuta la lógica de React Native con eventos simulados. Falta confirmar la correspondencia con el destello del Jelly 2 en el compositor del dispositivo. [Encabezado fijo de React Native](https://github.com/facebook/react-native/blob/v0.81.5/packages/react-native/Libraries/Components/ScrollView/ScrollViewStickyHeader.js)
+
+En Android el parallax, el anclaje del menú y la cabecera visitante derivan del mismo valor de scroll en Reanimated. El menú permanece en su posición de layout y recibe la compensación vertical en el hilo de interfaz. Solo la sombra y los controles observan el cruce en React. Se conserva la señal de scroll de Wallet. Web e iOS conservan el anclaje de su ScrollView. En web, el ajuste al anclaje usa el método DOM `scroll`, porque React Native Web reasigna `scrollTo` y una llamada con `top` reiniciaba el desplazamiento al cambiar de pestaña desde una posición profunda.
+
+Verificación local: lint con cero errores, TypeScript y pruebas de regresión del desplazamiento con JS demorado, inversiones de dirección y cambios de sección. En Chromium, 24 escenarios con el componente real y datos ficticios (320, 360 y 440 px, Light/Dark y perfiles propio/visitante). Se probaron tanto el anclaje de React Native Web como la compensación de Android aplicada en el navegador. Las 480 posiciones comprobadas incluyeron cruces en ambos sentidos. El cambio de pestaña con el menú anclado conservó el anclaje y mostró el contenido seleccionado.
+
+La pastilla, sus etiquetas y los archivos del PR #214 se conservaron. Tras aprobar la integración, verificar OTA Android compatible y Vercel `/device-preview.html` para el mismo SHA. P5 queda pendiente de la aprobación visual física.
+
+## P4.2 — sincronización del menú medio del perfil (2026-12-01)
+
+Base publicada `b3da4150`, [CI y OTA Android](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46663075916) grupo `f09e1ab0-5384-4d56-a68b-d949e9a96fc0`, visor `d99eefab`. En Chromium a 320 dp se reprodujo que P4.1 cambiaba ambos colores por selección mientras la pastilla seguía en tránsito, dejando la etiqueta anterior del color de la pastilla y la nueva del color de la pista.
+
+En P4.2 la selección confirmada controla el panel y el destino de una sola geometría animada en Reanimated. La pastilla recorta el texto de contraste según su posición real, con las etiquetas fijas en sus medidas aprobadas. Los dos perfiles comparten el anclaje vertical y deduplican el desplazamiento programático durante el recorrido. Se conserva el parallax y el menú fijo en el anclaje.
+
+623 pruebas locales y TypeScript aprobados, lint con cero errores. 16 escenarios en Chromium con el componente real y datos ficticios en 320, 360, 390 y 440 dp, Light/Dark y perfil propio/visitante. Se comprobaron pulsaciones rápidas, inversión de la pastilla, anchuras estables y cruces del umbral vertical. PENDIENTE DE INTEGRACIÓN y validación física. Tras aprobación de merge, verificar la OTA Android y el visor Vercel `/device-preview.html` para el mismo SHA. P5 requiere aprobación visual del propietario.
+
 ## P4.1 — corrección de sincronía del acordeón y pastilla (2026-12-01)
 
 P4 publicado en development 06413fbf, CI 46657044620, OTA 3b5bf17c-663b-40a6-aa8d-e8989b493a53; visor a3281a63 READY. Propietario reporta rebotes persistentes y pastilla trabada. Corrección dentro del alcance visual aprobado: pastilla con Reanimated UI-thread para ancho/posición, iniciar al toque, destino idempotente, geometría de etiquetas estable conservando pesos visuales, no centrar si no hay desbordamiento; ambos perfiles mantienen parallax 0.5 y sticky header, memoizan evento, actualizan pinned solo en cruce, no emiten scroll si ya alineado, resetean sin animación al cambiar sección desde profundidad, y consumen una sola solicitud web. Se conservan apariencia, secciones, alcance de datos, permisos, dependencias y APK. Hipótesis de jank por JS/reinicio/scroll competidor, no prueba física del origen exacto; pendiente CI, aprobación de merge y revalidación física Android/web. P5 sigue pendiente.

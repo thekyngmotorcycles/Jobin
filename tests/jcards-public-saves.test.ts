@@ -89,9 +89,8 @@ test("Owner visibility still controls what can be saved; the accordion remains u
  assert.ok(actions.includes("onToggleSaved?"));
  assert.ok(card.includes("onActiveSideChange?.("));
  for(const page of [visitor,own]){
-  assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"));
   assert.ok(page.includes("stickyHeaderIndices"));
-  assert.equal(page.includes("topHeaderOffset=profileScrollY.interpolate("),page===visitor,"Only visitor retains top navigation retreat");
-  assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"));
+  assert.equal(page.includes("function VisitorProfileChrome("),page===visitor,"Only visitor retains top navigation retreat");
+  assert.ok(page.includes("zIndex:0},heroStyle]"));
  }
 });

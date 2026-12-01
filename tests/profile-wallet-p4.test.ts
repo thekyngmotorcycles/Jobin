@@ -26,5 +26,5 @@ test("P4 Wallet first load uses stack skeleton and own profile prevents native o
  assert.ok(w.includes("walletStackWidth(index,3)"));
  assert.ok(w.includes("if(reduced)return"));
  assert.ok(p.includes('overScrollMode="never" bounces={false} removeClippedSubviews={false}'));
- assert.ok(p.includes("stickyHeaderIndices={[1]}"));
+ assert.ok(p.includes("stickyHeaderIndices={androidSticky?undefined:[1]}"));
 });

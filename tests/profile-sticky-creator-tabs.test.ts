@@ -19,14 +19,10 @@ test("Creator profiles use a scrollable five-section tab bar with accessible nam
  assert.ok(tabs.includes("accessibilityState={{selected}}"));
  assert.ok(tabs.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
  assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)"),"Continuous profile envelope spanning the full container");
- assert.ok(tabs.includes("position.value=withTiming(nextLayout.x")&&tabs.includes("pillWidth.value=withTiming(nextLayout.width"),"One continuous UI-thread position and width animation");
- assert.ok(tabs.includes("width:pillWidth.value")&&tabs.includes("translateX:position.value"));
  assert.ok(!tabs.includes("borderBottomColor:selected?jt.yellow:jt.bg"));
- assert.ok(tabs.includes('color:selected?activeInk:jt.ink'));
  assert.ok(!tabs.includes("name={tab.icon}"));
  assert.ok(tabs.includes("const compact=width<380"));
  assert.ok(tabs.includes("minWidth:JOBEEN_CONTROL.touchTarget"));
- assert.ok(tabs.includes("layout.x+layout.width/2-viewportWidth/2"));
  assert.ok(tabs.includes("setViewportWidth(current=>current===next?current:next)"));
  assert.ok(tabs.includes("setLayouts(current=>"));
  assert.ok(tabs.includes("useReducedMotion()"));
@@ -38,13 +34,11 @@ test("Both own and public profile have separate scrolling hero, sticky tabs and 
   assert.ok(page.includes("ProfileIdentityHeader"));
   assert.ok(page.includes("ProfileSectionTabs"));
   assert.ok(page.includes("stickyHeaderIndices"));
-  assert.ok(page.includes("setTabsPinned"));
+  assert.ok(page.includes("useProfileSectionNavigation("));
   assert.ok(page.includes("setTabOffset"));
-  assert.ok(page.includes("scrollTo({y:tabOffset,animated:!reducedMotion})"));
-  assert.ok(page.includes('useState<')&&page.includes('("grid")'));
  }
- assert.ok(owner.includes("stickyHeaderIndices={[1]}"));
- assert.ok(visitor.includes("stickyHeaderIndices={resource.data?[1]:undefined}"));
+ assert.ok(owner.includes("stickyHeaderIndices={androidSticky?undefined:[1]}"));
+ assert.ok(visitor.includes("stickyHeaderIndices={!androidSticky&&resource.data?[1]:undefined}"));
  assert.ok(ui.includes("stickyHeaderIndices={stickyHeaderIndices}"));
 });
 test("Creator Home uses real published work without inventing live viewers",()=>{
@@ -74,19 +68,15 @@ test("Existing contact controls, JCard editor, and professional history remain r
 test("Creator section panels rise OVER the JCard instead of scrolling the card away",()=>{
  for(const page of [owner,visitor]){
   assert.ok(page.includes("Animated.ScrollView"),"Both views must use an animated parent scroller");
-  assert.ok(page.includes("new Animated.Value(0)"),"Scroll position must be tracked on the native driver");
-  assert.ok(page.includes("useNativeDriver:true"),"Do not re-render the full JCard every scroll frame");
-  assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"),"Identity hero must move at half the main sheet speed");
-  const expectedClamp='smoothHeroParallax=useMemo(()=>heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"}),[heroParallax])';
-  assert.ok(page.includes(expectedClamp),"Clamp overscroll to prevent sudden JCard recoil");
-  assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"),"Use native-driven parallax rather than freezing the JCard");
+  assert.ok(page.includes("onScroll={onProfileScroll}"),"Scroll uses the shared native-driven handler");
+  assert.ok(page.includes("zIndex:0},heroStyle]"),"Use the shared scroll-driven parallax");
   assert.ok(page.includes("backgroundColor:jt.bg,zIndex:2"),"Opaque section body must cover the JCard beneath");
   assert.ok(page.includes("minHeight:screenHeight"),"Short feeds must still allow the section tabs to reach the top");
   assert.ok(page.includes("onLayout={event=>setTabOffset(event.nativeEvent.layout.height)}"),"Pin threshold must follow the measured panel");
  }
  assert.ok(owner.includes('contentInsetAdjustmentBehavior="never"')&&!owner.includes("paddingTop:NAVIGATION_ROW_HEIGHT+12"),"The profile must scroll behind its top chrome with no blank gutters");
  assert.ok(owner.includes("style={{flex:1}}"),"Scroll content must start at the top safe area, not below a static header");
- assert.ok(visitor.includes('stickyHeaderIndices={resource.data?[1]:undefined}'));
+ assert.ok(visitor.includes('stickyHeaderIndices={!androidSticky&&resource.data?[1]:undefined}'));
 });
 
 test("Owner banner contains no navigation overlay; actions live below JCard",()=>{
@@ -98,28 +88,24 @@ test("Owner banner contains no navigation overlay; actions live below JCard",()=
 });
 
 test("Visitor controls retreat under sticky tabs; owner has no banner chrome",()=>{
- assert.ok(visitor.includes("retreatStart=Math.max(1,tabOffset-NAVIGATION_ROW_HEIGHT)"));
- assert.ok(visitor.includes("retreatEnd=Math.max(retreatStart+1,tabOffset)"));
- assert.ok(visitor.includes("topHeaderOffset=profileScrollY.interpolate("));
- assert.ok(visitor.includes("topHeaderOpacity=profileScrollY.interpolate("));
- assert.ok(visitor.includes("outputRange:[0,0,-NAVIGATION_ROW_HEIGHT]"));
- assert.ok(visitor.includes("transform:[{translateY:topHeaderOffset}]"));
- assert.ok(visitor.includes("opacity:topHeaderOpacity"));
- assert.ok(visitor.includes('pointerEvents={tabsPinned?"none":"box-none"}'));
+ assert.ok(visitor.includes("profileChromeRetreat(scrollY.value,tabOffset,NAVIGATION_ROW_HEIGHT)"));
+ assert.ok(visitor.includes("translateY:-NAVIGATION_ROW_HEIGHT*progress"));
+ assert.ok(visitor.includes("opacity:1-progress"));
+ assert.ok(visitor.includes('pointerEvents={pinned?"none":"box-none"}'));
  assert.ok(visitor.includes('<Stack.Screen options={{headerShown:false}}/>'));
  assert.ok(visitor.includes('accessibilityLabel="Volver"'));
  assert.ok(!owner.includes("topHeaderOffset"));
 });
 
 test("Owner banner remains clean without changing approved JCard scroll",()=>{
- assert.ok(!owner.includes("topHeaderOpacity"));
+ assert.ok(!owner.includes("VisitorProfileChrome"));
  assert.ok(owner.includes('contentInsetAdjustmentBehavior="never"'));
- assert.ok(owner.includes("Animated.multiply(profileScrollY,0.5)"));
- assert.ok(owner.includes("stickyHeaderIndices={[1]}"));
+ assert.ok(owner.includes("zIndex:0},heroStyle]"));
+ assert.ok(owner.includes("stickyHeaderIndices={androidSticky?undefined:[1]}"));
 });
 
 test("Visitor retains compact controls at safe-area coordinates",()=>{
- assert.ok(visitor.includes("top:insets.top,left:0,right:0,zIndex:10"));
+ assert.ok(visitor.includes("top,left:0,right:0,zIndex:10"));
  assert.ok(visitor.includes("paddingHorizontal:16,paddingVertical:8"));
  assert.ok(visitor.includes("<CompactNavigationSurface/>"));
  assert.ok(!visitor.includes("publicProfileTopFade"));
@@ -201,8 +187,8 @@ test("Public JCard aligns with owner profile and stays reachable above fixed tab
  assert.ok(visitor.includes('style={{flex:1}} overScrollMode="never" bounces={false} alwaysBounceVertical={false}'));
  assert.ok(visitor.includes('contentContainerStyle={{paddingBottom:contentBottom}}'));
  assert.ok(visitor.includes('paddingTop:section==="cv"&&cardVisibility.personal_enabled&&!!publicBusiness?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:20,minHeight:screenHeight'));
- assert.ok(visitor.includes('stickyHeaderIndices={resource.data?[1]:undefined}'));
+ assert.ok(visitor.includes('stickyHeaderIndices={!androidSticky&&resource.data?[1]:undefined}'));
  assert.ok(visitor.includes('accessibilityLabel="Volver"'));
  assert.ok(visitor.includes('menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}'));
- assert.ok(visitor.includes('transform:[{translateY:smoothHeroParallax}]'));
+ assert.ok(visitor.includes('zIndex:0},heroStyle]'));
 });

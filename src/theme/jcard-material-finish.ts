@@ -2,6 +2,7 @@
  * Gradients use alpha over the approved pigment; no sensors or animated glare. */
 const white=(alpha:number)=>"rgba(255,255,255,"+alpha+")";
 const black=(alpha:number)=>"rgba(0,0,0,"+alpha+")";
+export const JCARD_MATERIAL_GLOSS_COLORS=[white(.30),white(0)] as const;
 export const materialFinishes={
  "plastic-frost":{stops:[white(.20),white(.04),black(.06)],locations:[0,.60,1],grain:.07,edge:.12,gloss:0},
  "plastic-gloss":{stops:[white(.30),white(.03),black(.10)],locations:[0,.34,1],grain:0,edge:.18,gloss:.16},
