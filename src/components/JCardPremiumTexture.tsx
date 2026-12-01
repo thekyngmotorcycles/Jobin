@@ -1,3 +1,4 @@
+import {JCardMaterialSurface} from "./JCardMaterialSurface";
 import {JCardAdditionalFinishes} from "./JCardAdditionalFinishes";
 import {JCardFinishArtwork} from "./JCardFinishArtwork";
 import {memo,useMemo,useId} from "react";
@@ -15,13 +16,13 @@ const PAPER_TEXTURES={
 // match exactly so that tiles meet without visible discontinuities.
 const PAPER_TILE_WIDTH=128;
 const PAPER_TILE_HEIGHT=96;
-function PaperSurface({id,width,height,base}:{id:keyof typeof PAPER_TEXTURES;width:number;height:number;base:string}){
+function PaperSurface({id,width,height,base,grainOpacity=1}:{id:keyof typeof PAPER_TEXTURES;width:number;height:number;base:string;grainOpacity?:number}){
  const source=PAPER_TEXTURES[id];
  const columns=Math.ceil(width/PAPER_TILE_WIDTH),rows=Math.ceil(height/PAPER_TILE_HEIGHT);
  return <View pointerEvents="none" style={{width,height,backgroundColor:base,overflow:"hidden"}}>
   {Array.from({length:rows*columns},(_,i)=>{
    const col=i%columns,row=Math.floor(i/columns);
-   const style={position:"absolute" as const,left:col*PAPER_TILE_WIDTH,top:row*PAPER_TILE_HEIGHT,width:PAPER_TILE_WIDTH,height:PAPER_TILE_HEIGHT,transform:[{scaleX:col%2?-1:1},{scaleY:row%2?-1:1}]};
+   const style={position:"absolute" as const,left:col*PAPER_TILE_WIDTH,top:row*PAPER_TILE_HEIGHT,width:PAPER_TILE_WIDTH,height:PAPER_TILE_HEIGHT,opacity:grainOpacity,transform:[{scaleX:col%2?-1:1},{scaleY:row%2?-1:1}]};
    return Platform.OS==="web"?<WebImage key={i} source={source} resizeMode="cover" style={style} accessible={false}/>:<ExpoImage key={i} source={source} contentFit="cover" style={style} transition={0} cachePolicy="memory-disk" accessible={false}/>;
   })}
  </View>;
@@ -49,6 +50,8 @@ function PremiumTexture({id,width=160,height=210}:{id:JCardPremiumBackgroundId;w
  if(t.pattern.startsWith("finish-"))return <JCardFinishArtwork id={id} width={width} height={height}/>;
  if(id==="original")return null;
  if(id==="paper-light"||id==="paper-dark")return <PaperSurface id={id} width={width} height={height} base={t.base}/>;
+ if(id==="paper-sand"||id==="paper-slate")return <PaperSurface id="paper-light" width={width} height={height} base={t.base} grainOpacity={0.13}/>;
+ if(t.pattern.startsWith("plastic-")||t.pattern.startsWith("metal-"))return <JCardMaterialSurface pattern={t.pattern} base={t.base} line={t.line} width={width} height={height}/>;
  // Preserve the selected pigment. Native gradient respects alpha, unlike the SVG
  // stop-color alpha path that appeared as an opaque white overlay on Android.
  if(t.pattern==="solid")return <View pointerEvents="none" style={{width,height,backgroundColor:t.base,overflow:"hidden"}}><NativeGradient colors={t.ink===JCARD_PREMIUM_QR_COLORS.paper?JCARD_CLASSIC_RELIEF.dark:JCARD_CLASSIC_RELIEF.light} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/></View>;
