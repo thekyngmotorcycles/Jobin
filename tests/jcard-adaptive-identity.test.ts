@@ -32,17 +32,17 @@ test("Shared static header keeps fixed subtitle and inline badge without identit
  assert.ok(!/Pressable|onPress|JobeenNoticeDialog|Modal/.test(header));
  assert.ok(header.includes("accessibilityLabel={name+"));
 });
-test("Standard private footprint is content independent with compact contacts and equal pill heights",()=>{
+test("Standard private footprint is content independent with compact contacts and integrated employment metrics",()=>{
  const card=source("src/components/JobinCard.tsx");
  assert.ok(card.includes("const cardHeight=surface.height;"));
  assert.ok(!/measurePersonal|measureBusiness|personalHeight|businessHeight/.test(card));
  assert.ok(card.includes("profilePhones.map")&&card.includes('flexDirection:"row",columnGap:6'));
- assert.ok(card.includes("profilePillTouch")&&card.includes("...profilePill,backgroundColor:jobeen.cream")&&card.includes("...profilePill,flexDirection:"));
+ assert.ok(card.includes('testID="jcard-work-status"')&&card.includes("metricControl"));
  assert.ok((card.match(/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/g)??[]).length>=2);
 });
 
 
-test("Pills use intrinsic label width without flex redistribution; business column clears logo",async()=>{
+test("Experience and availability use one unfilled row; business column clears logo",async()=>{
  const {jcardProfileIdentitySpace,jcardProfilePortraitMetrics,JCARD_BUSINESS_COLUMN_INSET}=await import("../src/theme/jcard.ts");
  for(const width of [250,288,328,382,520]){
   const portrait=jcardProfilePortraitMetrics(width),business=jcardProfileIdentitySpace(portrait,1,"business");
@@ -50,15 +50,11 @@ test("Pills use intrinsic label width without flex redistribution; business colu
   assert.ok(business.paddingRight>portrait.inset+portrait.width);
  }
  const card=source("src/components/JobinCard.tsx"),header=source("src/components/JCardProfileIdentity.tsx");
- const pill=card.slice(card.indexOf("const profilePill="),card.indexOf("  </View>:<View style={{",card.indexOf("const profilePill=")));
- assert.ok(pill.includes("flexGrow:0,flexShrink:0"));
- assert.equal((pill.match(/style=\{profilePillTouch\}/g)??[]).length,2);
- assert.ok(!pill.includes("adjustsFontSizeToFit")&&!pill.includes("width:jcardProfilePillWidth"));
- assert.ok(pill.includes('paddingHorizontal:9+personal.step,maxWidth:"100%"'));
- assert.ok(pill.includes("height:pillHeight,borderRadius:pillHeight/2"));
- assert.ok(pill.includes('flexWrap:"wrap",alignItems:"center",justifyContent:"center",gap:8'));
- assert.equal((pill.match(/numberOfLines=\{1\} ellipsizeMode="tail"/g)??[]).length,2);
- assert.ok(!pill.includes("flex:1")&&!pill.includes("numberOfLines={2}"));
+ const metrics=card.slice(card.indexOf("const metricColumn="),card.indexOf("const personalActions="));
+ assert.ok(metrics.includes('minHeight:JOBEEN_CONTROL.touchTarget'));
+ assert.ok(metrics.includes('flex:experience===null?0:1'));
+ assert.ok(metrics.includes('width:1,height:19'));
+ assert.ok(!metrics.includes("okBackground")&&!metrics.includes("jobeen.cream"));
  assert.ok(card.includes("profilePadding=profilePortrait?JCARD_BUSINESS_COLUMN_INSET"));
  assert.ok(card.includes('contentContainerStyle={{alignItems:"stretch",gap:2}}'));
  assert.ok(header.includes('const align="left"')&&header.includes('const justify="flex-start"'));
@@ -72,13 +68,13 @@ test("Pills use intrinsic label width without flex redistribution; business colu
   }
  });
 
-test("No negative personal experience pill, both profile faces use the same centered row",async()=>{
+test("Unknown or nonpositive experience leaves only centered availability",async()=>{
  const {primaryExperiencePillLabel}=await import("../src/lib/employment.ts");
  for(const months of [undefined,null,0,-1,NaN,Infinity,0.5])assert.equal(primaryExperiencePillLabel(months),null);
  for(const [months,label] of [[1,"1 Mes de experiencia"],[8,"8 Meses de experiencia"],[12,"1 Año de experiencia"],[61,"5+ Años de experiencia"]] as const)assert.equal(primaryExperiencePillLabel(months),label);
  const card=source("src/components/JobinCard.tsx");
- assert.equal((card.match(/\{experience!==null&&<Pressable/g)??[]).length,2);
- assert.ok(card.includes('flexWrap:"wrap",alignItems:"center",justifyContent:"center",gap:8'));
+ assert.ok(card.includes("{experience!==null&&<>"));
+ assert.ok(card.includes('justifyContent:"center",width:"100%",minHeight:36'));
  assert.ok(card.includes("visible={experienceOpen&&experience!==null}"));
  assert.ok(!card.includes('"Sin experiencia"'));
 });

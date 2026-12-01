@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## JCard Material Engine (2026-12-01)
+
+Rama `feature/jcard-material-engine` desde `8b0fd42d`. Opciones 3/B/C autorizadas. Una definición de óptica con texturas estáticas Skia, dos resoluciones y caché de material sin datos personales. La tarjeta comparte el acabado entre Perfil y Apariencia. Wallet usa las miniaturas en su ventana existente. Las normas y la medición están en DEVELOPMENT_STATUS.md. El CHECK v4 de Linen/Kraft requiere autorización alojada separada antes de entregar. Integración, entrega conjunta por OTA Android y Vercel `/device-preview.html`, y prueba física en Jelly 2/iOS quedan pendientes.
+
 ## P4.3 — estabilidad durante el scroll del perfil (2026-12-01)
 
 Candidato en `fix/p43-profile-scroll-flash` desde `e3911bc9`. El caso controlado de Fabric reprodujo un desfase de 36 dp al reescribir la compensación del encabezado fijo desde React. El menú Android, el parallax y la cabecera visitante comparten la muestra de scroll. La pastilla y sus etiquetas siguen aprobadas y el PR #214 conserva su alcance independiente. Consultar las pruebas y la evidencia de la base en DEVELOPMENT_STATUS.md. Falta la aprobación de integración y la prueba física en Jelly 2. Tras aprobar el merge, entregar OTA Android y Vercel `/device-preview.html` con el mismo SHA. P5 depende de la aprobación visual.

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
-import {JCARD_PAPER_DEPTH,paperMaterial,paperEdgeProjection} from "../src/theme/jcard-paper-depth.ts";
-test("Paper depth is exactly 2.5 dp and never assigned to other backgrounds",()=>{
+import {JCARD_PAPER_DEPTH,jcardPhysicalMaterial,paperMaterial,paperEdgeProjection} from "../src/theme/jcard-paper-depth.ts";
+test("Legacy paper depth stays 2.5 dp and the current catalog uses the approved edge",()=>{
  assert.equal(JCARD_PAPER_DEPTH,2.5);
  assert.ok(paperMaterial("paper-light"));
  assert.ok(paperMaterial("paper-dark"));
@@ -10,6 +10,13 @@ test("Paper depth is exactly 2.5 dp and never assigned to other backgrounds",()=
  assert.ok(paperMaterial("paper-slate"));
  assert.notEqual(paperMaterial("paper-light")?.edge,paperMaterial("paper-dark")?.edge);
  for(const id of ["original","classic-navy","finish-pearl-paper","finish-black-titanium"])assert.equal(paperMaterial(id),undefined);
+ for(const id of ["original","paper-light","paper-dark","paper-linen","paper-kraft","plastic-smoke-black","metal-titanium-gold"]){
+  const surface=jcardPhysicalMaterial(id,"dark");
+  assert.equal(surface?.depth,3);
+  assert.equal(surface?.radius,9);
+ }
+ assert.equal(jcardPhysicalMaterial("paper-sand","light")?.depth,undefined);
+ assert.equal(jcardPhysicalMaterial("classic-navy","light"),undefined);
 });
 test("Projected cardstock edge is continuous through the flip, including the edge-on midpoint",()=>{
  for(const width of [280,320,520]){
@@ -29,11 +36,11 @@ test("Projected cardstock edge is continuous through the flip, including the edg
 });
 test("Same face renderer preserves geometry, no inner paper border or moving paper glare",()=>{
  const card=readFileSync("src/components/JobinCard.tsx","utf8"),flip=readFileSync("src/components/BusinessCard3D.tsx","utf8");
- assert.match(card,/!paperMaterial\(appearance\)&&<View pointerEvents="none".*margin:4/);
+ assert.match(card,/!material&&!paperMaterial\(appearance\)&&<View pointerEvents="none".*margin:4/);
  assert.match(card,/cardWidth=\{surface.width\} frontPaper=.*backPaper=/);
- assert.match(flip,/paperEdgeProjection\(combined,cardWidth,height,topInset\)/);
+ assert.match(flip,/paperEdgeProjection\(combined,cardWidth,height,topInset,finish\?\.depth,finish\?\.radius\)/);
  assert.match(flip,/\(combined<90\?frontPaper:backPaper\)\?0:/);
- assert.match(flip,/top:topInset\+JCARD_PAPER_DEPTH/);
+ assert.match(flip,/top:topInset\+\(frontPaper.depth\?\?JCARD_PAPER_DEPTH\)/);
  assert.match(flip,/paperEdge&&cardWidth>0&&<Animated.View pointerEvents="none"/);
  assert.match(flip,/marginTop:topInset,shadowColor/);
 });
