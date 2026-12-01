@@ -226,7 +226,7 @@ test("W3.3 minimal toolbar, front card and selected-card validation",()=>{
  assert.ok(!ui.includes(">Ordenar JCards<"));assert.ok(!ui.includes('accessibilityLabel="Actualizar mis JCards"'));
  assert.ok(ui.includes('mode==="categories"'));assert.ok(ui.includes('mode==="groups"'));
  assert.ok(ui.includes("listSavedJCards(owner,scope,item)"));assert.ok(api.includes('previewRequest.eq("target_id",only.targetId).eq("card_side",only.side)'));
- assert.ok(ui.includes("mergeWalletProjection(old,next)"));assert.ok(ui.includes("walletMoveKeys(snapshot.keys"));
+ assert.ok(ui.includes("mergeWalletProjection(old,verified.items)"));assert.ok(ui.includes("walletMoveKeys(snapshot.keys"));
  assert.ok(stack.includes("index===p.items.length-1"));assert.ok(stack.includes("useAnimatedStyle"));assert.ok(stack.includes("runOnJS(jsMove)"));
  assert.ok(!stack.includes(".runOnJS(true)"));assert.ok(!ui.includes("AsyncStorage"));
 });

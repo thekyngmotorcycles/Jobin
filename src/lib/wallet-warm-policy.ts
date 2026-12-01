@@ -13,3 +13,8 @@ export function walletInactiveDays(item:{savedAt:string;lastOpenedAt?:string|nul
  const start=Math.max(Date.parse(item.savedAt),item.lastOpenedAt?Date.parse(item.lastOpenedAt):0);
  return Number.isFinite(start)?Math.max(0,(now-start)/86400000):0;
 }
+
+/** Cache only unsigned HTTPS public Storage objects, never signed or private URLs. */
+export function isPublicWalletImage(uri:string){
+ try{const u=new URL(uri);return u.protocol==="https:"&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname.includes("/storage/v1/object/public/");}catch{return false;}
+}

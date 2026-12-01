@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {walletPreviewFresh,walletInactiveDays,WALLET_TOTAL_LIMIT,WALLET_FAVORITE_LIMIT,WALLET_RETENTION_DAYS,WALLET_WARNING_DAYS,WALLET_PREVIEW_TTL_MS} from "../src/lib/wallet-warm-policy.ts";
+import {isPublicWalletImage,walletPreviewFresh,walletInactiveDays,WALLET_TOTAL_LIMIT,WALLET_FAVORITE_LIMIT,WALLET_RETENTION_DAYS,WALLET_WARNING_DAYS,WALLET_PREVIEW_TTL_MS} from "../src/lib/wallet-warm-policy.ts";
 test("Bounded preview lifetime and approved limits",()=>{
  assert.deepEqual([WALLET_TOTAL_LIMIT,WALLET_FAVORITE_LIMIT,WALLET_RETENTION_DAYS,WALLET_WARNING_DAYS],[250,100,180,15]);
  assert.equal(walletPreviewFresh(1000,1001),true);assert.equal(walletPreviewFresh(1000,1000+WALLET_PREVIEW_TTL_MS),false);assert.equal(walletPreviewFresh(1000,999),false);
@@ -22,4 +22,9 @@ test("Warm preview is read before remote requests and single-card changes retain
  assert.ok(ui.indexOf("const scope=await readMessageScope()")<ui.indexOf("const cached=await readWalletPreview(owner,scope)"));
  assert.ok(ui.indexOf("const cached=await readWalletPreview(owner,scope)")<ui.indexOf("await warmWallet(owner,scope)"));
  assert.ok(api.includes('versions.filter(e=>e.key!==targetId+":"+side)'));
+});
+
+test("Only unsigned public object images are eligible for the Wallet memory cache",()=>{
+ assert.equal(isPublicWalletImage("https://project.supabase.co/storage/v1/object/public/personal-jcard-avatars/id/photo.jpg"),true);
+ for(const uri of ["https://project.supabase.co/storage/v1/object/sign/private/photo.jpg?token=secret","https://project.supabase.co/storage/v1/object/public/photos/a.jpg?token=secret","https://example.com/a.jpg","file:///photo.jpg"])assert.equal(isPublicWalletImage(uri),false);
 });
