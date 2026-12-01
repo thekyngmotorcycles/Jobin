@@ -19,6 +19,9 @@ import {JobeenShareSheet} from "./JCardShareSheet";
 import {formatCount} from "../lib/feed";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
+import {warmOwnBusinessCard} from "../lib/business-card-cache";
+import {warmWallet} from "../lib/saved-jcards";
+import {WALLET_PRELOAD_DELAY_MS} from "../lib/wallet-warm-policy";
 
 export function HomePostCard({post,viewer,onHide,savedByViewer,originScope}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope}){
  const {theme}=useTheme();const t=jobeenTokens(theme);const {s,colors}=useUi();
@@ -205,6 +208,27 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
   return()=>{app.remove();active=false;clearTimeout(timeout);revision.current++;setScope(null);setPosts([]);setSavedIds([]);};
  },[request]);
  useFocusEffect(reload);
+ // Foreground feed first; then one speculative operation at a time. Cancel the
+ // remaining sequence when Home loses focus, and never run Wallet maintenance here.
+ useFocusEffect(useCallback(()=>{
+  if(loading||!scope)return;
+  let live=true;
+  // Read AppState anew after every await: the app can enter the background
+  // while either session validation or the business request is in flight.
+  const canPrefetch=()=>live&&AppState.currentState!=="background";
+  const timer=setTimeout(()=>{void(async()=>{
+   try{
+    if(!canPrefetch())return;
+    await assertMessageScope(scope);
+    if(!canPrefetch())return;
+    await warmOwnBusinessCard(scope).catch(()=>{});
+    if(!canPrefetch())return;
+    await assertMessageScope(scope);
+    if(canPrefetch())await warmWallet(scope.owner,scope);
+   }catch{/* Speculative prefetch must never block Home. */}
+  })();},WALLET_PRELOAD_DELAY_MS);
+  return()=>{live=false;clearTimeout(timer);};
+ },[loading,scope]));
 
  useFocusEffect(useCallback(()=>{
   setAudience(null);setFilterError("");
