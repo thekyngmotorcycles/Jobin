@@ -32,8 +32,13 @@ test("Business card groups contacts between heading and non-overlapping medals w
  assert.ok(business.includes('businessName?wrapBusinessCardName(businessName):"Cargando negocio…"'));
  assert.ok(home.includes('const cached=await readScopedBusinessCard(owner,scope)'));
  const cachedIndex=home.indexOf('const cached=await readScopedBusinessCard(owner,scope)');
- const cloudIndex=home.indexOf('const row=await readCloudBusiness(owner,scope);');
+ const cloudIndex=home.indexOf('const current=await refreshScopedBusinessCard(owner,scope);',cachedIndex);
  assert.ok(cachedIndex>=0&&cloudIndex>cachedIndex,'Scoped cache precedes owner-validated cloud refresh');
+ const cache=src("src/lib/business-card-cache.ts");
+ const refresh=cache.slice(cache.indexOf("export async function refreshScopedBusinessCard"),cache.indexOf("export async function warmOwnBusinessCard"));
+ const remote=refresh.indexOf("await readCloudBusiness(owner,scope)");
+ assert.ok(remote>=0&&refresh.indexOf("await assertMessageScope(scope)")<remote);
+ assert.ok(refresh.lastIndexOf("await assertMessageScope(scope)")>remote);
 });
 test("Personal contact button is raised clear of language badges without resizing the card",()=>{
  assert.ok(business.includes('marginBottom:theme==="light"?12:0,transform:[{translateY:theme==="light"?-6:0}]'));
