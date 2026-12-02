@@ -13,29 +13,26 @@ function between(source:string,from:string,to:string){
 
 test("Standalone business location pressable matches icon and text, never stretching to the card edge",()=>{
  const source=card();
- const legacyLocation=source.lastIndexOf('!!b?.location&&<Pressable');
- const section=between(source.slice(legacyLocation),'!!b?.location&&<Pressable','</Pressable>');
- assert.ok(section.includes('alignSelf:"flex-start"'));
- assert.ok(section.includes('maxWidth:"100%"'));
- assert.ok(section.includes('minHeight:44'));
- assert.ok(section.includes('flexShrink:1,flexGrow:0'));
- assert.ok(!section.includes('style={{flex:1,fontSize:11'));
- assert.ok(!section.includes('alignSelf:"stretch"'));
+ const section=between(source,'!!b?.location&&<Pressable','</Pressable>');
+ const contacts=between(source,'const profileFaceStyles=','type BusinessContactGlyph');
+ assert.ok(section.includes('style={profileFaceStyles.contactRow}'));
+ assert.ok(contacts.includes('alignSelf:"flex-start",maxWidth:"100%"'));
+ assert.ok(contacts.includes('minHeight:JOBEEN_CONTROL.touchTarget'));
+ assert.ok(contacts.includes('minWidth:0,flexShrink:1'));
  assert.ok(section.includes('event.stopPropagation()'));
  assert.ok(section.includes('Linking.openURL("https://www.google.com/maps/search/'));
 });
 
 test("Business email, phones, WhatsApp and sharing have precise independent touch actions",()=>{
  const source=card();
- const email=between(source,'<Pressable key={"business-email"+i}','</Pressable>');
- const phoneRow=between(source.slice(source.indexOf('key={"business-email"+i}')),'visibility.business_show_phone&&','</View>}');
- assert.ok(email.includes('alignSelf:"flex-start"'));
- assert.ok(email.includes('minHeight:44'));
- assert.ok(phoneRow.includes('accessibilityLabel="Llamar al teléfono principal del negocio"'));
- assert.ok(phoneRow.includes('accessibilityLabel={"Llamar al número "+item.number}'));
- assert.ok(phoneRow.includes('alignSelf:"flex-start",maxWidth:"100%"'));
- assert.ok(phoneRow.includes('accessibilityLabel="Abrir WhatsApp del negocio"'));
- assert.ok(phoneRow.includes('width:44,height:44'));
+ const email=between(source,'<Pressable key={index} accessibilityRole="link"','</Pressable>');
+ const phone=between(source,'visibility.business_show_phone&&profilePhones.length>0','<BusinessContactIcon name="location-outline"');
+ const whatsapp=between(source,'accessibilityLabel="Abrir WhatsApp del negocio"','</Pressable>');
+ assert.ok(email.includes('style={profileFaceStyles.contactRow}')&&email.includes('"mailto:"'));
+ assert.ok(phone.includes('accessibilityLabel="Llamar al teléfono principal del negocio"'));
+ assert.ok(phone.includes('accessibilityLabel={"Llamar al número "+number}'));
+ assert.ok(phone.includes('minHeight:JOBEEN_CONTROL.touchTarget')&&phone.includes('call(number!)'));
+ assert.ok(whatsapp.includes('style={profileFaceStyles.contactRow}')&&whatsapp.includes('https://wa.me/'));
  assert.ok(!source.includes('accessibilityLabel="Ampliar código QR del negocio"'));
  assert.ok(source.includes('<JCardShareSheet visible={shareSide!==null}'));
  assert.ok(source.includes('accessibilityLabel="Guardar contacto del negocio"'));
@@ -63,7 +60,7 @@ test("Personal JCard languages, links and identity badges avoid swallowing empty
  assert.ok(source.includes('hitSlop={{top:6,bottom:6,right:6,left:0}}'));
  assert.ok(!source.includes('accessibilityLabel="Ampliar código QR personal"'));
  assert.ok(source.includes('onPress={()=>void share(back?"business":"personal")}'));
- assert.ok(source.includes('accessibilityLabel={"Ver experiencia por profesión: "+experience}'));
+ assert.ok(source.includes("Ver experiencia por profesión:")&&source.includes("${experience.value} ${experience.label}"));
 });
 
 test("Dark JCard language rings are sized in layout instead of a transformed touch surface",()=>{

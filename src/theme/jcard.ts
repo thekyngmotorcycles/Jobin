@@ -1,3 +1,4 @@
+import {JCARD_MATERIAL_METRICS} from "./jcard-material-finish.ts";
 import {JCARD_PERSONAL_PORTRAIT_HEIGHT_RATIO} from "../lib/avatar-editor-geometry.ts";
 import { composite,opacity,contrastRatio,secondaryText } from "./color.ts";
 import type { ThemeName } from "../state/ThemeProvider";
@@ -29,7 +30,7 @@ export const jcardLayout = {
 export const jcardSurfaceMetrics={
  maxWidth:520, horizontalScreenInset:32, compactThreshold:350,
  lightHeight:330, darkHeight:400, compactHeightExtra:8,
- maxFontScale:1.3, fontScaleExtra:40, radius:30,
+ maxFontScale:1.3, fontScaleExtra:40, radius:JCARD_MATERIAL_METRICS.radius,
 } as const;
 /** Personal content scale follows logical card width; compact and business typography stay unchanged. */
 export function jcardPersonalProfileMetrics(cardWidth:number){

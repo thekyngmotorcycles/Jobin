@@ -1,14 +1,60 @@
-import {createContext,useContext} from "react";
-import {StyleSheet,Text,View,type TextProps,type TextStyle} from "react-native";
+import {createContext,memo,useContext,type ReactNode} from "react";
+import {StyleSheet,Text,View,type TextProps,type ViewStyle} from "react-native";
 import {LinearGradient} from "expo-linear-gradient";
-import {cardMaterial,isRenderedMaterial,JCARD_MATERIAL_METRICS,materialOpticalEdges} from "../theme/jcard-material-finish";
+import {cardMaterial,isRenderedMaterial,JCARD_MATERIAL_METRICS,materialInk,materialOpticalEdges,type JCardInkRole} from "../theme/jcard-material-finish";
 import {JCardMaterialSurface} from "./JCardMaterialSurface";
 import {JCardPremiumTexture} from "./JCardPremiumTexture";
 
-export const JCardTextFinish=createContext<TextStyle|undefined>(undefined);
-export function JCardMaterialText({style,...props}:TextProps){
- const finish=useContext(JCardTextFinish);
- return <Text {...props} style={[style,finish]}/>;
+export const JCardTextFinish=createContext<string|undefined>(undefined);
+const decoration={accessible:false,accessibilityElementsHidden:true,importantForAccessibility:"no-hide-descendants" as const,"aria-hidden":true};
+
+function InkEdges({id,role,children,compact=false}:{id?:string;role:JCardInkRole;children:(color:string,offset:Pick<ViewStyle,"transform">)=>ReactNode;compact?:boolean}){
+ const ink=id&&materialInk(id,role);
+ if(!ink)return null;
+ // The actual glyph run covers the center; subpixel offsets expose only its hard edges.
+ const upper=ink.depth*(ink.raised ? .54 : .72);
+ const lower=ink.depth*(ink.raised ? .92 : .59);
+ return <View {...decoration} pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+  {!compact&&children(ink.top,{transform:[{translateY:-upper}]})}
+  {children(ink.bottom,{transform:[{translateX:ink.raised ? .19 : 0},{translateY:lower}]})}
+ </View>;
+}
+
+export const JCardMaterialText=memo(function MaterialText({style,inkRole="secondary",compact=false,...props}:TextProps&{inkRole?:JCardInkRole;compact?:boolean}){
+ const id=useContext(JCardTextFinish);
+ if(!id||!materialInk(id,inkRole)||props.children==null)return <Text {...props} style={style}/>;
+ const {children,allowFontScaling,maxFontSizeMultiplier,numberOfLines,ellipsizeMode,adjustsFontSizeToFit,minimumFontScale,
+  textBreakStrategy,android_hyphenationFrequency,lineBreakStrategyIOS}=props;
+ const shape={allowFontScaling,maxFontSizeMultiplier,numberOfLines,ellipsizeMode,adjustsFontSizeToFit,minimumFontScale,
+  textBreakStrategy,android_hyphenationFrequency,lineBreakStrategyIOS};
+ const {flex,flexGrow,flexShrink,flexBasis,alignSelf,width,minWidth,maxWidth,height,minHeight,maxHeight,margin,marginTop,
+  marginBottom,marginLeft,marginRight,marginHorizontal,marginVertical,...paint}=StyleSheet.flatten(style)??{};
+ const layout:ViewStyle={flex,flexGrow,flexShrink,flexBasis,alignSelf,width,minWidth,maxWidth,height,minHeight,maxHeight,
+  margin,marginTop,marginBottom,marginLeft,marginRight,marginHorizontal,marginVertical};
+ return <View style={layout}>
+  <InkEdges id={id} role={inkRole} compact={compact}>{(color,offset)=><Text {...shape} {...decoration} selectable={false} style={[paint,StyleSheet.absoluteFillObject,offset,{color}]}>{children}</Text>}</InkEdges>
+  <Text {...props} style={paint}>{children}</Text>
+ </View>;
+});
+
+export function JCardMaterialMark({color,role="icon",children}:{color:string;role?:JCardInkRole;children:(color:string)=>ReactNode}){
+ const id=useContext(JCardTextFinish);
+ return <View pointerEvents="none" {...decoration}>
+  <InkEdges id={id} role={role}>{(edge,offset)=><View style={[StyleSheet.absoluteFillObject,offset]}>{children(edge)}</View>}</InkEdges>
+  {children(color)}
+ </View>;
+}
+
+/** Every personal statistic uses the same centered, one-dp divider and equal tracks. */
+export function JCardMaterialColumns({first,second,line,id}:{first?:ReactNode;second:ReactNode;line:string;id:string}){
+ const column={flex:first?1:0,minWidth:0,alignItems:"center" as const};
+ return <View testID={id} style={{flexDirection:"row",alignItems:"center",justifyContent:"center",width:"100%",minHeight:36}}>
+  {first&&<View pointerEvents="box-none" style={column}>{first}</View>}
+  {first&&<View testID={id+"-divider"} style={{position:"absolute",left:"50%",marginLeft:-.5}}>
+   <JCardMaterialMark color={line} role="mark">{color=><View style={{width:1,height:19,backgroundColor:color}}/>}</JCardMaterialMark>
+  </View>}
+  <View pointerEvents="box-none" style={column}>{second}</View>
+ </View>;
 }
 
 export function JCardFaceBevel({id}:{id:string}){

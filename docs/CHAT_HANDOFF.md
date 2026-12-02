@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## JCard Material Engine 2.0 (2026-12-02)
+
+Rama `feature/jcard-material-engine-v2` desde `d30f61ed`. Radio 11 dp, acabado de glifo por material, ejes de Personal y Negocio y cepillado refinado de cinco metales. Texturas de papel y plástico, giro, P4.3 y LRU de 10 MiB se conservan. La evidencia y la distinción entre Chromium y dispositivo están en DEVELOPMENT_STATUS.md. Esperar aprobación antes de integrar y entregar juntas la OTA Android y el multivisor permanente `/device-preview.html`.
+
 ## JCard Material Engine (2026-12-01)
 
 Rama `feature/jcard-material-engine` desde `8b0fd42d`. Opciones 3/B/C autorizadas. Una definición de óptica con texturas estáticas Skia, dos resoluciones y caché de material sin datos personales. La tarjeta comparte el acabado entre Perfil y Apariencia. Wallet usa las miniaturas en su ventana existente. Las normas y la medición están en DEVELOPMENT_STATUS.md. El CHECK v4 de Linen/Kraft requiere autorización alojada separada antes de entregar. Integración, entrega conjunta por OTA Android y Vercel `/device-preview.html`, y prueba física en Jelly 2/iOS quedan pendientes.

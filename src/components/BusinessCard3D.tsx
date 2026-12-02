@@ -148,7 +148,7 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
     const combined=angle.value+previewAngle.value;
     const finish=(combined<90?frontPaper:backPaper)??paperEdge;
     const geometry=paperEdgeProjection(combined,cardWidth,height,topInset,finish?.depth,finish?.radius);
-    return {...geometry,backgroundColor:finish?.edge};
+    return {...geometry,borderRadius:(finish?.depth??JCARD_PAPER_DEPTH)/2,backgroundColor:finish?.edge};
   });
   const paperRestStyle=useAnimatedStyle(()=>{
     const radians=(angle.value+previewAngle.value)*Math.PI/180;
