@@ -1,7 +1,7 @@
 import {createContext,memo,useContext,type ReactNode} from "react";
 import {StyleSheet,Text,View,type TextProps,type ViewStyle} from "react-native";
 import {LinearGradient} from "expo-linear-gradient";
-import {cardMaterial,isRenderedMaterial,JCARD_MATERIAL_METRICS,materialInk,materialOpticalEdges,type JCardInkRole} from "../theme/jcard-material-finish";
+import {cardMaterial,isRenderedMaterial,JCARD_MATERIAL_METRICS,PAPER_LIGHT_FOIL,materialInk,materialOpticalEdges,type JCardInkRole} from "../theme/jcard-material-finish";
 import {JCardMaterialSurface} from "./JCardMaterialSurface";
 import {JCardPremiumTexture} from "./JCardPremiumTexture";
 
@@ -11,6 +11,16 @@ const decoration={accessible:false,accessibilityElementsHidden:true,importantFor
 function InkEdges({id,role,children,compact=false}:{id?:string;role:JCardInkRole;children:(color:string,offset:Pick<ViewStyle,"transform">)=>ReactNode;compact?:boolean}){
  const ink=id&&materialInk(id,role);
  if(!ink)return null;
+ if(id==="paper-light"&&role==="identity"){
+  const f=PAPER_LIGHT_FOIL;
+  // Solid metallic side, bright upper lip and a darker contact edge; no detached glow.
+  // Compact Wallet rows keep only the lower edge, as before.
+  return <View {...decoration} pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+   {children(f.bottom,{transform:[{translateX:f.sideX},{translateY:f.lowerOffset}]})}
+   {!compact&&children(f.side,{transform:[{translateX:f.sideX},{translateY:f.sideOffset}]})}
+   {!compact&&children(f.top,{transform:[{translateY:f.upperOffset}]})}
+  </View>;
+ }
  // The actual glyph run covers the center; subpixel offsets expose only its hard edges.
  const upper=ink.depth*(ink.raised ? .54 : .72);
  const lower=ink.depth*(ink.raised ? .92 : .59);
@@ -33,7 +43,7 @@ export const JCardMaterialText=memo(function MaterialText({style,inkRole="second
   margin,marginTop,marginBottom,marginLeft,marginRight,marginHorizontal,marginVertical};
  return <View style={layout}>
   <InkEdges id={id} role={inkRole} compact={compact}>{(color,offset)=><Text {...shape} {...decoration} selectable={false} style={[paint,StyleSheet.absoluteFillObject,offset,{color}]}>{children}</Text>}</InkEdges>
-  <Text {...props} style={paint}>{children}</Text>
+  <Text {...props} style={id==="paper-light"&&inkRole==="identity"?[paint,{color:PAPER_LIGHT_FOIL.face}]:paint}>{children}</Text>
  </View>;
 });
 
