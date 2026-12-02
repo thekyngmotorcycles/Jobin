@@ -1,3 +1,4 @@
+import {JCARD_MATERIAL_METRICS} from "../theme/jcard-material-finish";
 import {memo,useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {Animated,Pressable,View,useWindowDimensions} from "react-native";
 import {Gesture,GestureDetector} from "react-native-gesture-handler";
@@ -28,7 +29,7 @@ const StackRow=memo(function StackRow(p:RowProps){
   .onFinalize(()=>{active.value=false;live.value=0;runOnJS(jsEnd)(false);}),[p.enabled,p.disabled,active,live,lastStep,jsStart,jsMove,jsEnd]);
  return <View onLayout={e=>p.onLayout(key,{y:e.nativeEvent.layout.y,height:e.nativeEvent.layout.height})}
   style={{alignSelf:"center",width:p.widthDp>0?p.widthDp:`${p.widthPercent}%`,marginTop:p.index>0&&!p.previousExpanded?-p.overlap:0,zIndex:p.dragged?1000:p.index+1}}>
-  <Reanimated.View style={[{borderTopLeftRadius:14,borderTopRightRadius:14,borderBottomLeftRadius:p.expanded?14:0,borderBottomRightRadius:p.expanded?14:0,backgroundColor:c.surface,borderWidth:1,borderBottomWidth:p.expanded?1:0,borderColor:p.dragged?c.yellow:c.line,overflow:"hidden"},movement]}>
+  <Reanimated.View style={[{borderTopLeftRadius:JCARD_MATERIAL_METRICS.radius,borderTopRightRadius:JCARD_MATERIAL_METRICS.radius,borderBottomLeftRadius:p.expanded?JCARD_MATERIAL_METRICS.radius:0,borderBottomRightRadius:p.expanded?JCARD_MATERIAL_METRICS.radius:0,backgroundColor:c.surface,borderWidth:1,borderBottomWidth:p.expanded?1:0,borderColor:p.dragged?c.yellow:c.line,overflow:"hidden"},movement]}>
    <GestureDetector gesture={gesture}><View collapsable={false}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:p.expanded,disabled:p.disabled}}
      accessibilityLabel={(p.expanded&&p.item.available?"Abrir perfil de ":"Seleccionar JCard de ")+p.item.title}

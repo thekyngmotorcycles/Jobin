@@ -13,7 +13,7 @@ test("Legacy paper depth stays 2.5 dp and the current catalog uses the approved 
  for(const id of ["original","paper-light","paper-dark","paper-linen","paper-kraft","plastic-smoke-black","metal-titanium-gold"]){
   const surface=jcardPhysicalMaterial(id,"dark");
   assert.equal(surface?.depth,3);
-  assert.equal(surface?.radius,9);
+  assert.equal(surface?.radius,11);
  }
  assert.equal(jcardPhysicalMaterial("paper-sand","light")?.depth,undefined);
  assert.equal(jcardPhysicalMaterial("classic-navy","light"),undefined);

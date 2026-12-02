@@ -4,7 +4,7 @@ import CanvasKitInit from "canvaskit-wasm";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {mkdirSync,writeFileSync} from "node:fs";
-import {JCARD_MATERIAL_VERSION, jcardMaterialFinishes} from "../src/theme/jcard-material-finish.ts";
+import {materialSurfaceVersion, jcardMaterialFinishes} from "../src/theme/jcard-material-finish.ts";
 
 const skia=await CanvasKitInit();
 const optics=skia.RuntimeEffect.Make(`
@@ -55,12 +55,16 @@ half4 main(float2 point) {
   value+=sheen*(.39*light+.17*bounce+.22*(1.-rough)*falloff);
   value+=grain*(micro*.33+broad*.37-pores*.15+slivers*.49*anisotropy);
  } else {
-  float ribbon=uv.y+uv.x*.24;
-  float lobe=bell((ribbon-.35)/(.10+rough*.25));
-  float bounce=bell((ribbon-.95)/(.08+rough*.18));
-  float crossed=noise(fibre*float2(.12,2.67)+37.)-.5;
-  value+=sheen*(.70*lobe+.38*bounce-.22);
-  value+=grain*(.15*micro+.10*broad+(slivers*.80+crossed*.54)*anisotropy);
+  // Lengthwise cuts of different lengths, with a soft transverse specular band.
+  // Keep each fine band irregular; no repeating transverse weave or low-frequency noise.
+  float ribbon=uv.x+uv.y*.11;
+  float lobe=bell((ribbon-.46)/(.13+rough*.28));
+  float bounce=bell((ribbon-.91)/(.07+rough*.21));
+  float cut=noise(float2(p.x*.033,p.y*3.4)+float2(p.y*.009,19.0))-.5;
+  float scratch=noise(float2(p.x*.112,p.y*4.8)+35.)-.5;
+  float polished=bell((ribbon-.47)/(.04+rough*.10));
+  value+=sheen*(.59*lobe+.31*bounce+.18*(1.-rough)*polished-.24);
+  value+=grain*(.13*micro+(cut*.60+scratch*.28)*anisotropy);
  }
  float3 color=pigment+(value>=0.? (1.-pigment)*value:pigment*value);
  // Protect small light labels from bright specular peaks on dark materials.
@@ -95,7 +99,7 @@ for(const [id,material] of Object.entries(jcardMaterialFinishes)){
    try{
     const bytes=image.encodeToBytes(skia.ImageFormat.PNG);
     if(!bytes)throw Error("Skia could not encode "+id);
-    const name=`v${JCARD_MATERIAL_VERSION}-${id}-${resolution}.webp`;
+    const name=`v${materialSurfaceVersion(id)}-${id}-${resolution}.webp`;
     const output=fileURLToPath(new URL(name,outputDir));
     execFileSync("convert",["png:-","-strip","-quality","94",output],{input:bytes});
     binding[resolution]=`require("../../assets/jcard/materials/${name}")`;

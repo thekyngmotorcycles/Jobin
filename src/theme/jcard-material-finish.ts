@@ -1,6 +1,5 @@
 /** Optical parameters shared by the prerenderer, the catalog and the live card. */
-export const JCARD_MATERIAL_VERSION=1;
-export const JCARD_MATERIAL_METRICS={radius:9,depth:3,bevel:1.5,relief:.7,portraitBevel:.8,portraitDepth:.7} as const;
+export const JCARD_MATERIAL_METRICS={radius:11,depth:3,bevel:1.5,portraitBevel:.8,portraitDepth:.7} as const;
 
 type Pigment={base:string;ink:string;line:string};
 type Optics={
@@ -23,6 +22,9 @@ export const jcardMaterialFinishes={
  "metal-gunmetal-edge":{family:"metal",base:"#626C76",ink:"#FFFFFF",line:"#9AA5B0",sheen:.34,roughness:.39,grain:.21,direction:.93,seed:12},
 } as const satisfies Record<string,Material>;
 export type JCardRenderedMaterial=keyof typeof jcardMaterialFinishes;
+export function materialSurfaceVersion(id:JCardRenderedMaterial){
+ return jcardMaterialFinishes[id].family==="metal"?2:1;
+}
 export function isRenderedMaterial(id:string):id is JCardRenderedMaterial{
  return Object.prototype.hasOwnProperty.call(jcardMaterialFinishes,id);
 }
@@ -32,17 +34,25 @@ export function materialPigment(id:JCardRenderedMaterial):Pigment{
 }
 
 const light="rgba(255,255,255,0.56)",softLight="rgba(255,255,255,0.30)",shade="rgba(0,0,0,0.48)";
-const {relief}=JCARD_MATERIAL_METRICS;
-const paperRelief={textShadowColor:"rgba(253,231,187,0.44)",textShadowOffset:{width:0,height:-relief},textShadowRadius:.36};
-const plasticRelief={textShadowColor:shade,textShadowOffset:{width:.18,height:relief},textShadowRadius:.48};
-const metalRelief={textShadowColor:light,textShadowOffset:{width:0,height:relief},textShadowRadius:.42};
 export function cardMaterial(id:string){
  if(isRenderedMaterial(id))return jcardMaterialFinishes[id].family;
  return id==="original"||id==="paper-light"||id==="paper-dark"?"paper":undefined;
 }
-export function materialTextStyle(id:string){
- const kind=cardMaterial(id);
- return kind==="metal"?metalRelief:kind==="plastic"?plasticRelief:kind==="paper"?paperRelief:undefined;
+export type JCardInkRole="primary"|"secondary"|"icon"|"mark";
+const pressed={depth:.7,top:"rgba(24,17,12,0.74)",bottom:"rgba(255,249,235,0.58)",raised:false};
+const graphiteEtch={depth:.9,top:"rgba(5,9,15,0.96)",bottom:"rgba(218,231,247,0.72)",raised:false};
+const silverEtch={depth:.9,top:"rgba(10,16,23,0.82)",bottom:"rgba(255,255,255,0.91)",raised:false};
+const goldEtch={depth:.9,top:"rgba(31,19,7,0.82)",bottom:"rgba(255,244,186,0.85)",raised:false};
+const polymer={depth:1,top:"rgba(255,255,255,0.90)",bottom:"rgba(8,14,22,0.90)",raised:true};
+const frost={...polymer,top:"rgba(250,255,255,0.75)",bottom:"rgba(29,51,54,0.71)"};
+const foil={depth:.8,top:"rgba(248,249,246,0.95)",bottom:"rgba(46,39,31,0.75)",raised:true};
+const warmFoil={...foil,top:"rgba(255,238,188,0.95)",bottom:"rgba(47,31,17,0.87)"};
+export function materialInk(id:string,role:JCardInkRole){
+ switch(cardMaterial(id)){
+  case "paper":return role==="primary"?(id==="paper-kraft"||id==="paper-dark"?warmFoil:foil):pressed;
+  case "plastic":return id==="plastic-frost-clear"?frost:polymer;
+  case "metal":return id==="metal-titanium-gold"?goldEtch:id==="metal-brushed-silver"?silverEtch:graphiteEtch;
+ }
 }
 export function materialOpticalEdges(id:string){
  const kind=cardMaterial(id);

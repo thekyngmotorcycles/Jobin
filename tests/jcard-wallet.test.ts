@@ -243,7 +243,7 @@ test("W3.4 presentation brings a selected card to the front without changing sav
 test("W3.4 front card geometry, compact categories and original art",()=>{
  const stack=readFileSync("src/components/WalletStack.tsx","utf8"),ui=readFileSync("src/components/SavedJCardsGallery.tsx","utf8"),tabs=readFileSync("src/components/ProfileSharedSections.tsx","utf8");
  assert.ok(stack.includes("walletStackPresentation(p.items.slice(0,p.limit),p.selected)"));
- assert.ok(stack.includes("borderBottomLeftRadius:p.expanded?14:0"));
+ assert.ok(stack.includes("borderBottomLeftRadius:p.expanded?JCARD_MATERIAL_METRICS.radius:0"));
  assert.ok(stack.includes("walletStackWidthDp(stackWidth,index,shown.length)"));
  assert.ok(stack.includes("width:p.widthDp>0?p.widthDp:"));
  assert.ok(!stack.includes("walletStackWidth(index,shown.length,fontScale)"));
