@@ -14,7 +14,7 @@ export function JCardProfileIdentity({portrait,side,name,subtitle,ink,muted,badg
  return <View style={{paddingLeft:Math.max(0,space.paddingLeft-parentPadding),paddingRight:Math.max(0,space.paddingRight-parentPadding),
     paddingTop:space.paddingTop,paddingBottom:space.paddingBottom,minHeight:space.minHeight,flexShrink:0,justifyContent:"center"}}>
    <View accessible accessibilityLabel={name+", "+verification} style={{height:space.nameHeight,flexDirection:"row",justifyContent:justify,alignItems:"center",gap:JCARD_NAME_BADGE_GAP}}>
-      <JCardMaterialText inkRole="primary" numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit={fit.fontSize>fit.min} minimumFontScale={fit.min/fit.fontSize}
+      <JCardMaterialText inkRole="identity" numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit={fit.fontSize>fit.min} minimumFontScale={fit.min/fit.fontSize}
        style={{flexShrink:1,minWidth:0,fontSize:fit.fontSize,lineHeight:space.lineHeight,includeFontPadding:false,fontWeight:"600",color:ink,textAlign:align}}>{fit.lines[0]}</JCardMaterialText>
       <View pointerEvents="none" style={{width:JCARD_NAME_BADGE_WIDTH,flexShrink:0,alignItems:"center",justifyContent:"center"}}>{badge}</View>
    </View>

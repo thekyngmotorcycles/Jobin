@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## Paper Light — opción B, foil champán elevado (2026-12-01)
+
+Candidato desde `916c3605`, exclusivamente Paper Light, ambas caras. Propietario selecciona opción B y solicita mejorar el foil según referencia de tarjeta de papel con estampado dorado elevado. Nombre con cara dorada oscura legible, labio iluminado, canto intermedio y sombra de contacto definida, sin brillo animado. Cifras y elementos secundarios prensados; sello verificado, textura, geometría, contactos y otras superficies conservados. El efecto es una aproximación óptica mediante capas del glifo nativo, no relieve físico ni shader de grabado real. Wallet compacto conserva una sola arista decorativa. No se modifica SQL, APK, dependencias ni fondos restantes. Pendiente CI, capturas físicas, aprobación de integración y entrega conjunta. El laboratorio permanece separado en la rama del visor; sus ajustes no se publican en el producto.
+
 ## JCard Material Engine 2.0 — refinamiento premium (2026-12-02)
 
 PENDIENTE DE INTEGRACIÓN. Base publicada `d30f61ed`, OTA Android `b3f24430-5746-422b-88a8-a73fa10c8dbb`, runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d`, visor `ce4e255e`. El propietario confirmó la mejora de textura y aprobó corregir relieve, iconos y alineaciones. [CI y OTA base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46761188690) · [Visor base](https://github.com/thekyngmotorcycles/Jobin/pull/221)

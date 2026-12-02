@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {readFileSync} from "node:fs";
 import {JCARD_BACKGROUND_GROUPS,getPremiumBackground,isPremiumBackground} from "../src/theme/jcard-premium-backgrounds.ts";
-import {isRenderedMaterial,jcardMaterialFinishes,materialSurfaceVersion,materialInk,type JCardRenderedMaterial} from "../src/theme/jcard-material-finish.ts";
+import {isRenderedMaterial,jcardMaterialFinishes,materialSurfaceVersion,materialInk,PAPER_LIGHT_FOIL,type JCardRenderedMaterial} from "../src/theme/jcard-material-finish.ts";
 import {createMaterialCache,createMaterialDecodeQueue,materialDetailKey,materialPresentation,MATERIAL_DETAIL_SIZE,MATERIAL_PREVIEW_SIZE} from "../src/lib/jcard-material-cache.ts";
 
 const path=(name:string)=>readFileSync(name,"utf8");
@@ -118,4 +118,27 @@ test("All 24 exported surfaces preserve 4.5:1 contrast with their information in
    }finally{image.delete();}
   }
  }
+});
+
+test("Paper Light name-only foil has a distinct polished lip and keeps readable pigment",()=>{
+ const ink=materialInk("paper-light","identity");
+ assert.equal(ink?.raised,true);
+ assert.equal(ink?.depth,PAPER_LIGHT_FOIL.depth);
+ assert.equal(ink?.top,PAPER_LIGHT_FOIL.top);
+ assert.equal(ink?.bottom,PAPER_LIGHT_FOIL.bottom);
+ for(const role of ["primary","secondary","icon","mark"] as const)assert.equal(materialInk("paper-light",role)?.raised,false);
+ for(const id of ["original","paper-dark","paper-linen","paper-kraft",...Object.keys(jcardMaterialFinishes)]){
+  assert.deepEqual(materialInk(id,"identity"),materialInk(id,"primary"),id);
+ }
+ const luminance=(hex:string)=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
+  .map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
+  .reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0);
+ const bg=getPremiumBackground("paper-light");
+ assert.ok(bg);
+ const ratio=(luminance(bg.base)+.05)/(luminance(PAPER_LIGHT_FOIL.face)+.05);
+ assert.ok(ratio>=4.5,"nominal face contrast on the approved cream pigment");
+ assert.ok(PAPER_LIGHT_FOIL.upperOffset<0&&PAPER_LIGHT_FOIL.lowerOffset>PAPER_LIGHT_FOIL.sideOffset);
+ assert.match(path("src/components/JCardProfileIdentity.tsx"),/inkRole="identity"/);
+ assert.match(path("src/components/SavedJCardsGallery.tsx"),/compact=\{!expanded\} inkRole="identity"/);
+ assert.match(path("src/components/JCardMaterialDetails.tsx"),/id==="paper-light"&&role==="identity"/);
 });

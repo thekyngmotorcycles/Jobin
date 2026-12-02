@@ -38,7 +38,10 @@ export function cardMaterial(id:string){
  if(isRenderedMaterial(id))return jcardMaterialFinishes[id].family;
  return id==="original"||id==="paper-light"||id==="paper-dark"?"paper":undefined;
 }
-export type JCardInkRole="primary"|"secondary"|"icon"|"mark";
+export type JCardInkRole="identity"|"primary"|"secondary"|"icon"|"mark";
+
+/** Paper Light only: champagne face, narrow polished lip and warmer extruded side. */
+export const PAPER_LIGHT_FOIL={face:"#795820",top:"#FFF2C5",side:"#B58B3C",bottom:"#503813",depth:1.05,upperOffset:-.52,sideOffset:.43,lowerOffset:.96,sideX:.16} as const;
 const pressed={depth:.7,top:"rgba(24,17,12,0.74)",bottom:"rgba(255,249,235,0.58)",raised:false};
 const graphiteEtch={depth:.9,top:"rgba(5,9,15,0.96)",bottom:"rgba(218,231,247,0.72)",raised:false};
 const silverEtch={depth:.9,top:"rgba(10,16,23,0.82)",bottom:"rgba(255,255,255,0.91)",raised:false};
@@ -48,8 +51,9 @@ const frost={...polymer,top:"rgba(250,255,255,0.75)",bottom:"rgba(29,51,54,0.71)
 const foil={depth:.8,top:"rgba(248,249,246,0.95)",bottom:"rgba(46,39,31,0.75)",raised:true};
 const warmFoil={...foil,top:"rgba(255,238,188,0.95)",bottom:"rgba(47,31,17,0.87)"};
 export function materialInk(id:string,role:JCardInkRole){
+ if(id==="paper-light")return role==="identity"?{depth:PAPER_LIGHT_FOIL.depth,top:PAPER_LIGHT_FOIL.top,bottom:PAPER_LIGHT_FOIL.bottom,raised:true}:pressed;
  switch(cardMaterial(id)){
-  case "paper":return role==="primary"?(id==="paper-kraft"||id==="paper-dark"?warmFoil:foil):pressed;
+  case "paper":return (role==="primary"||role==="identity")?(id==="paper-kraft"||id==="paper-dark"?warmFoil:foil):pressed;
   case "plastic":return id==="plastic-frost-clear"?frost:polymer;
   case "metal":return id==="metal-titanium-gold"?goldEtch:id==="metal-brushed-silver"?silverEtch:graphiteEtch;
  }
