@@ -13,7 +13,7 @@
       "fix/google-pkce-empty-authority": false
     }
   },
-  "buildCommand": "npm run export:web && node --experimental-strip-types scripts/build-material-lab.mjs",
+  "buildCommand": "npm run export:web",
   "outputDirectory": "dist",
   "rewrites": [
     {

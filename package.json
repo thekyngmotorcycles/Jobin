@@ -17,6 +17,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "export": "expo export --platform all",
     "export:web": "expo export --platform web",
+    "postexport:web": "node --experimental-strip-types scripts/build-material-lab.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run export",
     "expo:configure": "node scripts/configure-expo.mjs",
     "update:development": "npx eas-cli@27.1.0 update --branch development --environment preview --platform all --non-interactive",
