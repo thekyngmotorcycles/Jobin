@@ -1,6 +1,6 @@
 import {Image,type ImageRef} from "expo-image";
 import {AppState,Platform} from "react-native";
-import {JCARD_MATERIAL_VERSION,type JCardRenderedMaterial} from "../theme/jcard-material-finish";
+import {materialSurfaceVersion,type JCardRenderedMaterial} from "../theme/jcard-material-finish";
 import {materialSources} from "../theme/jcard-material-assets";
 import {createMaterialCache,createMaterialDecodeQueue,materialDetailKey} from "./jcard-material-cache";
 
@@ -24,10 +24,10 @@ if(Platform.OS!=="web"){
 }
 
 export function readMaterialTexture(id:JCardRenderedMaterial){
- return cache.read(materialDetailKey(id,JCARD_MATERIAL_VERSION));
+ return cache.read(materialDetailKey(id,materialSurfaceVersion(id)));
 }
 export function prepareMaterialTexture(id:JCardRenderedMaterial,onReady:(image:ImageRef)=>void){
- const key=materialDetailKey(id,JCARD_MATERIAL_VERSION);
+ const key=materialDetailKey(id,materialSurfaceVersion(id));
  return queue.request(key,async()=>{
   const old=cache.read(key);
   if(old)return old;

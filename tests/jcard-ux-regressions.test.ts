@@ -26,9 +26,9 @@ test("Services use a raw text buffer until save to prevent rewriting at each com
 test("Business card groups contacts between heading and non-overlapping medals without shrinking touch targets",()=>{
  assert.ok(business.includes('borderBottomColor:finish.line,flexShrink:0'));
  assert.ok(business.includes('height:64,flexShrink:0'));
- assert.ok(business.includes('minHeight:44,paddingRight:3'));
- assert.ok(business.includes('minHeight:44,paddingRight:5'));
- assert.ok(business.includes('minimumFontScale={0.84}'));
+ assert.ok(business.includes('style={profileFaceStyles.contactRow}'));
+ assert.ok(business.includes('minHeight:JOBEEN_CONTROL.touchTarget'));
+ assert.ok(business.includes('flexDirection:stackPhones?"column":"row"'));
  assert.ok(business.includes('businessName?wrapBusinessCardName(businessName):"Cargando negocio…"'));
  assert.ok(home.includes('const cached=await readScopedBusinessCard(owner,scope)'));
  const cachedIndex=home.indexOf('const cached=await readScopedBusinessCard(owner,scope)');

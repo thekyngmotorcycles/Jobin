@@ -164,13 +164,13 @@ test("Responsive identity slots clear portraits with the approved business left 
  }
 });
 
-test("Business profile restores the five-star review row and aligned branded contact circles",()=>{
+test("Business profile restores the five-star review row and aligned material contact glyphs",()=>{
  const card=source("src/components/JobinCard.tsx");
  const contactIcon=card.slice(card.indexOf("function BusinessContactIcon"),card.indexOf("function BusinessProfileLogo"));
- assert.ok(contactIcon.includes("backgroundColor:colors.yellow")&&contactIcon.includes("color={colors.onYellow}"));
- const face=card.slice(card.indexOf("const contactRows=profilePortrait?"),card.indexOf(' </View>:<View style={{gap:theme='));
+ assert.ok(contactIcon.includes("<JCardMaterialMark")&&!contactIcon.includes("backgroundColor"));
+ const face=card.slice(card.indexOf("const contactRows="),card.indexOf("const material=",card.indexOf("const contactRows=")));
  for(const icon of ["mail","call","location"]){
-  assert.ok(face.includes(`<BusinessContactIcon name="${icon}-outline" theme={theme}/>`));
+  assert.ok(face.includes(`<BusinessContactIcon name="${icon}-outline" ink={businessIconInk}/>`));
  }
  const profile=card.slice(card.indexOf("const profileName="),card.indexOf('   </View>:<>',card.indexOf("const profileName=")));
  assert.ok(profile.includes('<JCardProfileIdentity portrait={profilePortrait} side="business"'));

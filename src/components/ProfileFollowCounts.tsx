@@ -1,4 +1,4 @@
-import {JCardMaterialText} from "./JCardMaterialDetails";
+import {JCardMaterialColumns,JCardMaterialText} from "./JCardMaterialDetails";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {createContext,useContext,useCallback,useImperativeHandle,useRef,useState,type Ref,type ReactNode} from "react";
@@ -28,18 +28,17 @@ export function ProfileConnectionCountRow({ink,muted,line,numberSize=14,labelSiz
  const {colors}=useUi(),{theme}=useTheme(),jt=jobeenTokens(theme);
  if(!context)return null;
  const {counts,isOwner,openList}=context;
- return <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:6,minHeight:JOBEEN_CONTROL.touchTarget}}>
-  {([{id:"followers",label:counts?.followers===1?"Seguidor":"Seguidores",value:counts?.followers},{id:"contacts",label:counts?.contacts===1?"Contacto":"Contactos",value:counts?.contacts}] as const).map((item,index)=>
-   <View key={item.id} style={{flex:1,minWidth:0,flexDirection:"row",alignItems:"center",gap:5}}>
-    {index>0&&<View style={{width:1,height:18,backgroundColor:line??jt.line}}/>}
-    <Pressable accessibilityRole={isOwner?"button":undefined} accessibilityLabel={item.label+": "+(item.value??"no disponible")+(isOwner?", ver lista":"")}
-     disabled={!isOwner} onTouchStart={isOwner?()=>markInteractive?.():undefined} onPress={event=>{event.stopPropagation();openList(item.id);}}
-     style={{flex:1,minWidth:0,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",gap:4,alignItems:"center",justifyContent:"center",paddingHorizontal:2}}>
-     <JCardMaterialText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:numberSize,fontWeight:"800",color:ink??colors.ink,flexShrink:1}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</JCardMaterialText>
-     <JCardMaterialText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:labelSize,color:muted??colors.muted,flexShrink:1}}>{item.label}</JCardMaterialText>
-    </Pressable>
-   </View>)}
- </View>;
+ const count= (item:{id:"followers"|"contacts";label:string;value?:number|null})=>
+  <Pressable accessibilityRole={isOwner?"button":undefined} accessibilityLabel={item.label+": "+(item.value??"no disponible")+(isOwner?", ver lista":"")}
+   disabled={!isOwner} onTouchStart={isOwner?()=>markInteractive?.():undefined} onPress={event=>{event.stopPropagation();openList(item.id);}}
+   style={{maxWidth:"100%",minWidth:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",paddingHorizontal:4}}>
+   <JCardMaterialText inkRole="primary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:numberSize,fontWeight:"800",color:ink??colors.ink}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</JCardMaterialText>
+   <JCardMaterialText style={{fontSize:labelSize,color:muted??colors.muted,textAlign:"center"}}>{item.label}</JCardMaterialText>
+  </Pressable>;
+ return <JCardMaterialColumns id="jcard-connections" line={line??jt.line}
+  first={count({id:"followers",label:counts?.followers===1?"Seguidor":"Seguidores",value:counts?.followers})}
+  second={count({id:"contacts",label:counts?.contacts===1?"Contacto":"Contactos",value:counts?.contacts})}/>;
+
 }
 
 type ProfileFollowCountsProps={userId:string;refreshKey?:number;contactsMenuRef?:Ref<ProfileContactsHandle>;children?:ReactNode;countsInCard?:boolean;expectedScope?:MessageScope|null;ownCounts?:OwnCounts;onOwnCountsChange?:(counts:OwnCounts,scope:MessageScope)=>void};

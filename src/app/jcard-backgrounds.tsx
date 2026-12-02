@@ -1,3 +1,4 @@
+import {JCARD_MATERIAL_METRICS} from "../theme/jcard-material-finish";
 import {useCallback,useRef,useState} from "react";
 import {useFocusEffect} from "expo-router";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
@@ -74,8 +75,8 @@ export default function JCardBackgroundGallery({side="personal"}:{side?:"persona
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:16,gap:8}}>
      {group.items.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected:selected===item.id}} accessibilityLabel={"Vista previa "+item.name+(isPremiumBackground(item.id)?", colección Premium":"")} onPress={()=>setSelected(item.id)} style={{width:cell,alignItems:"center",gap:5}}>
-      <View style={{width:cell,height:tileHeight,borderRadius:12,overflow:"hidden",borderWidth:selected===item.id?2:1,borderColor:selected===item.id?colors.ink:colors.line,backgroundColor:item.id==="original"?(side==="business"?art.biz:art.surface):item.base}}>
-       {item.id==="original"?<><JCardStaticSurface width={cell} height={tileHeight} radius={12} light={theme==="light"}/>{theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}</>:<JCardPremiumTexture id={item.id} width={cell} height={tileHeight}/>}
+      <View style={{width:cell,height:tileHeight,borderRadius:JCARD_MATERIAL_METRICS.radius,overflow:"hidden",borderWidth:selected===item.id?2:1,borderColor:selected===item.id?colors.ink:colors.line,backgroundColor:item.id==="original"?(side==="business"?art.biz:art.surface):item.base}}>
+       {item.id==="original"?<><JCardStaticSurface width={cell} height={tileHeight} radius={JCARD_MATERIAL_METRICS.radius} light={theme==="light"}/>{theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}</>:<JCardPremiumTexture id={item.id} width={cell} height={tileHeight}/>}
        {isPremiumBackground(item.id)&&<View pointerEvents="none" style={{position:"absolute",right:4,top:4,width:23,height:23,borderRadius:12,alignItems:"center",justifyContent:"center",backgroundColor:colors.card}}><Ionicons name="lock-closed-outline" size={13} color={colors.ink}/></View>}
        {selected===item.id&&<View pointerEvents="none" style={{position:"absolute",bottom:4,right:4,width:22,height:22,borderRadius:11,backgroundColor:colors.card,justifyContent:"center",alignItems:"center"}}><Ionicons name="checkmark" size={15} color={colors.ink}/></View>}
       </View>

@@ -36,8 +36,8 @@ test("Standard private footprint is content independent with compact contacts an
  const card=source("src/components/JobinCard.tsx");
  assert.ok(card.includes("const cardHeight=surface.height;"));
  assert.ok(!/measurePersonal|measureBusiness|personalHeight|businessHeight/.test(card));
- assert.ok(card.includes("profilePhones.map")&&card.includes('flexDirection:"row",columnGap:6'));
- assert.ok(card.includes('testID="jcard-work-status"')&&card.includes("metricControl"));
+ assert.ok(card.includes("profilePhones.map")&&card.includes('flexDirection:stackPhones?"column":"row"'));
+ assert.ok(card.includes('id="jcard-work-status"')&&card.includes("metricControl"));
  assert.ok((card.match(/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/g)??[]).length>=2);
 });
 
@@ -50,13 +50,16 @@ test("Experience and availability use one unfilled row; business column clears l
   assert.ok(business.paddingRight>portrait.inset+portrait.width);
  }
  const card=source("src/components/JobinCard.tsx"),header=source("src/components/JCardProfileIdentity.tsx");
- const metrics=card.slice(card.indexOf("const metricColumn="),card.indexOf("const personalActions="));
+ const metrics=card.slice(card.indexOf("const metricControl="),card.indexOf("const personalActions="));
  assert.ok(metrics.includes('minHeight:JOBEEN_CONTROL.touchTarget'));
- assert.ok(metrics.includes('flex:experience===null?0:1'));
- assert.ok(metrics.includes('width:1,height:19'));
+ const grid=source("src/components/JCardMaterialDetails.tsx"),counts=source("src/components/ProfileFollowCounts.tsx");
+ assert.ok(grid.includes('flex:first?1:0'));
+ assert.ok(grid.includes('left:"50%",marginLeft:-.5')&&grid.includes('width:1,height:19'));
+ assert.ok(metrics.includes('<JCardMaterialColumns id="jcard-work-status"')&&counts.includes('<JCardMaterialColumns id="jcard-connections"'));
+ assert.ok(metrics.indexOf('{experience.value}</JCardMaterialText>')<metrics.indexOf('{experience.label}</JCardMaterialText>'));
  assert.ok(!metrics.includes("okBackground")&&!metrics.includes("jobeen.cream"));
  assert.ok(card.includes("profilePadding=profilePortrait?JCARD_BUSINESS_COLUMN_INSET"));
- assert.ok(card.includes('contentContainerStyle={{alignItems:"stretch",gap:2}}'));
+ assert.ok(card.includes('contentContainerStyle={{alignItems:"stretch",paddingTop:3,paddingBottom:8,gap:4}}'));
  assert.ok(header.includes('const align="left"')&&header.includes('const justify="flex-start"'));
 });
 
@@ -69,12 +72,14 @@ test("Experience and availability use one unfilled row; business column clears l
  });
 
 test("Unknown or nonpositive experience leaves only centered availability",async()=>{
- const {primaryExperiencePillLabel}=await import("../src/lib/employment.ts");
+ const {primaryExperienceDisplay,primaryExperiencePillLabel}=await import("../src/lib/employment.ts");
  for(const months of [undefined,null,0,-1,NaN,Infinity,0.5])assert.equal(primaryExperiencePillLabel(months),null);
  for(const [months,label] of [[1,"1 Mes de experiencia"],[8,"8 Meses de experiencia"],[12,"1 Año de experiencia"],[61,"5+ Años de experiencia"]] as const)assert.equal(primaryExperiencePillLabel(months),label);
  const card=source("src/components/JobinCard.tsx");
- assert.ok(card.includes("{experience!==null&&<>"));
- assert.ok(card.includes('justifyContent:"center",width:"100%",minHeight:36'));
+ assert.deepEqual(primaryExperienceDisplay(61),{value:"5+",label:"Años de experiencia"});
+ assert.deepEqual(primaryExperienceDisplay(1),{value:"1",label:"Mes de experiencia"});
+ assert.equal(primaryExperienceDisplay(undefined),null);
+ assert.ok(card.includes("first={experience&&<Pressable"));
  assert.ok(card.includes("visible={experienceOpen&&experience!==null}"));
  assert.ok(!card.includes('"Sin experiencia"'));
 });

@@ -7,21 +7,18 @@ const ring=readFileSync("src/components/LanguageRing.tsx","utf8");
 const flip=readFileSync("src/components/BusinessCard3D.tsx","utf8");
 
 test("Business location touch target is content-sized, not stretched across the card",()=>{
- const match=card.match(/\{!!b\?\.location&&<Pressable[\s\S]*?\{b\.location\}<\/JCardMaterialText><\/Pressable>\}/);
- assert.ok(match,"business location link exists");
- const target=match[0];
- assert.ok(target.includes('alignSelf:"flex-start"'));
- assert.ok(target.includes('maxWidth:"100%"'));
- assert.ok(target.includes("minHeight:44"));
- assert.ok(target.includes("flexGrow:0"));
- assert.ok(!target.includes("style={{flex:1,fontSize:11"));
+ const target=card.slice(card.indexOf('!!b?.location&&<Pressable'),card.indexOf('</Pressable>',card.indexOf('!!b?.location&&<Pressable')));
+ assert.ok(target.includes('style={profileFaceStyles.contactRow}'));
+ assert.ok(card.includes('contactRow:{alignSelf:"flex-start",maxWidth:"100%"'));
+ assert.ok(card.includes('alignItems:"center",minHeight:JOBEEN_CONTROL.touchTarget'));
+ assert.ok(!target.includes('alignSelf:"stretch"'));
  assert.ok(target.includes("event.stopPropagation()"));
 });
 test("Business contacts have bounded touch areas and independent call/WhatsApp actions",()=>{
  assert.ok(card.includes('accessibilityLabel={"Enviar correo a "+email}'));
- assert.ok(card.includes('alignSelf:"flex-start",maxWidth:"100%",minHeight:44,paddingRight:5'));
+ assert.ok(card.includes('contactRow:{alignSelf:"flex-start",maxWidth:"100%"'));
  assert.ok(card.includes('accessibilityLabel="Llamar al teléfono principal del negocio"'));
- assert.ok(card.includes('accessibilityLabel={"Llamar al número "+item.number}'));
+ assert.ok(card.includes('accessibilityLabel={"Llamar al número "+number}'));
  assert.ok(card.includes('accessibilityLabel="Abrir WhatsApp del negocio"'));
  assert.ok(card.includes("tel:"));
  assert.ok(card.includes("https://wa.me/"));

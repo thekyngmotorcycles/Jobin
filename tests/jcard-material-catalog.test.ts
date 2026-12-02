@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {readFileSync} from "node:fs";
 import {JCARD_BACKGROUND_GROUPS,getPremiumBackground,isPremiumBackground} from "../src/theme/jcard-premium-backgrounds.ts";
-import {JCARD_MATERIAL_VERSION,isRenderedMaterial,jcardMaterialFinishes,materialTextStyle} from "../src/theme/jcard-material-finish.ts";
+import {isRenderedMaterial,jcardMaterialFinishes,materialSurfaceVersion,materialInk,type JCardRenderedMaterial} from "../src/theme/jcard-material-finish.ts";
 import {createMaterialCache,createMaterialDecodeQueue,materialDetailKey,materialPresentation,MATERIAL_DETAIL_SIZE,MATERIAL_PREVIEW_SIZE} from "../src/lib/jcard-material-cache.ts";
 
 const path=(name:string)=>readFileSync(name,"utf8");
@@ -30,7 +30,7 @@ test("New materials ship two complete WebP sizes and a matching inline fallback"
   const definition=sources.split('\n').find(row=>row.trimStart().startsWith('"'+id+'":'));
   assert.ok(definition?.includes("data:image/webp;base64,"));
   for(const [tier,[width,height]] of Object.entries({preview:MATERIAL_PREVIEW_SIZE,full:MATERIAL_DETAIL_SIZE})){
-   const filename=`v${JCARD_MATERIAL_VERSION}-${id}-${tier}.webp`;
+   const filename=`v${materialSurfaceVersion(id as JCardRenderedMaterial)}-${id}-${tier}.webp`;
    assert.ok(definition?.includes(filename));
    const bytes=readFileSync("assets/jcard/materials/"+filename);
    assert.equal(bytes.subarray(0,4).toString(),"RIFF");
@@ -44,8 +44,14 @@ test("New materials ship two complete WebP sizes and a matching inline fallback"
  assert.ok(total<1024*1024,"the complete catalog stays under 1 MiB of new assets");
  assert.equal(isRenderedMaterial("constructor"),false);
  assert.equal(isRenderedMaterial("original"),false);
- assert.notDeepEqual(materialTextStyle("paper-linen"),materialTextStyle("metal-graphite"));
- assert.notDeepEqual(materialTextStyle("plastic-frost-clear"),materialTextStyle("metal-graphite"));
+ const paperFoil=materialInk("paper-linen","primary"),pressed=materialInk("paper-linen","secondary");
+ const plastic=materialInk("plastic-frost-clear","secondary"),etched=materialInk("metal-graphite","icon");
+ assert.equal(paperFoil?.depth,.8);assert.equal(paperFoil?.raised,true);
+ assert.equal(pressed?.depth,.7);assert.equal(pressed?.raised,false);
+ assert.equal(plastic?.depth,1);assert.equal(plastic?.raised,true);
+ assert.equal(etched?.depth,.9);assert.equal(etched?.raised,false);
+ assert.notEqual(materialInk("paper-linen","primary")?.top,materialInk("paper-kraft","primary")?.top);
+ assert.notEqual(materialInk("metal-brushed-silver","icon")?.top,etched?.top);
  assert.match(path("src/components/JCardPremiumTexture.tsx"),/grainOpacity=\{0.13\}/);
  assert.doesNotMatch(path("src/components/JCardMaterialSurface.tsx"),/Canvas|Accelerometer|useSharedValue|withTiming/);
 });
@@ -97,7 +103,7 @@ test("All 24 exported surfaces preserve 4.5:1 contrast with their information in
   const ink=Buffer.from(material.ink.slice(1),"hex");
   const inkLuminance=luminance(ink[0],ink[1],ink[2]);
   for(const tier of ["preview","full"]){
-   const image=skia.MakeImageFromEncoded(readFileSync(`assets/jcard/materials/v${JCARD_MATERIAL_VERSION}-${id}-${tier}.webp`));
+   const image=skia.MakeImageFromEncoded(readFileSync(`assets/jcard/materials/v${materialSurfaceVersion(id as JCardRenderedMaterial)}-${id}-${tier}.webp`));
    assert.ok(image);
    try{
     const pixels=image.readPixels(0,0,{width:image.width(),height:image.height(),alphaType:skia.AlphaType.Opaque,
