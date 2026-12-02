@@ -23,9 +23,9 @@ let data,settings,view='after',saved={},frame=0;
 function readSaved(){try{const p=JSON.parse(localStorage.getItem(storageKey)||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));return true}catch{return false}}
 function material(){return data.materials.find(x=>x.id===$('material').value)||data.materials[0]}
-function defaults(m){return Object.fromEntries([...defs.map(([key,,,,,v])=>[key,v]),['depth',m.inks.secondary.depth],['radius',data.metrics.radius],['thickness',data.metrics.depth],['ink',m.ink],['base',m.base],['mode','auto'],['opacity',m.experimental?40:100]])}
+function defaults(m){return Object.fromEntries([...defs.map(([key,,,,,,v])=>[key,v]),['depth',m.inks.secondary.depth],['radius',data.metrics.radius],['thickness',data.metrics.depth],['ink',m.ink],['base',m.base],['mode','auto'],['opacity',m.experimental?40:100]])}
 function validate(s,m){const d=defaults(m);return {...Object.fromEntries(defs.map(([k,,min,max,,,])=>[k,clamp(s?.[k],min,max,d[k])])),ink:hex(s?.ink,d.ink),base:hex(s?.base,d.base),mode:['auto','raised','inset','flat'].includes(s?.mode)?s.mode:'auto'}}
-function sync(){for(const [k,,,,step,unit] of defs){$(k).value=settings[k];$('out-'+k).textContent=Number(settings[k]).toFixed(step<1?2:0).replace(/\.?0+$/,'$&')+unit;}$('ink').value=settings.ink;$('base').value=settings.base;$('mode').value=settings.mode;queue()}
+function sync(){for(const [k,,,,step,unit] of defs){$(k).value=settings[k];$('out-'+k).textContent=Number(settings[k]).toFixed(step<1?2:0)+unit;}$('ink').value=settings.ink;$('base').value=settings.base;$('mode').value=settings.mode;queue()}
 function queue(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;render()})}
 function flood(color,opacity,mask,id){return '<feFlood flood-color="'+color+'" flood-opacity="'+opacity+'" result="'+id+'c"/><feComposite in="'+id+'c" in2="'+mask+'" operator="in" result="'+id+'"/>'}
 function filter(id,ink,s){
@@ -96,7 +96,7 @@ function specimen(m,s,baseline,prefix){
  }
  return '<div class="specimen" style="--frame:'+w+'px"><small>'+(baseline?'Actual · parámetros del motor':'Prueba · ajuste experimental')+'</small><svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -17 '+(w+8)+' '+(h+28)+'" aria-label="Muestra de '+(face==='personal'?'JCard personal':'JCard negocio')+'"><defs>'+defsOut.join('')+'</defs>'+items.join('')+'</svg></div>';
 }
-function render(){const m=material(),d=defaults(m);$('stage').className=$('theme').value;const original=specimen(m,{...d,opacity:m.experimental?40:100},true,'a-');const candidate=specimen(m,settings,false,'b-');$('stage').innerHTML=view==='before'?original:view==='both'?original+candidate:candidate;const ratio=contrast(settings.ink,settings.base);$('contrast').textContent='Contraste nominal tinta/superficie: '+ratio.toFixed(2)+':1 · '+(ratio>=4.5?'referencia ≥ 4.5:1':'revisar texto pequeño')+'. No mide reflejos ni transparencia.'}
+function render(){const m=material(),d=defaults(m);$('stage').className=$('theme').value+(view==='both'?' comparing':'');const original=specimen(m,{...d,opacity:m.experimental?40:100},true,'a-');const candidate=specimen(m,settings,false,'b-');$('stage').innerHTML=view==='before'?original:view==='both'?original+candidate:candidate;const ratio=contrast(settings.ink,settings.base);$('contrast').textContent='Contraste nominal tinta/superficie: '+ratio.toFixed(2)+':1 · '+(ratio>=4.5?'referencia ≥ 4.5:1':'revisar texto pequeño')+'. No mide reflejos ni transparencia.'}
 function savedOptions(){const select=$('saved');select.replaceChildren(new Option('Elegir ajuste',''));for(const m of data.materials)if(saved[m.id])select.add(new Option(m.name,m.id))}
 function choose(id){$('material').value=id;settings=validate(saved[id]?.settings,material());sync()}
 function exportConfig(){return {schema:1,source:data.source,material:material().id,face:$('face').value,screenWidth:Number($('width').value),theme:$('theme').value,settings:{...settings},contrastNominal:Number(contrast(settings.ink,settings.base).toFixed(2))}}
