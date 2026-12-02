@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Paper Light — opción B, foil champán elevado (2026-12-01)
+
+Candidato desde `916c3605`, exclusivamente Paper Light, ambas caras. Propietario selecciona opción B y solicita mejorar el foil según referencia de tarjeta de papel con estampado dorado elevado. Nombre con cara dorada oscura legible, labio iluminado, canto intermedio y sombra de contacto definida, sin brillo animado. Cifras y elementos secundarios prensados; sello verificado, textura, geometría, contactos y otras superficies conservados. El efecto es una aproximación óptica mediante capas del glifo nativo, no relieve físico ni shader de grabado real. Wallet compacto conserva una sola arista decorativa. No se modifica SQL, APK, dependencias ni fondos restantes. Pendiente CI, capturas físicas, aprobación de integración y entrega conjunta. El laboratorio permanece separado en la rama del visor; sus ajustes no se publican en el producto.
+
 ## JCard Material Engine 2.0 (2026-12-02)
 
 Rama `feature/jcard-material-engine-v2` desde `d30f61ed`. Radio 11 dp, acabado de glifo por material, ejes de Personal y Negocio y cepillado refinado de cinco metales. Texturas de papel y plástico, giro, P4.3 y LRU de 10 MiB se conservan. La evidencia y la distinción entre Chromium y dispositivo están en DEVELOPMENT_STATUS.md. Esperar aprobación antes de integrar y entregar juntas la OTA Android y el multivisor permanente `/device-preview.html`.
