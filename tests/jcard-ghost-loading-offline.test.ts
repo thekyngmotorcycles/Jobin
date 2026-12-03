@@ -108,9 +108,12 @@ test("Profile faces share the fixed compact footprint and grow only with accessi
    const base={screenWidth:width+32,measuredWidth:width,fontScale:1,theme};
    const skeleton=jcardSurfaceSize({...base,profile:true});
    assert.equal(skeleton.height,jcardProfileBodyHeight(width,1));
+   assert.equal(skeleton.width,width);
+   assert.equal(skeleton.radius,14);
    assert.ok(skeleton.height<(width<350?328:320));
    assert.ok(jcardSurfaceSize({...base,profile:true,fontScale:1.5}).height>skeleton.height);
    assert.equal(jcardSurfaceSize(base).height,(theme==="light"?330:400)+(width<350?8:0));
+   assert.equal(jcardSurfaceSize(base).radius,11);
   }
  }
  const card=source("src/components/JobinCard.tsx");
@@ -120,16 +123,16 @@ test("Profile faces share the fixed compact footprint and grow only with accessi
  assert.ok(!card.includes("measurePersonal")&&!card.includes("measureBusiness"));
 });
 
-test("Full-width 5:2 cover has independent geometry on own and visitor profiles", async()=>{
+test("The full-width cover is exactly 90% of its previous height and retains the 5:2 upload crop", async()=>{
  const {jcardSurfaceSize,jcardProfilePortraitMetrics,jcardProfileCoverGeometry,JCARD_PROFILE_COVER_RATIO}=await import("../src/theme/jcard.ts");
  assert.equal(JCARD_PROFILE_COVER_RATIO,2.5);
- for(const [screenWidth,height] of [[320,128],[360,144],[390,156],[414,166],[768,307]]){
+ for(const [screenWidth,previousHeight] of [[320,128],[360,144],[390,156],[402,161],[414,166],[768,307]]){
   for(const horizontalInset of [16,20]){
    const size=jcardSurfaceSize({screenWidth,fontScale:1,theme:"light",profile:true,horizontalInset});
    const portrait=jcardProfilePortraitMetrics(size.width);
    const geometry=jcardProfileCoverGeometry(screenWidth,portrait);
-   assert.equal(geometry.coverHeight,height);
-   assert.equal(geometry.bodyTop,height-portrait.coverOverlap);
+   assert.equal(geometry.coverHeight,previousHeight*0.9);
+   assert.equal(geometry.bodyTop,geometry.coverHeight-portrait.coverOverlap);
    assert.equal(geometry.frameTop+portrait.overlap,geometry.bodyTop);
   }
  }
@@ -140,6 +143,7 @@ test("Full-width 5:2 cover has independent geometry on own and visitor profiles"
  const owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx");
  for(const [screen,inset] of [[owner,16],[visitor,16]] as const){
   assert.ok(screen.includes('contentInsetAdjustmentBehavior="never"'));
+  assert.ok(screen.includes('edges={{top:"off",left:"additive",right:"additive"}}'));
   assert.ok(!screen.includes('paddingTop:NAVIGATION_ROW_HEIGHT+12'));
   assert.ok(screen.includes(`profileInset={${inset}}`));
  }

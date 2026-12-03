@@ -17,7 +17,7 @@ import { loadCloudHistory,readCloudBusiness,writeCloudHistory,deleteCloudHistory
 import { useTabClearance } from "../../theme/navigation";
 import {useRef} from "react";
 import type {ProfileContactsHandle} from "../../components/ProfileFollowCounts";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileAboutSide} from "../../components/ProfileSharedSections";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileAboutSide} from "../../components/ProfileSharedSections";
 import {SavedJCardsGallery} from "../../components/SavedJCardsGallery";
 import {warmWallet} from "../../lib/saved-jcards";
 import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
@@ -38,7 +38,7 @@ import {readOwnHistoryMemory,rememberOwnHistory} from "../../lib/own-profile-mem
 import { useCallback,useEffect,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
 import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView,useSafeAreaInsets } from "react-native-safe-area-context";
 import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Avatar,BottomSheet } from "../../components/social-ui";
@@ -60,7 +60,8 @@ export default function Profile(){return <ProfileTypographyScope><ProfileScreen/
 function ProfileScreen(){
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
   const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
-  const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(true);
+  const {top:statusInset}=useSafeAreaInsets();
+  const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(true,statusInset);
   const [aboutSide,setAboutSide]=useState<ProfileAboutSide>(card==="business"?"business":"personal");
   const [walletDragging,setWalletDragging]=useState(false);
   const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[profileScroll]);
@@ -359,7 +360,7 @@ function ProfileScreen(){
   const heroError=presentation.error||(historyError?"No se pudo cargar la experiencia. Reintenta.":"");
   const retryHero=()=>{workspace.reload();presentation.reload();retryHistory();};
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={[s.screen,{backgroundColor:jt.bg}]}>
+    <SafeAreaView edges={{top:"off",left:"additive",right:"additive"}} style={[s.screen,{backgroundColor:jt.bg}]}>
       <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent={false}>
         <View style={{flex:1,flexDirection:"row"}}>
           <View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim}}/>
@@ -394,7 +395,7 @@ function ProfileScreen(){
         overScrollMode="never" bounces={false} removeClippedSubviews={false}
         onScroll={onProfileScroll} onScrollBeginDrag={onScrollBeginDrag}
         showsVerticalScrollIndicator={false}>
-        <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={[{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0},heroStyle]}>
+        <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={[{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,marginBottom:-statusInset,zIndex:0},heroStyle]}>
         <ProfileIdentityHeader
           card={workspace.data?.card&&heroReady&&presentation.current ? <><JobinCard ownAppearance={presentation.current.appearance} ownCover={presentation.current.cover} onOwnCoverChange={presentation.updateCover} card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id&&businessSession===workspaceSession?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} profileCoverScope={workspace.scope} ownerQuickActions={{onMore:openProfileMenu,onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
             {!!workspace.error&&isJCardConnectivityError(workspace.error)&&<View style={{marginTop:12,paddingHorizontal:16}}>
@@ -410,6 +411,7 @@ function ProfileScreen(){
         />
         </Animated.View>
         <Animated.View collapsable={false} style={[{zIndex:androidSticky?10:3},androidSticky&&tabsStyle]}>
+          <ProfileSectionTopInset height={statusInset} pin={pin}/>
           <ProfileSectionTabs section={mode} onSelect={selectSection} pin={pin} showPrivateJCards/>
         </Animated.View>
         <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>

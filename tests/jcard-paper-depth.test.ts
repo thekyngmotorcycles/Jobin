@@ -38,7 +38,7 @@ test("Same face renderer preserves geometry, no inner paper border or moving pap
  const card=readFileSync("src/components/JobinCard.tsx","utf8"),flip=readFileSync("src/components/BusinessCard3D.tsx","utf8");
  assert.match(card,/!material&&!paperMaterial\(appearance\)&&<View pointerEvents="none".*margin:4/);
  assert.match(card,/cardWidth=\{surface.width\} frontPaper=.*backPaper=/);
- assert.match(flip,/paperEdgeProjection\(combined,cardWidth,height,topInset,finish\?\.depth,finish\?\.radius\)/);
+ assert.match(flip,/paperEdgeProjection\(combined,cardWidth,height,topInset,finish\?\.depth,faceRadius\?\?finish\?\.radius\)/);
  assert.match(flip,/\(combined<90\?frontPaper:backPaper\)\?0:/);
  assert.match(flip,/top:topInset\+\(frontPaper.depth\?\?JCARD_PAPER_DEPTH\)/);
  assert.match(flip,/paperEdge&&cardWidth>0&&<Animated.View pointerEvents="none"/);

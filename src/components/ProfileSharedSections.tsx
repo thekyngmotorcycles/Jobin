@@ -38,6 +38,13 @@ const visitorTabs=tabs.filter(tab=>tab.id!=="jcards");
 type TabLayout={x:number;width:number};
 const unpinned:ProfilePin={getSnapshot:()=>false,subscribe:()=>()=>{}};
 
+/** The header starts at the screen edge, while the pinned menu clears the status bar. */
+export function ProfileSectionTopInset({height,pin}:{height:number;pin:ProfilePin}){
+ const pinned=useSyncExternalStore(pin.subscribe,pin.getSnapshot,pin.getSnapshot);
+ const {theme}=useTheme();
+ return <View pointerEvents="none" style={{height,backgroundColor:pinned?jobeenTokens(theme).bg:undefined}}/>;
+}
+
 function ProfileSectionTrack({pin=unpinned}:{pin?:ProfilePin}){
  const pinned=useSyncExternalStore(pin.subscribe,pin.getSnapshot,pin.getSnapshot);
  const {theme}=useTheme(),jt=jobeenTokens(theme);

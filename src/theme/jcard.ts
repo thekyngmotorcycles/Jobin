@@ -32,6 +32,7 @@ export const jcardSurfaceMetrics={
  lightHeight:330, darkHeight:400, compactHeightExtra:8,
  maxFontScale:1.3, fontScaleExtra:40, radius:JCARD_MATERIAL_METRICS.radius,
 } as const;
+export const JCARD_PROFILE_FACE_RADIUS=14;
 /** Personal content scale follows logical card width; compact and business typography stay unchanged. */
 export function jcardPersonalProfileMetrics(cardWidth:number){
  const step=cardWidth>=408?2:cardWidth>=358?1:0;
@@ -54,7 +55,7 @@ export function jcardSurfaceSize(args:{screenWidth:number;measuredWidth?:number;
  const compact=width<m.compactThreshold;
  const height=args.profile?jcardProfileBodyHeight(width,args.fontScale):(args.theme==="light"?m.lightHeight:m.darkHeight)+(compact?m.compactHeightExtra:0)+
   Math.round(Math.max(0,Math.min(args.fontScale,m.maxFontScale)-1)*m.fontScaleExtra);
- return {width,height,compact,radius:m.radius};
+ return {width,height,compact,radius:args.profile?JCARD_PROFILE_FACE_RADIUS:m.radius};
 }
 export function jcardProfilePortraitMetrics(cardWidth:number){
  const width=Math.max(60,Math.min(86,Math.round(cardWidth*.24)));
@@ -63,10 +64,10 @@ export function jcardProfilePortraitMetrics(cardWidth:number){
  return {width,height,overlap,coverOverlap:Math.round(overlap/2),inset:14,radius:14,cardWidth};
 }
 export type JCardProfilePortraitMetrics=ReturnType<typeof jcardProfilePortraitMetrics>;
-/** The shared cover follows its own full-width 5:2 aspect ratio, not the card width. */
+/** Uploaded covers keep the original 5:2 crop. The profile uses a shorter viewport. */
 export const JCARD_PROFILE_COVER_RATIO=5/2;
 export function jcardProfileCoverGeometry(coverWidth:number,portrait:JCardProfilePortraitMetrics){
- const coverHeight=Math.round(Math.max(0,coverWidth)/JCARD_PROFILE_COVER_RATIO);
+ const coverHeight=Math.round(Math.max(0,coverWidth)/JCARD_PROFILE_COVER_RATIO)*0.90;
  const bodyTop=Math.max(0,coverHeight-portrait.coverOverlap);
  const frameTop=Math.max(0,bodyTop-portrait.overlap);
  return {coverHeight,bodyTop,frameTop};

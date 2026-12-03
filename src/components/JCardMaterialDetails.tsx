@@ -67,10 +67,10 @@ export function JCardMaterialColumns({first,second,line,id}:{first?:ReactNode;se
  </View>;
 }
 
-export function JCardFaceBevel({id}:{id:string}){
+export function JCardFaceBevel({id,radius=JCARD_MATERIAL_METRICS.radius}:{id:string;radius?:number}){
  const {highlight,shade}=materialOpticalEdges(id);
  return <View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFillObject,{
-  borderRadius:JCARD_MATERIAL_METRICS.radius,borderWidth:JCARD_MATERIAL_METRICS.bevel,
+  borderRadius:radius,borderWidth:JCARD_MATERIAL_METRICS.bevel,
   borderTopColor:highlight,borderLeftColor:highlight,borderRightColor:shade,borderBottomColor:shade,
  }]}/>;
 }

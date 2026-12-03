@@ -26,6 +26,7 @@ export interface BusinessCardProps {
   frontPaper?:JCardPaperMaterial;
   backPaper?:JCardPaperMaterial;
   cardWidth?:number;
+  faceRadius?:number;
 }
 
 /** Child action controls mark their touches so the card flip never steals a link/button tap. */
@@ -36,7 +37,7 @@ function lightImpact(){
   if(Platform.OS!=="web")void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{});
 }
 
-export function BusinessCard3D({front,back,height,enabled=true,initialSide="personal",side,onSideChange,shadowColor=jcardCommon.cardShadowColor,ghostPreview=false,topInset=0,frontPortrait,backPortrait,frontPaper,backPaper,cardWidth=0}:BusinessCardProps){
+export function BusinessCard3D({front,back,height,enabled=true,initialSide="personal",side,onSideChange,shadowColor=jcardCommon.cardShadowColor,ghostPreview=false,topInset=0,frontPortrait,backPortrait,frontPaper,backPaper,cardWidth=0,faceRadius}:BusinessCardProps){
   const totalHeight=height+topInset;
   const paperEdge=frontPaper??backPaper;
   const interactiveTouch=useRef(false);
@@ -147,7 +148,7 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
   const paperSideStyle=useAnimatedStyle(()=>{
     const combined=angle.value+previewAngle.value;
     const finish=(combined<90?frontPaper:backPaper)??paperEdge;
-    const geometry=paperEdgeProjection(combined,cardWidth,height,topInset,finish?.depth,finish?.radius);
+    const geometry=paperEdgeProjection(combined,cardWidth,height,topInset,finish?.depth,faceRadius??finish?.radius);
     return {...geometry,borderRadius:(finish?.depth??JCARD_PAPER_DEPTH)/2,backgroundColor:finish?.edge};
   });
   const paperRestStyle=useAnimatedStyle(()=>{
@@ -163,17 +164,17 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
     };
   });
   return <CardFlipInteractionContext.Provider value={markInteractive}><GestureDetector gesture={gesture}>
-    <Animated.View onStartShouldSetResponderCapture={()=>{interactiveTouch.current=false;return false;}} style={[styles.shell,{height:totalHeight},outerStyle]}>
-      <Animated.View pointerEvents={side==="personal"?"auto":"none"} accessibilityElementsHidden={side!=="personal"} importantForAccessibility={side==="personal"?"auto":"no-hide-descendants"} style={[styles.face,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor},frontPaper&&styles.portraitFace,frontStyle]}>
-        {frontPaper&&<Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.paperRest,{height,top:topInset+(frontPaper.depth??JCARD_PAPER_DEPTH),borderRadius:frontPaper.radius??30,backgroundColor:frontPaper.edge,boxShadow:frontPaper.shadow},paperRestStyle]}/>}
-        {topInset>0||frontPaper?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor,borderRadius:frontPaper?.radius??30},frontPaper&&styles.paperFaceContent]}>{front}</View>{frontPortrait}</>:front}
+    <Animated.View onStartShouldSetResponderCapture={()=>{interactiveTouch.current=false;return false;}} style={[styles.shell,{height:totalHeight,borderRadius:faceRadius??30},outerStyle]}>
+      <Animated.View pointerEvents={side==="personal"?"auto":"none"} accessibilityElementsHidden={side!=="personal"} importantForAccessibility={side==="personal"?"auto":"no-hide-descendants"} style={[styles.face,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor,borderRadius:faceRadius??30},frontPaper&&styles.portraitFace,frontStyle]}>
+        {frontPaper&&<Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.paperRest,{height,top:topInset+(frontPaper.depth??JCARD_PAPER_DEPTH),borderRadius:faceRadius??frontPaper.radius??30,backgroundColor:frontPaper.edge,boxShadow:frontPaper.shadow},paperRestStyle]}/>}
+        {topInset>0||frontPaper?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor,borderRadius:faceRadius??frontPaper?.radius??30},frontPaper&&styles.paperFaceContent]}>{front}</View>{frontPortrait}</>:front}
       </Animated.View>
-      <Animated.View pointerEvents={side==="business"?"auto":"none"} accessibilityElementsHidden={side!=="business"} importantForAccessibility={side==="business"?"auto":"no-hide-descendants"} style={[styles.face,styles.reverse,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor},backPaper&&styles.portraitFace,backStyle]}>
-        {backPaper&&<Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.paperRest,{height,top:topInset+(backPaper.depth??JCARD_PAPER_DEPTH),borderRadius:backPaper.radius??30,backgroundColor:backPaper.edge,boxShadow:backPaper.shadow},paperRestStyle]}/>}
-        {topInset>0||backPaper?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor,borderRadius:backPaper?.radius??30},backPaper&&styles.paperFaceContent]}>{back}</View>{backPortrait}</>:back}
+      <Animated.View pointerEvents={side==="business"?"auto":"none"} accessibilityElementsHidden={side!=="business"} importantForAccessibility={side==="business"?"auto":"no-hide-descendants"} style={[styles.face,styles.reverse,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor,borderRadius:faceRadius??30},backPaper&&styles.portraitFace,backStyle]}>
+        {backPaper&&<Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.paperRest,{height,top:topInset+(backPaper.depth??JCARD_PAPER_DEPTH),borderRadius:faceRadius??backPaper.radius??30,backgroundColor:backPaper.edge,boxShadow:backPaper.shadow},paperRestStyle]}/>}
+        {topInset>0||backPaper?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor,borderRadius:faceRadius??backPaper?.radius??30},backPaper&&styles.paperFaceContent]}>{back}</View>{backPortrait}</>:back}
       </Animated.View>
       {paperEdge&&cardWidth>0&&<Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.paperSide,paperSideStyle]}/>}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,styles.glareMask,{top:topInset}]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,styles.glareMask,{top:topInset,borderRadius:faceRadius??30}]}>
         <Animated.View style={[styles.glare,glareStyle]}>
           <LinearGradient colors={JCARD_FLIP_GLARE} locations={[0,0.5,1]} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
         </Animated.View>
