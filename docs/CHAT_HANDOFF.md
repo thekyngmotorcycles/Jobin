@@ -12,6 +12,10 @@ Rama `fix/jcard-profile-banner-geometry` desde `3b9c8741`. Portada al borde supe
 
 Rama `fix/jcard-responsive-personal` desde `94ae0503` (bloque 1 validado físicamente). Ambas caras escalan a 370:238 en Perfil y Apariencia. Personal usa retrato partido por el borde del banner, contadores en una fila, identidad y profesión centradas, y situación laboral al pie sin scroll interno. Las mediciones y la distinción entre pruebas web y nativas están en `docs/DEVELOPMENT_STATUS.md`. La integración, la publicación y el bloque 3 requieren autorización.
 
+## Perfil — JCard Negocio y validación transversal (2026-12-03)
+
+Rama `fix/jcard-business-block3` desde `93c82693`. Negocio centra su identidad y reputación, dispone tres controles grabados y ancla foto y año en las esquinas inferiores. Conserva el giro, la proporción 370:238 y la privacidad. El bloque 4 verifica ambas caras, Apariencia y los 15 materiales en los tamaños del multivisor. Evidencia en `docs/DEVELOPMENT_STATUS.md`. La integración y publicación requieren aprobación del propietario.
+
 ## JCard Material Engine 2.0 (2026-12-02)
 
 Rama `feature/jcard-material-engine-v2` desde `d30f61ed`. Radio 11 dp, acabado de glifo por material, ejes de Personal y Negocio y cepillado refinado de cinco metales. Texturas de papel y plástico, giro, P4.3 y LRU de 10 MiB se conservan. La evidencia y la distinción entre Chromium y dispositivo están en DEVELOPMENT_STATUS.md. Esperar aprobación antes de integrar y entregar juntas la OTA Android y el multivisor permanente `/device-preview.html`.

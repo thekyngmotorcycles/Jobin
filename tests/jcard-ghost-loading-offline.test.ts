@@ -66,8 +66,8 @@ test("No persistent flip handle or hand tutorial remains",()=>{
 });
 
 
-test("Personal portrait sits half over the fixed cover and finishes at the card edge; the business logo keeps its quarter overlap",async()=>{
- const {jcardProfilePortraitMetrics,jcardBusinessLogoMetrics,jcardProfileCoverGeometry}=await import("../src/theme/jcard.ts");
+test("Personal portrait sits half over the fixed cover and finishes at the card edge",async()=>{
+ const {jcardProfilePortraitMetrics,jcardProfileCoverGeometry}=await import("../src/theme/jcard.ts");
  for(const width of [250,288,310,390,520]){
   const m=jcardProfilePortraitMetrics(width);
   assert.equal(m.overlap,m.height/4);
@@ -77,16 +77,11 @@ test("Personal portrait sits half over the fixed cover and finishes at the card 
   assert.equal(frameTop+m.height,bodyTop);
   assert.ok(Math.abs(coverHeight-frameTop-m.height/2)<1e-10);
   assert.ok(Math.abs(bodyTop-coverHeight-m.height/2)<1e-10);
-  for(const ratio of [0.5,1,1.5,3]){
-   const logo=jcardBusinessLogoMetrics(m,ratio);
-   assert.ok(logo.width<=m.width&&logo.height<=m.height);
-   assert.ok(Math.abs(logo.width/logo.height-ratio)<1e-6);
-   assert.ok(Math.abs(m.height-logo.top-logo.height/4)<1e-6);
-  }
+
  }
  const card=source("src/components/JobinCard.tsx"),flip=source("src/components/BusinessCard3D.tsx"),skeleton=source("src/components/JCardLoadingSkeleton.tsx");
  assert.ok(card.includes("jcardProfilePortraitMetrics(")&&skeleton.includes("jcardProfilePortraitMetrics(width)"));
- assert.ok(card.includes("left:profilePortrait.inset")&&card.includes("right:portrait.inset"));
+ assert.ok(card.includes("left:profilePortrait.inset"));
  assert.ok(card.indexOf("<JCardProfileLayers")<card.indexOf("<BusinessCard3D height={cardHeight}"));
  assert.ok(card.includes("<JCardSharedCover target={ownerId}")&&!card.includes("source={{uri:card.business.bannerUrl}}"));
  assert.ok(flip.includes("height:totalHeight")&&flip.includes("marginTop:topInset,shadowColor"));
@@ -149,45 +144,43 @@ test("The full-width cover is exactly 90% of its previous height and retains the
  }
 });
 
-test("Responsive identity slots clear portraits with the approved business left column",async()=>{
- const {jcardProfilePortraitMetrics,jcardProfileIdentitySpace,JCARD_BUSINESS_COLUMN_INSET}=await import("../src/theme/jcard.ts");
+test("Responsive identity uses symmetric insets for both faces",async()=>{
+ const {jcardProfilePortraitMetrics,jcardProfileIdentitySpace}=await import("../src/theme/jcard.ts");
  for(const width of [250,280,288,328,390,520]){
   const portrait=jcardProfilePortraitMetrics(width);
   for(const fontScale of [1,1.3,2]){
    const p=jcardProfileIdentitySpace(portrait,fontScale,"personal"),b=jcardProfileIdentitySpace(portrait,fontScale,"business");
    assert.equal(p.paddingLeft,p.paddingRight);
-   assert.ok(b.paddingRight>portrait.inset+portrait.width);assert.equal(b.paddingLeft,JCARD_BUSINESS_COLUMN_INSET);
+   assert.equal(b.paddingLeft,b.paddingRight);
    const step=width>=408?2:width>=358?1:0;
    assert.equal(b.nameHeight,Math.ceil(18*fontScale));assert.equal(b.subtitleHeight,Math.ceil(16*fontScale));
    assert.equal(p.nameHeight,Math.ceil((18+step)*fontScale));assert.equal(p.subtitleHeight,Math.ceil((16+step)*fontScale));
-   assert.ok(b.minHeight>=portrait.height-portrait.overlap);
+   assert.ok(b.width>0&&b.minHeight>=b.nameHeight+b.subtitleHeight);
    assert.ok(p.width>0&&p.minHeight>=p.nameHeight+p.subtitleHeight);
    assert.ok(p.paddingLeft+p.paddingRight<width);
   }
  }
 });
 
-test("Business profile restores the five-star review row and aligned material contact glyphs",()=>{
+test("Business profile centers its five-star review row and uses engraved contact controls",()=>{
  const card=source("src/components/JobinCard.tsx");
- const contactIcon=card.slice(card.indexOf("function BusinessContactIcon"),card.indexOf("function BusinessProfileLogo"));
- assert.ok(contactIcon.includes("<JCardMaterialMark")&&!contactIcon.includes("backgroundColor"));
- const face=card.slice(card.indexOf("const contactRows="),card.indexOf("const material=",card.indexOf("const contactRows=")));
- for(const icon of ["mail","call","location"]){
-  assert.ok(face.includes(`<BusinessContactIcon name="${icon}-outline" ink={businessIconInk}/>`));
+ const contacts=source("src/components/JCardBusinessContacts.tsx");
+ assert.ok(contacts.includes("<JCardMaterialMark")&&contacts.includes("borderTopColor:shade")&&contacts.includes("borderBottomColor:highlight"));
+ for(const icon of ["mail-outline","logo-whatsapp","location-outline"]){
+  assert.ok(contacts.includes('"'+icon+'"'));
  }
- const profile=card.slice(card.indexOf("const profileName="),card.indexOf('   </View>:<>',card.indexOf("const profileName=")));
- assert.ok(profile.includes('<JCardProfileIdentity portrait={profilePortrait} side="business"'));
- assert.ok(profile.includes('<BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>'));
+ assert.ok(card.includes('<JCardProfileIdentity portrait={profilePortrait} side="business"'));
+ assert.ok(card.includes('<BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>'));
  const review=source("src/components/BusinessReviewSummary.tsx");
  assert.ok(review.includes("review.stars.map")&&review.includes('"star-half"')&&review.includes('"star-outline"')&&review.includes("review.countLabel"));
 });
 test("Profile faces show personal counts only and present languages and services in About",()=>{
  const card=source("src/components/JobinCard.tsx");
- const personal=card.slice(card.indexOf("frontPortrait="),card.indexOf("backPortrait="));
+ const personal=card.slice(card.indexOf("frontPortrait="),card.indexOf("     front={"));
  const business=card.slice(card.indexOf("export function BusinessFace"),card.indexOf("export function JobinCard"));
  assert.ok(personal.includes("<ProfileConnectionCountRow")&&personal.includes("divider={false}"));
  assert.ok(!business.includes("<ProfileConnectionCountRow"));
- assert.match(business,/profilePortrait\?<View style=\{\{flex:1,minHeight:0,paddingBottom:4\}\}>[\s\S]*?profileName[\s\S]*?profileCategory[\s\S]*?BusinessReviewSummary[\s\S]*?\{contactRows\}/);
+ assert.match(business,/testID="jcard-business-static"[\s\S]*?profileName[\s\S]*?profileCategory[\s\S]*?BusinessReviewSummary[\s\S]*?<JCardBusinessContacts/);
  assert.ok(card.includes('fit="contain"'));
  const image=source("src/components/ProfileImage.tsx");
  assert.ok(image.includes("contentFit={fit}")&&image.includes("resizeMode={fit}"));

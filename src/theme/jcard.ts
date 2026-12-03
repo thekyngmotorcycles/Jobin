@@ -71,32 +71,29 @@ export function jcardProfileCoverGeometry(coverWidth:number,portrait:JCardProfil
  const bodyTop=frameTop+portrait.height;
  return {coverHeight,bodyTop,frameTop};
 }
-/** Common business row inset, measured from the card edge. */
-export const JCARD_BUSINESS_COLUMN_INSET=22;
-/** Portrait clearance and fixed identity height, independent of name length. */
+/** The business controls take their proportions from the same profile reference. */
+export function jcardBusinessProfileMetrics(cardWidth:number){
+ const scale=cardWidth/profileReference.width;
+ return {inset:12*scale,logoSize:64*scale,logoRadius:14*scale,contactSize:48*scale,
+  contactRadius:10*scale,contactIcon:24*scale,contactGap:12*scale,tenureSize:11*scale,
+  touchSize:Math.max(JOBEEN_CONTROL.touchTarget,48*scale)};
+}
+/** Centered identity with a fixed number of lines. */
 export function jcardProfileIdentitySpace(portrait:JCardProfilePortraitMetrics,fontScale:number,side:"personal"|"business"="personal"){
  const scale=Math.max(1,Number.isFinite(fontScale)?fontScale:1);
- const gutter=portrait.inset+portrait.width+10,edge=side==="business"?JCARD_BUSINESS_COLUMN_INSET:14;
  const {max}=jcardProfileNameLimits(portrait.cardWidth,side);
  const personal=jcardPersonalProfileMetrics(portrait.cardWidth);
  const subtitleSize=side==="personal"?personal.subtitle:12,subtitleLine=side==="personal"?personal.subtitleLine:16;
  const lineHeight=max+3;
- const textScale=side==="personal"?Math.min(2,scale):scale;
+ const textScale=Math.min(2,scale);
  const nameHeight=Math.ceil(lineHeight*textScale),subtitleHeight=Math.ceil(subtitleLine*textScale);
- const paddingTop=side==="personal"?(textScale>1.5?2:personal.rowGap):12,paddingBottom=2;
- const paddingLeft=side==="personal"?personal.horizontalPadding:edge;
- const paddingRight=side==="personal"?personal.horizontalPadding:gutter;
+ const paddingTop=textScale>1.5?2:personal.rowGap,paddingBottom=2;
+ const paddingLeft=side==="personal"?personal.horizontalPadding:jcardBusinessProfileMetrics(portrait.cardWidth).inset;
+ const paddingRight=paddingLeft;
  const height=paddingTop+nameHeight+subtitleHeight+paddingBottom;
  return {paddingLeft,paddingRight,
   paddingTop,paddingBottom,nameHeight,subtitleHeight,subtitleSize,subtitleLine,lineHeight,width:Math.max(1,portrait.cardWidth-paddingLeft-paddingRight-2),
-  minHeight:side==="personal"?height:Math.max(JOBEEN_CONTROL.touchTarget,Math.ceil(portrait.height-portrait.overlap),height)};
-}
-/** Fit the logo frame to the source instead of letterboxing the image inside the portrait. */
-export function jcardBusinessLogoMetrics(portrait:JCardProfilePortraitMetrics,aspectRatio=1){
- const ratio=Number.isFinite(aspectRatio)&&aspectRatio>0?aspectRatio:1;
- const width=Math.min(portrait.width,portrait.height*ratio);
- const height=width/ratio;
- return {width,height,top:portrait.height-height/4,radius:Math.min(portrait.radius,width/2,height/2)};
+  minHeight:height};
 }
 export const proficiencyColors = {low:'#d84b54',middle:'#e4af42',high:'#219765'};
 export const businessCardAccents = {name:"#151B24",category:"#465B6C",contact:"#354553",icon:"#416477"};

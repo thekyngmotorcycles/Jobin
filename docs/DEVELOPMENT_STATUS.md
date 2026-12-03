@@ -1,5 +1,21 @@
 # Jobin — registro central de desarrollo
 
+## Perfil — bloque 3 Negocio y validación conjunta del bloque 4 (2026-12-03)
+
+Inicio autorizado desde `93c82693`. CI de development aprobado, OTA base `5d23ffe4-996e-45a2-b3ec-ea18ee27b3a8`, runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d` y sincronización del visor en `ba2a0ad9`. [CI de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47205540137) · [Visor de la base](https://github.com/thekyngmotorcycles/Jobin/pull/231)
+
+Negocio centra identidad, categoría, estrellas, puntuación y número de reseñas. Incorpora tres recuadros grabados en una cara estática y reserva las esquinas inferiores para el año declarado y la foto. El logo conserva su imagen completa y la acción de edición del titular. Los cinco sellos se consultan en Acerca de. Se reutilizaron del PR #226 la validación de destinos y la selección de número y correo. Las acciones se construyen a partir de los datos autorizados. Tocar un botón o la foto editable en web abre su acción sin disparar el gesto de giro.
+
+Validación del bloque 4 en Chromium con componentes reales y datos ficticios. Pasaron 360 casos de perfil propio y visitante y 180 de Apariencia, con 15 materiales, ambas caras, Light y Dark y tres tamaños del multivisor. También se probaron seis esqueletos, 12 casos con texto simulado al 200 % y seis recorridos de contacto, revocación de visibilidad, edición y giro. La comprobación adicional con una imagen rectangular en el marco cuadrado, tres acabados y el menú fijo pasó en los tres tamaños.
+
+| Tamaño del multivisor | JCard, ancho × alto | Recuadro de contacto | Foto cuadrada | Margen de foto y año |
+| --- | ---: | ---: | ---: | ---: |
+| Jelly 2 | 294,5 × 189,4 | 38,2 | 51,0 | 9,6 |
+| Galaxy S22 | 331,3 × 213,1 | 43,0 | 57,3 | 10,7 |
+| iPhone 17 | 370 × 238 | 48,0 | 64,0 | 12,0 |
+
+Las medidas corresponden a unidades lógicas y mantienen el radio exterior de 14 dp. TypeScript, lint sin errores y 635 pruebas locales aprobadas. El bloque queda pendiente de CI remoto, integración autorizada y revisión física.
+
 ## Perfil — bloque 2, proporción responsive y cara Personal (2026-12-03)
 
 Base `94ae0503` (PR #227), confirmada físicamente por el propietario. CI de development aprobado, OTA Android `a4f16b90-6a5c-4593-b3e7-19a82ca0d9d5`, runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d` y visor `2f2e3eb3`. [CI y OTA de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47141979165)
