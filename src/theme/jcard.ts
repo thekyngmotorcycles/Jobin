@@ -45,7 +45,15 @@ export function jcardProfileBodyHeight(width:number,fontScale:number){
  // Reserve space for profession, connections and pills without shrinking touch targets.
  const personal=jcardPersonalProfileMetrics(width);
  const minimum=identity+3*JOBEEN_CONTROL.touchTarget+16+personal.rowGap*2;
- return Math.max(226+personal.bodyExtra+Math.round((scale-1)*84),Math.ceil(minimum));
+ // Both faces retain one responsive footprint, with enough room for three contact rows,
+ // reputation, and the stacked phone layout at accessibility sizes. No internal scroll.
+ const businessIdentity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(width),scale,"business").minHeight;
+ const stackPhones=scale>1.3||width<300&&scale>1.12;
+ const contactHeight=Math.max(JOBEEN_CONTROL.touchTarget,Math.ceil(32*scale));
+ const phoneHeight=Math.max(JOBEEN_CONTROL.touchTarget,Math.ceil(44*scale));
+ const businessMinimum=businessIdentity+Math.max(20,Math.ceil(30*scale))+
+  2*contactHeight+(stackPhones?2:1)*phoneHeight+16;
+ return Math.max(226+personal.bodyExtra+Math.round((scale-1)*84),Math.ceil(minimum),Math.ceil(businessMinimum));
 }
 export function jcardSurfaceSize(args:{screenWidth:number;measuredWidth?:number;fontScale:number;theme:ThemeName;profile?:boolean;horizontalInset?:number}){
  const m=jcardSurfaceMetrics;
