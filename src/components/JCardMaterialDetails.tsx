@@ -55,12 +55,12 @@ export function JCardMaterialMark({color,role="icon",children}:{color:string;rol
  </View>;
 }
 
-/** Every personal statistic uses the same centered, one-dp divider and equal tracks. */
-export function JCardMaterialColumns({first,second,line,id}:{first?:ReactNode;second:ReactNode;line:string;id:string}){
+/** Equal tracks share a centered rule when a line color is supplied. */
+export function JCardMaterialColumns({first,second,line,id}:{first?:ReactNode;second:ReactNode;line?:string;id:string}){
  const column={flex:first?1:0,minWidth:0,alignItems:"center" as const};
  return <View testID={id} style={{flexDirection:"row",alignItems:"center",justifyContent:"center",width:"100%",minHeight:36}}>
   {first&&<View pointerEvents="box-none" style={column}>{first}</View>}
-  {first&&<View testID={id+"-divider"} style={{position:"absolute",left:"50%",marginLeft:-.5}}>
+  {first&&line&&<View testID={id+"-divider"} style={{position:"absolute",left:"50%",marginLeft:-.5}}>
    <JCardMaterialMark color={line} role="mark">{color=><View style={{width:1,height:19,backgroundColor:color}}/>}</JCardMaterialMark>
   </View>}
   <View pointerEvents="box-none" style={column}>{second}</View>

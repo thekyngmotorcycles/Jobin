@@ -10,10 +10,10 @@ test("Skeleton and real JCard share identical responsive sizing calculations",()
  assert.ok(theme.includes("export function jcardSurfaceSize("));
  assert.ok(theme.includes("lightHeight:330, darkHeight:400"));
  assert.ok(theme.includes("compactThreshold:350"));
- assert.ok(real.includes("jcardSurfaceSize({screenWidth:width,measuredWidth:measuredCardWidth,fontScale"));
- assert.ok(skeleton.includes("jcardSurfaceSize({screenWidth,measuredWidth,fontScale,theme,profile:true,horizontalInset:profileInset})"));
- assert.ok(real.includes("setMeasuredCardWidth("));
- assert.ok(skeleton.includes("setMeasuredWidth("));
+ assert.ok(real.includes("jcardSurfaceSize({screenWidth:containerWidth||width,"));
+ assert.ok(skeleton.includes("jcardSurfaceSize({screenWidth:containerWidth||screenWidth,fontScale,theme,profile:true,horizontalInset:profileInset})"));
+ assert.ok(real.includes("setContainerWidth("));
+ assert.ok(skeleton.includes("setContainerWidth("));
  assert.ok(real.includes("jcardSurfaceMetrics.maxWidth"));
  assert.ok(skeleton.includes("jcardSurfaceMetrics.maxWidth"));
  assert.ok(!skeleton.includes("height:450"));
@@ -66,22 +66,22 @@ test("No persistent flip handle or hand tutorial remains",()=>{
 });
 
 
-test("Profile portraits use a common exact quarter overlap and fixed non-rotating cover region",async()=>{
+test("Personal portrait sits half over the fixed cover and finishes at the card edge; the business logo keeps its quarter overlap",async()=>{
  const {jcardProfilePortraitMetrics,jcardBusinessLogoMetrics,jcardProfileCoverGeometry}=await import("../src/theme/jcard.ts");
  for(const width of [250,288,310,390,520]){
   const m=jcardProfilePortraitMetrics(width);
   assert.equal(m.overlap,m.height/4);
-  assert.ok(m.width>=60&&m.width<=86);
+  assert.ok(Math.abs(m.width/width-86/370)<1e-10);
   const {coverHeight,frameTop,bodyTop}=jcardProfileCoverGeometry(width+32,m);
   assert.ok(frameTop>=52,"Portrait stays clear of the cover editor");
-  assert.equal(frameTop+m.overlap,bodyTop);
-  assert.equal(bodyTop,coverHeight-m.coverOverlap);
-  assert.ok(bodyTop<coverHeight);
+  assert.equal(frameTop+m.height,bodyTop);
+  assert.ok(Math.abs(coverHeight-frameTop-m.height/2)<1e-10);
+  assert.ok(Math.abs(bodyTop-coverHeight-m.height/2)<1e-10);
   for(const ratio of [0.5,1,1.5,3]){
    const logo=jcardBusinessLogoMetrics(m,ratio);
    assert.ok(logo.width<=m.width&&logo.height<=m.height);
    assert.ok(Math.abs(logo.width/logo.height-ratio)<1e-6);
-   assert.ok(Math.abs(m.overlap-logo.top-logo.height/4)<1e-6);
+   assert.ok(Math.abs(m.height-logo.top-logo.height/4)<1e-6);
   }
  }
  const card=source("src/components/JobinCard.tsx"),flip=source("src/components/BusinessCard3D.tsx"),skeleton=source("src/components/JCardLoadingSkeleton.tsx");
@@ -91,7 +91,7 @@ test("Profile portraits use a common exact quarter overlap and fixed non-rotatin
  assert.ok(card.includes("<JCardSharedCover target={ownerId}")&&!card.includes("source={{uri:card.business.bannerUrl}}"));
  assert.ok(flip.includes("height:totalHeight")&&flip.includes("marginTop:topInset,shadowColor"));
  assert.ok(flip.includes("{frontPortrait}")&&flip.includes("{backPortrait}"));
- assert.ok(skeleton.includes("paddingTop:portrait.overlap")&&skeleton.includes("top:0,width:portrait.width"));
+ assert.ok(skeleton.includes("paddingTop:portrait.height")&&skeleton.includes("top:0,width:portrait.width"));
  const layers=source("src/components/JCardProfileLayers.tsx");
  assert.ok(layers.includes('position:"absolute",top:0,left:0,right:0,height:geometry.coverHeight'));
  assert.ok(layers.includes("paddingTop:geometry.frameTop,zIndex:1"));
@@ -101,17 +101,17 @@ test("Profile portraits use a common exact quarter overlap and fixed non-rotatin
 });
 
 
-test("Profile faces share the fixed compact footprint and grow only with accessibility scale",async()=>{
+test("Profile faces and skeleton share the same aspect ratio at all tested accessibility scales",async()=>{
  const {jcardSurfaceSize,jcardProfileBodyHeight}=await import("../src/theme/jcard.ts");
  for(const width of [250,288,310,390,520]){
   for(const theme of ["light","dark"] as const){
    const base={screenWidth:width+32,measuredWidth:width,fontScale:1,theme};
    const skeleton=jcardSurfaceSize({...base,profile:true});
-   assert.equal(skeleton.height,jcardProfileBodyHeight(width,1));
+   assert.equal(skeleton.height,jcardProfileBodyHeight(width));
    assert.equal(skeleton.width,width);
    assert.equal(skeleton.radius,14);
-   assert.ok(skeleton.height<(width<350?328:320));
-   assert.ok(jcardSurfaceSize({...base,profile:true,fontScale:1.5}).height>skeleton.height);
+   assert.ok(Math.abs(skeleton.height/width-238/370)<1e-10);
+   assert.ok(jcardSurfaceSize({...base,profile:true,fontScale:2}).height===skeleton.height);
    assert.equal(jcardSurfaceSize(base).height,(theme==="light"?330:400)+(width<350?8:0));
    assert.equal(jcardSurfaceSize(base).radius,11);
   }
@@ -132,13 +132,13 @@ test("The full-width cover is exactly 90% of its previous height and retains the
    const portrait=jcardProfilePortraitMetrics(size.width);
    const geometry=jcardProfileCoverGeometry(screenWidth,portrait);
    assert.equal(geometry.coverHeight,previousHeight*0.9);
-   assert.equal(geometry.bodyTop,geometry.coverHeight-portrait.coverOverlap);
-   assert.equal(geometry.frameTop+portrait.overlap,geometry.bodyTop);
+   assert.equal(geometry.bodyTop,geometry.frameTop+portrait.height);
+   assert.ok(Math.abs(geometry.frameTop+portrait.height/2-geometry.coverHeight)<1e-10);
   }
  }
  const card=source("src/components/JobinCard.tsx");
  assert.ok(card.includes("<JCardProfileLayers portrait={previewOnly?undefined:profilePortrait}"));
- assert.ok(card.includes("topInset={profilePortrait?.overlap??0}"),"Both profiles and the preview retain the original portrait overlap.");
+ assert.ok(card.includes("topInset={profilePortrait?.height??0}"),"Profiles and the preview reserve the same portrait height.");
  assert.ok(!card.includes("marginBottom:-(profilePortrait.overlap"));
  const owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx");
  for(const [screen,inset] of [[owner,16],[visitor,16]] as const){
@@ -155,14 +155,13 @@ test("Responsive identity slots clear portraits with the approved business left 
   const portrait=jcardProfilePortraitMetrics(width);
   for(const fontScale of [1,1.3,2]){
    const p=jcardProfileIdentitySpace(portrait,fontScale,"personal"),b=jcardProfileIdentitySpace(portrait,fontScale,"business");
-   assert.ok(p.paddingLeft>portrait.inset+portrait.width);
-   assert.equal(p.paddingLeft,b.paddingRight);assert.equal(b.paddingLeft,JCARD_BUSINESS_COLUMN_INSET);assert.ok(b.paddingLeft>p.paddingRight);
+   assert.equal(p.paddingLeft,p.paddingRight);
+   assert.ok(b.paddingRight>portrait.inset+portrait.width);assert.equal(b.paddingLeft,JCARD_BUSINESS_COLUMN_INSET);
    const step=width>=408?2:width>=358?1:0;
    assert.equal(b.nameHeight,Math.ceil(18*fontScale));assert.equal(b.subtitleHeight,Math.ceil(16*fontScale));
    assert.equal(p.nameHeight,Math.ceil((18+step)*fontScale));assert.equal(p.subtitleHeight,Math.ceil((16+step)*fontScale));
-   assert.ok(p.minHeight>=b.minHeight);if(step===0)assert.equal(p.minHeight,b.minHeight);
    assert.ok(b.minHeight>=portrait.height-portrait.overlap);
-   assert.ok(p.width>0&&p.minHeight>=portrait.height-portrait.overlap);
+   assert.ok(p.width>0&&p.minHeight>=p.nameHeight+p.subtitleHeight);
    assert.ok(p.paddingLeft+p.paddingRight<width);
   }
  }
@@ -184,9 +183,9 @@ test("Business profile restores the five-star review row and aligned material co
 });
 test("Profile faces show personal counts only and present languages and services in About",()=>{
  const card=source("src/components/JobinCard.tsx");
- const personal=card.slice(card.indexOf("{profilePortrait?<View style={{flex:1,minHeight:0,paddingBottom:4}}>"),card.indexOf("export function BusinessFace"));
+ const personal=card.slice(card.indexOf("frontPortrait="),card.indexOf("backPortrait="));
  const business=card.slice(card.indexOf("export function BusinessFace"),card.indexOf("export function JobinCard"));
- assert.ok(personal.includes("<ProfileConnectionCountRow"));
+ assert.ok(personal.includes("<ProfileConnectionCountRow")&&personal.includes("divider={false}"));
  assert.ok(!business.includes("<ProfileConnectionCountRow"));
  assert.match(business,/profilePortrait\?<View style=\{\{flex:1,minHeight:0,paddingBottom:4\}\}>[\s\S]*?profileName[\s\S]*?profileCategory[\s\S]*?BusinessReviewSummary[\s\S]*?\{contactRows\}/);
  assert.ok(card.includes('fit="contain"'));

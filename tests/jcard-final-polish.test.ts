@@ -33,13 +33,12 @@ test("Profile actions follow shared private dimensions and singular counter labe
  const ownerRow=card.slice(card.indexOf("{showOwnerActions&&ownerQuickActions&&"),card.indexOf("{showOwnerActions&&!ownerQuickActions"));
  const visitorRow=actions.slice(actions.indexOf(" return <View>"),actions.indexOf("  <Modal visible={menuOpen}"));
  for(const s of [visitorRow,ownerRow]){
-  assert.equal(s.split("minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight").length-1,3,"Every action retains a full touch target");
-  assert.equal(s.split("borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius").length-1,3);
+  assert.equal(s.split("minHeight:actionHeight").length-1,3,"Every action retains a full touch target");
   assert.equal(s.split("profileActionSurface(").length-1,3,"All actions share the independent compact painted surface");
   assert.ok(s.includes("gap:PROFILE_CONTROL_RHYTHM.gap")&&s.includes("paddingVertical:10"));
   assert.equal(s.split('pointerEvents="none"').length-1,3,"Decorative surfaces cannot consume touches");
  }
- assert.ok(shared.includes("gap:actionsInset>0?PROFILE_CONTROL_RHYTHM.cardActionGap:PROFILE_CONTROL_RHYTHM.gap")&&shared.includes("jcardSurfaceMetrics.maxWidth+2*actionsInset"));
+ assert.ok(shared.includes("const scale=jcardProfileScale(width),inset=actionsInset*scale")&&shared.includes("jcardSurfaceMetrics.maxWidth+2*inset"));
 });
 test("Profile and other routes use the same satin material without route-specific opacity",()=>{
  for(const path of ["src/components/PersistentBottomTabs.tsx","src/app/(tabs)/_layout.tsx"]){

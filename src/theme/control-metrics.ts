@@ -53,7 +53,7 @@ export const PROFILE_CONTROL_RHYTHM={
  actionTouchHeight:60,sectionTouchHeight:54,aboutTouchHeight:50,
  cardActionGap:16,heroBottom:7,aboutTop:9,contentTop:11,aboutAfter:8,
 } as const;
-export function profileActionSurface(backgroundColor:string,borderColor?:string){
- return {position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.actionInset,bottom:PROFILE_CONTROL_RHYTHM.actionInset,
-  borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius,backgroundColor,...(borderColor?{borderColor,borderWidth:1}:{})} as const;
+export function profileActionSurface(backgroundColor:string,borderColor?:string,scale=1){
+ return {position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.actionInset*scale,bottom:PROFILE_CONTROL_RHYTHM.actionInset*scale,
+  borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius*scale,backgroundColor,...(borderColor?{borderColor,borderWidth:1}:{})} as const;
 }

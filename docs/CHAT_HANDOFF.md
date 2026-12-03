@@ -8,6 +8,10 @@ Candidato desde `916c3605`, exclusivamente Paper Light, ambas caras. Propietario
 
 Rama `fix/jcard-profile-banner-geometry` desde `3b9c8741`. Portada al borde superior con esquinas superiores a 0 dp, inferiores a 18 dp y altura al 90 %. Radio exterior de 14 dp en ambas caras del perfil, esqueleto y Apariencia. La evidencia está en `docs/DEVELOPMENT_STATUS.md`. El bloque 2 espera autorización del propietario.
 
+## Perfil — bloque 2 (2026-12-03)
+
+Rama `fix/jcard-responsive-personal` desde `94ae0503` (bloque 1 validado físicamente). Ambas caras escalan a 370:238 en Perfil y Apariencia. Personal usa retrato partido por el borde del banner, contadores en una fila, identidad y profesión centradas, y situación laboral al pie sin scroll interno. Las mediciones y la distinción entre pruebas web y nativas están en `docs/DEVELOPMENT_STATUS.md`. La integración, la publicación y el bloque 3 requieren autorización.
+
 ## JCard Material Engine 2.0 (2026-12-02)
 
 Rama `feature/jcard-material-engine-v2` desde `d30f61ed`. Radio 11 dp, acabado de glifo por material, ejes de Personal y Negocio y cepillado refinado de cinco metales. Texturas de papel y plástico, giro, P4.3 y LRU de 10 MiB se conservan. La evidencia y la distinción entre Chromium y dispositivo están en DEVELOPMENT_STATUS.md. Esperar aprobación antes de integrar y entregar juntas la OTA Android y el multivisor permanente `/device-preview.html`.
