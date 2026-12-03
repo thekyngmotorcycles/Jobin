@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {readViewerReturn,viewerFramePage} from "../src/lib/web-viewer-return.ts";
-import {jcardProfileBodyHeight,jcardProfileIdentitySpace,jcardProfilePortraitMetrics} from "../src/theme/jcard.ts";
+import {jcardSurfaceSize} from "../src/theme/jcard.ts";
 test("viewer return preserves safe selected route, device and custom width, rejects tampering",()=>{
  const now=1000000, valid={created:now,device:"iphone",width:402,page:"/profile"};
  assert.equal(readViewerReturn(JSON.stringify(valid),now),"/device-preview.html?device=iphone&width=402&page=%2Fprofile");
@@ -11,10 +11,10 @@ test("viewer return preserves safe selected route, device and custom width, reje
  assert.equal(viewerFramePage("/other","/profile"),null);
  assert.equal(viewerFramePage("/device-preview.html","https://evil.test"),null);
 });
-test("profile geometry reserves 16 logical pixels after three touch rows",()=>{
- for(const screen of [320,360,390,402,440])for(const scale of [1,1.3,2]){
-  const width=screen-32,identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(width),scale).minHeight;
-  assert.ok(jcardProfileBodyHeight(width,scale)>=identity+3*48+16);
+test("profile geometry keeps the approved 370:238 ratio across viewer widths and text scales",()=>{
+ for(const screenWidth of [320,360,390,402,440])for(const fontScale of [1,1.3,2]){
+  const {width,height}=jcardSurfaceSize({screenWidth,fontScale,theme:"light",profile:true});
+  assert.ok(Math.abs(height/width-238/370)<1e-10);
  }
 });
 test("public experience is an authenticated scalar projection, not a private CV read",()=>{
