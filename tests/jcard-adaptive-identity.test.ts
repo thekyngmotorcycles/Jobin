@@ -38,7 +38,7 @@ test("Standard private footprint is content independent with compact contacts an
  assert.ok(!/measurePersonal|measureBusiness|personalHeight|businessHeight/.test(card));
  assert.ok(card.includes("profilePhones.map")&&card.includes('flexDirection:stackPhones?"column":"row"'));
  assert.ok(card.includes('id="jcard-work-status"')&&card.includes("metricControl"));
- assert.ok((card.match(/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/g)??[]).length>=2);
+ assert.equal((card.match(/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/g)??[]).length,1);
 });
 
 
@@ -60,16 +60,22 @@ test("Experience and availability use one unfilled row; business column clears l
  assert.ok(!metrics.includes("okBackground")&&!metrics.includes("jobeen.cream"));
  assert.ok(card.includes("profilePadding=profilePortrait?JCARD_BUSINESS_COLUMN_INSET"));
  assert.ok(card.includes('contentContainerStyle={{alignItems:"stretch",paddingTop:3,paddingBottom:8,gap:4}}'));
- assert.ok(header.includes('const align="left"')&&header.includes('const justify="flex-start"'));
+ assert.ok(header.includes('const align=personal?"center":"left"')&&header.includes('const justify=personal?"center":"flex-start"'));
 });
 
- test("All profile widths preserve a bottom margin after the minimum profession, connections and availability rows",async()=>{
-  const {jcardProfileBodyHeight}=await import("../src/theme/jcard.ts");
-  for(const screen of [320,360,390,402,440])for(const scale of [1,1.3,2]){
-   const width=screen-32,identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(width),scale).minHeight;
-   assert.ok(jcardProfileBodyHeight(width,scale)>=identity+3*48+16);
-  }
- });
+test("Both profile faces scale from 370 × 238 while Personal fits its accessible controls",async()=>{
+ const {jcardSurfaceSize,jcardProfilePortraitMetrics,jcardProfileIdentitySpace,jcardPersonalProfileMetrics}=await import("../src/theme/jcard.ts");
+ for(const viewport of [320,360,402,440])for(const fontScale of [1,1.3,2]){
+  const size=jcardSurfaceSize({screenWidth:viewport,fontScale,theme:"light",profile:true,horizontalInset:16});
+  const portrait=jcardProfilePortraitMetrics(size.width),identity=jcardProfileIdentitySpace(portrait,fontScale);
+  const type=jcardPersonalProfileMetrics(size.width);
+  assert.ok(Math.abs(size.width/viewport-370/402)<1e-10);
+  assert.ok(Math.abs(size.height/size.width-238/370)<1e-10);
+  assert.equal(identity.paddingLeft,identity.paddingRight);
+  const status=Math.max(48,(type.count+4+type.pillLine)*fontScale);
+  assert.ok(size.height>=identity.minHeight+48+status+(fontScale>1.5?3:type.rowGap*2));
+ }
+});
 
 test("Unknown or nonpositive experience leaves only centered availability",async()=>{
  const {primaryExperienceDisplay,primaryExperiencePillLabel}=await import("../src/lib/employment.ts");
@@ -85,15 +91,12 @@ test("Unknown or nonpositive experience leaves only centered availability",async
 });
 
 test("Personal card scales at wider logical widths; compact and business identity stay stable",async()=>{
- const {jcardPersonalProfileMetrics,jcardProfileBodyHeight,jcardProfileIdentitySpace,jcardProfilePortraitMetrics}=await import("../src/theme/jcard.ts");
- const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(358),wide=jcardPersonalProfileMetrics(408);
+ const {jcardPersonalProfileMetrics,jcardProfileIdentitySpace,jcardProfilePortraitMetrics}=await import("../src/theme/jcard.ts");
+ const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(370),wide=jcardPersonalProfileMetrics(408);
  assert.equal(compact.step,0);assert.equal(compact.profession,13);assert.equal(mid.profession,14);assert.equal(wide.profession,15);
- assert.equal(wide.bodyExtra,16);assert.equal(compact.rowGap,0);assert.ok(wide.rowGap>mid.rowGap);
+ assert.deepEqual([mid.count,mid.countLabel],[14,10]);
+ assert.ok(compact.rowGap<mid.rowGap&&mid.rowGap<wide.rowGap);
  assert.equal(jcardProfileNameLimits(408,"business").max,15);assert.equal(jcardProfileNameLimits(408,"personal").max,17);
  assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,12);
  assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"personal").subtitleSize,14);
- for(const w of [288,328,358,370,408])for(const scale of [1,1.3,2]){
-  const p=jcardPersonalProfileMetrics(w),identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(w),scale).minHeight;
-  assert.ok(jcardProfileBodyHeight(w,scale)>=identity+3*48+16+p.rowGap*2);
- }
 });
