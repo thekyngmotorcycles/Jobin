@@ -103,7 +103,7 @@ function ScopedJCardSharedCover({target,scope,editable=false,height,ownCover,onO
  return <>
   <View style={{height,backgroundColor:t.line,overflow:"hidden"}}>
    {!!current?.url&&<ProfileImage key={current.url} uri={current.url} animate={false} style={{width:"100%",height:"100%"}}/>}
-   {owner&&<Pressable accessibilityRole="button" accessibilityLabel="Editar portada compartida" onPress={()=>{setOpen(true);setDraft(null);}} style={{position:"absolute",left:4,top:4,width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
+   {owner&&<Pressable accessibilityRole="button" accessibilityLabel="Editar portada compartida" onPress={()=>{setOpen(true);setDraft(null);}} style={{position:"absolute",left:4,top:insets.top+4,width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
     <ProfilePhotoEditMark cover/>
    </Pressable>}
   </View>

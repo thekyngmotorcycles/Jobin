@@ -7,12 +7,13 @@ import {createProfilePin,profileHeroOffset,profileTabOffset,scrollProfileWeb} fr
 const ALIGN_TOLERANCE=2;
 
 /** Keep the on-screen section and one scroll intent tied to the same committed selection. */
-export function useProfileSectionNavigation(trackWallet=false){
+export function useProfileSectionNavigation(trackWallet=false,topInset=0){
  const [selection,setSelection]=useState<{section:ProfileSection;align:boolean}>({section:"grid",align:false});
  const profileScroll=useRef<ComponentRef<typeof Reanimated.ScrollView>|null>(null);
  const [profileScrollY]=useState(()=>new Animated.Value(0));
  const scrollY=useSharedValue(0);
- const [tabOffset,setTabOffset]=useState(0);
+ const [heroHeight,setTabOffset]=useState(0);
+ const tabOffset=Math.max(0,heroHeight-topInset);
  const [pin]=useState(createProfilePin);
  const lastY=useRef(0);
  const aligningTo=useRef<number|null>(null);

@@ -1,5 +1,23 @@
 # Jobin — registro central de desarrollo
 
+## Perfil — bloque 1, portada y radio exterior (2026-12-03)
+
+Base `3b9c8741` (PR #224), CI de development aprobado, OTA Android `db8b4ad7-e271-47ad-a6a2-dd2b026e69fa` y visor `f367a87d` desplegado. El PR #226 es un candidato independiente. Su validación falla por un color literal y queda fuera de este bloque. [CI y OTA de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46991422996)
+
+La portada empieza detrás de la barra de estado y conserva el ancho y el recorte de origen. La altura visible pasa al 90 % de la medida anterior, con radios superior e inferior de 0 y 18 dp. Ambas caras comparten el radio exterior de 14 dp con el esqueleto y Apariencia. El canto, el bisel y los recortes siguen el mismo contorno. El menú sigue anclado debajo del área segura.
+
+| Tamaño del multivisor | Altura de portada anterior → nueva | JCard, ancho × alto anterior → nuevo |
+| --- | ---: | ---: |
+| Jelly 2 (320 × 569) | 128 → 115,2 | 288 × 226 → 288 × 226 |
+| Galaxy S22 (360 × 780) | 144 → 129,6 | 328 × 226 → 328 × 226 |
+| iPhone 17 (402 × 874) | 161 → 144,9 | 370 × 238 → 370 × 238 |
+
+Medición en Chromium a escala de texto normal con datos ficticios. 48 casos compararon perfil propio y visitante, ambas caras, Light y Dark, en la base y el candidato. El borde superior quedó en y=0 y el solape de la tarjeta conservó 10, 11 y 12 unidades lógicas respectivamente. Radios de la portada antes y después, superiores 18 → 0 e inferiores 18 → 18. Radio principal de la JCard 11 → 14. Se comprobó el área segura de los controles, la posición de la portada durante el giro, el anclaje del menú y la paridad con el esqueleto y Apariencia.
+
+Pruebas locales con TypeScript, lint sin errores y 632 pruebas. Exportación JS de Android, iOS y web aprobada. CI del PR y validación física de la barra de estado, menú fijo y giro pendientes.
+
+Entregar la OTA Android compatible y el multivisor del mismo código tras la integración autorizada. El bloque 2 requiere autorización del propietario.
+
 ## Paper Light — opción B, foil champán elevado (2026-12-01)
 
 Candidato desde `916c3605`, exclusivamente Paper Light, ambas caras. Propietario selecciona opción B y solicita mejorar el foil según referencia de tarjeta de papel con estampado dorado elevado. Nombre con cara dorada oscura legible, labio iluminado, canto intermedio y sombra de contacto definida, sin brillo animado. Cifras y elementos secundarios prensados; sello verificado, textura, geometría, contactos y otras superficies conservados. El efecto es una aproximación óptica mediante capas del glifo nativo, no relieve físico ni shader de grabado real. Wallet compacto conserva una sola arista decorativa. No se modifica SQL, APK, dependencias ni fondos restantes. Pendiente CI, capturas físicas, aprobación de integración y entrega conjunta. El laboratorio permanece separado en la rama del visor; sus ajustes no se publican en el producto.

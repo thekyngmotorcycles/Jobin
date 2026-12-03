@@ -127,8 +127,8 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 
 ### Frente del perfil propio y visitante (2026-11-25)
 
-- La portada redondeada ocupa todo el ancho disponible justo bajo el área segura superior. Mantiene la altura definida por el ancho anterior de la JCard. Los controles superiores quedan encima de la portada y esta permanece inmóvil durante el giro.
-- Ambas caras comparten ancho y alto. La foto personal queda a la izquierda y el logo empresarial a la derecha, con un 25% de su altura por encima de la tarjeta. La foto va sin aro y el logo se ajusta completo dentro de su marco. La identidad se centra respecto al ancho total, con espacio de igual tamaño a ambos lados del nombre si coincide con el retrato. Si falta espacio, el nombre se centra debajo del retrato.
+- La portada ocupa todo el ancho disponible y empieza detrás de la barra de estado. Los controles respetan el área segura y la portada permanece inmóvil durante el giro.
+- Ambas caras comparten ancho y alto. En los perfiles, el esqueleto y la vista previa de Apariencia, el radio exterior es de 14 dp. El canto, el bisel y los recortes siguen esa geometría. La foto personal queda a la izquierda y el logo empresarial a la derecha, con un 25% de su altura por encima de la tarjeta. La foto va sin aro y el logo se ajusta completo dentro de su marco. La identidad se centra respecto al ancho total, con espacio de igual tamaño a ambos lados del nombre si coincide con el retrato. Si falta espacio, el nombre se centra debajo del retrato.
 - En Personal van nombre e insignia, usuario, profesión, seguidores y contactos. Experiencia y disponibilidad se equilibran a izquierda y derecha dentro del mismo grupo centrado. Los idiomas se consultan en Acerca de > Personal.
 - En Negocio van nombre, categoría, reseñas, correo, teléfono y dirección, con los iconos de contacto alineados. Los servicios permanecen en Acerca de > Negocio. Las métricas personales pertenecen únicamente a Personal.
 - El esqueleto sigue la portada, el retrato y la geometría compacta. Las caras crecen juntas si el contenido o el tamaño de letra lo requieren. Mantener Royal Hive Light y Dark, objetivos táctiles de 48 dp, la barra inferior fija y las acciones principales inmediatamente después de la JCard. El Jelly 2 es la referencia de ancho compacto.
@@ -142,8 +142,8 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 
 ### Portada 5:2 y capas independientes — aprobación del propietario (2026-11-25)
 
-- Sustituye exclusivamente la regla anterior de altura del banner: proporción 2,5:1 (5:2; imagen de referencia 1200 × 480 px). Altura calculada sobre el ancho real completo del contenedor, no sobre el ancho de la JCard: 128 dp a 320 dp, 144 a 360 y 166 a 414. El recorte y la vista previa de nuevas portadas usan la misma proporción; conservar compresión, límite de resolución y flujo de consentimiento existentes. Las portadas ya publicadas no se reescriben ni se estiran.
-- Un solo contenedor de composición: portada fija de fondo y JCard en una capa independiente con posición vertical calculada, ligeramente superpuesta. Sin márgenes negativos ni dependencia del gap del encabezado. Durante el giro se descubre la portada detrás; nunca se gira ni se duplica. Mantener redondeo, controles, área segura, solape de retratos del 25%, gestos, esqueleto, ambas apariencias y flujo de acciones inferiores. No modificar en esta etapa el interior de las caras, tipografías, pestañas ni datos.
+- El editor y el archivo conservan el recorte 5:2 (referencia de 1200 × 480 px), la compresión, el límite de resolución y el consentimiento. En el perfil, la altura visible es el 90 % de la medida redondeada anterior. Se calcula sobre el ancho real del contenedor: 115,2 dp a 320 dp, 129,6 a 360 y 144,9 a 402. Las esquinas superiores quedan a 0 dp y las inferiores a 18 dp.
+- Un solo contenedor compone la portada fija y la JCard superpuesta. Durante el giro se descubre la portada detrás. El solape del retrato sigue siendo del 25 %. El menú medio, al fijarse, queda debajo de la barra de estado.
 
 ### Igualdad de JCards y editor de retrato — aprobación del propietario (2026-11-25)
 
