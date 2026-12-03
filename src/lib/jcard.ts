@@ -1,5 +1,14 @@
 /** Presentation only. No database calls, verification logic or account state. */
 export type JCardStatus = "ACTIVE" | "AVAILABLE";
+export function jcardAvailability(status:JCardStatus){
+ return status==="ACTIVE"?{
+  working:true,label:"Trabajando",title:"Trabajando actualmente",
+  description:"La persona indica que tiene un trabajo activo. Esto no significa que Jobin haya confirmado su relación laboral.",
+ }:{
+  working:false,label:"Disponible",title:"Disponible para trabajar",
+  description:"La persona indica que está abierta a nuevas oportunidades laborales o solicitudes de clientes.",
+ };
+}
 export type JCardTier = "base" | "silver" | "gold";
 export interface JCardSeal {
   id: string;
@@ -19,7 +28,7 @@ export interface CardData {
   followers?: number;
   role: string;
   primarySpecialties?: readonly string[];
-  years: number;
+  years: number | null;
   /** CV months for the displayed primary profession; undefined when unavailable. */
   primaryExperienceMonths?: number;
   /** Secondary professions configured in Edit JCard, including those without an awarded seal. */

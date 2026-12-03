@@ -204,7 +204,7 @@ export default function Professional() {
     await verifyEditor(origin);
     await saveContactPreferences({show_email:showEmail,show_phone:showPhone},owner,origin);
     await verifyEditor(origin);
-    await saveJCardVisibility(visibility,owner,origin);
+    await saveJCardVisibility(visibility,owner,origin,visibility.personal_show_experience!==savedVisibility.personal_show_experience);
    }
    await verifyEditor(origin);
   },"").then(ok=>{
@@ -307,6 +307,12 @@ export default function Professional() {
       <Pressable accessibilityRole="checkbox" accessibilityState={{checked:showEmail}} onPress={()=>setShowEmail(v=>!v)} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name={showEmail?"checkbox":"square-outline"} size={26} color={colors.ink}/><Text style={[s.text,{flex:1}]}>Mostrar correo en mi perfil</Text></Pressable>
       <Pressable accessibilityRole="checkbox" accessibilityState={{checked:showPhone}} onPress={()=>setShowPhone(v=>!v)} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name={showPhone?"checkbox":"square-outline"} size={26} color={colors.ink}/><Text style={[s.text,{flex:1}]}>Mostrar teléfono en mi perfil</Text></Pressable>
        <Pressable accessibilityRole="checkbox" accessibilityState={{checked:visibility.personal_enabled}} onPress={()=>{if(visibility.personal_enabled&&!visibility.business_enabled){setVisibilityWarning(true);return;}setVisibility(v=>({...v,personal_enabled:!v.personal_enabled}));}} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name={visibility.personal_enabled?"checkbox":"square-outline"} size={26} color={colors.ink}/><Text style={[s.text,{flex:1}]}>Mostrar mi JCard personal en el perfil</Text></Pressable>
+       <Pressable accessibilityRole="checkbox" accessibilityState={{checked:visibility.personal_show_experience}}
+        onPress={()=>setVisibility(v=>({...v,personal_show_experience:!v.personal_show_experience}))}
+        style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}>
+        <Ionicons name={visibility.personal_show_experience?"checkbox":"square-outline"} size={26} color={colors.ink}/>
+        <Text style={[s.text,{flex:1}]}>Mostrar años de experiencia</Text>
+       </Pressable>
       <Button title="Guardar cambios" busy={action.busy} busyLabel="Guardando…" onPress={()=>saveSection("privacy")}/>
      </View>}
     </View>

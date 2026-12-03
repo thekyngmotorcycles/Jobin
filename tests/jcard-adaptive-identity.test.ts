@@ -42,16 +42,12 @@ test("Standard private footprint is content independent with compact contacts an
 });
 
 
-test("Experience and availability use one unfilled row and both identities are centered",()=>{
+test("Personal identity and experience use independent positions",()=>{
  const card=source("src/components/JobinCard.tsx"),header=source("src/components/JCardProfileIdentity.tsx");
- const metrics=card.slice(card.indexOf("const metricControl="),card.indexOf("const personalActions="));
- assert.ok(metrics.includes('minHeight:JOBEEN_CONTROL.touchTarget'));
- const grid=source("src/components/JCardMaterialDetails.tsx"),counts=source("src/components/ProfileFollowCounts.tsx");
- assert.ok(grid.includes('flex:first?1:0'));
- assert.ok(grid.includes('left:"50%",marginLeft:-.5')&&grid.includes('width:1,height:19'));
- assert.ok(metrics.includes('<JCardMaterialColumns id="jcard-work-status"')&&counts.includes('<JCardMaterialColumns id="jcard-connections"'));
- assert.ok(metrics.indexOf('{experience.value}</JCardMaterialText>')<metrics.indexOf('{experience.label}</JCardMaterialText>'));
- assert.ok(!metrics.includes("okBackground")&&!metrics.includes("jobeen.cream"));
+ const identity=card.indexOf('testID="jcard-personal-identity"');
+ const experience=card.indexOf('{experienceText&&<JCardBusinessPressable');
+ assert.ok(identity>0&&experience>identity);
+ assert.match(card.slice(experience,experience+650),/position:"absolute",left:personal\.experienceInset,bottom:0/);
  assert.ok(header.includes('textAlign:"center"')&&header.includes('justifyContent:"center"'));
 });
 
@@ -64,12 +60,13 @@ test("Both profile faces scale from 370 × 238 while Personal fits its accessibl
   assert.ok(Math.abs(size.width/viewport-370/402)<1e-10);
   assert.ok(Math.abs(size.height/size.width-238/370)<1e-10);
   assert.equal(identity.paddingLeft,identity.paddingRight);
-  const status=Math.max(48,(type.count+4+type.pillLine)*fontScale);
-  assert.ok(size.height>=identity.minHeight+48+status+(fontScale>1.5?3:type.rowGap*2));
+  const identityBottom=(size.height+identity.minHeight+48-type.experienceInset)/2;
+  const footerTop=size.height-type.experienceInset-(type.experienceSize+3)*fontScale;
+  assert.ok(footerTop>identityBottom,"Experience does not collide with the identity group");
  }
 });
 
-test("Unknown or nonpositive experience leaves only centered availability",async()=>{
+test("Unknown or nonpositive experience omits the footer",async()=>{
  const {primaryExperienceDisplay,primaryExperiencePillLabel}=await import("../src/lib/employment.ts");
  for(const months of [undefined,null,0,-1,NaN,Infinity,0.5])assert.equal(primaryExperiencePillLabel(months),null);
  for(const [months,label] of [[1,"1 Mes de experiencia"],[8,"8 Meses de experiencia"],[12,"1 Año de experiencia"],[61,"5+ Años de experiencia"]] as const)assert.equal(primaryExperiencePillLabel(months),label);
@@ -77,7 +74,7 @@ test("Unknown or nonpositive experience leaves only centered availability",async
  assert.deepEqual(primaryExperienceDisplay(61),{value:"5+",label:"Años de experiencia"});
  assert.deepEqual(primaryExperienceDisplay(1),{value:"1",label:"Mes de experiencia"});
  assert.equal(primaryExperienceDisplay(undefined),null);
- assert.ok(card.includes("first={experience&&<Pressable"));
+ assert.ok(card.includes("{experienceText&&<JCardBusinessPressable"));
  assert.ok(card.includes("visible={experienceOpen&&experience!==null}"));
  assert.ok(!card.includes('"Sin experiencia"'));
 });
@@ -87,6 +84,7 @@ test("Personal card scales at wider logical widths; compact and business identit
  const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(370),wide=jcardPersonalProfileMetrics(408);
  assert.equal(compact.step,0);assert.equal(compact.profession,13);assert.equal(mid.profession,14);assert.equal(wide.profession,15);
  assert.deepEqual([mid.count,mid.countLabel],[14,10]);
+ assert.deepEqual([mid.experienceSize,mid.experienceInset],[11,12]);
  assert.ok(compact.rowGap<mid.rowGap&&mid.rowGap<wide.rowGap);
  assert.equal(jcardProfileNameLimits(408,"business").max,15);assert.equal(jcardProfileNameLimits(408,"personal").max,17);
  assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,12);

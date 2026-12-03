@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Perfil — correctivo de JCard Personal (2026-12-03)
+
+Rama `fix/jcard-personal-experience-privacy` desde `706b9448`. La identidad conserva su posición con la experiencia visible u oculta. El retrato exterior y los contadores quedan fijos durante el giro. La disponibilidad se consulta en Acerca de > Personal. El candidato SQL de privacidad modifica las dos proyecciones existentes sin alterar el historial. Requiere autorización alojada separada antes de integrar y publicar el cliente. Consultar el procedimiento y las pruebas en `docs/DEVELOPMENT_STATUS.md`.
+
 ## Paper Light — opción B, foil champán elevado (2026-12-01)
 
 Candidato desde `916c3605`, exclusivamente Paper Light, ambas caras. Propietario selecciona opción B y solicita mejorar el foil según referencia de tarjeta de papel con estampado dorado elevado. Nombre con cara dorada oscura legible, labio iluminado, canto intermedio y sombra de contacto definida, sin brillo animado. Cifras y elementos secundarios prensados; sello verificado, textura, geometría, contactos y otras superficies conservados. El efecto es una aproximación óptica mediante capas del glifo nativo, no relieve físico ni shader de grabado real. Wallet compacto conserva una sola arista decorativa. No se modifica SQL, APK, dependencias ni fondos restantes. Pendiente CI, capturas físicas, aprobación de integración y entrega conjunta. El laboratorio permanece separado en la rama del visor; sus ajustes no se publican en el producto.

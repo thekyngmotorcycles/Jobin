@@ -17,7 +17,7 @@ import { loadCloudHistory,readCloudBusiness,writeCloudHistory,deleteCloudHistory
 import { useTabClearance } from "../../theme/navigation";
 import {useRef} from "react";
 import type {ProfileContactsHandle} from "../../components/ProfileFollowCounts";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileAboutSide} from "../../components/ProfileSharedSections";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,ProfilePersonalAvailability,type ProfileAboutSide} from "../../components/ProfileSharedSections";
 import {SavedJCardsGallery} from "../../components/SavedJCardsGallery";
 import {warmWallet} from "../../lib/saved-jcards";
 import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
@@ -423,6 +423,7 @@ function ProfileScreen(){
         {mode === "cv" && aboutSide==="personal" && (
           <View style={{gap:PROFILE_CONTROL_RHYTHM.gap}}>
             {ownerId&&workspace.scope?.owner===ownerId&&<ProfilePersonalContact target={ownerId} scope={workspace.scope}/>}
+            {workspace.data?.card&&<ProfilePersonalAvailability key={ownerId+":"+workspaceSession} status={workspace.data.card.status}/>}
             {workspace.data?.card&&<ProfilePersonalLanguages languages={workspace.data.card.languages} key={ownerId+":"+workspaceSession} own/>}
             <Text accessibilityRole="header" style={s.h3}>Historial profesional</Text>
             {experienceKnown&&<Text style={s.muted}>Experiencia total registrada: {experienceLabel(employmentMonths(history))}.</Text>}

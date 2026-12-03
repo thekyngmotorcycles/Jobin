@@ -15,7 +15,7 @@ import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {NAVIGATION_ROW_HEIGHT} from "../theme/navigation";
 import {jobeenTokens} from "../theme/jobeen";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages} from "../components/ProfileSharedSections";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,ProfilePersonalAvailability} from "../components/ProfileSharedSections";
 import {ProfilePublicPosts} from "../components/ProfileOwnedPosts";
 import {router,Stack,useFocusEffect} from "expo-router";
 import { approvedCV,cvRequests,requestCV } from "../lib/cv-access";
@@ -269,6 +269,7 @@ function PublicJCardScreen(){
     {section==="cv"&&activeCardSide==="business"&&cardVisibility.business_enabled&&publicBusiness&&<ProfileBusinessAbout business={publicBusiness} target={resource.data.id} scope={publicScope}/>}
     {section==="cv"&&activeCardSide==="personal"&&cardVisibility.personal_enabled&&<View style={{gap:PROFILE_CONTROL_RHYTHM.gap}}>
       <ProfilePersonalContact target={resource.data.id} scope={publicScope}/>
+      <ProfilePersonalAvailability status={resource.data.status}/>
       <ProfilePersonalLanguages languages={resource.data.languages}/>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:cvOpen}} onPress={()=>void openCV()} style={{padding:14,minHeight:48,borderRadius:12,borderWidth:1,borderColor:colors.line}}>
        <Text style={{fontWeight:"600",fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:colors.ink}}>Historial profesional {cvOpen?"▴":"▾"}</Text>

@@ -1,5 +1,17 @@
 # Jobin — registro central de desarrollo
 
+## Perfil — correctivo de JCard Personal y privacidad de experiencia (2026-12-03)
+
+Base `706b9448` (PR #232). La identidad de Personal se centra en un grupo independiente. La experiencia ocupa una línea al pie con referencias de 11 dp de texto y 12 dp de margen inferior e izquierdo. La foto y los contadores permanecen en el encabezado al girar la tarjeta. Disponible y Trabajando conservan sus detalles en Acerca de > Personal. La edición de situación laboral sigue en Editar JCard.
+
+«Mostrar años de experiencia» se guarda en la fila de visibilidad del titular. El perfil propio y Apariencia usan la preferencia de la sesión verificada. El visitante respeta la preferencia y la proyección autorizada. El valor inicial conserva la visibilidad existente. La opción no cambia la titularidad, los registros ni el acceso explícito al historial.
+
+**Autorización alojada pendiente.** Supabase aún carece de `personal_show_experience`. El SQL exacto está en [jcard-experience-privacy.sql](../supabase/security-review/jcard-experience-privacy.sql). Requiere la tabla `jcard_visibility` y las dos proyecciones actuales. Añade la preferencia y aplica el filtro al agregado de meses y a `years` de la JCard mediante una sola operación. Los valores quedan en `null` cuando se ocultan. Conserva RLS y permisos de ejecución vigentes.
+
+Tras autorización expresa, guardar las definiciones actuales con `pg_get_functiondef`, aplicar el candidato en el proyecto aprobado y verificar el contrato. El cliente se integra después de confirmar la columna y ambos filtros. Ante un fallo, la sentencia revierte completa. Para volver a una versión anterior del cliente, conservar la columna y ambos filtros. Restaurar definiciones sin filtro solo es admisible si nunca se guardó una preferencia oculta.
+
+Pruebas locales con 635 pruebas de aplicación y PostgreSQL 17 aislado. Se probó ocultar y volver a mostrar, el rechazo de escritura de un visitante, la lectura anónima y la conservación de las filas privadas. En Chromium pasaron 36 casos con datos ficticios a 320, 360 y 402 dp, en Light y Dark, con Perfil y Apariencia, titular y visitante, y fuente ampliada al 200 % en Perfil. Se midió la posición de la identidad con ambos estados y del encabezado durante el giro. La comprobación visual física en Android e iOS sigue pendiente. No se requieren cambios nativos.
+
 ## Perfil — bloque 3 Negocio y validación conjunta del bloque 4 (2026-12-03)
 
 Inicio autorizado desde `93c82693`. CI de development aprobado, OTA base `5d23ffe4-996e-45a2-b3ec-ea18ee27b3a8`, runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d` y sincronización del visor en `ba2a0ad9`. [CI de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47205540137) · [Visor de la base](https://github.com/thekyngmotorcycles/Jobin/pull/231)
