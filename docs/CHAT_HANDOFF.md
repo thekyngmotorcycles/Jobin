@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## JCard estática y contacto premium (2026-12-02)
+
+El propietario reitera la corrección pendiente de 2.1: cada número abre un selector de llamada/WhatsApp, no una fila WhatsApp; un correo abre directamente, dos ofrecen selector. Ambas caras sin scroll interno. El selector usa gradiente y alfa con marco óptico en nativo; web solicita desenfoque CSS. No se afirma blur nativo real: sin nueva dependencia. La tarjeta comparte altura adaptativa para caber con controles de 48 dp; los detalles secundarios personales y vínculo laboral se conservan en el diálogo de profesión, y compartir visitante oscuro queda junto a profesión. Enlaces parten solo de los datos visibles; WhatsApp exige código internacional explícito o NANP inequívoco por dirección de EE.UU.; no adivina países. Sin nuevos cambios de acabado, permisos, SQL, dependencias ni APK. Pendientes CI, validación física de interacción/espaciado y aprobación de integración; entrega conjunta OTA y visor.
+
 ## Paper Light — opción B, foil champán elevado (2026-12-01)
 
 Candidato desde `916c3605`, exclusivamente Paper Light, ambas caras. Propietario selecciona opción B y solicita mejorar el foil según referencia de tarjeta de papel con estampado dorado elevado. Nombre con cara dorada oscura legible, labio iluminado, canto intermedio y sombra de contacto definida, sin brillo animado. Cifras y elementos secundarios prensados; sello verificado, textura, geometría, contactos y otras superficies conservados. El efecto es una aproximación óptica mediante capas del glifo nativo, no relieve físico ni shader de grabado real. Wallet compacto conserva una sola arista decorativa. No se modifica SQL, APK, dependencias ni fondos restantes. Pendiente CI, capturas físicas, aprobación de integración y entrega conjunta. El laboratorio permanece separado en la rama del visor; sus ajustes no se publican en el producto.

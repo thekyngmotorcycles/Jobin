@@ -38,7 +38,8 @@ test("Standard private footprint is content independent with compact contacts an
  assert.ok(!/measurePersonal|measureBusiness|personalHeight|businessHeight/.test(card));
  assert.ok(card.includes("profilePhones.map")&&card.includes('flexDirection:stackPhones?"column":"row"'));
  assert.ok(card.includes('id="jcard-work-status"')&&card.includes("metricControl"));
- assert.ok((card.match(/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/g)??[]).length>=2);
+ assert.ok(card.includes('testID="jcard-personal-static"')&&card.includes('testID="jcard-business-static"'));
+ assert.ok(!/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/.test(card));
 });
 
 
@@ -59,7 +60,7 @@ test("Experience and availability use one unfilled row; business column clears l
  assert.ok(metrics.indexOf('{experience.value}</JCardMaterialText>')<metrics.indexOf('{experience.label}</JCardMaterialText>'));
  assert.ok(!metrics.includes("okBackground")&&!metrics.includes("jobeen.cream"));
  assert.ok(card.includes("profilePadding=profilePortrait?JCARD_BUSINESS_COLUMN_INSET"));
- assert.ok(card.includes('contentContainerStyle={{alignItems:"stretch",paddingTop:3,paddingBottom:8,gap:4}}'));
+ assert.ok(card.includes('testID="jcard-business-static" style={{flex:1,minHeight:0,alignItems:"stretch",paddingTop:0,paddingBottom:12,justifyContent:"center"}}'));
  assert.ok(header.includes('const align="left"')&&header.includes('const justify="flex-start"'));
 });
 

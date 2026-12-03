@@ -23,16 +23,18 @@ test("Standalone business location pressable matches icon and text, never stretc
  assert.ok(section.includes('Linking.openURL("https://www.google.com/maps/search/'));
 });
 
-test("Business email, phones, WhatsApp and sharing have precise independent touch actions",()=>{
- const source=card();
- const email=between(source,'<Pressable key={index} accessibilityRole="link"','</Pressable>');
+test("Business contact rows remain bounded; each number opens the shared two-action sheet",()=>{
+ const source=card(),sheet=readFileSync("src/components/JCardContactSheet.tsx","utf8");
+ const email=between(source,'testID="jcard-email"','</Pressable>');
  const phone=between(source,'visibility.business_show_phone&&profilePhones.length>0','<BusinessContactIcon name="location-outline"');
- const whatsapp=between(source,'accessibilityLabel="Abrir WhatsApp del negocio"','</Pressable>');
- assert.ok(email.includes('style={profileFaceStyles.contactRow}')&&email.includes('"mailto:"'));
- assert.ok(phone.includes('accessibilityLabel="Llamar al teléfono principal del negocio"'));
- assert.ok(phone.includes('accessibilityLabel={"Llamar al número "+number}'));
- assert.ok(phone.includes('minHeight:JOBEEN_CONTROL.touchTarget')&&phone.includes('call(number!)'));
- assert.ok(whatsapp.includes('style={profileFaceStyles.contactRow}')&&whatsapp.includes('https://wa.me/'));
+ assert.ok(email.includes('style={profileFaceStyles.contactRow}')&&email.includes('if(emails.length===1)openEmail(emails[0])'));
+ assert.ok(email.includes('setSelection({kind:"email"'));
+ assert.ok(phone.includes('accessibilityLabel="Opciones del teléfono principal del negocio"'));
+ assert.ok(phone.includes('accessibilityLabel={"Opciones del teléfono "+number}'));
+ assert.ok(phone.includes('minHeight:JOBEEN_CONTROL.touchTarget')&&phone.includes('openPhone(number!,event.nativeEvent.pageY)'));
+ assert.ok(!source.includes('accessibilityLabel="Abrir WhatsApp del negocio"'));
+ assert.ok(source.includes('label:"Llamar",icon:"call-outline"')&&source.includes('label:"Enviar WhatsApp",icon:"logo-whatsapp"'));
+ assert.ok(sheet.includes('minHeight:JOBEEN_CONTROL.touchTarget')&&sheet.includes('onRequestClose={onClose}'));
  assert.ok(!source.includes('accessibilityLabel="Ampliar código QR del negocio"'));
  assert.ok(source.includes('<JCardShareSheet visible={shareSide!==null}'));
  assert.ok(source.includes('accessibilityLabel="Guardar contacto del negocio"'));

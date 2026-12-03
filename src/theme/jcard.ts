@@ -51,7 +51,7 @@ export function jcardProfileBodyHeight(width:number,fontScale:number){
  const stackPhones=scale>1.3||width<300&&scale>1.12;
  const contactHeight=Math.max(JOBEEN_CONTROL.touchTarget,Math.ceil(32*scale));
  const phoneHeight=Math.max(JOBEEN_CONTROL.touchTarget,Math.ceil(44*scale));
- const businessMinimum=businessIdentity+Math.max(20,Math.ceil(30*scale))+
+ const businessMinimum=businessIdentity+Math.max(20,Math.ceil((scale>1.15?30:20)*scale))+
   2*contactHeight+(stackPhones?2:1)*phoneHeight+16;
  return Math.max(226+personal.bodyExtra+Math.round((scale-1)*84),Math.ceil(minimum),Math.ceil(businessMinimum));
 }
