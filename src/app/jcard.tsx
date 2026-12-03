@@ -15,7 +15,7 @@ import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {NAVIGATION_ROW_HEIGHT} from "../theme/navigation";
 import {jobeenTokens} from "../theme/jobeen";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages} from "../components/ProfileSharedSections";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages} from "../components/ProfileSharedSections";
 import {ProfilePublicPosts} from "../components/ProfileOwnedPosts";
 import {router,Stack,useFocusEffect} from "expo-router";
 import { approvedCV,cvRequests,requestCV } from "../lib/cv-access";
@@ -148,7 +148,7 @@ function PublicJCardScreen(){
   return()=>{publicRevision.current++;setPublicSnapshot(null);};
  },[user,card,publicRetry]));
  const resource={data:snapshot?.data??null,loading:publicLoading,error:publicError,reload:()=>setPublicRetry(v=>v+1)};
- const {section,selectSection,profileScroll,profileScrollY,scrollY,tabOffset,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation();
+ const {section,selectSection,profileScroll,profileScrollY,scrollY,tabOffset,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(false,insets.top);
  const [verifiedIdentity,setVerifiedIdentity]=useState(false);
  useEffect(()=>{
   setVerifiedIdentity(false);
@@ -228,7 +228,7 @@ function PublicJCardScreen(){
  };
  return <>
   <Stack.Screen options={{headerShown:false}}/>
-  <SafeAreaView edges={["top","left","right"]} style={[s.screen,{backgroundColor:jt.bg}]}>
+  <SafeAreaView edges={{top:"off",left:"additive",right:"additive"}} style={[s.screen,{backgroundColor:jt.bg}]}>
    <VisitorProfileChrome top={insets.top} scrollY={scrollY} tabOffset={tabOffset} pin={pin}>
     <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={()=>router.back()}
      style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
@@ -247,7 +247,7 @@ function PublicJCardScreen(){
     style={{flex:1}} overScrollMode="never" bounces={false} alwaysBounceVertical={false} removeClippedSubviews={false}
     contentInsetAdjustmentBehavior="never" contentContainerStyle={{paddingBottom:contentBottom}}
     onScroll={onProfileScroll} onScrollBeginDrag={onScrollBeginDrag}>
-   <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={[{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,zIndex:0},heroStyle]}>
+   <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={[{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,marginBottom:resource.data?-insets.top:0,zIndex:0},heroStyle]}>
     {resource.data?<ProfileIdentityHeader
      card={<JobinCard card={{...resource.data,identityVerified:verifiedIdentity,business:publicBusiness??undefined}} ownerId={resource.data.id} initialSide={publicBusiness&&(card==="business"||!cardVisibility.personal_enabled)?"business":"personal"} selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} publicVisibility={cardVisibility} publicScope={snapshot?.scope}/>}
      actionsInset={16} actions={<ProfileCommunityActions user={resource.data.id} name={cardVisibility.personal_enabled?resource.data.name:publicBusiness?.name??""} url={resource.data.profileUrl} menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}
@@ -260,6 +260,7 @@ function PublicJCardScreen(){
    </Animated.View>
    {!!resource.data&&<Animated.View collapsable={false}
     style={[{zIndex:androidSticky?10:3,width:"100%",maxWidth:1180,alignSelf:"center"},androidSticky&&tabsStyle]}>
+    <ProfileSectionTopInset height={insets.top} pin={pin}/>
     <ProfileSectionTabs section={section} onSelect={selectSection} pin={pin}/>
    </Animated.View>}
    {!!resource.data&&<View style={{width:"100%",maxWidth:1180,alignSelf:"center",gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:section==="cv"&&cardVisibility.personal_enabled&&!!publicBusiness?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:20,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>

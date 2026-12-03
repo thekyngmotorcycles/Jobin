@@ -4,6 +4,10 @@
 
 Candidato desde `916c3605`, exclusivamente Paper Light, ambas caras. Propietario selecciona opción B y solicita mejorar el foil según referencia de tarjeta de papel con estampado dorado elevado. Nombre con cara dorada oscura legible, labio iluminado, canto intermedio y sombra de contacto definida, sin brillo animado. Cifras y elementos secundarios prensados; sello verificado, textura, geometría, contactos y otras superficies conservados. El efecto es una aproximación óptica mediante capas del glifo nativo, no relieve físico ni shader de grabado real. Wallet compacto conserva una sola arista decorativa. No se modifica SQL, APK, dependencias ni fondos restantes. Pendiente CI, capturas físicas, aprobación de integración y entrega conjunta. El laboratorio permanece separado en la rama del visor; sus ajustes no se publican en el producto.
 
+## Perfil — bloque 1 (2026-12-03)
+
+Rama `fix/jcard-profile-banner-geometry` desde `3b9c8741`. Portada al borde superior con esquinas superiores a 0 dp, inferiores a 18 dp y altura al 90 %. Radio exterior de 14 dp en ambas caras del perfil, esqueleto y Apariencia. La evidencia está en `docs/DEVELOPMENT_STATUS.md`. El bloque 2 espera autorización del propietario.
+
 ## JCard Material Engine 2.0 (2026-12-02)
 
 Rama `feature/jcard-material-engine-v2` desde `d30f61ed`. Radio 11 dp, acabado de glifo por material, ejes de Personal y Negocio y cepillado refinado de cinco metales. Texturas de papel y plástico, giro, P4.3 y LRU de 10 MiB se conservan. La evidencia y la distinción entre Chromium y dispositivo están en DEVELOPMENT_STATUS.md. Esperar aprobación antes de integrar y entregar juntas la OTA Android y el multivisor permanente `/device-preview.html`.

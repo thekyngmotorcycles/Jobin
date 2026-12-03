@@ -71,7 +71,7 @@ function style(value:unknown):Record<string,any>{
  return value&&typeof value==="object"?value:{};
 }
 
-function mount(width:number,owner:boolean,reducedMotion=false,platform="android"){
+function mount(width:number,owner:boolean,reducedMotion=false,platform="android",topInset=0){
  const navHooks=hooks(),tabHooks=hooks();
  const commands:{y:number;animated:boolean}[]=[];
  const horizontal:{x:number;animated:boolean}[]=[];
@@ -121,7 +121,7 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
   "../theme/ProfileTypographyScope":{useRoyalHiveTypography:()=>royalHiveTypography(width,true)},
   "../theme/navigation-fade":{sectionSatinGeometry:()=>({}),sectionSatinPath:()=>""},
  });
- const renderNavigation=()=>navHooks.render(()=>useProfileSectionNavigation(owner));
+ const renderNavigation=()=>navHooks.render(()=>useProfileSectionNavigation(owner,topInset));
  let navigation=renderNavigation();
  type ScrollRef=NonNullable<typeof navigation.profileScroll.current>;
  navigation.profileScroll.current=scroller as unknown as ScrollRef;
@@ -163,6 +163,25 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
   advance:(ms:number)=>{clock+=ms;},
  };
 }
+
+test("An edge-to-edge hero pins and aligns the tabs below the status inset",()=>{
+ for(const [width,inset] of [[320,24],[360,24],[402,62]]){
+  for(const [owner,platform] of [[true,"android"],[false,"ios"],[true,"web"]] as const){
+   const f=mount(width,owner,false,platform,inset);
+   const anchor=360-inset;
+   f.scrollTo(anchor-3);
+   assert.equal(f.navigation().pin.getSnapshot(),false);
+   f.press(0);f.render();
+   assert.deepEqual(f.commands,[{y:anchor,animated:true}]);
+   f.scrollTo(anchor+30);
+   assert.equal(f.navigation().pin.getSnapshot(),true);
+   if(platform==="android"){
+    const styleForTabs=f.navigation().tabsStyle as unknown as ()=>{transform:{translateY:number}[]};
+    assert.equal(styleForTabs().transform[0].translateY,30);
+   }
+  }
+ }
+});
 
 test("Measured owner and visitor labels stay in place and follow the capsule's contrast at compact widths",()=>{
  for(const width of [320,360,390,440])for(const owner of [true,false]){
