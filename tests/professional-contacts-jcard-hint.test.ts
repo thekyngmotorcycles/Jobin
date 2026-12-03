@@ -139,10 +139,11 @@ test("About follows the JCard selection and respects both public faces",()=>{
 });
 
 
-test("Business medals move to About on both profiles while legacy card previews keep their medal renderer",()=>{
+test("Business medals are presented in About and omitted from the card",()=>{
  const card=source("src/components/JobinCard.tsx"),shared=source("src/components/ProfileSharedSections.tsx"),owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx"),cloud=source("src/lib/jcard-cloud.ts");
  assert.ok(card.includes("export function BusinessAwards"));
- assert.ok(card.includes("!awardsInAbout&&<BusinessAwards"));
+ assert.ok(!card.includes("<BusinessAwards"));
+ assert.ok(shared.includes("<BusinessAwards"));
  const ownCard=owner.match(/<JobinCard\b[^\n]*/)?.[0]??"";
  const visitorCard=visitor.match(/<JobinCard\b[^\n]*/)?.[0]??"";
  assert.match(ownCard,/\bawardsInAbout\s/);

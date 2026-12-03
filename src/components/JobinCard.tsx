@@ -12,6 +12,7 @@ import {ProfilePhotoEditMark} from "./ProfilePhotoEditMark";
 import {JCardProfileLayers} from "./JCardProfileLayers";
 import {JCardProfileIdentity} from "./JCardProfileIdentity";
 import {BusinessReviewSummary} from "./BusinessReviewSummary";
+import {JCardBusinessContacts,JCardBusinessPressable} from "./JCardBusinessContacts";
 import {businessPhoneLabel} from "../lib/jcard-review-display";
 import {jobeenTokens,jcardArtTokens} from "../theme/jobeen";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
@@ -43,7 +44,7 @@ import {loadPublicContact,loadVisiblePersonalContactDetails,type PersonalContact
 import { experienceLabel, primaryExperienceDisplay } from "../lib/employment";
 import {ProfessionGlyph} from "./ProfessionGlyph";
 import { LanguageRing, languageLabel, LANGUAGE_LEVELS } from "./LanguageRing";
-import { businessCardAccents, businessCardPaper, businessInformationSurface, jcardCommon, jcardFloating, jcardReviewGlass, jcardLayout, jcardTokens, jcardSurfaceSize, jcardSurfaceMetrics, jcardProfilePortraitMetrics,jcardPersonalProfileMetrics,jcardBusinessLogoMetrics,jcardProfileScale,JCARD_BUSINESS_COLUMN_INSET,JCARD_PROFILE_FACE_RADIUS,type JCardProfilePortraitMetrics } from "../theme/jcard";
+import { businessCardAccents, businessCardPaper, businessInformationSurface, jcardCommon, jcardFloating, jcardReviewGlass, jcardLayout, jcardTokens, jcardSurfaceSize, jcardSurfaceMetrics, jcardProfilePortraitMetrics,jcardPersonalProfileMetrics,jcardBusinessProfileMetrics,jcardProfileScale,JCARD_PROFILE_FACE_RADIUS,type JCardProfilePortraitMetrics } from "../theme/jcard";
 import {CategoryGlyph} from "./CategoryGlyph";
 import {IdentityBadge} from "./IdentityBadge";
 import {declaredOpeningYear} from "../lib/business-tenure";
@@ -338,24 +339,25 @@ function BusinessContactIcon({name,ink}:{name:BusinessContactGlyph;ink:string}){
  </View>;
 }
 
-function BusinessProfileLogo({uri,portrait,theme,onEdit,appearance,memoryScope}:{appearance:JCardPremiumBackgroundId;uri?:string|null;portrait:JCardProfilePortraitMetrics;theme:ThemeName;onEdit?:()=>void;memoryScope?:string}){
- const [aspectRatio,setAspectRatio]=useState(1);
+function BusinessProfileLogo({uri,metrics,theme,onEdit,appearance,memoryScope}:{
+ appearance:JCardPremiumBackgroundId;uri?:string|null;metrics:ReturnType<typeof jcardBusinessProfileMetrics>;theme:ThemeName;onEdit?:()=>void;memoryScope?:string;
+}){
  const colors=jobeenTokens(theme);
- const {width,height,top,radius}=jcardBusinessLogoMetrics(portrait,aspectRatio);
- return <Pressable disabled={!onEdit} accessibilityRole={onEdit?"button":undefined} accessibilityLabel="Foto del negocio"
+ const {logoSize:size,logoRadius:radius,inset}=metrics;
+ return <JCardBusinessPressable testID="jcard-business-logo" disabled={!onEdit} accessibilityRole={onEdit?"button":undefined} accessibilityLabel="Foto del negocio"
   onPress={event=>{event.stopPropagation();onEdit?.();}}
-  style={{position:"absolute",top,right:portrait.inset,minWidth:JOBEEN_CONTROL.touchTarget,
-   minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"flex-end",zIndex:3}}>
-   <JCardPortraitSupport id={appearance} width={width} height={height} radius={radius}/>
-   {uri?<ProfileImage uri={uri} memoryScope={memoryScope} fit="contain" style={{width,height,borderRadius:radius}} onDimensions={(sourceWidth,sourceHeight)=>setAspectRatio(sourceWidth/sourceHeight)}/>:<View style={{width,height,borderRadius:radius,backgroundColor:colors.cream,alignItems:"center",justifyContent:"center"}}>
-    <Ionicons name="person-outline" size={27} color={colors.ink}/>
-   </View>}
-   <JCardPortraitSupport id={appearance} width={width} height={height} radius={radius} bevel/>
+  style={{position:"absolute",bottom:inset,right:inset,width:size,height:size,borderRadius:radius,overflow:"hidden",alignItems:"center",justifyContent:"center"}}>
+   <JCardPortraitSupport id={appearance} width={size} height={size} radius={radius}/>
+   {uri?<ProfileImage uri={uri} memoryScope={memoryScope} fit="contain" style={{width:size,height:size,borderRadius:radius}}/>:
+    <View style={{width:size,height:size,backgroundColor:colors.cream,alignItems:"center",justifyContent:"center"}}>
+     <Ionicons name="person-outline" size={metrics.contactIcon} color={colors.ink}/>
+    </View>}
+   <JCardPortraitSupport id={appearance} width={size} height={size} radius={radius} bevel/>
    {!!onEdit&&<ProfilePhotoEditMark/>}
- </Pressable>;
+ </JCardBusinessPressable>;
 }
 
-export function BusinessFace({card,theme,appearance="original",contact,onShare,onSaveContact,canEditMedia=false,onEditMedia,visibility=DEFAULT_JCARD_VISIBILITY,awardsInAbout=false,profilePortrait,materialActive}:{materialActive?:boolean;card:CardData;theme:ThemeName;appearance?:JCardPremiumBackgroundId;contact?:{email:string|null;phone:string|null};onShare?:()=>void;onSaveContact?:()=>void;canEditMedia?:boolean;onEditMedia?:(slot:"banner"|"avatar")=>void;visibility?:typeof DEFAULT_JCARD_VISIBILITY;awardsInAbout?:boolean;profilePortrait?:JCardProfilePortraitMetrics}){
+export function BusinessFace({card,theme,appearance="original",contact,onShare,onSaveContact,canEditMedia=false,onEditMedia,visibility=DEFAULT_JCARD_VISIBILITY,profilePortrait,materialActive,logoMemoryScope,previewOnly=false,contactScopeKey=""}:{materialActive?:boolean;logoMemoryScope?:string;previewOnly?:boolean;contactScopeKey?:string;card:CardData;theme:ThemeName;appearance?:JCardPremiumBackgroundId;contact?:{email:string|null;phone:string|null};onShare?:()=>void;onSaveContact?:()=>void;canEditMedia?:boolean;onEditMedia?:(slot:"banner"|"avatar")=>void;visibility?:typeof DEFAULT_JCARD_VISIBILITY;profilePortrait?:JCardProfilePortraitMetrics}){
  const b=card.business;const jobeen=jcardArtTokens(theme);const premium=appearance==="original"?null:getPremiumBackground(appearance);const showDecorativeCurves=false;const finish={...jcardTokens(theme,jcardTier(b?.rating??null,b?.reviewCount??0)),start:premium?.base??jobeen.biz,end:premium?.base??jobeen.biz,text:premium?.ink??jobeen.ink,secondary:premium?.ink??jobeen.textSoft,line:premium?.line??jobeen.bizBorder,sealFill:jobeen.surface};
  const [showBusinessVerification,setShowBusinessVerification]=useState(false);
  const [artSize,setArtSize]=useState({width:0,height:0});
@@ -363,16 +365,17 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
  const reviewCount=b?.reviewCount??0;const openingYear=company?declaredOpeningYear(b?.opened):null;
  const category=b?.category?.trim()||(/hvac|aire acondicionado|climatiz|refrigeraci/i.test([card.role,...(b?.services??[])].join(" "))?"Climatización":b?.services?.[0]||"Servicios profesionales");
  const profileName=b?.name.trim()||"Cargando negocio…";
- const profilePadding=profilePortrait?JCARD_BUSINESS_COLUMN_INSET:theme==="light"?10:14;
+ const metrics=profilePortrait?jcardBusinessProfileMetrics(profilePortrait.cardWidth):null;
+ const profilePadding=metrics?0:theme==="light"?10:14;
  const profileCategory=b?.category?.trim()||"Servicios profesionales";
  const businessContactInk=premium?finish.text:jobeen.ink;
  const businessIconInk=premium?finish.text:jobeen.ink;
  const profilePhones=[{number:b?.phone,label:businessPhoneLabel(b?.phoneLabel)},{number:b?.phoneSecondary,label:businessPhoneLabel(b?.phoneSecondaryLabel)}].filter(item=>item.number);
  const {fontScale}=useWindowDimensions();
- const stackPhones=fontScale>1.3||!!profilePortrait&&profilePortrait.cardWidth<300&&fontScale>1.12;
+ const stackPhones=fontScale>1.3;
  const contactText=[profileFaceStyles.contactText,{color:businessContactInk}];
  const call=(number:string)=>void Linking.openURL("tel:"+number.replace(/[^+\d]/g,"")).catch(()=>{});
- const contactRows=<View testID="jcard-business-contacts" style={{alignSelf:"stretch",width:"100%"}}>
+ const contactRows=!profilePortrait&&<View testID="jcard-business-contacts" style={{alignSelf:"stretch",width:"100%"}}>
   {(visibility.business_show_email?(theme==="light"?[b?.email??b?.emailSecondary]:[b?.email,b?.emailSecondary]):[]).filter(Boolean).map((email,index)=>
    <Pressable key={index} accessibilityRole="link" accessibilityLabel={"Enviar correo a "+email}
     onPress={event=>{event.stopPropagation();void Linking.openURL("mailto:"+encodeURIComponent(email!)).catch(()=>{});}} style={profileFaceStyles.contactRow}>
@@ -380,11 +383,10 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
     <JCardMaterialText style={contactText}>{email}</JCardMaterialText>
    </Pressable>)}
   {visibility.business_show_phone&&profilePhones.length>0&&<View style={{flexDirection:"row",alignItems:"flex-start"}}>
-   {profilePortrait?<View style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center"}}><BusinessContactIcon name="call-outline" ink={businessIconInk}/></View>:
-    <Pressable accessibilityRole="link" accessibilityLabel="Llamar al teléfono principal del negocio" style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center"}}
+   <Pressable accessibilityRole="link" accessibilityLabel="Llamar al teléfono principal del negocio" style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center"}}
      onPress={event=>{event.stopPropagation();call(profilePhones[0].number!);}}>
      <BusinessContactIcon name="call-outline" ink={businessIconInk}/>
-    </Pressable>}
+    </Pressable>
    <View style={{flex:1,minWidth:0,flexDirection:stackPhones?"column":"row",columnGap:8}}>
     {profilePhones.map(({number,label},index)=>
      <Pressable key={index} testID={"jcard-phone-"+index} accessibilityRole="link" accessibilityLabel={"Llamar al número "+number}
@@ -425,22 +427,23 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
    {appearance==="original"&&artSize.width>0&&<JCardMetalSurface {...artSize} radius={profileRadius??JCARD_MATERIAL_METRICS.radius} light={theme==="light"}/>}
    {theme==="light"&&appearance==="original"&&<JobeenHoneycomb color={jobeen.bizBorder} compact={artSize.width>0&&artSize.width<360}/>}
 
-   {profilePortrait?<View style={{flex:1,minHeight:0,paddingBottom:4}}>
+   {profilePortrait&&metrics?<View testID="jcard-business-static" style={{flex:1,minHeight:0,justifyContent:"space-evenly",
+    paddingHorizontal:metrics.inset,paddingBottom:metrics.inset+metrics.logoSize/2}}>
      <JCardProfileIdentity portrait={profilePortrait} side="business" name={profileName} subtitle={company?resolveCategory(profileCategory).shortLabel:"JCard de negocio"}
-      parentPadding={profilePadding} ink={finish.text} muted={finish.secondary}
+      parentPadding={metrics.inset} ink={finish.text} muted={finish.secondary}
       verification={b?.licenseVerified?"Empresa verificada por Jobin.":"Empresa sin verificar."}
       badge={<IdentityBadge verified={b?.licenseVerified===true} ink={finish.text}/>}
       subtitleIcon={<JCardMaterialMark color={businessIconInk}>{color=><CategoryGlyph value={profileCategory} size={15} color={color}/>}</JCardMaterialMark>}/>
-     <ScrollView nestedScrollEnabled style={{flex:1,minHeight:0}} contentContainerStyle={{alignItems:"stretch",paddingTop:3,paddingBottom:8,gap:4}} keyboardShouldPersistTaps="handled">
-     <View testID="jcard-business-reputation" style={{flexDirection:"row",alignItems:"center",flexWrap:"wrap",columnGap:8,rowGap:2,minHeight:24}}><View style={{flexShrink:1,minWidth:0}}><BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/></View>{openingYear!==null&&<View accessible accessibilityLabel={"Desde "+openingYear+", año de apertura declarado, sin verificar"} style={{flexShrink:0}}><JCardMaterialText style={{fontSize:10,lineHeight:14,color:finish.secondary}} numberOfLines={1}>Desde {openingYear}</JCardMaterialText></View>}</View>
-     {contactRows}
-     {onSaveContact&&<Pressable accessibilityRole="button" accessibilityLabel="Guardar contacto del negocio" onPress={onSaveContact}
-      style={{alignSelf:"center",width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
-       <View style={{width:34,height:30,borderRadius:15,backgroundColor:jobeen.yellow,alignItems:"center",justifyContent:"center"}}>
-        <Ionicons name="person-add-outline" size={16} color={jobeen.ink}/>
-       </View>
-     </Pressable>}
-    </ScrollView>
+     <View testID="jcard-business-reputation"><BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/></View>
+     <JCardBusinessContacts business={b} visibility={visibility} appearance={appearance} ink={businessIconInk}
+      metrics={metrics} active={materialActive!==false} previewOnly={previewOnly} scopeKey={contactScopeKey}/>
+     {openingYear!==null&&<View testID="jcard-business-tenure" accessible accessibilityLabel={"Desde "+openingYear+", año de apertura declarado, sin verificar"}
+      style={{position:"absolute",left:metrics.inset,bottom:metrics.inset}}>
+      <JCardMaterialText style={{fontSize:metrics.tenureSize,lineHeight:metrics.tenureSize+3,includeFontPadding:false,color:finish.secondary}}
+       maxFontSizeMultiplier={2} numberOfLines={1}>Desde {openingYear}</JCardMaterialText>
+     </View>}
+     <BusinessProfileLogo key={b?.avatarUrl} uri={b?.avatarUrl} metrics={metrics} theme={theme} appearance={appearance} memoryScope={logoMemoryScope}
+      onEdit={previewOnly?()=>{}:canEditMedia&&onEditMedia?()=>onEditMedia("avatar"):undefined}/>
    </View>:<>
    <View style={{flexDirection:"row",alignItems:"center",gap:9,marginTop:5,paddingRight:5}}>
     <Pressable disabled={!canEditMedia} accessibilityLabel="Foto del negocio" onPress={event=>{event.stopPropagation();onEditMedia?.("avatar");}} style={{width:64,height:70.4,borderRadius:14,backgroundColor:jobeen.surface,alignItems:"center",justifyContent:"center",overflow:"hidden",flexShrink:0}}>{b?.avatarUrl?<ProfileImage uri={b.avatarUrl} style={{width:60,height:66,borderRadius:11}}/>:<Ionicons name="person-outline" size={27} color={businessIconInk}/>}</Pressable>
@@ -453,7 +456,6 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
 
    {!!b?.services?.length&&<View style={{alignSelf:"stretch",paddingHorizontal:8,marginTop:3,marginBottom:1,paddingBottom:4,borderBottomWidth:1,borderBottomColor:finish.line,flexShrink:0}}><JCardMaterialText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{fontSize:14,lineHeight:19,fontWeight:"500",color:finish.secondary}}>{b.services.filter(Boolean).join(" · ")}</JCardMaterialText></View>}
    <View style={{flex:1,minHeight:0,justifyContent:"space-evenly",paddingVertical:2,alignSelf:"stretch"}}>{contactRows}</View>
-   {!awardsInAbout&&<BusinessAwards business={b} theme={theme} finish={finish}/>}
    </>}
    </View>
   </View>
@@ -551,11 +553,9 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
        </JCardTextFinish.Provider>
       </View>
      </>:undefined}
-     backPortrait={profilePortrait&&(showOwnerActions||visibility.business_enabled)?
-      <BusinessProfileLogo key={card.business?.avatarUrl} uri={card.business?.avatarUrl} portrait={profilePortrait} theme={cardTheme} appearance={backAppearance} memoryScope={portraitMemory}
-       onEdit={previewOnly?()=>{}:showOwnerActions&&onEditBusinessMedia?()=>onEditBusinessMedia("avatar"):undefined}/>:undefined}
      front={(showOwnerActions||visibility.personal_enabled)?<CardFace card={card} theme={cardTheme} profilePortrait={profilePortrait} appearance={frontAppearance} materialActive={focused&&!back} contact={contact} employerLink={employerLink} onEdit={()=>router.push("/professional")} onEditPhoto={showOwnerActions?onEditPersonalPhoto:undefined} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?savePersonal:undefined)):undefined} onShare={!showOwnerActions?()=>void share("personal"):undefined}/>:null}
-     back={<View style={{height:cardHeight}}>{(showOwnerActions||visibility.business_enabled)&&<BusinessFace card={card} theme={cardTheme} appearance={backAppearance} materialActive={focused&&back} contact={contact} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?saveBusiness:undefined)):undefined} onShare={!showOwnerActions?()=>void share("business"):undefined} canEditMedia={showOwnerActions&&!!onEditBusinessMedia} onEditMedia={onEditBusinessMedia} visibility={visibility} awardsInAbout={awardsInAbout} profilePortrait={profilePortrait}/>}</View>}
+     back={<View style={{height:cardHeight}}>{(showOwnerActions||visibility.business_enabled)&&<BusinessFace card={card} theme={cardTheme} appearance={backAppearance} materialActive={focused&&back} contact={contact} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?saveBusiness:undefined)):undefined} onShare={!showOwnerActions?()=>void share("business"):undefined} canEditMedia={showOwnerActions&&!!onEditBusinessMedia} onEditMedia={onEditBusinessMedia} visibility={visibility} profilePortrait={profilePortrait} previewOnly={previewOnly} logoMemoryScope={portraitMemory}
+      contactScopeKey={JSON.stringify([ownerId,profileCoverScope?.owner??publicScope?.owner,profileCoverScope?.session??publicScope?.session])}/>}</View>}
    />
    {showOwnerActions&&ownerQuickActions&&<View style={{flexDirection:"row",gap:PROFILE_CONTROL_RHYTHM.gap*actionScale,paddingTop:PROFILE_CONTROL_RHYTHM.cardActionGap*actionScale,alignItems:"stretch"}}>
      <Pressable accessibilityRole="button" accessibilityLabel="Panel" onPress={ownerQuickActions.onPanel} style={({pressed})=>({flex:1,minWidth:48,minHeight:actionHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5*actionScale,paddingHorizontal:5*actionScale,paddingVertical:10*actionScale,position:"relative",opacity:pressed?0.8:1})}>

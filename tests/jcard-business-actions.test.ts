@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {visibleBusinessCardContacts} from "../src/lib/jcard-business-actions.ts";
+import type {BusinessCardData} from "../src/lib/jcard";
+import {
+ jcardBusinessProfileMetrics,jcardProfileIdentitySpace,jcardProfilePortraitMetrics,jcardSurfaceSize,
+} from "../src/theme/jcard.ts";
+
+const business:BusinessCardData={
+ name:"Taller",opened:"2019",closed:"",services:[],location:"123 Main Street, Miami FL",licenseVerified:false,
+ rating:null,reviewCount:0,email:"primero@example.org",emailSecondary:"segundo@example.org",
+ phone:"305 555 0100",phoneSecondary:"+54 11 5555 0101",phoneLabel:"esp",phoneSecondaryLabel:"eng",
+};
+const visible={personal_enabled:true,business_enabled:true,business_show_phone:true,business_show_email:true};
+
+test("Business contact actions use each authorized email and phone destination",()=>{
+ const actions=visibleBusinessCardContacts(business,visible);
+ assert.deepEqual(actions.emails.map(({uri})=>uri),["mailto:primero%40example.org","mailto:segundo%40example.org"]);
+ assert.deepEqual(actions.phones.map(({label,call,whatsapp})=>[label,call,whatsapp]),[
+  ["ESP","tel:3055550100","https://wa.me/13055550100"],
+  ["ENG","tel:+541155550101","https://wa.me/541155550101"],
+ ]);
+ assert.equal(new URL(actions.map!).searchParams.get("query"),business.location);
+ const hidden=visibleBusinessCardContacts(business,{...visible,business_show_phone:false,business_show_email:false});
+ assert.deepEqual(hidden.phones,[]);
+ assert.deepEqual(hidden.emails,[]);
+ assert.equal(hidden.map,actions.map);
+});
+
+test("Secondary-only, duplicate and malformed contacts produce safe actions",()=>{
+ const options=visibleBusinessCardContacts({...business,email:"x@example.org",emailSecondary:" x@example.org ",
+  phone:"javascript:5550100",phoneSecondary:"3055550100",location:"somewhere in",
+ },visible);
+ assert.deepEqual(options.emails,[{email:"x@example.org",uri:"mailto:x%40example.org"}]);
+ assert.equal(options.phones.length,1);
+ assert.equal(options.phones[0].call,"tel:3055550100");
+ assert.equal(options.phones[0].whatsapp,null);
+ const secondary=visibleBusinessCardContacts({...business,email:"https://example.org",phone:null,location:" "},visible);
+ assert.deepEqual(secondary.emails,[{email:"segundo@example.org",uri:"mailto:segundo%40example.org"}]);
+ assert.equal(secondary.phones[0].whatsapp,"https://wa.me/541155550101");
+ assert.equal(secondary.map,null);
+});
+
+test("Engraved squares and the logo stay separate at viewer widths with text at 200%",()=>{
+ for(const screenWidth of [320,360,402,440])for(const fontScale of [1,1.3,2]){
+  const {width,height,radius}=jcardSurfaceSize({screenWidth,fontScale,theme:"light",profile:true});
+  const metrics=jcardBusinessProfileMetrics(width);
+  const identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(width),fontScale,"business");
+  const contactRight=width/2+(metrics.touchSize*3+metrics.contactGap*2)/2;
+  assert.equal(radius,14);
+  assert.ok(Math.abs(height/width-238/370)<1e-10);
+  assert.ok(metrics.touchSize>=48&&metrics.touchSize>=metrics.contactSize);
+  assert.ok(contactRight<width-metrics.inset-metrics.logoSize);
+  assert.ok(height-metrics.inset-metrics.logoSize/2>=identity.minHeight+Math.max(13,14*fontScale)+metrics.touchSize);
+  assert.ok((metrics.tenureSize+3)*fontScale<=metrics.logoSize/2);
+ }
+ const iPhone=jcardBusinessProfileMetrics(370);
+ assert.deepEqual([iPhone.contactSize,iPhone.contactRadius,iPhone.contactIcon,iPhone.logoSize,iPhone.inset,iPhone.tenureSize],[48,10,24,64,12,11]);
+});

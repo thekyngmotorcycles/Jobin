@@ -21,7 +21,7 @@ test("Phone display normalizes ESP/ENG only; no custom labels are rewritten",()=
 });
 test("All business faces reuse one compact review row; geometry and privacy stay intact",()=>{
  const card=source("src/components/JobinCard.tsx"),review=source("src/components/BusinessReviewSummary.tsx");
- assert.equal((card.match(/<BusinessReviewSummary rating=\{rating\}/g)??[]).length,2);
+ assert.equal((card.match(/<BusinessReviewSummary (?:centered )?rating=\{rating\}/g)??[]).length,2);
  assert.ok(review.includes('flexDirection:"row"')&&review.includes("numberOfLines={1}"));
  assert.ok(card.includes("const cardHeight=surface.height;"));
  assert.ok(card.includes("visibility.business_show_phone")&&card.includes("visibility.business_show_email"));

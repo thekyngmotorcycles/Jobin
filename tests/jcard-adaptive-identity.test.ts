@@ -38,17 +38,11 @@ test("Standard private footprint is content independent with compact contacts an
  assert.ok(!/measurePersonal|measureBusiness|personalHeight|businessHeight/.test(card));
  assert.ok(card.includes("profilePhones.map")&&card.includes('flexDirection:stackPhones?"column":"row"'));
  assert.ok(card.includes('id="jcard-work-status"')&&card.includes("metricControl"));
- assert.equal((card.match(/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/g)??[]).length,1);
+ assert.doesNotMatch(card,/<ScrollView nestedScrollEnabled style=\{\{flex:1,minHeight:0\}\}/);
 });
 
 
-test("Experience and availability use one unfilled row; business column clears logo",async()=>{
- const {jcardProfileIdentitySpace,jcardProfilePortraitMetrics,JCARD_BUSINESS_COLUMN_INSET}=await import("../src/theme/jcard.ts");
- for(const width of [250,288,328,382,520]){
-  const portrait=jcardProfilePortraitMetrics(width),business=jcardProfileIdentitySpace(portrait,1,"business");
-  assert.equal(business.paddingLeft,JCARD_BUSINESS_COLUMN_INSET);
-  assert.ok(business.paddingRight>portrait.inset+portrait.width);
- }
+test("Experience and availability use one unfilled row and both identities are centered",()=>{
  const card=source("src/components/JobinCard.tsx"),header=source("src/components/JCardProfileIdentity.tsx");
  const metrics=card.slice(card.indexOf("const metricControl="),card.indexOf("const personalActions="));
  assert.ok(metrics.includes('minHeight:JOBEEN_CONTROL.touchTarget'));
@@ -58,9 +52,7 @@ test("Experience and availability use one unfilled row; business column clears l
  assert.ok(metrics.includes('<JCardMaterialColumns id="jcard-work-status"')&&counts.includes('<JCardMaterialColumns id="jcard-connections"'));
  assert.ok(metrics.indexOf('{experience.value}</JCardMaterialText>')<metrics.indexOf('{experience.label}</JCardMaterialText>'));
  assert.ok(!metrics.includes("okBackground")&&!metrics.includes("jobeen.cream"));
- assert.ok(card.includes("profilePadding=profilePortrait?JCARD_BUSINESS_COLUMN_INSET"));
- assert.ok(card.includes('contentContainerStyle={{alignItems:"stretch",paddingTop:3,paddingBottom:8,gap:4}}'));
- assert.ok(header.includes('const align=personal?"center":"left"')&&header.includes('const justify=personal?"center":"flex-start"'));
+ assert.ok(header.includes('textAlign:"center"')&&header.includes('justifyContent:"center"'));
 });
 
 test("Both profile faces scale from 370 × 238 while Personal fits its accessible controls",async()=>{
