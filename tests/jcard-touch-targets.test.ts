@@ -14,15 +14,17 @@ test("Business location touch target is content-sized, not stretched across the 
  assert.ok(!target.includes('alignSelf:"stretch"'));
  assert.ok(target.includes("event.stopPropagation()"));
 });
-test("Business contacts have bounded touch areas and independent call/WhatsApp actions",()=>{
- assert.ok(card.includes('accessibilityLabel={"Enviar correo a "+email}'));
+test("Business contacts have bounded touch areas and independent call/WhatsApp choices",()=>{
+ assert.ok(card.includes('testID="jcard-email"'));
  assert.ok(card.includes('contactRow:{alignSelf:"flex-start",maxWidth:"100%"'));
- assert.ok(card.includes('accessibilityLabel="Llamar al teléfono principal del negocio"'));
- assert.ok(card.includes('accessibilityLabel={"Llamar al número "+number}'));
- assert.ok(card.includes('accessibilityLabel="Abrir WhatsApp del negocio"'));
- assert.ok(card.includes("tel:"));
- assert.ok(card.includes("https://wa.me/"));
+ assert.ok(card.includes('accessibilityLabel="Opciones del teléfono principal del negocio"'));
+ assert.ok(card.includes('accessibilityLabel={"Opciones del teléfono "+number}'));
+ assert.ok(!card.includes('accessibilityLabel="Abrir WhatsApp del negocio"'));
+ assert.ok(card.includes('openPhone(number!,event.nativeEvent.pageY)'));
+ assert.ok(card.includes('phoneUris?.call')&&card.includes('phoneUris?.whatsapp'));
+ assert.ok(card.includes('selection?.kind==="phone"&&visibility.business_show_phone'));
 });
+
 test("Personal language and business awards do not turn empty flex columns into buttons",()=>{
  assert.ok(card.includes('<View key={language.name+index} style={{flex:1,minWidth:0,alignItems:"center",justifyContent:"center"}}><Pressable'));
  assert.ok(card.includes('style={{alignSelf:"center",maxWidth:"100%",minHeight:44,flexDirection:"row"'));
