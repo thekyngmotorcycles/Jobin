@@ -140,6 +140,12 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 - El retrato Personal cruza el borde inferior del banner por su punto medio y acaba en el borde superior de la JCard. Seguidores y contactos se sitúan a la derecha, en una fila sin divisor, con referencia de 14 dp para cifras y 10 dp para etiquetas. Nombre, insignia, usuario y profesión se centran. Experiencia y disponibilidad van al pie en columnas separadas. Si falta experiencia, la disponibilidad se centra.
 - Personal pasa a una composición estática sin scroll interno. Los detalles de la profesión reúnen el enlace laboral aprobado y los sellos secundarios que ya se mostraban en la tarjeta. En escala ampliada se conserva acceso a los textos completos mediante las etiquetas de accesibilidad y los cuadros de detalles. Negocio conserva el cuarto de solape del logo y sus controles de contacto.
 
+### Bloque 3 — JCard Negocio (2026-12-03)
+
+- Sustituye la distribución anterior de Negocio. Centrar nombre e insignia, categoría y la fila de cinco estrellas, puntuación y número de reseñas. La cara comparte con Personal la proporción 370:238, el radio exterior de 14 dp y la posición durante el giro.
+- Centrar los controles autorizados de Email, WhatsApp y Ubicación a distancias iguales. Los recuadros grabados toman como referencia 48 × 48 dp, radio de 10 dp e iconos de 24 dp. Su tamaño visual escala con el ancho de la tarjeta y sus áreas táctiles conservan un mínimo de 48 dp. Un email abre el compositor. Varios correos abren un selector. El control de teléfono ofrece llamada y WhatsApp por número cuando el formato permite abrir ese destino.
+- La foto empresarial queda dentro de la esquina inferior derecha, con referencia de 64 × 64 dp y margen de 12 dp. A la izquierda, «Desde YYYY» usa una referencia de 11 dp y muestra el año declarado válido. Los cinco sellos se presentan en Acerca de y la cara de tarjeta permanece sin scroll interno.
+
 ### Ajustes del frente tras la revisión en Jelly 2 (2026-11-26)
 
 - El cuerpo de la JCard se solapa sobre la parte inferior de la portada. Mantener la altura responsiva y la posición del banner, también durante la carga. El solape de la tarjeta y el 25% del retrato son medidas independientes.

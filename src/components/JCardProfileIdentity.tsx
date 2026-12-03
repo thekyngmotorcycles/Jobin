@@ -8,21 +8,17 @@ type Props={portrait:JCardProfilePortraitMetrics;side:"personal"|"business";name
 export function JCardProfileIdentity({portrait,side,name,subtitle,ink,muted,badge,verification,subtitleIcon,parentPadding=0}:Props){
  const {fontScale}=useWindowDimensions();
  const space=jcardProfileIdentitySpace(portrait,fontScale,side);
- const personal=side==="personal";
- const fit=fitJCardProfileName(name,space.width,portrait.cardWidth,personal?Math.min(fontScale,2):fontScale,side);
- const align=personal?"center":"left";
- const justify=personal?"center":"flex-start";
- const maxFontSizeMultiplier=personal?2:undefined;
+ const fit=fitJCardProfileName(name,space.width,portrait.cardWidth,Math.min(fontScale,2),side);
  return <View style={{paddingLeft:Math.max(0,space.paddingLeft-parentPadding),paddingRight:Math.max(0,space.paddingRight-parentPadding),
     paddingTop:space.paddingTop,paddingBottom:space.paddingBottom,minHeight:space.minHeight,flexShrink:0,justifyContent:"center"}}>
-   <View accessible accessibilityLabel={name+", "+verification} style={{height:space.nameHeight,flexDirection:"row",justifyContent:justify,alignItems:"center",gap:JCARD_NAME_BADGE_GAP}}>
-      <JCardMaterialText inkRole="identity" numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit={fit.fontSize>fit.min} minimumFontScale={fit.min/fit.fontSize} maxFontSizeMultiplier={maxFontSizeMultiplier}
-       style={{flexShrink:1,minWidth:0,fontSize:fit.fontSize,lineHeight:space.lineHeight,includeFontPadding:false,fontWeight:"600",color:ink,textAlign:align}}>{fit.lines[0]}</JCardMaterialText>
+   <View accessible accessibilityLabel={name+", "+verification} style={{height:space.nameHeight,flexDirection:"row",justifyContent:"center",alignItems:"center",gap:JCARD_NAME_BADGE_GAP}}>
+      <JCardMaterialText inkRole="identity" numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit={fit.fontSize>fit.min} minimumFontScale={fit.min/fit.fontSize} maxFontSizeMultiplier={2}
+       style={{flexShrink:1,minWidth:0,fontSize:fit.fontSize,lineHeight:space.lineHeight,includeFontPadding:false,fontWeight:"600",color:ink,textAlign:"center"}}>{fit.lines[0]}</JCardMaterialText>
       <View pointerEvents="none" style={{width:JCARD_NAME_BADGE_WIDTH,flexShrink:0,alignItems:"center",justifyContent:"center"}}>{badge}</View>
    </View>
-   <View style={{height:space.subtitleHeight,flexDirection:"row",alignItems:"center",justifyContent:justify,gap:4}}>
+   <View style={{height:space.subtitleHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:4}}>
     {subtitleIcon}
-    <JCardMaterialText accessibilityLabel={subtitle} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={maxFontSizeMultiplier} style={{flexShrink:1,minWidth:0,fontSize:space.subtitleSize,lineHeight:space.subtitleLine,includeFontPadding:false,color:muted,textAlign:align}}>{subtitle}</JCardMaterialText>
+    <JCardMaterialText accessibilityLabel={subtitle} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={2} style={{flexShrink:1,minWidth:0,fontSize:space.subtitleSize,lineHeight:space.subtitleLine,includeFontPadding:false,color:muted,textAlign:"center"}}>{subtitle}</JCardMaterialText>
    </View>
   </View>;
 }
