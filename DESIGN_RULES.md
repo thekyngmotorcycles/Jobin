@@ -95,6 +95,7 @@ Para cada creación o mejora de una pantalla, flujo o componente:
 - Barra global inferior: Casa, JShop, Videos, Mensajes y Perfil. Contorno inactivo y relleno activo, sin círculo de selección ni saltos de tamaño. Casa redondeada; JShop bag-handle-outline/bag-handle; Videos Hexa Play A, más grande; Mensajes JobeenMessageIcon (también en Chats); Perfil de silueta suave. Preservar acordeón, rutas y áreas táctiles.
 - Compartir: reutilizar JCardShareSheet/JobeenShareSheet, menú redondeado minimalista, QR solo con enlace, WhatsApp, SMS y Más opciones; cerrar modal antes de abrir selector nativo. No inventar envíos ni contadores.
 - Responsive: conservar número de columnas, orden, jerarquía y controles en todos los teléfonos (Jelly, iPhone, Galaxy). Ajustar dimensiones al contenedor sin deformar imágenes, cortar textos ni solapar componentes. Mantener 48dp, escalado del sistema y scroll cuando sea necesario. La misma composición en teléfonos es una regla propia de Jobeen; no afirmar que MD3 la exige. Proponer alternativas para tablets/web antes de aplicarlas.
+- Norma global de proporcionalidad: partir de las medidas del diseño de referencia y escalar tarjetas, fotos, márgenes, separaciones y controles con el ancho real disponible. Conservar la relación de aspecto y el orden. Combinar esa escala con la tipografía adaptativa de Royal Hive, las áreas seguras y los objetivos táctiles de 48 dp. El bloque 2 aplica esta regla al encabezado del perfil y a la JCard de Apariencia.
 - Priorizar uso con una mano, legibilidad exterior y seguridad durante el trabajo real; nunca incentivar interacción peligrosa. No inventar funciones, emisiones ni datos.
 
 ## Flujo obligatorio antes de tocar código UI/UX
@@ -132,6 +133,12 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 - En Personal van nombre e insignia, usuario, profesión, seguidores y contactos. Experiencia y disponibilidad se equilibran a izquierda y derecha dentro del mismo grupo centrado. Los idiomas se consultan en Acerca de > Personal.
 - En Negocio van nombre, categoría, reseñas, correo, teléfono y dirección, con los iconos de contacto alineados. Los servicios permanecen en Acerca de > Negocio. Las métricas personales pertenecen únicamente a Personal.
 - El esqueleto sigue la portada, el retrato y la geometría compacta. Las caras crecen juntas si el contenido o el tamaño de letra lo requieren. Mantener Royal Hive Light y Dark, objetivos táctiles de 48 dp, la barra inferior fija y las acciones principales inmediatamente después de la JCard. El Jelly 2 es la referencia de ancho compacto.
+
+### Bloque 2 — geometría proporcional y JCard Personal (2026-12-03)
+
+- Sustituye las medidas rígidas y el crecimiento por contenido de las caras del perfil. Propio, visitante, Apariencia y esqueleto comparten la relación 370:238 del iPhone 17 y el radio exterior de 14 dp. El encabezado conserva la portada aprobada del bloque 1 y reserva, bajo ella, la mitad de la altura del retrato antes de la tarjeta.
+- El retrato Personal cruza el borde inferior del banner por su punto medio y acaba en el borde superior de la JCard. Seguidores y contactos se sitúan a la derecha, en una fila sin divisor, con referencia de 14 dp para cifras y 10 dp para etiquetas. Nombre, insignia, usuario y profesión se centran. Experiencia y disponibilidad van al pie en columnas separadas. Si falta experiencia, la disponibilidad se centra.
+- Personal pasa a una composición estática sin scroll interno. Los detalles de la profesión reúnen el enlace laboral aprobado y los sellos secundarios que ya se mostraban en la tarjeta. En escala ampliada se conserva acceso a los textos completos mediante las etiquetas de accesibilidad y los cuadros de detalles. Negocio conserva el cuarto de solape del logo y sus controles de contacto.
 
 ### Ajustes del frente tras la revisión en Jelly 2 (2026-11-26)
 
