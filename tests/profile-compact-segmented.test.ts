@@ -46,6 +46,7 @@ test("W2.2 spaces independent 52, 44 and 46 dp surfaces with at least 48 dp touc
  assert.equal(m.trackInset+r.contentTop,16);
  assert.equal(r.aboutTrackInset+r.aboutAfter+r.gap,18);
  assert.equal(r.actionInset+r.heroBottom+m.outerVerticalPadding+m.trackInset,16);
+ assert.equal(profileActionSurface("test",undefined,0.8).borderRadius,16);
  assert.deepEqual(profileActionSurface("test"),{position:"absolute",left:0,right:0,top:4,bottom:4,borderRadius:20,backgroundColor:"test"});
  for(const [path,start,end] of [
   ["src/components/JobinCard.tsx","{showOwnerActions&&ownerQuickActions&&","{showOwnerActions&&!ownerQuickActions"],
@@ -53,10 +54,10 @@ test("W2.2 spaces independent 52, 44 and 46 dp surfaces with at least 48 dp touc
  ]){
   const src=readFileSync(path,"utf8");const row=src.slice(src.indexOf(start),src.indexOf(end,src.indexOf(start)));
   assert.equal(row.split("profileActionSurface(").length-1,3);
-  assert.equal(row.split("minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight").length-1,3);
+  assert.equal(row.split("minHeight:actionHeight").length-1,3);
   assert.equal(row.split('pointerEvents="none"').length-1,3);
   assert.ok(row.includes("gap:PROFILE_CONTROL_RHYTHM.gap"));
-  assert.equal(row.split("size={PROFILE_CONTROL_RHYTHM.icon}").length-1,3);
+  assert.equal((row.match(/size=\{PROFILE_CONTROL_RHYTHM.icon\*(scale|actionScale)\}/g)??[]).length,3);
  }
  for(const path of ["src/app/(tabs)/profile.tsx","src/app/jcard.tsx"]){
   const src=readFileSync(path,"utf8");assert.ok(src.includes("paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom"));

@@ -61,7 +61,7 @@ export default function JCardBackgroundGallery({side="personal"}:{side?:"persona
   finally{writing.current=false;setSaving(false);}
  };
  const geometry=jcardSurfaceSize({screenWidth:width,fontScale,theme,profile:true,horizontalInset:16});
- const fixed=height-insets.top-insets.bottom-geometry.height-jcardProfilePortraitMetrics(geometry.width).overlap>=246;
+ const fixed=height-insets.top-insets.bottom-geometry.height-jcardProfilePortraitMetrics(geometry.width).height>=246;
  const cell=Math.min(126,Math.floor((width-48)/3)),tileHeight=Math.round(cell*.68),art=jcardArtTokens(theme);
  const header=preview?<JCardPremiumSample id={selected} side={side} {...preview}/>:<View style={{minHeight:110,alignItems:"center",justifyContent:"center",gap:8}}>{error?<><Text style={{color:colors.ink,textAlign:"center"}}>{error}</Text><Pressable onPress={()=>setRetry(v=>v+1)}><Text style={{color:colors.ink}}>Reintentar</Text></Pressable></>:<ActivityIndicator color={colors.ink}/>}</View>;
  return <View style={{flex:1,backgroundColor:colors.paper}}>

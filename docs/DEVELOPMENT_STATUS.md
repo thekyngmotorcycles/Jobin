@@ -1,5 +1,19 @@
 # Jobin — registro central de desarrollo
 
+## Perfil — bloque 2, proporción responsive y cara Personal (2026-12-03)
+
+Base `94ae0503` (PR #227), confirmada físicamente por el propietario. CI de development aprobado, OTA Android `a4f16b90-6a5c-4593-b3e7-19a82ca0d9d5`, runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d` y visor `2f2e3eb3`. [CI y OTA de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47141979165)
+
+El perfil, su esqueleto y Apariencia escalan ambas caras en proporción 370:238 a partir del ancho real disponible. Personal sitúa los contadores junto al retrato, centra la identidad y la profesión y mantiene experiencia y disponibilidad al pie. El retrato se divide por el borde inferior del banner y termina en el borde superior de la tarjeta. La posición exterior de la tarjeta es común durante el giro. El vínculo laboral y los sellos secundarios se conservan en Detalles de la profesión. El interior de Negocio conserva su distribución, su scroll y sus acciones.
+
+| Tamaño del multivisor | Banner antes → después | JCard, ancho × alto antes → después | Margen lateral antes → después |
+| --- | ---: | ---: | ---: |
+| Jelly 2 (320 × 569) | 115,2 → 115,2 | 288 × 226 → 294,5 × 189,4 | 16 → 12,7 |
+| Galaxy S22 (360 × 780) | 129,6 → 129,6 | 328 × 226 → 331,3 × 213,1 | 16 → 14,3 |
+| iPhone 17 (402 × 874) | 144,9 → 144,9 | 370 × 238 → 370 × 238 | 16 → 16 |
+
+Medición en unidades lógicas con Chromium y datos ficticios. Se comprobaron 24 vistas de perfil en Light y Dark, 12 caras de Apariencia, seis esqueletos, seis casos de texto al 200 % y seis casos sin experiencia. El radio fue de 14 dp y los controles conservaron el mínimo táctil de 48 dp. TypeScript, lint sin errores y 632 pruebas locales aprobadas. Pendientes CI de este candidato, aprobación para integrar y validación física del bloque 2.
+
 ## Perfil — bloque 1, portada y radio exterior (2026-12-03)
 
 Base `3b9c8741` (PR #224), CI de development aprobado, OTA Android `db8b4ad7-e271-47ad-a6a2-dd2b026e69fa` y visor `f367a87d` desplegado. El PR #226 es un candidato independiente. Su validación falla por un color literal y queda fuera de este bloque. [CI y OTA de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46991422996)

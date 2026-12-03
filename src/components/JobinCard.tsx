@@ -43,7 +43,7 @@ import {loadPublicContact,loadVisiblePersonalContactDetails,type PersonalContact
 import { experienceLabel, primaryExperienceDisplay } from "../lib/employment";
 import {ProfessionGlyph} from "./ProfessionGlyph";
 import { LanguageRing, languageLabel, LANGUAGE_LEVELS } from "./LanguageRing";
-import { businessCardAccents, businessCardPaper, businessInformationSurface, jcardCommon, jcardFloating, jcardReviewGlass, jcardLayout, jcardTokens, jcardSurfaceSize, jcardSurfaceMetrics, jcardProfilePortraitMetrics,jcardPersonalProfileMetrics,jcardBusinessLogoMetrics,JCARD_BUSINESS_COLUMN_INSET,JCARD_PROFILE_FACE_RADIUS,type JCardProfilePortraitMetrics } from "../theme/jcard";
+import { businessCardAccents, businessCardPaper, businessInformationSurface, jcardCommon, jcardFloating, jcardReviewGlass, jcardLayout, jcardTokens, jcardSurfaceSize, jcardSurfaceMetrics, jcardProfilePortraitMetrics,jcardPersonalProfileMetrics,jcardBusinessLogoMetrics,jcardProfileScale,JCARD_BUSINESS_COLUMN_INSET,JCARD_PROFILE_FACE_RADIUS,type JCardProfilePortraitMetrics } from "../theme/jcard";
 import {CategoryGlyph} from "./CategoryGlyph";
 import {IdentityBadge} from "./IdentityBadge";
 import {declaredOpeningYear} from "../lib/business-tenure";
@@ -132,6 +132,12 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
   const experience=primaryExperienceDisplay(months);
   const working=card.status==="ACTIVE";
   const personal=jcardPersonalProfileMetrics(profilePortrait?.cardWidth??0);
+  const {fontScale}=useWindowDimensions();
+  const professionText=primaryProfession+(card.primarySpecialties?.length?" · Especializado":"");
+  const professionDetails="Profesión principal: "+primaryProfession+"\nEspecialidades: "+(card.primarySpecialties?.length?card.primarySpecialties.join(", "):"No declaradas")+"\nExperiencia en esta profesión: "+(primarySealMonths===undefined?"No disponible":experienceLabel(primarySealMonths));
+  const showProfileShare=theme!=="light"&&!!onShare;
+  const profileProfessionOpen=!!profilePortrait&&info===professionDetails;
+  const infoInk=profileProfessionOpen?finish.text:jcardCommon.qrInk;
   const statusText=working?"Trabajando":"Disponible";
   const statusDetails=working?"Trabajando actualmente\nLa persona indica que tiene un trabajo activo. Esto no significa que Jobin haya confirmado su relación laboral.":"Disponible para trabajar\nLa persona indica que está abierta a nuevas oportunidades laborales o solicitudes de clientes.";
   const metricText={fontSize:profilePortrait?personal.pill:11,lineHeight:profilePortrait?personal.pillLine:14,includeFontPadding:false,fontWeight:"600" as const,color:finish.text,textAlign:"center" as const};
@@ -140,19 +146,19 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
   const experienceAndAvailability=<JCardMaterialColumns id="jcard-work-status" line={finish.line}
    first={experience&&<Pressable accessibilityRole="button" accessibilityLabel={`Ver experiencia por profesión: ${experience.value} ${experience.label}`}
     onPress={event=>{event.stopPropagation();setExperienceOpen(true);}} style={metricControl}>
-    <JCardMaterialText inkRole="primary" style={[metricText,{fontSize:personal.count+2,lineHeight:personal.count+5,fontWeight:"700"}]}>{experience.value}</JCardMaterialText>
-    <JCardMaterialText style={metricText}>{experience.label}</JCardMaterialText>
+    <JCardMaterialText inkRole="primary" numberOfLines={1} maxFontSizeMultiplier={2} style={[metricText,{fontSize:personal.count+2,lineHeight:personal.count+4,fontWeight:"700"}]}>{experience.value}</JCardMaterialText>
+    <JCardMaterialText numberOfLines={1} maxFontSizeMultiplier={2} style={metricText}>{experience.label}</JCardMaterialText>
    </Pressable>}
    second={<Pressable accessibilityRole="button" accessibilityLabel="Información sobre disponibilidad"
     onPress={event=>{event.stopPropagation();setInfo(statusDetails);}} style={[metricControl,{flexDirection:"row",gap:5}]}>
     <JCardMaterialMark color={working?jobeen.textSoft:jobeen.okDot} role="mark">{color=><View style={{width:6,height:6,borderRadius:3,backgroundColor:color}}/>}</JCardMaterialMark>
-    <JCardMaterialText style={[metricText,{flexShrink:1}]}>{statusText}</JCardMaterialText>
+    <JCardMaterialText numberOfLines={1} maxFontSizeMultiplier={2} style={[metricText,{flexShrink:1}]}>{statusText}</JCardMaterialText>
    </Pressable>}/>;
   const personalActions=<>
     {onSaveContact&&<Pressable accessibilityRole="button" accessibilityLabel="Guardar contacto personal" onPress={event=>{event.stopPropagation();onSaveContact();}} style={{alignSelf:"center",flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5,backgroundColor:jobeen.yellow,borderRadius:20,paddingHorizontal:10,paddingVertical:4,minHeight:profilePortrait?JOBEEN_CONTROL.touchTarget:28,marginTop:0,marginBottom:theme==="light"?12:0,transform:[{translateY:theme==="light"?-6:0}],...(profilePortrait?{marginBottom:0,transform:[]}: {})}}>
           <Ionicons name="person-add-outline" size={12} color={jobeen.ink}/><JCardMaterialText style={{fontSize:profilePortrait?12:10,fontWeight:"700",color:jobeen.ink}}>Guardar contacto</JCardMaterialText>
         </Pressable>}
-        {card.status==="ACTIVE"&&employerLink&&<Pressable accessibilityRole="link" accessibilityLabel={"Ver empresa "+employerLink.name} onPress={()=>router.push({pathname:"/company",params:{id:employerLink.id}})} style={{alignSelf:profilePortrait?"center":"flex-start",maxWidth:"100%",minHeight:profilePortrait?JOBEEN_CONTROL.touchTarget:undefined,justifyContent:"center"}}><JCardMaterialText style={[lineStyle,{textDecorationLine:"underline"}]}>Trabaja en {employerLink.name} · @{employerLink.handle} ↗</JCardMaterialText><JCardMaterialText style={{fontSize:10,color:finish.secondary}}>Vínculo laboral verificado por la empresa</JCardMaterialText></Pressable>}
+        {card.status==="ACTIVE"&&employerLink&&<Pressable accessibilityRole="link" accessibilityLabel={"Ver empresa "+employerLink.name} onPress={()=>{if(profilePortrait)setInfo(null);router.push({pathname:"/company",params:{id:employerLink.id}});}} style={{alignSelf:profilePortrait?"center":"flex-start",maxWidth:"100%",minHeight:profilePortrait?JOBEEN_CONTROL.touchTarget:undefined,justifyContent:"center"}}><JCardMaterialText style={[lineStyle,{textDecorationLine:"underline"}]}>Trabaja en {employerLink.name} · @{employerLink.handle} ↗</JCardMaterialText><JCardMaterialText style={{fontSize:10,color:finish.secondary}}>Vínculo laboral verificado por la empresa</JCardMaterialText></Pressable>}
   </>;
   const secondaryProfessions=secondarySeals.length>0&&theme!=="light"&&<View style={{minHeight:62,justifyContent:"center",gap:7,marginTop:4,paddingTop:7,borderTopWidth:1,borderTopColor:finish.line}}>
           <JCardMaterialText style={{fontSize:11,color:finish.secondary,textAlign:"center",letterSpacing:0.8}}>Otras profesiones</JCardMaterialText>
@@ -187,30 +193,23 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
     {theme==="light"&&appearance==="original"&&<JobeenHoneycomb color={jobeen.bizBorder} compact={artSize.width>0&&artSize.width<360}/> }
     {material&&appearance!=="original"&&<JCardFaceBevel id={appearance} radius={profileRadius}/>}
     {!material&&!paperMaterial(appearance)&&<View pointerEvents="none" style={[StyleSheet.absoluteFillObject,{borderRadius:profileRadius===undefined?25:profileRadius-4,borderWidth:1,borderColor:finish.line,margin:4,opacity:0.42}]}/>}
-    {profilePortrait?<View style={{flex:1,minHeight:0,paddingBottom:4}}>
+    {profilePortrait?<View style={{flex:1,justifyContent:"space-between",paddingBottom:fontScale>1.5?3:personal.rowGap*2}}>
       <JCardProfileIdentity portrait={profilePortrait} side="personal" name={fullDisplayName} subtitle={"@"+card.handle}
        ink={finish.text} muted={finish.secondary} verification={card.identityVerified?"Identidad verificada por Jobin.":"Identidad sin verificar."}
        badge={<IdentityBadge verified={card.identityVerified===true} ink={finish.text}/>}/>
-      <ScrollView nestedScrollEnabled style={{flex:1,minHeight:0}} contentContainerStyle={{paddingHorizontal:Math.max(14,personal.horizontalPadding),alignItems:"center",paddingBottom:12,gap:personal.rowGap,...(personal.step>0?{flexGrow:1,justifyContent:"space-between" as const}:{})}} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" accessibilityLabel={"Detalles de la profesión principal: "+primaryProfession}
-         onPress={()=>setInfo("Profesión principal: "+primaryProfession+"\nEspecialidades: "+(card.primarySpecialties?.length?card.primarySpecialties.join(", "):"No declaradas")+"\nExperiencia en esta profesión: "+(primarySealMonths===undefined?"No disponible":experienceLabel(primarySealMonths)))}
-         style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",alignItems:"center",flexDirection:"row",gap:5,maxWidth:"100%"}}>
+      <View style={{position:"relative",alignItems:"center",justifyContent:"center",paddingHorizontal:showProfileShare?JOBEEN_CONTROL.touchTarget:personal.horizontalPadding}}>
+        <Pressable accessibilityRole="button" accessibilityLabel={"Detalles de la profesión principal: "+professionText}
+         onPress={()=>setInfo(professionDetails)}
+         style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",alignItems:"center",flexDirection:"row",gap:personal.rowGap,maxWidth:"100%"}}>
           <JCardMaterialMark color={finish.text}>{color=><ProfessionGlyph profession={card.role} fallback={primarySeal?.icon??"briefcase-outline"} size={personal.professionIcon} color={color}/>}</JCardMaterialMark>
-          <JCardMaterialText style={{flexShrink:1,textAlign:"center",fontSize:personal.profession,fontWeight:"600",color:finish.text}}>{primaryProfession}{!!card.primarySpecialties?.length?" · Especializado":""}</JCardMaterialText>
+          <JCardMaterialText numberOfLines={fontScale>1.3?1:2} maxFontSizeMultiplier={2} style={{flexShrink:1,textAlign:"center",fontSize:personal.profession,lineHeight:personal.profession+3,includeFontPadding:false,fontWeight:"600",color:finish.text}}>{professionText}</JCardMaterialText>
         </Pressable>
-        <View style={{width:"100%",maxWidth:320+personal.step*24}}>
-         <ProfileConnectionCountRow ink={finish.text} muted={finish.secondary} line={finish.line} numberSize={personal.count} labelSize={personal.countLabel}/>
-         {experienceAndAvailability}
-        </View>
-        {(card.status==="ACTIVE"&&!!employerLink||theme!=="light"&&!!onShare)&&<View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"center",alignItems:"center",columnGap:8}}>
-          {personalActions}
-          {theme!=="light"&&onShare&&<Pressable accessibilityRole="button" accessibilityLabel="Compartir JCard personal"
-           onPress={onShare} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
+        {showProfileShare&&<Pressable accessibilityRole="button" accessibilityLabel="Compartir JCard personal"
+           onPress={onShare} style={{position:"absolute",right:0,width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
             <Ionicons name="share-social-outline" size={20} color={finish.text}/>
           </Pressable>}
-        </View>}
-        {secondaryProfessions}
-      </ScrollView>
+      </View>
+      <View style={{paddingHorizontal:personal.horizontalPadding}}>{experienceAndAvailability}</View>
     </View>:
     <View style={{ padding:theme==="light"?12:jcardLayout.padding, gap:theme==="light"?5:8, flex:1, justifyContent:"space-between" }}>
       <View style={{ paddingTop:8, flexDirection:"row", alignItems:"flex-start", justifyContent:"space-between" }}>
@@ -283,7 +282,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
         </View>
       </View>
     </Modal>
-    <Modal visible={info!==null} transparent animationType="fade" onRequestClose={()=>setInfo(null)}><View style={{flex:1,backgroundColor:jcardCommon.scrim,justifyContent:"center",padding:24}}><View style={{backgroundColor:jcardCommon.qrPaper,borderRadius:20,padding:24,gap:16}}><Text style={{fontSize:18,fontWeight:"700",color:jcardCommon.qrInk}}>Información</Text><ScrollView style={{maxHeight:440}} nestedScrollEnabled contentContainerStyle={{paddingBottom:8}}><Text style={{fontSize:15,lineHeight:23,color:jcardCommon.qrInk}}>{info}</Text></ScrollView><Button title="Entendido" onPress={()=>setInfo(null)}/></View></View></Modal>
+    <Modal visible={info!==null} transparent animationType="fade" onRequestClose={()=>setInfo(null)}><View style={{flex:1,backgroundColor:jcardCommon.scrim,justifyContent:"center",padding:24}}><View style={{backgroundColor:profileProfessionOpen?finish.start:jcardCommon.qrPaper,borderRadius:20,padding:24,gap:16}}><Text style={{fontSize:18,fontWeight:"700",color:infoInk}}>Información</Text><ScrollView style={{maxHeight:440}} nestedScrollEnabled contentContainerStyle={{paddingBottom:8}}><Text style={{fontSize:15,lineHeight:23,color:infoInk}}>{info}</Text>{profileProfessionOpen&&<>{personalActions}{secondaryProfessions}</>}</ScrollView><Button title="Entendido" onPress={()=>setInfo(null)}/></View></View></Modal>
   </View></JCardTextFinish.Provider>;
 }
 
@@ -467,7 +466,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
 }
 export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,onEditPersonalPhoto,ownerId,showOwnerActions=false,initialSide="personal",selectedSide,employerLink,onDemoSaveContact,onActiveSideChange,ownerQuickActions,publicVisibility,publicScope,awardsInAbout=false,profileCoverScope,profileInset=0,previewAppearance,previewOnly=false,ownAppearance,ownCover,onOwnCoverChange}:{card:CardData;previewTheme?:ThemeName;onEditBusiness?:()=>void;onEditBusinessMedia?:(slot:"banner"|"avatar")=>void;onEditPersonalPhoto?:()=>void;ownerId?:string;showOwnerActions?:boolean;initialSide?:"personal"|"business";selectedSide?:"personal"|"business";employerLink?:{id:string;name:string;handle:string}|null;onDemoSaveContact?:()=>void;onActiveSideChange?:(side:"personal"|"business")=>void;ownerQuickActions?:{onMore?:()=>void;onPanel:()=>void;onLive:()=>void;liveLabel:string};publicVisibility?:JCardVisibility;publicScope?:MessageScope;awardsInAbout?:boolean;profileCoverScope?:MessageScope|null;profileInset?:number;metalScrollY?:Animated.Value;previewAppearance?:JCardPremiumBackgroundId;previewOnly?:boolean;ownAppearance?:OwnAppearancePair;ownCover?:SharedCover;onOwnCoverChange?:(cover:SharedCover,scope:MessageScope)=>void}){
  const {theme}=useTheme();const {colors}=useUi(false);const {width,fontScale}=useWindowDimensions();const {type:profileType,lineHeight:profileLine,adaptive}=useRoyalHiveTypography();
- const [measuredCardWidth,setMeasuredCardWidth]=useState(0);
+ const [containerWidth,setContainerWidth]=useState(0);
  const [contact,setContact]=useState<{email:string|null;phone:string|null;details?:PersonalContactDetails}>({email:null,phone:null});
  useFocusEffect(useCallback(()=>{
   let live=true;setContact({email:null,phone:null});
@@ -522,9 +521,12 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
  const focused=useIsFocused();
  const frontAppearance=previewAppearance??appearance,backAppearance=previewAppearance??businessAppearance;
  const cardColors=jobeenTokens(cardTheme);
- const surface=jcardSurfaceSize({screenWidth:width,measuredWidth:measuredCardWidth,fontScale,theme:cardTheme,
+ const surface=jcardSurfaceSize({screenWidth:containerWidth||width,measuredWidth:awardsInAbout?undefined:Math.min(containerWidth,jcardSurfaceMetrics.maxWidth),fontScale,theme:cardTheme,
   profile:awardsInAbout,horizontalInset:awardsInAbout?profileInset:undefined});
  const profilePortrait=awardsInAbout?jcardProfilePortraitMetrics(surface.width):undefined;
+ const personal=profilePortrait&&jcardPersonalProfileMetrics(surface.width);
+ const actionScale=jcardProfileScale(containerWidth||width);
+ const actionHeight=Math.max(JOBEEN_CONTROL.touchTarget,PROFILE_CONTROL_RHYTHM.actionTouchHeight*actionScale);
  // Identical outer footprint for both faces, independent of profile content.
  const cardHeight=surface.height;
  useEffect(()=>{if(selectedSide===undefined&&!canFlip)setLocalBack(activeBusiness);},[canFlip,activeBusiness,selectedSide]);
@@ -535,33 +537,38 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
  const sideLabel=(side:"personal"|"business")=>side==="business"?(card.business?.name?.trim()||card.name):card.name;
  return <>
   <JCardProfileLayers portrait={previewOnly?undefined:profilePortrait} cover={height=><JCardSharedCover target={ownerId} scope={profileCoverScope??publicScope} editable={showOwnerActions} height={height} ownCover={ownCover} onOwnCoverChange={onOwnCoverChange}/>}>
-  <View pointerEvents="box-none" style={{width:"100%",paddingHorizontal:profilePortrait?profileInset:0}}>
-  <View onLayout={event=>{
-   const next=Math.round(event.nativeEvent.layout.width);
-   if(next>0)setMeasuredCardWidth(previous=>previous!==next?next:previous);
-  }} style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth,alignSelf:"center"}}>
-   <BusinessCard3D height={cardHeight} faceRadius={profilePortrait?surface.radius:undefined} topInset={profilePortrait?.overlap??0} enabled={canFlip} initialSide={back?"business":"personal"} side={back?"business":"personal"}
+  <View pointerEvents="box-none" style={{width:"100%",paddingHorizontal:profilePortrait?surface.inset:0}}
+   onLayout={event=>{const next=event.nativeEvent.layout.width;if(next>0)setContainerWidth(next);}}>
+  <View style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth,alignSelf:"center"}}>
+   <BusinessCard3D height={cardHeight} faceRadius={profilePortrait?surface.radius:undefined} topInset={profilePortrait?.height??0} enabled={canFlip} initialSide={back?"business":"personal"} side={back?"business":"personal"}
      cardWidth={surface.width} frontPaper={(showOwnerActions||visibility.personal_enabled)&&(!previewOnly||!back)?jcardPhysicalMaterial(frontAppearance,cardTheme):undefined} backPaper={(showOwnerActions||visibility.business_enabled)&&(!previewOnly||back)?jcardPhysicalMaterial(backAppearance,cardTheme):undefined}
      onSideChange={side=>{if(selectedSide===undefined)setLocalBack(side==="business");else onActiveSideChange?.(side);}} shadowColor={jcardCommon.cardShadowColor}
-     frontPortrait={profilePortrait&&(showOwnerActions||visibility.personal_enabled)?<Pressable disabled={!showOwnerActions||!onEditPersonalPhoto} accessibilityRole={showOwnerActions&&onEditPersonalPhoto?"button":undefined} accessibilityLabel="Foto de JCard personal" onPress={event=>{event.stopPropagation();onEditPersonalPhoto?.();}} style={{position:"absolute",top:0,left:profilePortrait.inset,width:profilePortrait.width,height:profilePortrait.height,borderRadius:profilePortrait.radius,overflow:"hidden",zIndex:3}}><JCardPortraitSupport id={frontAppearance} width={profilePortrait.width} height={profilePortrait.height} radius={profilePortrait.radius}/><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={profilePortrait.width} height={profilePortrait.height} shape="portrait" framed={false} optimized memoryScope={portraitMemory}/><JCardPortraitSupport id={frontAppearance} width={profilePortrait.width} height={profilePortrait.height} radius={profilePortrait.radius} bevel/>{showOwnerActions&&(onEditPersonalPhoto||previewOnly)&&<ProfilePhotoEditMark/>}</Pressable>:undefined}
+     frontPortrait={profilePortrait&&personal&&(showOwnerActions||visibility.personal_enabled)?<>
+      <Pressable disabled={!showOwnerActions||!onEditPersonalPhoto} accessibilityRole={showOwnerActions&&onEditPersonalPhoto?"button":undefined} accessibilityLabel="Foto de JCard personal" onPress={event=>{event.stopPropagation();onEditPersonalPhoto?.();}} style={{position:"absolute",top:0,left:profilePortrait.inset,width:profilePortrait.width,height:profilePortrait.height,borderRadius:profilePortrait.radius,overflow:"hidden",zIndex:3}}><JCardPortraitSupport id={frontAppearance} width={profilePortrait.width} height={profilePortrait.height} radius={profilePortrait.radius}/><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={profilePortrait.width} height={profilePortrait.height} shape="portrait" framed={false} optimized memoryScope={portraitMemory}/><JCardPortraitSupport id={frontAppearance} width={profilePortrait.width} height={profilePortrait.height} radius={profilePortrait.radius} bevel/>{showOwnerActions&&(onEditPersonalPhoto||previewOnly)&&<ProfilePhotoEditMark/>}</Pressable>
+      <View pointerEvents="box-none" style={{position:"absolute",top:profilePortrait.height/2,bottom:cardHeight,left:profilePortrait.inset+profilePortrait.width+personal.rowGap,right:profilePortrait.inset,zIndex:3,justifyContent:"flex-end"}}>
+       <JCardTextFinish.Provider value={frontAppearance}>
+        <ProfileConnectionCountRow ink={cardColors.ink} muted={cardColors.ink2} divider={false} numberSize={personal.count} labelSize={personal.countLabel}/>
+       </JCardTextFinish.Provider>
+      </View>
+     </>:undefined}
      backPortrait={profilePortrait&&(showOwnerActions||visibility.business_enabled)?
       <BusinessProfileLogo key={card.business?.avatarUrl} uri={card.business?.avatarUrl} portrait={profilePortrait} theme={cardTheme} appearance={backAppearance} memoryScope={portraitMemory}
        onEdit={previewOnly?()=>{}:showOwnerActions&&onEditBusinessMedia?()=>onEditBusinessMedia("avatar"):undefined}/>:undefined}
      front={(showOwnerActions||visibility.personal_enabled)?<CardFace card={card} theme={cardTheme} profilePortrait={profilePortrait} appearance={frontAppearance} materialActive={focused&&!back} contact={contact} employerLink={employerLink} onEdit={()=>router.push("/professional")} onEditPhoto={showOwnerActions?onEditPersonalPhoto:undefined} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?savePersonal:undefined)):undefined} onShare={!showOwnerActions?()=>void share("personal"):undefined}/>:null}
      back={<View style={{height:cardHeight}}>{(showOwnerActions||visibility.business_enabled)&&<BusinessFace card={card} theme={cardTheme} appearance={backAppearance} materialActive={focused&&back} contact={contact} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?saveBusiness:undefined)):undefined} onShare={!showOwnerActions?()=>void share("business"):undefined} canEditMedia={showOwnerActions&&!!onEditBusinessMedia} onEditMedia={onEditBusinessMedia} visibility={visibility} awardsInAbout={awardsInAbout} profilePortrait={profilePortrait}/>}</View>}
    />
-   {showOwnerActions&&ownerQuickActions&&<View style={{flexDirection:"row",gap:PROFILE_CONTROL_RHYTHM.gap,paddingTop:PROFILE_CONTROL_RHYTHM.cardActionGap,alignItems:"stretch"}}>
-     <Pressable accessibilityRole="button" accessibilityLabel="Panel" onPress={ownerQuickActions.onPanel} style={({pressed})=>({flex:1,minWidth:48,minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5,paddingHorizontal:5,paddingVertical:10,position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius,opacity:pressed?0.8:1})}>
-       <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.ink)}/>
-       <Ionicons name="grid-outline" size={PROFILE_CONTROL_RHYTHM.icon} color={cardColors.surface}/><Text style={{flexShrink:1,textAlign:"center",color:cardColors.surface,fontWeight:adaptive?"500":"700",...(adaptive?{fontSize:profileType.action,lineHeight:profileLine.action}:{})}}>Panel</Text>
+   {showOwnerActions&&ownerQuickActions&&<View style={{flexDirection:"row",gap:PROFILE_CONTROL_RHYTHM.gap*actionScale,paddingTop:PROFILE_CONTROL_RHYTHM.cardActionGap*actionScale,alignItems:"stretch"}}>
+     <Pressable accessibilityRole="button" accessibilityLabel="Panel" onPress={ownerQuickActions.onPanel} style={({pressed})=>({flex:1,minWidth:48,minHeight:actionHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5*actionScale,paddingHorizontal:5*actionScale,paddingVertical:10*actionScale,position:"relative",opacity:pressed?0.8:1})}>
+       <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.ink,undefined,actionScale)}/>
+       <Ionicons name="grid-outline" size={PROFILE_CONTROL_RHYTHM.icon*actionScale} color={cardColors.surface}/><Text style={{flexShrink:1,textAlign:"center",color:cardColors.surface,fontWeight:adaptive?"500":"700",...(adaptive?{fontSize:profileType.action,lineHeight:profileLine.action}:{})}}>Panel</Text>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={ownerQuickActions.liveLabel} onPress={ownerQuickActions.onLive} style={({pressed})=>({flex:1,minWidth:48,minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5,paddingHorizontal:5,paddingVertical:10,position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius,opacity:pressed?0.8:1})}>
-       <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.yellow)}/>
-       <Ionicons name="radio-outline" size={PROFILE_CONTROL_RHYTHM.icon} color={cardColors.onYellow}/><Text style={{flexShrink:1,textAlign:"center",color:cardColors.onYellow,fontWeight:adaptive?"500":"700",...(adaptive?{fontSize:profileType.action,lineHeight:profileLine.action}:{})}}>{ownerQuickActions.liveLabel}</Text>
+     <Pressable accessibilityRole="button" accessibilityLabel={ownerQuickActions.liveLabel} onPress={ownerQuickActions.onLive} style={({pressed})=>({flex:1,minWidth:48,minHeight:actionHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5*actionScale,paddingHorizontal:5*actionScale,paddingVertical:10*actionScale,position:"relative",opacity:pressed?0.8:1})}>
+       <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.yellow,undefined,actionScale)}/>
+       <Ionicons name="radio-outline" size={PROFILE_CONTROL_RHYTHM.icon*actionScale} color={cardColors.onYellow}/><Text style={{flexShrink:1,textAlign:"center",color:cardColors.onYellow,fontWeight:adaptive?"500":"700",...(adaptive?{fontSize:profileType.action,lineHeight:profileLine.action}:{})}}>{ownerQuickActions.liveLabel}</Text>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={ownerQuickActions.onMore?"Opciones del perfil":back?"Compartir JCard de negocio":"Compartir JCard personal"} onPress={ownerQuickActions.onMore??(()=>void share(back?"business":"personal"))} style={({pressed})=>({width:PROFILE_CONTROL_RHYTHM.actionTouchHeight,minHeight:PROFILE_CONTROL_RHYTHM.actionTouchHeight,alignItems:"center",justifyContent:"center",position:"relative",borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius,opacity:pressed?0.8:1})}>
-       <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.surface,cardColors.outline)}/>
-       <Ionicons name={ownerQuickActions.onMore?"ellipsis-horizontal":"share-social-outline"} size={PROFILE_CONTROL_RHYTHM.icon} color={cardColors.ink}/>
+     <Pressable accessibilityRole="button" accessibilityLabel={ownerQuickActions.onMore?"Opciones del perfil":back?"Compartir JCard de negocio":"Compartir JCard personal"} onPress={ownerQuickActions.onMore??(()=>void share(back?"business":"personal"))} style={({pressed})=>({width:actionHeight,minHeight:actionHeight,alignItems:"center",justifyContent:"center",position:"relative",opacity:pressed?0.8:1})}>
+       <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.surface,cardColors.outline,actionScale)}/>
+       <Ionicons name={ownerQuickActions.onMore?"ellipsis-horizontal":"share-social-outline"} size={PROFILE_CONTROL_RHYTHM.icon*actionScale} color={cardColors.ink}/>
      </Pressable>
     </View>}
     {showOwnerActions&&!previewOnly&&!ownerQuickActions&&<View style={{flexDirection:"row",gap:10,paddingTop:10}}>

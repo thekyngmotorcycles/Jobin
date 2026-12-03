@@ -14,7 +14,7 @@ import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_SEGMENTED,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
-import {jcardSurfaceMetrics} from "../theme/jcard";
+import {jcardProfileScale,jcardSurfaceMetrics} from "../theme/jcard";
 import {sectionSatinGeometry,sectionSatinPath} from "../theme/navigation-fade";
 import type {BusinessCardData,CardData} from "../lib/jcard";
 import {LanguageRing, languageLabel} from "./LanguageRing";
@@ -304,9 +304,11 @@ export function ProfileMediaGrid({items,emptyMessage}:{items:ProfileTile[];empty
 export function ProfileIdentityHeader({card,actions,trust,profileUserId,contactsMenuRef,countsInCard=false,expectedScope,actionsInset=0,ownCounts,onOwnCountsChange}:{
  card:ReactNode;actions?:ReactNode;trust?:ReactNode;profileUserId?:string;contactsMenuRef?:Ref<ProfileContactsHandle>;countsInCard?:boolean;expectedScope?:MessageScope|null;actionsInset?:number;ownCounts?:OwnCounts;onOwnCountsChange?:(counts:OwnCounts,scope:MessageScope)=>void;
 }){
- return <View style={{gap:actionsInset>0?PROFILE_CONTROL_RHYTHM.cardActionGap:PROFILE_CONTROL_RHYTHM.gap}}>
+ const {width}=useWindowDimensions();
+ const scale=jcardProfileScale(width),inset=actionsInset*scale;
+ return <View style={{gap:(actionsInset>0?PROFILE_CONTROL_RHYTHM.cardActionGap:PROFILE_CONTROL_RHYTHM.gap)*scale}}>
   {countsInCard&&profileUserId?<ProfileFollowCounts userId={profileUserId} contactsMenuRef={contactsMenuRef} expectedScope={expectedScope} ownCounts={ownCounts} onOwnCountsChange={onOwnCountsChange} countsInCard>{card}</ProfileFollowCounts>:<>{card}{!!profileUserId&&<ProfileFollowCounts userId={profileUserId} contactsMenuRef={contactsMenuRef}/>}</>}
-  {actions&&actionsInset>0?<View style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth+2*actionsInset,alignSelf:"center",paddingHorizontal:actionsInset}}>{actions}</View>:actions}
+  {actions&&actionsInset>0?<View style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth+2*inset,alignSelf:"center",paddingHorizontal:inset}}>{actions}</View>:actions}
   {trust}
  </View>;
 }
