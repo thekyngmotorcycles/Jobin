@@ -48,12 +48,12 @@ test("Engraved squares and the logo stay separate at viewer widths with text at 
   const identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(width),fontScale,"business");
   const contactRight=width/2+(metrics.touchSize*3+metrics.contactGap*2)/2;
   assert.equal(radius,14);
-  assert.ok(Math.abs(height/width-238/370)<1e-10);
+  assert.ok(Math.abs(height/width-232/370)<1e-10);
   assert.ok(metrics.touchSize>=48&&metrics.touchSize>=metrics.contactSize);
   assert.ok(contactRight<width-metrics.inset-metrics.logoSize);
   assert.ok(height-metrics.inset-metrics.logoSize/2>=identity.minHeight+Math.max(13,14*fontScale)+metrics.touchSize);
   assert.ok((metrics.tenureSize+3)*fontScale<=metrics.logoSize/2);
  }
  const iPhone=jcardBusinessProfileMetrics(370);
- assert.deepEqual([iPhone.contactSize,iPhone.contactRadius,iPhone.contactIcon,iPhone.logoSize,iPhone.inset,iPhone.tenureSize],[48,10,24,64,12,11]);
+ assert.deepEqual([iPhone.contactSize,iPhone.contactRadius,iPhone.contactIcon,iPhone.logoSize,iPhone.inset,iPhone.tenureSize,iPhone.tenureLeft,iPhone.tenureBottom],[46,10,22,64,12,11,24,16]);
 });

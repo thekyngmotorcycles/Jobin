@@ -152,6 +152,12 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 - La foto exterior y los contadores forman parte del encabezado fijo. Permanecen en sus coordenadas durante el giro a Negocio y el regreso a Personal, sujetos a la visibilidad de la JCard Personal.
 - «Mostrar años de experiencia», en Editar JCard > Privacidad, controla la línea y los detalles de duración expuestos por la tarjeta. El historial conserva su acceso independiente. Disponible y Trabajando con sus detalles se consultan en Acerca de > Personal.
 
+### Cierre del perfil — opción A de Personal y ajuste de Negocio (2026-12-04)
+
+- Las caras de Perfil y Apariencia y su esqueleto comparten la proporción 370:232 y el radio vigente. La portada conserva sus medidas. El nombre se centra por sí solo y la insignia queda a la derecha con una separación de 4 dp.
+- Personal da al nombre legal dos puntos más y peso 700. Los contadores bajan 3 dp de referencia, se acercan al retrato y ocupan 194 dp de referencia, adaptados al ancho. La experiencia opcional se lee en dos líneas con la cifra encima y márgenes de referencia de 26 dp a la izquierda y 16 dp abajo. El retrato y los contadores permanecen fijos durante el giro.
+- Negocio conserva la reputación en un bloque centrado con menos separación. Los recuadros de contacto tienen referencia de 46 dp, iconos de 22 dp y contorno de 1 dp con áreas táctiles de al menos 48 dp. El año conserva su dato declarado y toma márgenes de referencia de 24 y 16 dp. El logo se mantiene en su esquina.
+
 ### Ajustes del frente tras la revisión en Jelly 2 (2026-11-26)
 
 - El cuerpo de la JCard se solapa sobre la parte inferior de la portada. Mantener la altura responsiva y la posición del banner, también durante la carga. El solape de la tarjeta y el 25% del retrato son medidas independientes.

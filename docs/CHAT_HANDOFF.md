@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Perfil — opción A de Personal y cierre de Negocio (2026-12-04)
+
+Rama `fix/profile-jcard-final-layout` desde `0ffc91f9`. Perfil y Apariencia usan proporción 370:232. Ambas caras centran su nombre con la insignia a la derecha. Personal refuerza el nombre y muestra experiencia opcional en dos líneas. Negocio compacta las reseñas y afina los recuadros de contacto. El retrato exterior sigue fijo. La migración `20261203231010` del PR #234 está alojada y verificada. Integración y publicación del cierre pendientes de autorización. STREAM-UI sigue pendiente.
+
 ## Perfil — correctivo de JCard Personal (2026-12-03)
 
 Rama `fix/jcard-personal-experience-privacy` desde `706b9448`. La identidad conserva su posición con la experiencia visible u oculta. El retrato exterior y los contadores quedan fijos durante el giro. La disponibilidad se consulta en Acerca de > Personal. El candidato SQL de privacidad modifica las dos proyecciones existentes sin alterar el historial. Requiere autorización alojada separada antes de integrar y publicar el cliente. Consultar el procedimiento y las pruebas en `docs/DEVELOPMENT_STATUS.md`.
