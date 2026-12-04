@@ -1,5 +1,19 @@
 # Jobin — registro central de desarrollo
 
+## Perfil — cierre visual de Personal y Negocio (2026-12-04)
+
+Base `0ffc91f9` (PR #234), CI de development y OTA anterior aprobados. El visor sincronizó la base en `1356a409` (PR #235). La migración alojada de privacidad de experiencia `20261203231010` ya está aplicada. [CI de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47251222949) · [Sincronización del visor](https://github.com/thekyngmotorcycles/Jobin/pull/235)
+
+Personal aplica la opción A con el nombre más grande y en negrita, la insignia independiente, los contadores compactos junto al retrato y la experiencia opcional en dos líneas. Negocio conserva las acciones y el logo, unifica su eje de identidad, compacta reseñas y recuadros y desplaza el año hacia el interior. El retrato exterior y los contadores se mantienen durante el giro.
+
+| Tamaño del multivisor | Ancho × alto anterior | Ancho × alto del candidato |
+| --- | ---: | ---: |
+| Jelly 2 | 294,5 × 189,5 | 294,5 × 184,7 |
+| Galaxy S22 | 331,3 × 213,1 | 331,3 × 207,8 |
+| iPhone 17 | 370 × 238 | 370 × 232 |
+
+Medidas calculadas con la escala lógica de Perfil y Apariencia. Las pruebas geométricas cubren anchos de 320 a 440 dp, fuente ampliada, centrado y espacio para los controles. La sesión de Chromium se interrumpió al perder la conexión con el entorno Cloud. Quedan pendientes la comparación visual completa y la prueba física. El bloque se mantiene pendiente de integración autorizada.
+
 ## Perfil — correctivo de JCard Personal y privacidad de experiencia (2026-12-03)
 
 Base `706b9448` (PR #232). La identidad de Personal se centra en un grupo independiente. La experiencia ocupa una línea al pie con referencias de 11 dp de texto y 12 dp de margen inferior e izquierdo. La foto y los contadores permanecen en el encabezado al girar la tarjeta. Disponible y Trabajando conservan sus detalles en Acerca de > Personal. La edición de situación laboral sigue en Editar JCard.

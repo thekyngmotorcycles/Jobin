@@ -8,7 +8,7 @@ import {useTheme} from "../state/ThemeProvider";
 import type {BusinessCardData} from "../lib/jcard";
 import type {JCardVisibility} from "../lib/jcard-visibility";
 import {visibleBusinessCardContacts} from "../lib/jcard-business-actions";
-import {materialOpticalEdges,JCARD_MATERIAL_METRICS} from "../theme/jcard-material-finish";
+import {materialOpticalEdges} from "../theme/jcard-material-finish";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import type {jcardBusinessProfileMetrics} from "../theme/jcard";
 
@@ -50,7 +50,7 @@ export function JCardBusinessContacts({business,visibility,appearance,ink,metric
     onPress={event=>{event.stopPropagation();onPress();}}
     style={{width:metrics.touchSize,height:metrics.touchSize,alignItems:"center",justifyContent:"center"}}>
    <View pointerEvents="none" testID={id+"-engraving"} style={{width:metrics.contactSize,height:metrics.contactSize,borderRadius:metrics.contactRadius,
-    borderWidth:JCARD_MATERIAL_METRICS.bevel,borderTopColor:shade,borderLeftColor:shade,borderRightColor:highlight,borderBottomColor:highlight,
+    borderWidth:1,borderTopColor:shade,borderLeftColor:shade,borderRightColor:highlight,borderBottomColor:highlight,
     alignItems:"center",justifyContent:"center"}}>
     <JCardMaterialMark color={ink}>{color=><Ionicons name={icon} size={metrics.contactIcon} color={color}/>}</JCardMaterialMark>
    </View>
