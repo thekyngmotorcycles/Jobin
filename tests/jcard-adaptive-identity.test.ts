@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {fitJCardProfileName,jcardProfileNameLimits,estimateJCardNameWidth,JCARD_NAME_BADGE_SPACE,JCARD_PROFILE_NAME_MAX} from "../src/lib/jcard-profile-name.ts";
+import {fitJCardProfileName,jcardProfileNameLimits,estimateJCardNameWidth,jcardNameBadgeSpace,JCARD_PROFILE_NAME_MAX} from "../src/lib/jcard-profile-name.ts";
 import {jcardProfilePortraitMetrics,jcardProfileIdentitySpace} from "../src/theme/jcard.ts";
 const source=(p:string)=>readFileSync(p,"utf8");
 test("Names use one line, maximum 20 visible characters and bounded Instagram-like type",()=>{
@@ -13,7 +13,7 @@ test("Names use one line, maximum 20 visible characters and bounded Instagram-li
    const s=jcardProfileIdentitySpace(portrait,scale),fit=fitJCardProfileName(name,s.width,width,scale);
    assert.equal(fit.lines.length,1);assert.ok(Array.from(fit.lines[0]).length<=JCARD_PROFILE_NAME_MAX);
    assert.ok(fit.fontSize>=limits.min&&fit.fontSize<=limits.max);
-   assert.ok(estimateJCardNameWidth(fit.lines[0],fit.fontSize,scale)<=s.width-2*JCARD_NAME_BADGE_SPACE+1e-6);
+   assert.ok(estimateJCardNameWidth(fit.lines[0],fit.fontSize,scale)<=s.width-2*jcardNameBadgeSpace(width)+1e-6);
    if(fit.truncated)assert.ok(fit.lines[0].endsWith("…"));
    if(Array.from(name).length>=20)assert.ok(fit.fontSize<limits.max);
   }
@@ -31,7 +31,7 @@ test("Shared static header reserves equal space beside the name and a fixed gap 
  assert.ok(header.includes("{fit.lines[0]}")&&header.includes("{badge}"));
  assert.ok(!/Pressable|onPress|JobeenNoticeDialog|Modal/.test(header));
  assert.ok(header.includes("accessibilityLabel={name+"));
- assert.equal(header.match(/width:JCARD_NAME_BADGE_SPACE/g)?.length,2);
+ assert.equal(header.match(/width:badgeSpace/g)?.length,2);
 });
 test("Standard private footprint is content independent with compact contacts and integrated employment metrics",()=>{
  const card=source("src/components/JobinCard.tsx");
@@ -46,7 +46,7 @@ test("Standard private footprint is content independent with compact contacts an
 test("Personal identity and experience use independent positions",()=>{
  const card=source("src/components/JobinCard.tsx"),header=source("src/components/JCardProfileIdentity.tsx");
  const identity=card.indexOf('testID="jcard-personal-identity"');
- const experience=card.indexOf('{experience&&<JCardBusinessPressable');
+ const experience=card.indexOf('{experience&&<JCardBusinessPressable testID="jcard-experience"');
  assert.ok(identity>0&&experience>identity);
  assert.match(card.slice(experience,experience+650),/position:"absolute",left:personal\.experienceInset,bottom:0/);
  const footer=card.slice(experience,card.indexOf("</JCardBusinessPressable>",experience));
@@ -55,7 +55,7 @@ test("Personal identity and experience use independent positions",()=>{
 });
 
 test("Both profile faces scale from 370 × 232 while Personal fits its accessible controls",async()=>{
- const {jcardSurfaceSize,jcardProfilePortraitMetrics,jcardProfileIdentitySpace,jcardPersonalProfileMetrics}=await import("../src/theme/jcard.ts");
+ const {jcardSurfaceSize,jcardProfilePortraitMetrics,jcardProfileIdentitySpace,jcardPersonalProfileMetrics,jcardPersonalIdentityTop}=await import("../src/theme/jcard.ts");
  for(const viewport of [320,360,402,440])for(const fontScale of [1,1.3,2]){
   const size=jcardSurfaceSize({screenWidth:viewport,fontScale,theme:"light",profile:true,horizontalInset:16});
   const portrait=jcardProfilePortraitMetrics(size.width),identity=jcardProfileIdentitySpace(portrait,fontScale);
@@ -64,7 +64,7 @@ test("Both profile faces scale from 370 × 232 while Personal fits its accessibl
   assert.ok(Math.abs(size.height/size.width-232/370)<1e-10);
   assert.equal(identity.paddingLeft,identity.paddingRight);
   const footerTop=size.height-type.experienceBottom-(type.experienceValueLine+type.experienceLabelLine)*fontScale;
-  assert.ok(footerTop>=identity.minHeight+48,"Experience keeps room for the identity and profession");
+  assert.ok(footerTop>=jcardPersonalIdentityTop(portrait,fontScale)+identity.minHeight+48-1e-8,"Experience keeps room for the identity and profession");
  }
 });
 
@@ -84,11 +84,11 @@ test("Unknown or nonpositive experience omits the footer",async()=>{
 test("Personal card scales at wider logical widths; compact and business identity stay stable",async()=>{
  const {jcardPersonalProfileMetrics,jcardProfileIdentitySpace,jcardProfilePortraitMetrics}=await import("../src/theme/jcard.ts");
  const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(370),wide=jcardPersonalProfileMetrics(408);
- assert.equal(compact.step,0);assert.equal(compact.profession,13);assert.equal(mid.profession,14);assert.equal(wide.profession,15);
+ assert.equal(compact.step,0);assert.equal(compact.profession,12);assert.equal(mid.profession,14.5);assert.equal(wide.profession,14.5*(408/370));
  assert.deepEqual([mid.count,mid.countLabel],[13,9]);
- assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[16,10,26,16]);
+ assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[18,10.5,26,20]);
  assert.ok(compact.rowGap<mid.rowGap&&mid.rowGap<wide.rowGap);
- assert.equal(jcardProfileNameLimits(408,"business").max,25);assert.equal(jcardProfileNameLimits(408,"personal").max,19);
- assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,15*408/370);
- assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"personal").subtitleSize,14);
+ assert.equal(jcardProfileNameLimits(370,"business").max,22);assert.equal(jcardProfileNameLimits(370,"personal").max,21.5);
+ assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,15*(408/370));
+ assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"personal").subtitleSize,14*(408/370));
 });

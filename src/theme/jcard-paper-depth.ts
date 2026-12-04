@@ -16,11 +16,12 @@ const royalHiveEdges={
  light:{edge:"#CFC3B1",shadow:jcardPaperDepth.light.shadow},
  dark:{edge:"#27375D",shadow:jcardPaperDepth.dark.shadow},
 } as const;
-export function jcardPhysicalMaterial(id:string,theme:"light"|"dark"):JCardPaperMaterial|undefined{
+export function jcardPhysicalMaterial(id:string,theme:"light"|"dark",profileWidth?:number):JCardPaperMaterial|undefined{
  if(!cardMaterial(id))return paperMaterial(id);
  const optics=isRenderedMaterial(id)?jcardMaterialFinishes[id]:undefined;
  const edge=optics?{edge:optics.line,shadow:jcardPaperDepth.dark.shadow}:paperMaterial(id)??royalHiveEdges[theme];
- return {...edge,depth:JCARD_MATERIAL_METRICS.depth,radius:JCARD_MATERIAL_METRICS.radius};
+ const depth=profileWidth!==undefined&&optics?.family==="metal"?4*profileWidth/370:JCARD_MATERIAL_METRICS.depth;
+ return {...edge,depth,radius:JCARD_MATERIAL_METRICS.radius};
 }
 /** Project the near cut edge around the same origin and perspective as the face. */
 export function paperEdgeProjection(angle:number,width:number,height:number,topInset:number,depth=JCARD_PAPER_DEPTH,radius=30){
