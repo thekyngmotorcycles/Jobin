@@ -32,7 +32,7 @@ export const jcardSurfaceMetrics={
  lightHeight:330, darkHeight:400, compactHeightExtra:8,
  maxFontScale:1.3, fontScaleExtra:40, radius:JCARD_MATERIAL_METRICS.radius,
 } as const;
-export const JCARD_PROFILE_FACE_RADIUS=14;
+export const JCARD_PROFILE_FACE_RADIUS=12;
 const profileReference={viewport:402,width:370,height:232,photoWidth:86};
 export function jcardProfileScale(viewportWidth:number){
  return Math.min(Math.max(0,viewportWidth)/profileReference.viewport,jcardSurfaceMetrics.maxWidth/profileReference.width);
@@ -42,11 +42,12 @@ export function jcardPersonalProfileMetrics(cardWidth:number){
  const step=cardWidth>=408?2:cardWidth>=358?1:0;
  const scale=cardWidth/profileReference.width;
  return {
-  step,subtitle:12+step,subtitleLine:16+step,profession:13+step,professionIcon:17+step,
+  step,subtitle:Math.max(11,14*scale),subtitleLine:Math.max(14,17*scale),
+  profession:Math.max(12,14.5*scale),professionIcon:Math.max(12,14*scale),
   count:13+Math.max(0,step-1),countLabel:9+Math.max(0,step-1),countWidth:194*scale,countGap:2*scale,countDrop:3*scale,
-  pill:11+step,pillLine:14+step,horizontalPadding:16*scale,rowGap:6*scale,
-  experienceInset:26*scale,experienceBottom:16*scale,experienceValue:16*scale,experienceValueLine:18*scale,
-  experienceLabel:10*scale,experienceLabelLine:12*scale,
+  pill:11+step,pillLine:14+step,horizontalPadding:16*scale,rowGap:4*scale,
+  experienceInset:26*scale,experienceBottom:20*scale,experienceValue:18*scale,experienceValueLine:20*scale,
+  experienceLabel:Math.max(9,10.5*scale),experienceLabelLine:Math.max(11,12*scale),
  } as const;
 }
 export function jcardProfileBodyHeight(width:number){
@@ -59,14 +60,14 @@ export function jcardSurfaceSize(args:{screenWidth:number;measuredWidth?:number;
  const compact=width<m.compactThreshold;
  const height=args.profile?jcardProfileBodyHeight(width):(args.theme==="light"?m.lightHeight:m.darkHeight)+(compact?m.compactHeightExtra:0)+
   Math.round(Math.max(0,Math.min(args.fontScale,m.maxFontScale)-1)*m.fontScaleExtra);
- return {width,height,inset,compact,radius:args.profile?JCARD_PROFILE_FACE_RADIUS:m.radius};
+ return {width,height,inset,compact,radius:args.profile?JCARD_PROFILE_FACE_RADIUS*width/profileReference.width:m.radius};
 }
 export function jcardProfilePortraitMetrics(cardWidth:number){
  const scale=cardWidth/profileReference.width;
  const width=profileReference.photoWidth*scale;
  const height=Math.round(profileReference.photoWidth*JCARD_PERSONAL_PORTRAIT_HEIGHT_RATIO)*scale;
  const overlap=height/4;
- return {width,height,overlap,inset:14*scale,radius:14*scale,cardWidth};
+ return {width,height,overlap,inset:14*scale,radius:14*scale,cardWidth,faceRadius:JCARD_PROFILE_FACE_RADIUS*scale};
 }
 export type JCardProfilePortraitMetrics=ReturnType<typeof jcardProfilePortraitMetrics>;
 /** Uploaded covers keep the original 5:2 crop. The profile uses a shorter viewport. */
@@ -80,12 +81,15 @@ export function jcardProfileCoverGeometry(coverWidth:number,portrait:JCardProfil
 /** The business controls take their proportions from the same profile reference. */
 export function jcardBusinessProfileMetrics(cardWidth:number){
  const scale=cardWidth/profileReference.width;
- return {inset:12*scale,logoSize:50*scale,logoRadius:9*scale,logoRight:18*scale,logoBottom:12*scale,
-  contactSize:40*scale,contactRadius:9*scale,contactIcon:22*scale,contactGap:16*scale,
-  tenureSize:12*scale,tenureLine:14*scale,tenureLeft:28*scale,tenureBottom:20*scale,
-  categorySize:15*scale,categoryLine:18*scale,categoryIcon:15*scale,
-  reviewSize:13*scale,reviewLine:16*scale,reviewIcon:12*scale,
-  touchSize:Math.max(JOBEEN_CONTROL.touchTarget,48*scale)};
+ const contactSize=44*scale;
+ const touchSize=Math.max(JOBEEN_CONTROL.touchTarget,contactSize);
+ return {inset:12*scale,logoSize:60*scale,logoRadius:8*scale,logoRight:16*scale,logoBottom:16*scale,
+  contactSize,contactRadius:8*scale,contactIcon:24*scale,touchSize,
+  // The requested gap is measured between the painted squares.
+  contactGap:Math.max(0,contactSize+24*scale-touchSize),
+  tenureSize:Math.max(11,13*scale),tenureLine:Math.max(14,16*scale),tenureLeft:16*scale,tenureBottom:20*scale,
+  categorySize:Math.max(12,15*scale),categoryLine:Math.max(15,18*scale),categoryIcon:Math.max(12,13*scale),
+  reviewSize:13*scale,reviewLine:16*scale,reviewIcon:12*scale};
 }
 /** Centered identity with a fixed number of lines. */
 export function jcardProfileIdentitySpace(portrait:JCardProfilePortraitMetrics,fontScale:number,side:"personal"|"business"="personal"){
@@ -95,10 +99,10 @@ export function jcardProfileIdentitySpace(portrait:JCardProfilePortraitMetrics,f
  const business=jcardBusinessProfileMetrics(portrait.cardWidth);
  const subtitleSize=side==="personal"?personal.subtitle:business.categorySize;
  const subtitleLine=side==="personal"?personal.subtitleLine:business.categoryLine;
- const lineHeight=max+3;
  const textScale=Math.min(2,scale);
+ const lineHeight=max+(textScale>1.5?1.5:3)*portrait.cardWidth/profileReference.width;
  const nameHeight=Math.ceil(lineHeight*textScale),subtitleHeight=Math.ceil(subtitleLine*textScale);
- const paddingTop=textScale>1.5?2:personal.rowGap,paddingBottom=2;
+ const paddingTop=textScale>1.5?0:personal.rowGap,paddingBottom=textScale>1.5?0:2;
  const paddingLeft=side==="personal"?personal.horizontalPadding:business.inset;
  const paddingRight=paddingLeft;
  const height=paddingTop+nameHeight+subtitleHeight+paddingBottom;
@@ -106,20 +110,33 @@ export function jcardProfileIdentitySpace(portrait:JCardProfilePortraitMetrics,f
   paddingTop,paddingBottom,nameHeight,subtitleHeight,subtitleSize,subtitleLine,lineHeight,width:Math.max(1,portrait.cardWidth-paddingLeft-paddingRight-2),
   minHeight:height};
 }
-/** Place the reference's rows by proportion, then fit their measured text budgets. */
-export function jcardBusinessProfileRows(portrait:JCardProfilePortraitMetrics,fontScale:number){
- const {cardWidth}=portrait;
- const height=jcardProfileBodyHeight(cardWidth);
- const m=jcardBusinessProfileMetrics(cardWidth);
+/** Reserve the experience footer even when it is hidden so the identity stays fixed. */
+export function jcardPersonalIdentityTop(portrait:JCardProfilePortraitMetrics,fontScale:number){
+ const scale=portrait.cardWidth/profileReference.width;
+ const metrics=jcardPersonalProfileMetrics(portrait.cardWidth);
+ const textScale=Math.min(2,fontScale);
+ const footerHeight=metrics.experienceBottom+(metrics.experienceValueLine+metrics.experienceLabelLine)*textScale;
+ const identityHeight=jcardProfileIdentitySpace(portrait,fontScale).minHeight;
+ return Math.max(0,Math.min(53*scale,
+  jcardProfileBodyHeight(portrait.cardWidth)-footerHeight-identityHeight-JOBEEN_CONTROL.touchTarget));
+}
+
+/** Place painted controls at the reference center and reflow when text is enlarged. */
+export function jcardBusinessProfileRows(portrait:JCardProfilePortraitMetrics,fontScale:number,showReviews:boolean){
+ const scale=portrait.cardWidth/profileReference.width;
+ const height=jcardProfileBodyHeight(portrait.cardWidth);
+ const m=jcardBusinessProfileMetrics(portrait.cardWidth);
  const identityHeight=jcardProfileIdentitySpace(portrait,fontScale,"business").minHeight;
  const textScale=Math.min(2,fontScale);
- const reviewHeight=Math.ceil(m.reviewLine*textScale);
- const gap=2*cardWidth/profileReference.width;
- const desiredContact=height*.684-m.touchSize/2;
+ const reviewHeight=showReviews?Math.ceil(m.reviewLine*textScale):0;
+ const gap=4*scale;
+ const desiredContact=142*scale-m.touchSize/2;
  const footerLimit=height-m.tenureBottom-m.tenureLine*textScale-(m.touchSize+m.contactSize)/2;
- const contactTop=Math.max(identityHeight+reviewHeight+2*gap,Math.min(desiredContact,footerLimit));
- const reviewTop=Math.max(identityHeight+gap,Math.min(height*.503-reviewHeight/2,contactTop-reviewHeight-gap));
- const identityTop=Math.max(0,Math.min(height*.188,reviewTop-identityHeight-gap));
+ const reservedHeight=identityHeight+reviewHeight+(showReviews?2:1)*gap;
+ const contactTop=Math.max(reservedHeight,Math.min(desiredContact,footerLimit));
+ const reviewTop=Math.max(identityHeight+gap,Math.min(104*scale,contactTop-reviewHeight-gap));
+ const identityLimit=showReviews?reviewTop:contactTop;
+ const identityTop=Math.max(0,Math.min(45*scale,identityLimit-identityHeight-gap));
  return {identityTop,reviewTop,contactTop};
 }
 export const proficiencyColors = {low:'#d84b54',middle:'#e4af42',high:'#219765'};

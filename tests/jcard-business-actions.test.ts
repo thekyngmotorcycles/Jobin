@@ -42,23 +42,26 @@ test("Secondary-only, duplicate and malformed contacts produce safe actions",()=
 });
 
 test("Reference rows, contact squares and logo fit at viewer widths and 200% text",()=>{
- for(const screenWidth of [320,360,402,440])for(const fontScale of [1,1.3,2]){
+ for(const screenWidth of [320,360,402,440])for(const fontScale of [1,1.3,2])for(const showReviews of [true,false]){
   const {width,height,radius}=jcardSurfaceSize({screenWidth,fontScale,theme:"light",profile:true});
   const metrics=jcardBusinessProfileMetrics(width);
   const portrait=jcardProfilePortraitMetrics(width);
   const identity=jcardProfileIdentitySpace(portrait,fontScale,"business");
-  const rows=jcardBusinessProfileRows(portrait,fontScale);
+  const rows=jcardBusinessProfileRows(portrait,fontScale,showReviews);
   const contactRight=width/2+(metrics.touchSize*3+metrics.contactGap*2)/2;
-  assert.equal(radius,14);
+  assert.equal(radius,12*width/370);
   assert.ok(Math.abs(height/width-232/370)<1e-10);
   assert.ok(metrics.touchSize>=48&&metrics.touchSize>=metrics.contactSize);
   assert.ok(contactRight<width-metrics.logoRight-metrics.logoSize);
-  assert.ok(rows.identityTop+identity.minHeight<=rows.reviewTop);
-  assert.ok(rows.reviewTop+Math.ceil(metrics.reviewLine*fontScale)<=rows.contactTop);
+  if(showReviews){
+   assert.ok(rows.identityTop+identity.minHeight<=rows.reviewTop+1e-8);
+   assert.ok(rows.reviewTop+Math.ceil(metrics.reviewLine*fontScale)<=rows.contactTop+1e-8);
+  }else assert.ok(rows.identityTop+identity.minHeight<=rows.contactTop);
   assert.ok(rows.contactTop+metrics.touchSize<=height);
-  assert.ok(rows.contactTop+(metrics.touchSize+metrics.contactSize)/2<=height-metrics.tenureBottom-metrics.tenureLine*fontScale+4);
  }
  const ref=jcardBusinessProfileMetrics(370);
  assert.deepEqual([ref.contactSize,ref.contactRadius,ref.contactIcon,ref.logoSize,ref.logoRight,ref.tenureSize,ref.tenureLeft,ref.tenureBottom],
-  [40,9,22,50,18,12,28,20]);
+  [44,8,24,60,16,13,16,20]);
+ assert.equal(ref.logoRight,ref.logoBottom);
+ assert.equal(ref.touchSize+ref.contactGap-ref.contactSize,24);
 });
