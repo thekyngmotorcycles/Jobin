@@ -1,3 +1,4 @@
+import {normalizeJCardEngraving,type JCardEngraving} from "../theme/jcard-engraving";
 import {requireSupabase,supabase} from "./supabase";
 import {createBusinessSessionMemory} from "./business-session-memory";
 import {sessionMarkerKey} from "./session-lifetime";
@@ -17,10 +18,12 @@ export type SavedJCard={
  /** Public portrait/logo reference only; never persisted in saved-card metadata. */
  avatarRef?:string;
  backgroundId?:JCardPremiumBackgroundId;
+ engraving?:JCardEngraving;
+ businessReviews?:{rating:number|null;count:number};
  note?:string;groups?:string[];tags?:string[];manualRank?:number|null;openCount?:number;lastOpenedAt?:string|null;
 };
 
-type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null;avatar_ref?:string|null;background_id?:string|null};
+type SavedRow={saver_id:string;target_id:string;card_side:SavedJCardSide;favorite:boolean;created_at:string;title:string;subtitle:string;available:boolean;profession_code?:string|null;profession_label?:string|null;category_code?:string|null;work_status?:string|null;avatar_ref?:string|null;background_id?:string|null;engraving_id?:string|null;business_review_rating?:number|null;business_review_count?:number|null};
 const walletMemory=createBusinessSessionMemory<DeltaEntry<SavedRow&WalletMetadata>[]>();
 const walletPresentation=createBusinessSessionMemory<{items:SavedJCard[];verifiedAt:number}>();
 let walletGeneration=0;
@@ -150,9 +153,14 @@ export async function listSavedJCards(expectedOwner:string,expectedScope:Message
   walletMemory.clear();
   if(!walletRpcMissing(delta.error))throw Error(delta.error.message||"No se pudo verificar tus JCards.");
  }
- let previewRequest=db.rpc("jobeen_saved_jcard_previews_v4");
+ let previewRequest=db.rpc("jobeen_saved_jcard_previews_v5");
  let {data,error}=await (only?previewRequest.eq("target_id",only.targetId).eq("card_side",only.side):previewRequest);
  await assertMessageScope(scope);
+ if(walletRpcMissing(error)){
+  previewRequest=db.rpc("jobeen_saved_jcard_previews_v4");
+  ({data,error}=await (only?previewRequest.eq("target_id",only.targetId).eq("card_side",only.side):previewRequest));
+  await assertMessageScope(scope);
+ }
  if(walletRpcMissing(error)){
   previewRequest=db.rpc("jobeen_saved_jcard_previews_v3");
   ({data,error}=await (only?previewRequest.eq("target_id",only.targetId).eq("card_side",only.side):previewRequest));
@@ -185,6 +193,9 @@ function mapSavedRow(item:SavedRow,metadata?:WalletMetadata):SavedJCard{
   subtitle:!item.available?"El propietario ocultó la tarjeta o la cuenta ya no está disponible.":item.subtitle,
   available:item.available===true,
   ...(item.available===true&&typeof item.background_id==="string"&&getPremiumBackground(item.background_id)?{backgroundId:item.background_id as JCardPremiumBackgroundId}:{}),
+  ...(item.available===true&&{engraving:normalizeJCardEngraving(item.engraving_id)}),
+  ...(item.available===true&&item.card_side==="business"&&typeof item.business_review_count==="number"&&Number.isSafeInteger(item.business_review_count)&&item.business_review_count>=0&&
+   {businessReviews:{rating:typeof item.business_review_rating==="number"?item.business_review_rating:null,count:item.business_review_count}}),
   avatarRef:item.available===true&&typeof item.avatar_ref==="string"&&item.avatar_ref.trim()?item.avatar_ref:undefined,
   ...(item.available===true&&item.card_side==="personal"?{professionCode:item.profession_code||undefined,professionLabel:item.profession_label||undefined,categoryCode:item.category_code||undefined,workStatus:item.work_status==="ACTIVE"||item.work_status==="AVAILABLE"?item.work_status:undefined}:{})
  };

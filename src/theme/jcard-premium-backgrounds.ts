@@ -37,15 +37,17 @@ export const JCARD_METAL_BACKGROUNDS=[
  {id:"metal-graphite",name:"Graphite Metal",...materialPigment("metal-graphite"),pattern:"metal-brushed",shadow:0.28},
  {id:"metal-titanium-gold",name:"Titanium Gold",...materialPigment("metal-titanium-gold"),pattern:"metal-brushed",shadow:0.22},
  {id:"metal-black-satin",name:"Black Metal Satin",...materialPigment("metal-black-satin"),pattern:"metal-satin",shadow:0.3},
- {id:"metal-gunmetal-edge",name:"Gunmetal Edge",...materialPigment("metal-gunmetal-edge"),pattern:"metal-edge",shadow:0.27},
+ {id:"metal-brushed-copper",name:"Brushed Copper",...materialPigment("metal-brushed-copper"),pattern:"metal-brushed",shadow:0.24},
+ {id:"metal-rose-gold",name:"Rose Gold Metal",...materialPigment("metal-rose-gold"),pattern:"metal-brushed",shadow:0.22},
 ] as const;
+const legacyMetal={id:"metal-gunmetal-edge",name:"Gunmetal Edge",...materialPigment("metal-gunmetal-edge"),pattern:"metal-edge",shadow:0.27} as const;
 export const JCARD_CLASSIC_RELIEF={
  light:["rgba(255,255,255,0.18)","rgba(255,255,255,0)","rgba(0,0,0,0.07)"],
  dark:["rgba(255,255,255,0.12)","rgba(255,255,255,0)","rgba(0,0,0,0.15)"],
 } as const;
-export type JCardPremiumBackgroundId=typeof JCARD_PAPER_BACKGROUNDS[number]["id"]|typeof JCARD_PREMIUM_BACKGROUNDS[number]["id"]|typeof JCARD_CLASSIC_BACKGROUNDS[number]["id"]|typeof JCARD_NO_BACKGROUND["id"]|typeof JCARD_FINISH_BACKGROUNDS[number]["id"]|typeof JCARD_PLASTIC_BACKGROUNDS[number]["id"]|typeof JCARD_METAL_BACKGROUNDS[number]["id"];
+export type JCardPremiumBackgroundId=typeof JCARD_PAPER_BACKGROUNDS[number]["id"]|typeof JCARD_PREMIUM_BACKGROUNDS[number]["id"]|typeof JCARD_CLASSIC_BACKGROUNDS[number]["id"]|typeof JCARD_NO_BACKGROUND["id"]|typeof JCARD_FINISH_BACKGROUNDS[number]["id"]|typeof JCARD_PLASTIC_BACKGROUNDS[number]["id"]|typeof JCARD_METAL_BACKGROUNDS[number]["id"]|typeof legacyMetal["id"];
 export const JCARD_DEFAULT_BACKGROUND_ID="original" as const;
-const backgrounds=[...JCARD_CLASSIC_BACKGROUNDS,...JCARD_PREMIUM_BACKGROUNDS,...JCARD_FINISH_BACKGROUNDS,...JCARD_PAPER_BACKGROUNDS,JCARD_NO_BACKGROUND,...JCARD_PLASTIC_BACKGROUNDS,...JCARD_METAL_BACKGROUNDS];
+const backgrounds=[...JCARD_CLASSIC_BACKGROUNDS,...JCARD_PREMIUM_BACKGROUNDS,...JCARD_FINISH_BACKGROUNDS,...JCARD_PAPER_BACKGROUNDS,JCARD_NO_BACKGROUND,...JCARD_PLASTIC_BACKGROUNDS,...JCARD_METAL_BACKGROUNDS,legacyMetal];
 const backgroundById=new Map<string,typeof backgrounds[number]>(backgrounds.map(item=>[item.id,item]));
 export function getPremiumBackground(id:string){return backgroundById.get(id)??null;}
 
@@ -76,7 +78,7 @@ export const JCARD_DEFAULT_RELIEF_COLORS = {
 export const JCARD_FREE_IDS=["original","paper-light","paper-dark","paper-linen","paper-kraft","paper-sand","paper-slate"] as const;
 /** New selections only: keep legacy definitions in getPremiumBackground so
  * previously saved own/public JCards and Wallet previews remain unchanged.
- * All fifteen material choices were approved by the owner on 2026-12-01. */
+ * The current metal row excludes the saved-only Gunmetal Edge. */
 export const JCARD_BACKGROUND_GROUPS=[
  {label:"Papel",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_PAPER_BACKGROUNDS.filter(item=>item.id!=="paper-sand"&&item.id!=="paper-slate")]},
  {label:"Plástico duro",access:"Plan intermedio",items:JCARD_PLASTIC_BACKGROUNDS},

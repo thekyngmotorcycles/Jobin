@@ -15,15 +15,18 @@ export const jcardMaterialFinishes={
  "plastic-smoke-black":{family:"plastic",base:"#272D33",ink:"#F4F5F7",line:"#626B73",sheen:.39,roughness:.23,grain:.02,direction:0,seed:5},
  "plastic-satin-blue":{family:"plastic",base:"#385E88",ink:"#FFFFFF",line:"#7391B3",sheen:.21,roughness:.56,grain:.05,direction:.15,seed:6},
  "plastic-brushed-polymer":{family:"plastic",base:"#646F73",ink:"#FFFFFF",line:"#AAB5B8",sheen:.17,roughness:.65,grain:.13,direction:.75,seed:7},
- "metal-brushed-silver":{family:"metal",base:"#B8BDC2",ink:"#20252A",line:"#858E95",sheen:.40,roughness:.32,grain:.23,direction:1,seed:8},
- "metal-graphite":{family:"metal",base:"#4A4F55",ink:"#FFFFFF",line:"#8B9299",sheen:.26,roughness:.45,grain:.20,direction:.90,seed:9},
- "metal-titanium-gold":{family:"metal",base:"#BCA76B",ink:"#140E07",line:"#84703D",sheen:.48,roughness:.24,grain:.17,direction:.73,seed:10},
- "metal-black-satin":{family:"metal",base:"#222427",ink:"#F5F5F7",line:"#65686E",sheen:.24,roughness:.71,grain:.14,direction:.59,seed:11},
+ "metal-brushed-silver":{family:"metal",base:"#B1B9C1",ink:"#19232D",line:"#7D8994",sheen:.43,roughness:.29,grain:.17,direction:1,seed:8},
+ "metal-graphite":{family:"metal",base:"#434950",ink:"#FFFFFF",line:"#78848F",sheen:.31,roughness:.42,grain:.16,direction:.92,seed:9},
+ "metal-titanium-gold":{family:"metal",base:"#B8A166",ink:"#1B1208",line:"#867044",sheen:.43,roughness:.24,grain:.14,direction:.82,seed:10},
+ "metal-black-satin":{family:"metal",base:"#212326",ink:"#F5F5F7",line:"#515861",sheen:.23,roughness:.68,grain:.14,direction:.79,seed:11},
  "metal-gunmetal-edge":{family:"metal",base:"#626C76",ink:"#FFFFFF",line:"#9AA5B0",sheen:.34,roughness:.39,grain:.21,direction:.93,seed:12},
+ "metal-brushed-copper":{family:"metal",base:"#BC8A6B",ink:"#1B120C",line:"#8B573B",sheen:.40,roughness:.40,grain:.16,direction:.96,seed:13},
+ "metal-rose-gold":{family:"metal",base:"#C69B99",ink:"#332020",line:"#95686B",sheen:.37,roughness:.32,grain:.13,direction:.87,seed:14},
 } as const satisfies Record<string,Material>;
 export type JCardRenderedMaterial=keyof typeof jcardMaterialFinishes;
 export function materialSurfaceVersion(id:JCardRenderedMaterial){
- return jcardMaterialFinishes[id].family==="metal"?2:1;
+ if(id==="metal-gunmetal-edge")return 2;
+ return jcardMaterialFinishes[id].family==="metal"?3:1;
 }
 export function isRenderedMaterial(id:string):id is JCardRenderedMaterial{
  return Object.prototype.hasOwnProperty.call(jcardMaterialFinishes,id);
@@ -55,11 +58,18 @@ export function materialInk(id:string,role:JCardInkRole){
  switch(cardMaterial(id)){
   case "paper":return (role==="primary"||role==="identity")?(id==="paper-kraft"||id==="paper-dark"?warmFoil:foil):pressed;
   case "plastic":return id==="plastic-frost-clear"?frost:polymer;
-  case "metal":return id==="metal-titanium-gold"?goldEtch:id==="metal-brushed-silver"?silverEtch:graphiteEtch;
+  case "metal":
+   if(id==="metal-brushed-copper"||id==="metal-rose-gold")return;
+   return id==="metal-titanium-gold"?goldEtch:id==="metal-brushed-silver"?silverEtch:graphiteEtch;
  }
 }
 export function materialOpticalEdges(id:string){
  const kind=cardMaterial(id);
+ if(kind==="metal"&&id!=="metal-gunmetal-edge"){
+  const warm=id==="metal-titanium-gold"||id==="metal-brushed-copper"||id==="metal-rose-gold";
+  return {highlight:warm?"rgba(255,232,216,0.64)":"rgba(224,235,248,0.59)",shade:"rgba(10,14,19,0.62)",
+   backing:isRenderedMaterial(id)?jcardMaterialFinishes[id].line:undefined};
+ }
  return {
   highlight:kind==="paper"?softLight:light,
   shade,

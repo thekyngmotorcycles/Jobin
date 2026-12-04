@@ -6,18 +6,18 @@ import {isRenderedMaterial,jcardMaterialFinishes,materialSurfaceVersion,material
 import {createMaterialCache,createMaterialDecodeQueue,materialDetailKey,materialPresentation,MATERIAL_DETAIL_SIZE,MATERIAL_PREVIEW_SIZE} from "../src/lib/jcard-material-cache.ts";
 
 const path=(name:string)=>readFileSync(name,"utf8");
-test("The three groups each offer five materials and retired styles still resolve",()=>{
+test("Six selectable metals and saved-only styles remain distinct",()=>{
  const groups=JCARD_BACKGROUND_GROUPS;
- assert.deepEqual(groups.map(group=>group.items.length),[5,5,5]);
+ assert.deepEqual(groups.map(group=>group.items.length),[5,5,6]);
  assert.deepEqual(groups[0].items.map(item=>item.id),["original","paper-light","paper-dark","paper-linen","paper-kraft"]);
- for(const id of ["paper-sand","paper-slate","classic-navy","finish-black-titanium"]){
+ for(const id of ["paper-sand","paper-slate","classic-navy","finish-black-titanium","metal-gunmetal-edge"]){
   assert.ok(getPremiumBackground(id));
   assert.ok(groups.every(group=>group.items.every(item=>item.id!==id)));
  }
  assert.ok(groups[0].items.every(item=>!isPremiumBackground(item.id)));
  assert.ok(groups.slice(1).every(group=>group.items.every(item=>isPremiumBackground(item.id))));
- const sql=path("supabase/security-review/jcard-material-engine.sql");
- const previous=path("supabase/security-review/jcard-material-backgrounds.sql");
+ const sql=path("supabase/security-review/jcard-metal-refinement.sql");
+ const previous=path("supabase/security-review/jcard-material-engine.sql");
  for(const id of previous.match(/'[^']+'/g)??[])assert.ok(sql.includes(id));
  for(const {items} of groups)for(const {id} of items)assert.ok(sql.includes("'"+id+"'"));
  assert.doesNotMatch(sql,/disable row level|grant |delete from|update public/i);
@@ -25,6 +25,11 @@ test("The three groups each offer five materials and retired styles still resolv
 
 test("New materials ship two complete WebP sizes and a matching inline fallback",()=>{
  const sources=path("src/theme/jcard-material-assets.ts");
+ assert.equal(materialSurfaceVersion("metal-gunmetal-edge"),2);
+ for(const id of ["metal-brushed-copper","metal-rose-gold"] as const){
+  assert.equal(materialSurfaceVersion(id),3);
+  assert.equal(materialInk(id,"identity"),undefined);
+ }
  let total=0;
  for(const id of Object.keys(jcardMaterialFinishes)){
   const definition=sources.split('\n').find(row=>row.trimStart().startsWith('"'+id+'":'));
@@ -94,7 +99,7 @@ test("Obsolete jobs skip decoding, active consumers share one result, and cancel
  assert.deepEqual(published,["active:metal","second active:metal"]);
 });
 
-test("All 24 exported surfaces preserve 4.5:1 contrast with their information ink",async()=>{
+test("All exported surfaces preserve 4.5:1 contrast with their information ink",async()=>{
  const {default:initialize}=await import("canvaskit-wasm");
  const skia=await initialize();
  const channel=Array.from({length:256},(_,i)=>i<=10?i/255/12.92:Math.pow((i/255+.055)/1.055,2.4));
@@ -141,4 +146,31 @@ test("Paper Light name-only foil has a distinct polished lip and keeps readable 
  assert.match(path("src/components/JCardProfileIdentity.tsx"),/inkRole="identity"/);
  assert.match(path("src/components/SavedJCardsGallery.tsx"),/compact=\{!expanded\} inkRole="identity"/);
  assert.match(path("src/components/JCardMaterialDetails.tsx"),/id==="paper-light"&&role==="identity"/);
+});
+
+test("Approved reliefs cover ten geometries, both faces and six metals with one cached bitmap per combination",async()=>{
+ const {createHash}=await import("node:crypto");
+ const {JCARD_ENGRAVINGS,normalizeJCardEngraving}=await import("../src/theme/jcard-engraving.ts");
+ const contour=readFileSync("assets/jcard/engravings/catalog.svg");
+ assert.equal(createHash("sha256").update(contour).digest("hex"),"8ed4baf56f919faa873c5108898f1f22b758af96b5d1f50d00915bed2d98664c");
+ assert.doesNotMatch(contour.toString(),/<text|<image|<script/);
+ assert.deepEqual(JCARD_ENGRAVINGS.map(option=>option.id),["none","a2","b1","c1","d3","e1","f","g","h1","i","j1"]);
+ assert.equal(normalizeJCardEngraving("unknown"),"none");
+ const bindings=path("src/theme/jcard-engraving-assets.ts");
+ const imported=[...bindings.matchAll(/require\("\.\.\/\.\.\/(assets\/jcard\/engravings\/[^"]+\.webp)"\)/g)].map(match=>match[1]);
+ assert.equal(imported.length,120);
+ const byMetal=JCARD_BACKGROUND_GROUPS[2].items.map(item=>imported.filter(asset=>asset.includes("/"+item.id+"-")).length);
+ assert.deepEqual(byMetal,[20,20,20,20,20,20]);
+ let total=0;
+ for(const file of new Set(imported)){
+  const bytes=readFileSync(file);
+  assert.equal(bytes.subarray(0,4).toString(),"RIFF");
+  assert.equal(bytes.subarray(8,16).toString(),"WEBPVP8X");
+  assert.ok(bytes[20]&16,"relief has an alpha channel");
+  assert.equal(bytes.readUIntLE(24,3)+1,432);
+  assert.equal(bytes.readUIntLE(27,3)+1,272);
+  total+=bytes.length;
+ }
+ assert.ok(total<600*1024,"overlays stay below 600 KiB");
+ assert.ok(!bindings.includes("metal-gunmetal-edge"));
 });

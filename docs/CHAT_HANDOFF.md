@@ -1,5 +1,13 @@
 # Jobin — continuidad de OTA compatible
 
+## Cierre de JCards — grabados y reseñas (2026-12-04)
+
+El PR #239 conserva el refinamiento de `dc5f0eea` y añade los diez grabados exactos por cara, seis pigmentos metálicos y la opción «Sin grabado». Reseñas independientes, ocultas en la JCard y Wallet por defecto, con lista paginada en Acerca de. Los dos SQL candidatos requieren autorización alojada antes del guardado. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md. Integración, publicación y revisión física pendientes.
+
+## JCards — refinamiento metálico (2026-12-04)
+
+Rama `fix/jcard-metal-refinement` desde `8989601d`. Contorno 370:232 y composición de Negocio ajustada a las referencias. Nuevos Brushed Copper y Rose Gold Metal, superficies v3 para los seis seleccionables y Gunmetal Edge para selecciones guardadas. El CHECK v5 candidato necesita autorización separada en Supabase alojado. Integración y publicación pendientes de aprobación. Consultar las pruebas en `docs/DEVELOPMENT_STATUS.md`.
+
 ## Perfil — opción A de Personal y cierre de Negocio (2026-12-04)
 
 Rama `fix/profile-jcard-final-layout` desde `0ffc91f9`. Perfil y Apariencia usan proporción 370:232. Ambas caras centran su nombre con la insignia a la derecha. Personal refuerza el nombre y muestra experiencia opcional en dos líneas. Negocio compacta las reseñas y afina los recuadros de contacto. El retrato exterior sigue fijo. La migración `20261203231010` del PR #234 está alojada y verificada. Integración y publicación del cierre pendientes de autorización. STREAM-UI sigue pendiente.
