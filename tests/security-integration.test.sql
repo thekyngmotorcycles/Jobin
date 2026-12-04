@@ -178,6 +178,17 @@ begin
  exception when check_violation then null; end;
 end $material$;
 select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'invalid material cannot overwrite last valid selection');
+reset role;
+\ir ../supabase/security-review/jcard-metal-refinement.sql
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'retired Gunmetal survives adding new metals');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-brushed-copper');
+select pg_temp.combined_assert((select background_id='metal-brushed-copper' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'Copper publishes for the owner');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-rose-gold');
+select pg_temp.combined_assert((select background_id='metal-rose-gold' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'Rose Gold publishes for the owner');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','classic-navy');
+
 
 
 reset role;

@@ -2,7 +2,7 @@ export const JCARD_NAME_BADGE_WIDTH=19;
 export const JCARD_NAME_BADGE_GAP=4;
 export const JCARD_NAME_BADGE_SPACE=JCARD_NAME_BADGE_WIDTH+JCARD_NAME_BADGE_GAP;
 export const JCARD_PROFILE_NAME_MAX=20;
-export const jcardProfileNameLimits=(cardWidth:number,side:"personal"|"business"="personal")=>({max:side==="personal"?17+(cardWidth>=408?2:cardWidth>=358?1:0):15,min:13});
+export const jcardProfileNameLimits=(cardWidth:number,side:"personal"|"business"="personal")=>({max:side==="personal"?17+(cardWidth>=408?2:cardWidth>=358?1:0):Math.max(17,Math.round(23*cardWidth/370)),min:13});
 /** Initial width estimate; native Text enforces final available width. */
 export function estimateJCardNameWidth(value:string,size:number,scale:number){
  return Array.from(value).reduce((sum,c)=>sum+(/\s/u.test(c)?0.28:/[ilIíìï.,'!|]/u.test(c)?0.29:/[MW@%&]/u.test(c)?0.88:/[A-ZÁÉÍÓÚÑ]/u.test(c)?0.69:/[mw]/u.test(c)?0.8:/[\u0300-\u036f]/u.test(c)?0:/[^\u0000-\u024f]/u.test(c)?1:0.57),0)*size*Math.max(1,scale);

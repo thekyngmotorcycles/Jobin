@@ -3,7 +3,7 @@ import test from "node:test";
 import {visibleBusinessCardContacts} from "../src/lib/jcard-business-actions.ts";
 import type {BusinessCardData} from "../src/lib/jcard";
 import {
- jcardBusinessProfileMetrics,jcardProfileIdentitySpace,jcardProfilePortraitMetrics,jcardSurfaceSize,
+ jcardBusinessProfileMetrics,jcardBusinessProfileRows,jcardProfileIdentitySpace,jcardProfilePortraitMetrics,jcardSurfaceSize,
 } from "../src/theme/jcard.ts";
 
 const business:BusinessCardData={
@@ -41,19 +41,24 @@ test("Secondary-only, duplicate and malformed contacts produce safe actions",()=
  assert.equal(secondary.map,null);
 });
 
-test("Engraved squares and the logo stay separate at viewer widths with text at 200%",()=>{
+test("Reference rows, contact squares and logo fit at viewer widths and 200% text",()=>{
  for(const screenWidth of [320,360,402,440])for(const fontScale of [1,1.3,2]){
   const {width,height,radius}=jcardSurfaceSize({screenWidth,fontScale,theme:"light",profile:true});
   const metrics=jcardBusinessProfileMetrics(width);
-  const identity=jcardProfileIdentitySpace(jcardProfilePortraitMetrics(width),fontScale,"business");
+  const portrait=jcardProfilePortraitMetrics(width);
+  const identity=jcardProfileIdentitySpace(portrait,fontScale,"business");
+  const rows=jcardBusinessProfileRows(portrait,fontScale);
   const contactRight=width/2+(metrics.touchSize*3+metrics.contactGap*2)/2;
   assert.equal(radius,14);
   assert.ok(Math.abs(height/width-232/370)<1e-10);
   assert.ok(metrics.touchSize>=48&&metrics.touchSize>=metrics.contactSize);
-  assert.ok(contactRight<width-metrics.inset-metrics.logoSize);
-  assert.ok(height-metrics.inset-metrics.logoSize/2>=identity.minHeight+Math.max(13,14*fontScale)+metrics.touchSize);
-  assert.ok((metrics.tenureSize+3)*fontScale<=metrics.logoSize/2);
+  assert.ok(contactRight<width-metrics.logoRight-metrics.logoSize);
+  assert.ok(rows.identityTop+identity.minHeight<=rows.reviewTop);
+  assert.ok(rows.reviewTop+Math.ceil(metrics.reviewLine*fontScale)<=rows.contactTop);
+  assert.ok(rows.contactTop+metrics.touchSize<=height);
+  assert.ok(rows.contactTop+(metrics.touchSize+metrics.contactSize)/2<=height-metrics.tenureBottom-metrics.tenureLine*fontScale+4);
  }
- const iPhone=jcardBusinessProfileMetrics(370);
- assert.deepEqual([iPhone.contactSize,iPhone.contactRadius,iPhone.contactIcon,iPhone.logoSize,iPhone.inset,iPhone.tenureSize,iPhone.tenureLeft,iPhone.tenureBottom],[46,10,22,64,12,11,24,16]);
+ const ref=jcardBusinessProfileMetrics(370);
+ assert.deepEqual([ref.contactSize,ref.contactRadius,ref.contactIcon,ref.logoSize,ref.logoRight,ref.tenureSize,ref.tenureLeft,ref.tenureBottom],
+  [40,9,22,50,18,12,28,20]);
 });

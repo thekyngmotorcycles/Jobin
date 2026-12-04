@@ -153,7 +153,7 @@ test("Responsive identity uses symmetric insets for both faces",async()=>{
    assert.equal(p.paddingLeft,p.paddingRight);
    assert.equal(b.paddingLeft,b.paddingRight);
    const step=width>=408?2:width>=358?1:0;
-   assert.equal(b.nameHeight,Math.ceil(18*fontScale));assert.equal(b.subtitleHeight,Math.ceil(16*fontScale));
+   assert.equal(b.nameHeight,Math.ceil((Math.max(17,Math.round(23*width/370))+3)*fontScale));assert.equal(b.subtitleHeight,Math.ceil(18*(width/370)*fontScale));
    assert.equal(p.nameHeight,Math.ceil((20+step)*fontScale));assert.equal(p.subtitleHeight,Math.ceil((16+step)*fontScale));
    assert.ok(b.width>0&&b.minHeight>=b.nameHeight+b.subtitleHeight);
    assert.ok(p.width>0&&p.minHeight>=p.nameHeight+p.subtitleHeight);
@@ -170,7 +170,7 @@ test("Business profile centers its five-star review row and uses engraved contac
   assert.ok(contacts.includes('"'+icon+'"'));
  }
  assert.ok(card.includes('<JCardProfileIdentity portrait={profilePortrait} side="business"'));
- assert.ok(card.includes('<BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>'));
+ assert.ok(card.includes('<BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary} profileMetrics={metrics}/>'));
  const review=source("src/components/BusinessReviewSummary.tsx");
  assert.ok(review.includes("review.stars.map")&&review.includes('"star-half"')&&review.includes('"star-outline"')&&review.includes("review.countLabel"));
 });

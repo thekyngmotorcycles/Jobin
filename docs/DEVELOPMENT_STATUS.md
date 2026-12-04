@@ -1,5 +1,15 @@
 # Jobin — registro central de desarrollo
 
+## JCards — refinamiento de los metales y composición (2026-12-04)
+
+Base `8989601d` (PR #236), OTA Android `1ca6a9e2-4893-4ba5-bbaf-5699283406b8` y visor en `4273dacc`. Negocio toma las medidas relativas de las referencias adjuntas. Personal conserva la composición aprobada y comparte las superficies. Ambos mantienen el contorno de 370:232. La categoría usa la etiqueta oficial hasta 20 caracteres y su abreviatura existente a partir de 21.
+
+Seis metales seleccionables con reflexión estática y cepillado prerenderizado mediante Skia. Copper y Rose Gold Metal usan sus tintas propias sin grabado. Gunmetal Edge se conserva para tarjetas guardadas. Los doce WebP actualizados suman 150 324 bytes frente a 157 098 de los ocho reemplazados. Se conservan las dos resoluciones, el presupuesto de caché de 10 MiB y los recursos de papel, plástico y Royal Hive.
+
+El candidato [jcard-metal-refinement.sql](../supabase/security-review/jcard-metal-refinement.sql) extiende el CHECK v4 alojado para aceptar dos IDs nuevos. Conserva los IDs históricos, RLS y las funciones vigentes. La secuencia local completa de PostgreSQL 17 comprobó la publicación de ambos fondos y la conservación de Gunmetal Edge. Requiere autorización separada para Supabase alojado antes de entregar el guardado. La reversión del cliente puede conservar el CHECK v5.
+
+Las pruebas de contraste comprueban todos los píxeles de ambas resoluciones a 4,5:1. La validación geométrica cubre anchos de 320 a 440 dp y escala de texto de hasta el 200 %. La revisión física de Android queda pendiente.
+
 ## Perfil — cierre visual de Personal y Negocio (2026-12-04)
 
 Base `0ffc91f9` (PR #234), CI de development y OTA anterior aprobados. El visor sincronizó la base en `1356a409` (PR #235). La migración alojada de privacidad de experiencia `20261203231010` ya está aplicada. [CI de la base](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47251222949) · [Sincronización del visor](https://github.com/thekyngmotorcycles/Jobin/pull/235)

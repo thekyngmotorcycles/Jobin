@@ -158,6 +158,12 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 - Personal da al nombre legal dos puntos más y peso 700. Los contadores bajan 3 dp de referencia, se acercan al retrato y ocupan 194 dp de referencia, adaptados al ancho. La experiencia opcional se lee en dos líneas con la cifra encima y márgenes de referencia de 26 dp a la izquierda y 16 dp abajo. El retrato y los contadores permanecen fijos durante el giro.
 - Negocio conserva la reputación en un bloque centrado con menos separación. Los recuadros de contacto tienen referencia de 46 dp, iconos de 22 dp y contorno de 1 dp con áreas táctiles de al menos 48 dp. El año conserva su dato declarado y toma márgenes de referencia de 24 y 16 dp. El logo se mantiene en su esquina.
 
+### JCards — refinamiento metálico (2026-12-04)
+
+- Ambas caras conservan la relación 370:232. Negocio toma de las referencias de cobre y oro rosa el tamaño relativo del nombre centrado en negrita, la separación de categoría y reseñas, y la posición de contactos, año y logo. Personal mantiene su composición aprobada con el mismo acabado compartido. Se conserva el objetivo táctil mínimo de 48 dp y se redistribuyen las filas con texto ampliado.
+- Mostrar la etiqueta oficial de categoría hasta 20 caracteres. Para etiquetas más largas, utilizar la abreviatura existente de su categoría oficial.
+- Los seis acabados seleccionables son Brushed Silver, Graphite Metal, Titanium Gold, Black Metal Satin, Brushed Copper y Rose Gold Metal. Gunmetal Edge sigue resolviendo en tarjetas guardadas. Los nuevos metales usan su tinta propia, bisel teñido y reflexión estática, con cepillado fino. Los dos acabados nuevos se presentan sin grabado.
+
 ### Ajustes del frente tras la revisión en Jelly 2 (2026-11-26)
 
 - El cuerpo de la JCard se solapa sobre la parte inferior de la portada. Mantener la altura responsiva y la posición del banner, también durante la carga. El solape de la tarjeta y el 25% del retrato son medidas independientes.

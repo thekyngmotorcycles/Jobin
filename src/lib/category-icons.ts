@@ -21,10 +21,25 @@ const CATEGORY_LABELS:Record<string,string>={
  agriculture:"Agricultura",animals:"Animales",arts:"Arte",automotive:"Automotriz",aviation:"Aviación",beauty:"Belleza",business:"Negocios",climate:"Climatización",commerce:"Comercio",construction:"Construcción",design:"Diseño",education:"Educación",engineering:"Ingeniería",fashion:"Moda",health:"Salud",heavy_equipment:"Maquinaria",hospitality:"Gastronomía",hotels:"Hotelería",industry:"Industria",legal:"Legal",logistics:"Logística",maintenance:"Mantenimiento",maritime:"Marítima",motorcycles:"Motocicletas",railway:"Ferroviaria",refrigeration:"Refrigeración",security:"Seguridad",sports:"Deportes",technology:"Tecnología",transport:"Transporte"
 };
 const EXACT_ALIASES:Record<string,string>={climatizacion:"climate",hvac:"climate","climatizacion hvac":"climate","aire acondicionado":"climate","motocicletas y vehiculos recreativos":"motorcycles","comercio y ventas":"commerce",ventas:"commerce","construccion y oficios":"construction","climatizacion y mantenimiento":"maintenance","automotriz y transporte":"transport","oficina y negocios":"business","gastronomia y hoteleria":"hospitality","belleza y cuidado personal":"beauty","arte y espectaculos · oficio profesional contratable":"arts","diseno y oficios creativos":"design","seguridad y servicio publico":"security","industria y campo":"industry","maritima y naval":"maritime","maquinaria pesada":"heavy_equipment","refrigeracion":"refrigeration"};
+// Exact labels currently stored by the business editor from Supabase's public catalog.
+const CATALOG_LONG_LABELS:Record<string,string>={
+ "agricultura, ganaderia y pesca":"agriculture","salud y cuidado animal":"animals","arte y entretenimiento":"arts",
+ "administracion, oficina y negocios":"business","diseno y comunicacion visual":"design",
+ "educacion y formacion":"education","ingenieria y arquitectura":"engineering","moda, artesania y oficios textiles":"fashion",
+ "industria y manufactura":"industry","logistica y almacenes":"logistics","mantenimiento y servicios generales":"maintenance",
+ "deportes y actividad fisica":"sports","tecnologia e informatica":"technology","transporte y maquinaria":"transport",
+};
 export function resolveCategory(value:string,catalog:readonly CatalogCategory[]=[]){
  const key=categoryKey(value);
  const official=catalog.find(c=>categoryKey(c.code)===key||categoryKey(c.label)===key);
- const code=official?.code??(Object.hasOwn(CATEGORY_GLYPHS,key)?key:EXACT_ALIASES[key]??Object.keys(CATEGORY_LABELS).find(k=>categoryKey(CATEGORY_LABELS[k])===key));
+ const code=official?.code??(Object.hasOwn(CATEGORY_GLYPHS,key)?key:EXACT_ALIASES[key]??CATALOG_LONG_LABELS[key]??Object.keys(CATEGORY_LABELS).find(k=>categoryKey(CATEGORY_LABELS[k])===key));
  const label=official?.label??value.trim();
  return {code,label,shortLabel:code?CATEGORY_LABELS[code]??label:label,icon:categoryGlyph(code??""),motorcycle:code==="motorcycles"};
+}
+
+/** Stored business categories carry the catalog label; use the short label only past the limit. */
+export function jcardCategoryLabel(value:string,catalog:readonly CatalogCategory[]=[]){
+ const category=resolveCategory(value,catalog);
+ if(category.code===categoryKey(category.label))return category.shortLabel;
+ return Array.from(category.label.normalize("NFC")).length<=20?category.label:category.shortLabel;
 }

@@ -6,18 +6,18 @@ import {isRenderedMaterial,jcardMaterialFinishes,materialSurfaceVersion,material
 import {createMaterialCache,createMaterialDecodeQueue,materialDetailKey,materialPresentation,MATERIAL_DETAIL_SIZE,MATERIAL_PREVIEW_SIZE} from "../src/lib/jcard-material-cache.ts";
 
 const path=(name:string)=>readFileSync(name,"utf8");
-test("The three groups each offer five materials and retired styles still resolve",()=>{
+test("Six selectable metals and saved-only styles remain distinct",()=>{
  const groups=JCARD_BACKGROUND_GROUPS;
- assert.deepEqual(groups.map(group=>group.items.length),[5,5,5]);
+ assert.deepEqual(groups.map(group=>group.items.length),[5,5,6]);
  assert.deepEqual(groups[0].items.map(item=>item.id),["original","paper-light","paper-dark","paper-linen","paper-kraft"]);
- for(const id of ["paper-sand","paper-slate","classic-navy","finish-black-titanium"]){
+ for(const id of ["paper-sand","paper-slate","classic-navy","finish-black-titanium","metal-gunmetal-edge"]){
   assert.ok(getPremiumBackground(id));
   assert.ok(groups.every(group=>group.items.every(item=>item.id!==id)));
  }
  assert.ok(groups[0].items.every(item=>!isPremiumBackground(item.id)));
  assert.ok(groups.slice(1).every(group=>group.items.every(item=>isPremiumBackground(item.id))));
- const sql=path("supabase/security-review/jcard-material-engine.sql");
- const previous=path("supabase/security-review/jcard-material-backgrounds.sql");
+ const sql=path("supabase/security-review/jcard-metal-refinement.sql");
+ const previous=path("supabase/security-review/jcard-material-engine.sql");
  for(const id of previous.match(/'[^']+'/g)??[])assert.ok(sql.includes(id));
  for(const {items} of groups)for(const {id} of items)assert.ok(sql.includes("'"+id+"'"));
  assert.doesNotMatch(sql,/disable row level|grant |delete from|update public/i);
@@ -25,6 +25,11 @@ test("The three groups each offer five materials and retired styles still resolv
 
 test("New materials ship two complete WebP sizes and a matching inline fallback",()=>{
  const sources=path("src/theme/jcard-material-assets.ts");
+ assert.equal(materialSurfaceVersion("metal-gunmetal-edge"),2);
+ for(const id of ["metal-brushed-copper","metal-rose-gold"] as const){
+  assert.equal(materialSurfaceVersion(id),3);
+  assert.equal(materialInk(id,"identity"),undefined);
+ }
  let total=0;
  for(const id of Object.keys(jcardMaterialFinishes)){
   const definition=sources.split('\n').find(row=>row.trimStart().startsWith('"'+id+'":'));
@@ -94,7 +99,7 @@ test("Obsolete jobs skip decoding, active consumers share one result, and cancel
  assert.deepEqual(published,["active:metal","second active:metal"]);
 });
 
-test("All 24 exported surfaces preserve 4.5:1 contrast with their information ink",async()=>{
+test("All exported surfaces preserve 4.5:1 contrast with their information ink",async()=>{
  const {default:initialize}=await import("canvaskit-wasm");
  const skia=await initialize();
  const channel=Array.from({length:256},(_,i)=>i<=10?i/255/12.92:Math.pow((i/255+.055)/1.055,2.4));
