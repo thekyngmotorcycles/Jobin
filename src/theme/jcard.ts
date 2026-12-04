@@ -41,7 +41,7 @@ export function jcardProfileScale(viewportWidth:number){
 export function jcardPersonalProfileMetrics(cardWidth:number){
  const step=cardWidth>=408?2:cardWidth>=358?1:0;
  const scale=cardWidth/profileReference.width;
- return {step,subtitle:12+step,subtitleLine:16+step,profession:13+step,professionIcon:17+step,count:14+Math.max(0,step-1),countLabel:10+Math.max(0,step-1),pill:11+step,pillLine:14+step,horizontalPadding:16*scale,rowGap:6*scale} as const;
+ return {step,subtitle:12+step,subtitleLine:16+step,profession:13+step,professionIcon:17+step,count:14+Math.max(0,step-1),countLabel:10+Math.max(0,step-1),pill:11+step,pillLine:14+step,experienceSize:11*scale,experienceInset:12*scale,horizontalPadding:16*scale,rowGap:6*scale} as const;
 }
 export function jcardProfileBodyHeight(width:number){
  return width*profileReference.height/profileReference.width;

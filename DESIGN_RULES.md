@@ -146,6 +146,12 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 - Centrar los controles autorizados de Email, WhatsApp y Ubicación a distancias iguales. Los recuadros grabados toman como referencia 48 × 48 dp, radio de 10 dp e iconos de 24 dp. Su tamaño visual escala con el ancho de la tarjeta y sus áreas táctiles conservan un mínimo de 48 dp. Un email abre el compositor. Varios correos abren un selector. El control de teléfono ofrece llamada y WhatsApp por número cuando el formato permite abrir ese destino.
 - La foto empresarial queda dentro de la esquina inferior derecha, con referencia de 64 × 64 dp y margen de 12 dp. A la izquierda, «Desde YYYY» usa una referencia de 11 dp y muestra el año declarado válido. Los cinco sellos se presentan en Acerca de y la cara de tarjeta permanece sin scroll interno.
 
+### Correctivo — experiencia y encabezado de JCard Personal (2026-12-03)
+
+- Nombre, insignia, usuario y profesión forman un grupo centrado con posición independiente de la experiencia. La experiencia, cuando el titular la muestra y existe un valor, ocupa una sola línea al pie izquierdo. Usa 11 dp de texto y 12 dp de margen izquierdo e inferior como referencias adaptativas.
+- La foto exterior y los contadores forman parte del encabezado fijo. Permanecen en sus coordenadas durante el giro a Negocio y el regreso a Personal, sujetos a la visibilidad de la JCard Personal.
+- «Mostrar años de experiencia», en Editar JCard > Privacidad, controla la línea y los detalles de duración expuestos por la tarjeta. El historial conserva su acceso independiente. Disponible y Trabajando con sus detalles se consultan en Acerca de > Personal.
+
 ### Ajustes del frente tras la revisión en Jelly 2 (2026-11-26)
 
 - El cuerpo de la JCard se solapa sobre la parte inferior de la portada. Mantener la altura responsiva y la posición del banner, también durante la carga. El solape de la tarjeta y el 25% del retrato son medidas independientes.

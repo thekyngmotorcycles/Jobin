@@ -16,7 +16,8 @@ import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_SEGMENTED,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
 import {jcardProfileScale,jcardSurfaceMetrics} from "../theme/jcard";
 import {sectionSatinGeometry,sectionSatinPath} from "../theme/navigation-fade";
-import type {BusinessCardData,CardData} from "../lib/jcard";
+import {jcardAvailability,type BusinessCardData,type CardData} from "../lib/jcard";
+import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {LanguageRing, languageLabel} from "./LanguageRing";
 import {BusinessAwards} from "./JobinCard";
 import {readBusinessExcellence} from "../lib/jcard-cloud";
@@ -186,6 +187,24 @@ export function ProfilePersonalContact({target,scope}:{target:string;scope?:Mess
     <Text selectable={!row.uri} style={{color:jt.ink,fontSize:JOBEEN_TYPE.body,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.body}:{})}}>{row.value}</Text>
    </View>
   </Pressable>)}
+ </View>;
+}
+
+export function ProfilePersonalAvailability({status}:{status:CardData["status"]}){
+ const {theme}=useTheme(),jt=jobeenTokens(theme);
+ const {type,lineHeight}=useRoyalHiveTypography();
+ const [open,setOpen]=useState(false);
+ const availability=jcardAvailability(status);
+ const close=()=>setOpen(false);
+ return <View style={{paddingHorizontal:14,borderWidth:1,borderColor:jt.line,borderRadius:14,backgroundColor:jt.surface}}>
+  <Pressable accessibilityRole="button" accessibilityLabel={availability.label+". Información sobre disponibilidad"}
+   onPress={()=>setOpen(true)} style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:8,paddingVertical:6}}>
+   <View style={{width:6,height:6,borderRadius:3,backgroundColor:availability.working?jt.ink2:jt.okDot}}/>
+   <Text style={{fontSize:type.body,lineHeight:lineHeight.body,color:jt.ink,flex:1}}>{availability.label}</Text>
+   <Ionicons name="information-circle-outline" size={18} color={jt.ink2}/>
+  </Pressable>
+  <JobeenNoticeDialog visible={open} title={availability.title} description={availability.description}
+   confirmLabel="Entendido" singleAction onConfirm={close} onCancel={close}/>
  </View>;
 }
 

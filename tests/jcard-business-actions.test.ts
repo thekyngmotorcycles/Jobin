@@ -11,7 +11,7 @@ const business:BusinessCardData={
  rating:null,reviewCount:0,email:"primero@example.org",emailSecondary:"segundo@example.org",
  phone:"305 555 0100",phoneSecondary:"+54 11 5555 0101",phoneLabel:"esp",phoneSecondaryLabel:"eng",
 };
-const visible={personal_enabled:true,business_enabled:true,business_show_phone:true,business_show_email:true};
+const visible={personal_enabled:true,personal_show_experience:true,business_enabled:true,business_show_phone:true,business_show_email:true};
 
 test("Business contact actions use each authorized email and phone destination",()=>{
  const actions=visibleBusinessCardContacts(business,visible);

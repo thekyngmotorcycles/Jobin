@@ -176,7 +176,7 @@ test("Business profile centers its five-star review row and uses engraved contac
 });
 test("Profile faces show personal counts only and present languages and services in About",()=>{
  const card=source("src/components/JobinCard.tsx");
- const personal=card.slice(card.indexOf("frontPortrait="),card.indexOf("     front={"));
+ const personal=card.slice(card.indexOf('testID="jcard-fixed-portrait"'),card.indexOf("   {showOwnerActions&&ownerQuickActions"));
  const business=card.slice(card.indexOf("export function BusinessFace"),card.indexOf("export function JobinCard"));
  assert.ok(personal.includes("<ProfileConnectionCountRow")&&personal.includes("divider={false}"));
  assert.ok(!business.includes("<ProfileConnectionCountRow"));
@@ -187,6 +187,7 @@ test("Profile faces show personal counts only and present languages and services
  for(const path of ["src/app/(tabs)/profile.tsx","src/app/jcard.tsx"]){
   const app=source(path);
   assert.ok(app.includes("<ProfilePersonalLanguages languages={"));
+  assert.ok(app.includes("<ProfilePersonalAvailability"));
   assert.ok(app.includes("<ProfileBusinessAbout business={"));
  }
 });
