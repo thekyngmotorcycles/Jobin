@@ -11,10 +11,10 @@ test("viewer return preserves safe selected route, device and custom width, reje
  assert.equal(viewerFramePage("/other","/profile"),null);
  assert.equal(viewerFramePage("/device-preview.html","https://evil.test"),null);
 });
-test("profile geometry keeps the approved 370:238 ratio across viewer widths and text scales",()=>{
+test("profile geometry keeps the approved 370:232 ratio across viewer widths and text scales",()=>{
  for(const screenWidth of [320,360,390,402,440])for(const fontScale of [1,1.3,2]){
   const {width,height}=jcardSurfaceSize({screenWidth,fontScale,theme:"light",profile:true});
-  assert.ok(Math.abs(height/width-238/370)<1e-10);
+  assert.ok(Math.abs(height/width-232/370)<1e-10);
  }
 });
 test("public experience is an authenticated scalar projection, not a private CV read",()=>{

@@ -33,15 +33,21 @@ export const jcardSurfaceMetrics={
  maxFontScale:1.3, fontScaleExtra:40, radius:JCARD_MATERIAL_METRICS.radius,
 } as const;
 export const JCARD_PROFILE_FACE_RADIUS=14;
-const profileReference={viewport:402,width:370,height:238,photoWidth:86};
+const profileReference={viewport:402,width:370,height:232,photoWidth:86};
 export function jcardProfileScale(viewportWidth:number){
  return Math.min(Math.max(0,viewportWidth)/profileReference.viewport,jcardSurfaceMetrics.maxWidth/profileReference.width);
 }
-/** Personal content scale follows logical card width; compact and business typography stay unchanged. */
+/** Personal profile content follows the logical width of the card. */
 export function jcardPersonalProfileMetrics(cardWidth:number){
  const step=cardWidth>=408?2:cardWidth>=358?1:0;
  const scale=cardWidth/profileReference.width;
- return {step,subtitle:12+step,subtitleLine:16+step,profession:13+step,professionIcon:17+step,count:14+Math.max(0,step-1),countLabel:10+Math.max(0,step-1),pill:11+step,pillLine:14+step,experienceSize:11*scale,experienceInset:12*scale,horizontalPadding:16*scale,rowGap:6*scale} as const;
+ return {
+  step,subtitle:12+step,subtitleLine:16+step,profession:13+step,professionIcon:17+step,
+  count:13+Math.max(0,step-1),countLabel:9+Math.max(0,step-1),countWidth:194*scale,countGap:2*scale,countDrop:3*scale,
+  pill:11+step,pillLine:14+step,horizontalPadding:16*scale,rowGap:6*scale,
+  experienceInset:26*scale,experienceBottom:16*scale,experienceValue:16*scale,experienceValueLine:18*scale,
+  experienceLabel:10*scale,experienceLabelLine:12*scale,
+ } as const;
 }
 export function jcardProfileBodyHeight(width:number){
  return width*profileReference.height/profileReference.width;
@@ -74,8 +80,8 @@ export function jcardProfileCoverGeometry(coverWidth:number,portrait:JCardProfil
 /** The business controls take their proportions from the same profile reference. */
 export function jcardBusinessProfileMetrics(cardWidth:number){
  const scale=cardWidth/profileReference.width;
- return {inset:12*scale,logoSize:64*scale,logoRadius:14*scale,contactSize:48*scale,
-  contactRadius:10*scale,contactIcon:24*scale,contactGap:12*scale,tenureSize:11*scale,
+ return {inset:12*scale,logoSize:64*scale,logoRadius:14*scale,contactSize:46*scale,
+  contactRadius:10*scale,contactIcon:22*scale,contactGap:12*scale,tenureSize:11*scale,tenureLeft:24*scale,tenureBottom:16*scale,
   touchSize:Math.max(JOBEEN_CONTROL.touchTarget,48*scale)};
 }
 /** Centered identity with a fixed number of lines. */

@@ -105,7 +105,7 @@ test("Profile faces and skeleton share the same aspect ratio at all tested acces
    assert.equal(skeleton.height,jcardProfileBodyHeight(width));
    assert.equal(skeleton.width,width);
    assert.equal(skeleton.radius,14);
-   assert.ok(Math.abs(skeleton.height/width-238/370)<1e-10);
+   assert.ok(Math.abs(skeleton.height/width-232/370)<1e-10);
    assert.ok(jcardSurfaceSize({...base,profile:true,fontScale:2}).height===skeleton.height);
    assert.equal(jcardSurfaceSize(base).height,(theme==="light"?330:400)+(width<350?8:0));
    assert.equal(jcardSurfaceSize(base).radius,11);
@@ -154,7 +154,7 @@ test("Responsive identity uses symmetric insets for both faces",async()=>{
    assert.equal(b.paddingLeft,b.paddingRight);
    const step=width>=408?2:width>=358?1:0;
    assert.equal(b.nameHeight,Math.ceil(18*fontScale));assert.equal(b.subtitleHeight,Math.ceil(16*fontScale));
-   assert.equal(p.nameHeight,Math.ceil((18+step)*fontScale));assert.equal(p.subtitleHeight,Math.ceil((16+step)*fontScale));
+   assert.equal(p.nameHeight,Math.ceil((20+step)*fontScale));assert.equal(p.subtitleHeight,Math.ceil((16+step)*fontScale));
    assert.ok(b.width>0&&b.minHeight>=b.nameHeight+b.subtitleHeight);
    assert.ok(p.width>0&&p.minHeight>=p.nameHeight+p.subtitleHeight);
    assert.ok(p.paddingLeft+p.paddingRight<width);
