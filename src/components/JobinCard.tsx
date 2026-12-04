@@ -449,7 +449,8 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
        subtitleIcon={<JCardMaterialMark color={businessIconInk}>{color=><CategoryGlyph value={profileCategory} size={metrics.categoryIcon} color={color}/>}</JCardMaterialMark>}/>
      </View>
      <View testID="jcard-business-reputation" style={{position:"absolute",top:rows.reviewTop,left:metrics.inset,right:metrics.inset}}>
-      <BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary} profileMetrics={metrics}/>
+      <BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary} profileMetrics={metrics}
+       starInk={material==="metal"&&appearance!=="metal-gunmetal-edge"?finish.text:undefined}/>
      </View>
      <View style={{position:"absolute",top:rows.contactTop,left:0,right:0}}>
       <JCardBusinessContacts business={b} visibility={visibility} appearance={appearance} ink={businessIconInk}

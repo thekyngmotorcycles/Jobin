@@ -170,7 +170,7 @@ test("Business profile centers its five-star review row and uses engraved contac
   assert.ok(contacts.includes('"'+icon+'"'));
  }
  assert.ok(card.includes('<JCardProfileIdentity portrait={profilePortrait} side="business"'));
- assert.ok(card.includes('<BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary} profileMetrics={metrics}/>'));
+ assert.ok(card.includes('<BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary} profileMetrics={metrics}'));
  const review=source("src/components/BusinessReviewSummary.tsx");
  assert.ok(review.includes("review.stars.map")&&review.includes('"star-half"')&&review.includes('"star-outline"')&&review.includes("review.countLabel"));
 });
