@@ -4,12 +4,15 @@ import {execFileSync} from 'node:child_process';
 import {jcardMaterialFinishes,materialInk,materialSurfaceVersion,JCARD_MATERIAL_METRICS} from '../src/theme/jcard-material-finish.ts';
 const out=new URL('../dist/material-lab-data/',import.meta.url);
 mkdirSync(out,{recursive:true});
-const names={'paper-linen':'Paper Linen','paper-kraft':'Paper Kraft','plastic-frost-clear':'Frost Clear','plastic-gloss-white':'Gloss White','plastic-smoke-black':'Smoke Black','plastic-satin-blue':'Satin Blue','plastic-brushed-polymer':'Brushed Polymer','metal-brushed-silver':'Brushed Silver','metal-graphite':'Graphite Metal','metal-titanium-gold':'Titanium Gold','metal-black-satin':'Black Metal Satin','metal-gunmetal-edge':'Gunmetal Edge'};
+const names={'paper-linen':'Paper Linen','paper-kraft':'Paper Kraft','plastic-frost-clear':'Frost Clear','plastic-gloss-white':'Gloss White','plastic-smoke-black':'Smoke Black','plastic-satin-blue':'Satin Blue','plastic-brushed-polymer':'Brushed Polymer','metal-brushed-silver':'Brushed Silver','metal-graphite':'Graphite Metal','metal-titanium-gold':'Titanium Gold','metal-black-satin':'Black Metal Satin','metal-gunmetal-edge':'Gunmetal Edge','metal-brushed-copper':'Brushed Copper','metal-rose-gold':'Rose Gold Metal'};
 function item(id,material,file,name,experimental=false){
  const dest=file?.split('/').pop();
  if(file)copyFileSync(new URL('../assets/jcard/'+file,import.meta.url),new URL(dest,out));
  const inks=Object.fromEntries(['primary','secondary','icon','mark'].map(role=>[role,materialInk(experimental?'plastic-frost-clear':id,role)]));
- if(Object.values(inks).some(x=>!x))throw Error('Missing ink: '+id);
+ // Copper and Rose Gold intentionally have no optical glyph relief in the product.
+ const flat=id==='metal-brushed-copper'||id==='metal-rose-gold';
+ if(Object.values(inks).some(x=>!x)&&(!flat||Object.values(inks).some(Boolean)))throw Error('Missing ink: '+id);
+ if(flat)for(const role of Object.keys(inks))inks[role]=inks[role]??null;
  return {id,name,...material,texture:dest?'/material-lab-data/'+dest:null,inks,experimental};
 }
 const materials=[

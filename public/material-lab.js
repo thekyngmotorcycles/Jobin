@@ -23,15 +23,17 @@ let data,settings,view='after',saved={},frame=0;
 function readSaved(){try{const p=JSON.parse(localStorage.getItem(storageKey)||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{}}catch{return {}}}
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));return true}catch{return false}}
 function material(){return data.materials.find(x=>x.id===$('material').value)||data.materials[0]}
-function defaults(m){return Object.fromEntries([...defs.map(([key,,,,,,v])=>[key,v]),['depth',m.inks.secondary.depth],['radius',data.metrics.radius],['thickness',data.metrics.depth],['ink',m.ink],['base',m.base],['mode','auto'],['opacity',m.experimental?40:100]])}
+function defaults(m){return Object.fromEntries([...defs.map(([key,,,,,,v])=>[key,v]),['depth',m.inks.secondary?.depth??0],['radius',data.metrics.radius],['thickness',data.metrics.depth],['ink',m.ink],['base',m.base],['mode',m.inks.secondary?'auto':'flat'],['opacity',m.experimental?40:100]])}
 function validate(s,m){const d=defaults(m);return {...Object.fromEntries(defs.map(([k,,min,max,,,])=>[k,clamp(s?.[k],min,max,d[k])])),ink:hex(s?.ink,d.ink),base:hex(s?.base,d.base),mode:['auto','raised','inset','flat'].includes(s?.mode)?s.mode:'auto'}}
 function sync(){for(const [k,,,,step,unit] of defs){$(k).value=settings[k];$('out-'+k).textContent=Number(settings[k]).toFixed(step<1?2:0)+unit;}$('ink').value=settings.ink;$('base').value=settings.base;$('mode').value=settings.mode;queue()}
 function queue(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;render()})}
 function flood(color,opacity,mask,id){return '<feFlood flood-color="'+color+'" flood-opacity="'+opacity+'" result="'+id+'c"/><feComposite in="'+id+'c" in2="'+mask+'" operator="in" result="'+id+'"/>'}
 function filter(id,ink,s){
+ if(s.mode==='flat'||s.depth===0||(!ink&&s.mode==='auto'))return '';
+ // A flat product baseline stays flat; only explicit lab experiments use existing silver optics.
+ ink=ink??data.materials.find(x=>x.id==='metal-brushed-silver').inks.secondary;
  const raised=s.mode==='auto'?ink.raised:s.mode==='raised';
- if(s.mode==='flat'||s.depth===0)return '';
- const depth=s.depth*ink.depth/material().inks.secondary.depth;
+ const depth=s.depth*ink.depth/(material().inks.secondary?.depth||ink.depth);
  const rad=s.angle*Math.PI/180,dx=Math.cos(rad)*depth,dy=Math.sin(rad)*depth;
  const hi=rgba(ink.raised?ink.top:ink.bottom),lo=rgba(ink.raised?ink.bottom:ink.top);
  const light=hi.alpha*s.light/100,shade=lo.alpha*s.shadow/100;
@@ -59,8 +61,8 @@ function specimen(m,s,baseline,prefix){
  const defsOut=['<clipPath id="'+prefix+'clip"><rect width="'+w+'" height="'+h+'" rx="'+r+'"/></clipPath>','<pattern id="'+prefix+'grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 0H18V18" fill="none" stroke="#7d91a0" opacity=".25"/></pattern>','<linearGradient id="'+prefix+'glass" x2="1" y2="1"><stop stop-color="#e5fcff" stop-opacity=".72"/><stop offset=".36" stop-color="#a3cee0" stop-opacity=".12"/><stop offset=".85" stop-color="#527b90" stop-opacity=".10"/><stop offset="1" stop-color="#e1fcff" stop-opacity=".55"/></linearGradient>'];
  if(!baseline)for(const role of ['primary','secondary','icon','mark'])defsOut.push(filter(prefix+role,m.inks[role],s));
  function paint(content,role='secondary'){
-  if(baseline){const a=m.inks[role];const up=a.depth*(a.raised?.54:.72),down=a.depth*(a.raised?.92:.59);return '<g color="'+a.top+'" transform="translate(0 '+(-up)+')">'+content+'</g><g color="'+a.bottom+'" transform="translate('+(a.raised?.19:0)+' '+down+')">'+content+'</g><g color="'+s.ink+'">'+content+'</g>'}
-  const use=s.mode!=='flat'&&s.depth>0;
+  if(baseline){const a=m.inks[role];if(!a)return '<g color="'+s.ink+'">'+content+'</g>';const up=a.depth*(a.raised?.54:.72),down=a.depth*(a.raised?.92:.59);return '<g color="'+a.top+'" transform="translate(0 '+(-up)+')">'+content+'</g><g color="'+a.bottom+'" transform="translate('+(a.raised?.19:0)+' '+down+')">'+content+'</g><g color="'+s.ink+'">'+content+'</g>'}
+  const use=s.mode!=='flat'&&s.depth>0&&(s.mode!=='auto'||Boolean(m.inks[role]));
   return '<g color="'+s.ink+'"'+(use?' filter="url(#'+prefix+role+')"':'')+'>'+content+'</g>';
  }
  function txt(t,xx,yy,size,weight=400,anchor='start',role='secondary'){return paint('<text x="'+xx+'" y="'+yy+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'" fill="currentColor">'+t+'</text>',role)}
