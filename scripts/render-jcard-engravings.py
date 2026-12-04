@@ -22,13 +22,19 @@ pigments = {
 
 
 def tint(source, base):
-    # Keep the reference illumination and stop positions while tinting the cut and polish to the substrate.
+    # Retain every stop, stroke and transform. Put the original light lip and the
+    # recessed floor on opposite sides of the substrate luminance.
     ref = [int(source[i:i+2], 16) for i in (1, 3, 5)]
     substrate = [int(base[i:i+2], 16) for i in (1, 3, 5)]
-    light = (ref[0] * .213 + ref[1] * .715 + ref[2] * .072 - 166) / 100
-    endpoint = 245 if light >= 0 else 0
-    strength = min(.72, abs(light)) * (.68 if light >= 0 else .62)
-    return "#" + "".join(f"{round(v + (endpoint-v)*strength):02x}" for v in substrate)
+    luminance = sum(c * w for c, w in zip(substrate, (.213, .715, .072)))
+    tone = (sum(c * w for c, w in zip(ref, (.213, .715, .072))) - 162) / 100
+    if tone >= 0:
+        strength = tone * (.18 if luminance < 100 else .68)
+        target = [min(248, c + (246 - luminance) * .88) for c in substrate]
+    else:
+        strength = min(1, abs(tone)) * (.54 if luminance < 100 else .39)
+        target = [c * .25 for c in substrate]
+    return "#" + "".join(f"{round(c + (t-c)*strength):02x}" for c, t in zip(substrate, target))
 
 
 def render(job):
@@ -46,7 +52,7 @@ def render(job):
         source = pathlib.Path(work) / "overlay.svg"
         source.write_bytes(ET.tostring(svg, encoding="utf-8"))
         image = subprocess.check_output(["inkscape", str(source), "--export-type=png", "--export-filename=-"])
-        subprocess.run(["convert", "png:-", "-strip", "-quality", "91", str(out / filename)], input=image, check=True)
+        subprocess.run(["convert", "png:-", "-strip", "-define", "webp:method=6", "-quality", "88", str(out / filename)], input=image, check=True)
     engraving, side = key.rsplit("-", 1)
     return metal, engraving, side, filename
 

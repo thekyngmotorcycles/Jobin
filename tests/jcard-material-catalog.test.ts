@@ -27,7 +27,7 @@ test("New materials ship two complete WebP sizes and a matching inline fallback"
  const sources=path("src/theme/jcard-material-assets.ts");
  assert.equal(materialSurfaceVersion("metal-gunmetal-edge"),2);
  for(const id of ["metal-brushed-copper","metal-rose-gold"] as const){
-  assert.equal(materialSurfaceVersion(id),3);
+  assert.equal(materialSurfaceVersion(id),4);
   assert.equal(materialInk(id,"identity"),undefined);
  }
  let total=0;
@@ -148,7 +148,7 @@ test("Paper Light name-only foil has a distinct polished lip and keeps readable 
  assert.match(path("src/components/JCardMaterialDetails.tsx"),/id==="paper-light"&&role==="identity"/);
 });
 
-test("Approved reliefs cover ten geometries, both faces and six metals with one cached bitmap per combination",async()=>{
+test("Approved reliefs cover ten geometries, both faces and six metals with one isolated cached overlay for each unique face and pigment",async()=>{
  const {createHash}=await import("node:crypto");
  const {JCARD_ENGRAVINGS,normalizeJCardEngraving}=await import("../src/theme/jcard-engraving.ts");
  const contour=readFileSync("assets/jcard/engravings/catalog.svg");
