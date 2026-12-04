@@ -19,6 +19,7 @@ import {sectionSatinGeometry,sectionSatinPath} from "../theme/navigation-fade";
 import {jcardAvailability,type BusinessCardData,type CardData} from "../lib/jcard";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {LanguageRing, languageLabel} from "./LanguageRing";
+import {ProfileBusinessReviews} from "./ProfileBusinessReviews";
 import {BusinessAwards} from "./JobinCard";
 import {readBusinessExcellence} from "../lib/jcard-cloud";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
@@ -275,6 +276,8 @@ export function ProfileBusinessAbout({business,onEdit,target,scope}:{business?:B
    {services.map((service,index)=><View key={index} style={{maxWidth:"100%",paddingHorizontal:10,paddingVertical:7,borderRadius:14,borderWidth:1,borderColor:jt.line}}><Text style={{color:jt.ink,...(adaptive?{fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body}:{})}}>{service}</Text></View>)}
   </View></View>}
   {!business?.name.trim()&&!services.length&&<Text style={{color:jt.ink2}}>Información del negocio no disponible.</Text>}
+  {!!business?.name.trim()&&target&&scope&&<ProfileBusinessReviews key={target+":"+scope.owner+":"+scope.session}
+   target={target} scope={scope} rating={business.rating} count={business.reviewCount}/>}
   {!!business?.name.trim()&&<View style={{gap:8}}><Text style={{color:jt.ink,fontWeight:adaptive?"600":"700",...(adaptive?{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}:{})}}>Sellos del negocio</Text>{awardLoading?<Text accessibilityLiveRegion="polite" style={{color:jt.ink2}}>Cargando sellos…</Text>:<BusinessAwards theme={theme} standalone business={aggregate?{...business,...aggregate,reviewCount:aggregate.excellenceReviewCount}:undefined}/>}</View>}
   {onEdit&&<Pressable accessibilityRole="button" onPress={onEdit} style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",alignItems:"center",borderRadius:JOBEEN_CONTROL.buttonRadius,borderWidth:1,borderColor:jt.outline}}><Text style={{color:jt.ink,fontWeight:adaptive?"500":"700",...(adaptive?{fontSize:JOBEEN_TYPE.action,lineHeight:JOBEEN_LINE_HEIGHT.action}:{})}}>Editar negocio</Text></Pressable>}
  </View>;

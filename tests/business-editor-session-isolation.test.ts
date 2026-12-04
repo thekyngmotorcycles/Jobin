@@ -15,7 +15,7 @@ test("Business editor must load card and privacy under the same origin before sh
 });
 test("Business editor keeps originating session across handle checks, fresh reads and writes",()=>{
  const editor=read("src/app/jcard-business-edit.tsx");
- for(const call of ["checkBusinessHandleAvailable(businessHandle,origin)","readCloudBusiness(editorOwner,origin)","writeCloudBusiness(clean,editorOwner,origin)","saveJCardVisibility(visibility,editorOwner,origin)"])assert.ok(editor.includes(call),call);
+ for(const call of ["checkBusinessHandleAvailable(businessHandle,origin)","readCloudBusiness(editorOwner,origin)","writeCloudBusiness(clean,editorOwner,origin)","saveJCardVisibility(visibility,editorOwner,origin,false,"])assert.ok(editor.includes(call),call);
  assert.ok(editor.includes("await assertMessageScope(origin)"));
  assert.ok(editor.includes("originRef.current!==origin"));
  assert.ok(editor.includes("setEditorScope(null);setData(empty)"));
@@ -31,6 +31,6 @@ test("Business editor visibility notice cannot disable the last active JCard",()
  const editor=read("src/app/jcard-business-edit.tsx");
  assert.ok(editor.includes('if(item.key==="business_enabled"&&visibility.business_enabled&&!visibility.personal_enabled){setVisibilityWarning(true);return;}'));
  assert.ok(editor.includes("visible={!!editorScope&&visibilityWarning}"));
- assert.ok(editor.includes("await saveJCardVisibility(visibility,editorOwner,origin)"));
+ assert.ok(editor.includes("await saveJCardVisibility(visibility,editorOwner,origin,false,"));
  assert.ok(editor.includes('busy={saving} busyLabel="Guardando…"'));
 });

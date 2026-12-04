@@ -7,7 +7,7 @@ test("Local JCard appearance can only be read and changed by the verified owner"
  assert.ok(store.includes("if(scope.owner!==owner)"));
  assert.ok(store.includes("await assertMessageScope(scope)"));
  assert.ok(store.includes("serializePrivateWrite(key(owner,side)"));
- assert.ok(gallery.includes("saveJCardAppearance(scope.owner,selected,side,scope)"));
+ assert.ok(gallery.includes("saveJCardAppearance(scope.owner,id,side,scope,chosenEngraving)"));
  assert.ok(card.includes("if(!ownerId||previewOnly)"));
  assert.ok(card.includes("readPublicJCardAppearances(ownerId,scope)"));
  assert.ok(store.includes("p_owner:owner,p_side:side,p_background:id"));

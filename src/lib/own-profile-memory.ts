@@ -7,7 +7,9 @@ import type {SharedCover} from "./jcard-shared-cover";
 import type {EmploymentEntry} from "./me";
 import type {JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 
-export type OwnAppearancePair={personal:JCardPremiumBackgroundId;business:JCardPremiumBackgroundId};
+import type {JCardEngraving,JCardEngravingSide} from "../theme/jcard-engraving";
+
+export type OwnAppearancePair={personal:JCardPremiumBackgroundId;business:JCardPremiumBackgroundId;engravings?:Partial<Record<JCardEngravingSide,JCardEngraving>>};
 export type OwnCounts={followers:number|null;contacts:number};
 export type OwnHistorySummary={rows:EmploymentEntry[];contactsAvailable:false;reviewPending:boolean};
 const counts=createBusinessSessionMemory<OwnCounts>();
@@ -31,8 +33,8 @@ export async function readOwnCoverMemory(target:string,scope:MessageScope){await
 export async function rememberOwnCover(target:string,scope:MessageScope,value:SharedCover){await own(target,scope);cover.write(scope,value);}
 export async function readOwnAppearanceMemory(target:string,scope:MessageScope){await own(target,scope);return appearance.read(scope);}
 export async function rememberOwnAppearance(target:string,scope:MessageScope,value:OwnAppearancePair){await own(target,scope);appearance.write(scope,value);}
-export async function updateOwnAppearanceMemory(target:string,scope:MessageScope,side:keyof OwnAppearancePair,id:JCardPremiumBackgroundId){
- await own(target,scope);const current=appearance.read(scope);if(current)appearance.write(scope,{...current,[side]:id});
+export async function updateOwnAppearanceMemory(target:string,scope:MessageScope,side:JCardEngravingSide,id:JCardPremiumBackgroundId,engraving?:JCardEngraving){
+ await own(target,scope);const current=appearance.read(scope);if(current)appearance.write(scope,{...current,[side]:id,...(engraving!==undefined&&{engravings:{...current.engravings,[side]:engraving}})});
 }
 
 export async function readOwnCountsMemory(target:string,scope:MessageScope){await own(target,scope);return counts.read(scope);}

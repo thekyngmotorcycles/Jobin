@@ -147,3 +147,30 @@ test("Paper Light name-only foil has a distinct polished lip and keeps readable 
  assert.match(path("src/components/SavedJCardsGallery.tsx"),/compact=\{!expanded\} inkRole="identity"/);
  assert.match(path("src/components/JCardMaterialDetails.tsx"),/id==="paper-light"&&role==="identity"/);
 });
+
+test("Approved reliefs cover ten geometries, both faces and six metals with one cached bitmap per combination",async()=>{
+ const {createHash}=await import("node:crypto");
+ const {JCARD_ENGRAVINGS,normalizeJCardEngraving}=await import("../src/theme/jcard-engraving.ts");
+ const contour=readFileSync("assets/jcard/engravings/catalog.svg");
+ assert.equal(createHash("sha256").update(contour).digest("hex"),"8ed4baf56f919faa873c5108898f1f22b758af96b5d1f50d00915bed2d98664c");
+ assert.doesNotMatch(contour.toString(),/<text|<image|<script/);
+ assert.deepEqual(JCARD_ENGRAVINGS.map(option=>option.id),["none","a2","b1","c1","d3","e1","f","g","h1","i","j1"]);
+ assert.equal(normalizeJCardEngraving("unknown"),"none");
+ const bindings=path("src/theme/jcard-engraving-assets.ts");
+ const imported=[...bindings.matchAll(/require\("\.\.\/\.\.\/(assets\/jcard\/engravings\/[^"]+\.webp)"\)/g)].map(match=>match[1]);
+ assert.equal(imported.length,120);
+ const byMetal=JCARD_BACKGROUND_GROUPS[2].items.map(item=>imported.filter(asset=>asset.includes("/"+item.id+"-")).length);
+ assert.deepEqual(byMetal,[20,20,20,20,20,20]);
+ let total=0;
+ for(const file of new Set(imported)){
+  const bytes=readFileSync(file);
+  assert.equal(bytes.subarray(0,4).toString(),"RIFF");
+  assert.equal(bytes.subarray(8,16).toString(),"WEBPVP8X");
+  assert.ok(bytes[20]&16,"relief has an alpha channel");
+  assert.equal(bytes.readUIntLE(24,3)+1,432);
+  assert.equal(bytes.readUIntLE(27,3)+1,272);
+  total+=bytes.length;
+ }
+ assert.ok(total<600*1024,"overlays stay below 600 KiB");
+ assert.ok(!bindings.includes("metal-gunmetal-edge"));
+});

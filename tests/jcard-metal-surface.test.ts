@@ -22,7 +22,7 @@ test("Gallery uses exact profile renderer, 5 free choices and decorative locks",
  assert.match(gallery,/JCARD_BACKGROUND_GROUPS\.map/);
  assert.match(gallery,/name="lock-closed-outline"/);
  assert.doesNotMatch(gallery,/setGroup|scrollTo|disabled=\{[^}]*isPremiumBackground/);
- assert.match(gallery,/saveJCardAppearance\(scope.owner,selected,side,scope\)/);
+ assert.match(gallery,/saveJCardAppearance\(scope.owner,id,side,scope,chosenEngraving\)/);
 });
 
 test("Paper materials reuse the approved local source and never change Royal Hive",()=>{

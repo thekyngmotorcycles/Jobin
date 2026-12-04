@@ -1,5 +1,15 @@
 # Jobin — registro central de desarrollo
 
+## Cierre de JCards — catálogo de grabados y reseñas (2026-12-04)
+
+Continuación del PR #239 desde `dc5f0eea`. El SVG geométrico, despojado de pinceladas genéricas y contenido de muestra, conserva los grupos específicos de Personal y Negocio. La generación retoca solo los pigmentos. Los 102 WebP transparentes deduplicados suman 555 892 bytes. El motor mantiene su superficie y caché existente y compone un único WebP estático adicional cuando se ha seleccionado grabado.
+
+Apariencia aplica fondo y grabado en una operación por cara. Perfil y Wallet leen la publicación bajo el mismo control de acceso. El delta cambia al cambiar el grabado o la visibilidad de las reseñas. Negocio oculta el resumen inicialmente, y Acerca de conserva su resumen y páginas de reseñas publicadas y en disputa.
+
+SQL pendiente de autorización alojada, en este orden: [jcard-metal-refinement.sql](../supabase/security-review/jcard-metal-refinement.sql) y [jcard-engraving-reviews.sql](../supabase/security-review/jcard-engraving-reviews.sql). Se conservan selecciones y reseñas históricas, RLS y RPC anteriores. Se puede revertir el cliente dejando las columnas nuevas. Si se revierte la proyección delta, restaurar su definición anterior sin borrar las preferencias.
+
+Pruebas pertinentes verifican 120 combinaciones de fuente, trazados, compatibilidad histórica, opt-in, aislamiento y renovación del delta. Las comparativas de la entrega usan el componente en Chromium y datos de muestra. Pendiente revisión física de Android y autorización de integración.
+
 ## JCards — refinamiento de los metales y composición (2026-12-04)
 
 Base `8989601d` (PR #236), OTA Android `1ca6a9e2-4893-4ba5-bbaf-5699283406b8` y visor en `4273dacc`. Negocio toma las medidas relativas de las referencias adjuntas. Personal conserva la composición aprobada y comparte las superficies. Ambos mantienen el contorno de 370:232. La categoría usa la etiqueta oficial hasta 20 caracteres y su abreviatura existente a partir de 21.

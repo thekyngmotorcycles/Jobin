@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Cierre de JCards — grabados y reseñas (2026-12-04)
+
+El PR #239 conserva el refinamiento de `dc5f0eea` y añade los diez grabados exactos por cara, seis pigmentos metálicos y la opción «Sin grabado». Reseñas independientes, ocultas en la JCard y Wallet por defecto, con lista paginada en Acerca de. Los dos SQL candidatos requieren autorización alojada antes del guardado. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md. Integración, publicación y revisión física pendientes.
+
 ## JCards — refinamiento metálico (2026-12-04)
 
 Rama `fix/jcard-metal-refinement` desde `8989601d`. Contorno 370:232 y composición de Negocio ajustada a las referencias. Nuevos Brushed Copper y Rose Gold Metal, superficies v3 para los seis seleccionables y Gunmetal Edge para selecciones guardadas. El CHECK v5 candidato necesita autorización separada en Supabase alojado. Integración y publicación pendientes de aprobación. Consultar las pruebas en `docs/DEVELOPMENT_STATUS.md`.

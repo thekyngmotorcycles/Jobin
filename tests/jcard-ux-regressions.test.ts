@@ -166,7 +166,7 @@ test("Royal Hive editor warnings preserve private contact defaults and prevent h
  assert.ok(dialog.includes('{!singleAction&&<Button title={cancelLabel}'));
  assert.ok(personal.includes('await saveContactPreferences({show_email:showEmail,show_phone:showPhone},owner,origin)'));
  assert.ok(personal.includes('await saveJCardVisibility(visibility,owner,origin,'));
- assert.ok(businessEditor.includes('await saveJCardVisibility(visibility,editorOwner,origin)'));
+ assert.ok(businessEditor.includes('await saveJCardVisibility(visibility,editorOwner,origin,false,'));
 });
 
 test("Standard form pages preserve editor identity, privacy and unsaved-change handling",()=>{
@@ -175,6 +175,6 @@ test("Standard form pages preserve editor identity, privacy and unsaved-change h
  assert.ok(personal.includes('usePreventRemove(hasUnsavedChanges||professionFormOpen'));
  assert.ok(personal.includes('saveJCardVisibility(visibility,owner,origin,'));
  assert.ok(editor.includes('<PageFrame kind="form">'));
- assert.ok(editor.includes('saveJCardVisibility(visibility,editorOwner,origin)'));
+ assert.ok(editor.includes('saveJCardVisibility(visibility,editorOwner,origin,false,'));
  assert.ok(editor.includes('writeCloudBusiness(clean,editorOwner,origin)'));
 });

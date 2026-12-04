@@ -164,6 +164,12 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 - Mostrar la etiqueta oficial de categoría hasta 20 caracteres. Para etiquetas más largas, utilizar la abreviatura existente de su categoría oficial.
 - Los seis acabados seleccionables son Brushed Silver, Graphite Metal, Titanium Gold, Black Metal Satin, Brushed Copper y Rose Gold Metal. Gunmetal Edge sigue resolviendo en tarjetas guardadas. Los nuevos metales usan su tinta propia, bisel teñido y reflexión estática, con cepillado fino. Los dos acabados nuevos se presentan sin grabado.
 
+### Cierre de JCards — grabados y reseñas (2026-12-04)
+
+- Los diez grabados usan los trazados, gradientes y posiciones del catálogo aprobado de cada cara. La superficie metálica existente conserva su cepillado y su bisel. Cada grabado adapta la luz y la sombra al pigmento del metal y queda bajo el contenido y el logo.
+- Apariencia ofrece «Sin grabado» y los diez diseños en los seis metales seleccionables. La selección se guarda por cara, se conserva al cambiar de metal y se aplica en Perfil, Apariencia y Wallet.
+- Editar JCard Negocio > Privacidad ofrece «Mostrar reseñas en la JCard», desactivado por defecto. Controla el resumen de la cara Negocio y de la tarjeta expandida en Wallet. En Acerca de > Negocio, «Ver reseñas» mantiene el acceso a la lista de reseñas publicadas, con paginación.
+
 ### Ajustes del frente tras la revisión en Jelly 2 (2026-11-26)
 
 - El cuerpo de la JCard se solapa sobre la parte inferior de la portada. Mantener la altura responsiva y la posición del banner, también durante la carga. El solape de la tarjeta y el 25% del retrato son medidas independientes.

@@ -6,6 +6,7 @@ import {presentJCardContact} from "../lib/jcard-save-contact";
 import {BusinessCard3D,CardFlipInteractionContext} from "./BusinessCard3D";
 import {ProfileConnectionCountRow} from "./ProfileFollowCounts";
 import {JCardSharedCover} from "./JCardSharedCover";
+import type {JCardEngraving} from "../theme/jcard-engraving";
 import type {OwnAppearancePair} from "../lib/own-profile-memory";
 import type {SharedCover} from "../lib/jcard-shared-cover";
 import {ProfilePhotoEditMark} from "./ProfilePhotoEditMark";
@@ -97,7 +98,7 @@ function secondaryCardSeals(card:CardData){
  const primaryProfession=primaryCardProfession(card);
  return card.seals.filter(seal=>!(/hvac/i.test(primaryProfession)&&/hvac|aire acondicionado/i.test(seal.profession))&&seal.profession.trim().toLocaleLowerCase()!==primaryProfession.toLocaleLowerCase());
 }
-function CardFace({ card, theme, appearance="original", expanded = false, onEdit, onShare, onEditPhoto, onSaveContact, contact, employerLink,profilePortrait,showExperience=true,materialActive }: { card: CardData; theme: ThemeName; appearance?:JCardPremiumBackgroundId; expanded?: boolean; onEdit?: () => void; onShare?: () => void; onEditPhoto?: () => void; onSaveContact?:()=>void; contact?:{email:string|null;phone:string|null;details?:PersonalContactDetails}; employerLink?:{id:string;name:string;handle:string}|null;profilePortrait?:JCardProfilePortraitMetrics;showExperience?:boolean;materialActive?:boolean }) {
+function CardFace({ card, theme, appearance="original", expanded = false, onEdit, onShare, onEditPhoto, onSaveContact, contact, employerLink,profilePortrait,showExperience=true,materialActive,engraving }: { card: CardData; theme: ThemeName; appearance?:JCardPremiumBackgroundId; expanded?: boolean; onEdit?: () => void; onShare?: () => void; onEditPhoto?: () => void; onSaveContact?:()=>void; contact?:{email:string|null;phone:string|null;details?:PersonalContactDetails}; employerLink?:{id:string;name:string;handle:string}|null;profilePortrait?:JCardProfilePortraitMetrics;showExperience?:boolean;materialActive?:boolean;engraving?:JCardEngraving }) {
   const { s, fs } = useUi(false);
   const inlineIdentity=theme==="light";
   const jobeen=jcardArtTokens(theme);
@@ -191,7 +192,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
       {showDecorativeCurves&&JCARD_BOTTOM_CURVES.map(({d,index:i})=><Path key={"bottom"+i} d={d} stroke={embossInk} strokeOpacity={embossStrength+(i%4)*0.018} strokeWidth={i%5===0?1.45:0.75} fill="none"/>)}
       {showDecorativeCurves&&<Path d="M-20 420 C105 250 225 300 420 95" stroke={embossInk} strokeOpacity={embossStrength*0.7} strokeWidth="2" fill="none"/>}
     </Svg>
-    {premium&&artSize.width>0&&<View pointerEvents="none" style={StyleSheet.absoluteFill}><JCardPremiumTexture id={appearance} width={artSize.width} height={artSize.height} detail active={materialActive}/></View>}
+    {premium&&artSize.width>0&&<View pointerEvents="none" style={StyleSheet.absoluteFill}><JCardPremiumTexture id={appearance} width={artSize.width} height={artSize.height} detail active={materialActive} engraving={profilePortrait?engraving:undefined} side="personal"/></View>}
     {appearance==="original"&&artSize.width>0&&<JCardMetalSurface {...artSize} radius={profileRadius??JCARD_MATERIAL_METRICS.radius} light={theme==="light"}/>}
     {theme==="light"&&appearance==="original"&&<JobeenHoneycomb color={jobeen.bizBorder} compact={artSize.width>0&&artSize.width<360}/> }
     {material&&appearance!=="original"&&<JCardFaceBevel id={appearance} radius={profileRadius}/>}
@@ -369,7 +370,7 @@ function BusinessProfileLogo({uri,metrics,theme,onEdit,appearance,memoryScope}:{
  </JCardBusinessPressable>;
 }
 
-export function BusinessFace({card,theme,appearance="original",contact,onShare,onSaveContact,canEditMedia=false,onEditMedia,visibility=DEFAULT_JCARD_VISIBILITY,profilePortrait,materialActive,logoMemoryScope,previewOnly=false,contactScopeKey=""}:{materialActive?:boolean;logoMemoryScope?:string;previewOnly?:boolean;contactScopeKey?:string;card:CardData;theme:ThemeName;appearance?:JCardPremiumBackgroundId;contact?:{email:string|null;phone:string|null};onShare?:()=>void;onSaveContact?:()=>void;canEditMedia?:boolean;onEditMedia?:(slot:"banner"|"avatar")=>void;visibility?:typeof DEFAULT_JCARD_VISIBILITY;profilePortrait?:JCardProfilePortraitMetrics}){
+export function BusinessFace({card,theme,appearance="original",contact,onShare,onSaveContact,canEditMedia=false,onEditMedia,visibility=DEFAULT_JCARD_VISIBILITY,profilePortrait,materialActive,logoMemoryScope,previewOnly=false,contactScopeKey="",engraving}:{engraving?:JCardEngraving;materialActive?:boolean;logoMemoryScope?:string;previewOnly?:boolean;contactScopeKey?:string;card:CardData;theme:ThemeName;appearance?:JCardPremiumBackgroundId;contact?:{email:string|null;phone:string|null};onShare?:()=>void;onSaveContact?:()=>void;canEditMedia?:boolean;onEditMedia?:(slot:"banner"|"avatar")=>void;visibility?:typeof DEFAULT_JCARD_VISIBILITY;profilePortrait?:JCardProfilePortraitMetrics}){
  const b=card.business;const jobeen=jcardArtTokens(theme);const premium=appearance==="original"?null:getPremiumBackground(appearance);const showDecorativeCurves=false;const finish={...jcardTokens(theme,jcardTier(b?.rating??null,b?.reviewCount??0)),start:premium?.base??jobeen.biz,end:premium?.base??jobeen.biz,text:premium?.ink??jobeen.ink,secondary:premium?.ink??jobeen.textSoft,line:premium?.line??jobeen.bizBorder,sealFill:jobeen.surface};
  const [showBusinessVerification,setShowBusinessVerification]=useState(false);
  const [artSize,setArtSize]=useState({width:0,height:0});
@@ -435,7 +436,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
 
   <View style={{flex:1,paddingHorizontal:0,paddingTop:0,paddingBottom:0,gap:0}}>
    <View style={{flex:1,marginTop:0,borderTopLeftRadius:topRadius,borderTopRightRadius:topRadius,backgroundColor:finish.start,overflow:"hidden",paddingHorizontal:profilePadding,paddingTop:profilePortrait?0:theme==="light"?14:16,paddingBottom:profilePortrait?0:theme==="light"?8:9,gap:theme==="light"?3:5,zIndex:2}}>
-   {premium&&artSize.width>0&&<View pointerEvents="none" style={StyleSheet.absoluteFill}><JCardPremiumTexture id={appearance} width={artSize.width} height={artSize.height} detail active={materialActive}/></View>}
+   {premium&&artSize.width>0&&<View pointerEvents="none" style={StyleSheet.absoluteFill}><JCardPremiumTexture id={appearance} width={artSize.width} height={artSize.height} detail active={materialActive} engraving={profilePortrait?engraving:undefined} side="business"/></View>}
    {material&&appearance!=="original"&&<JCardFaceBevel id={appearance} radius={profileRadius}/>}
    {appearance==="original"&&artSize.width>0&&<JCardMetalSurface {...artSize} radius={profileRadius??JCARD_MATERIAL_METRICS.radius} light={theme==="light"}/>}
    {theme==="light"&&appearance==="original"&&<JobeenHoneycomb color={jobeen.bizBorder} compact={artSize.width>0&&artSize.width<360}/>}
@@ -448,10 +449,10 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
        badge={<IdentityBadge verified={b?.licenseVerified===true} ink={finish.text}/>}
        subtitleIcon={<JCardMaterialMark color={businessIconInk}>{color=><CategoryGlyph value={profileCategory} size={metrics.categoryIcon} color={color}/>}</JCardMaterialMark>}/>
      </View>
-     <View testID="jcard-business-reputation" style={{position:"absolute",top:rows.reviewTop,left:metrics.inset,right:metrics.inset}}>
+     {visibility.business_show_reviews===true&&<View testID="jcard-business-reputation" style={{position:"absolute",top:rows.reviewTop,left:metrics.inset,right:metrics.inset}}>
       <BusinessReviewSummary centered rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary} profileMetrics={metrics}
        starInk={material==="metal"&&appearance!=="metal-gunmetal-edge"?finish.text:undefined}/>
-     </View>
+     </View>}
      <View style={{position:"absolute",top:rows.contactTop,left:0,right:0}}>
       <JCardBusinessContacts business={b} visibility={visibility} appearance={appearance} ink={businessIconInk}
        metrics={metrics} active={materialActive!==false} previewOnly={previewOnly} scopeKey={contactScopeKey}/>
@@ -469,7 +470,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
     <View style={{flex:1,minWidth:0,gap:3}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:3}}><JCardMaterialText inkRole="identity" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={{flexShrink:1,fontSize:15,lineHeight:18,fontWeight:"700",color:finish.text}}>{businessName?wrapBusinessCardName(businessName):"Cargando negocio…"}</JCardMaterialText><Pressable accessibilityRole="button" accessibilityLabel="Verificación de empresa" onPress={event=>{event.stopPropagation();setShowBusinessVerification(true);}} hitSlop={{top:7,bottom:7,right:6,left:0}} style={{width:18,height:20,alignItems:"center",justifyContent:"center",flexShrink:0}}><IdentityBadge verified={b?.licenseVerified===true} ink={finish.text}/></Pressable></View>
      <View style={{flexDirection:"row",alignItems:"center",gap:4}}><JCardMaterialMark color={businessIconInk}>{color=><CategoryGlyph value={category} size={14} color={color}/>}</JCardMaterialMark><JCardMaterialText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{flexShrink:1,fontSize:12,color:finish.secondary}}>{company?category:"JCard de negocio"}</JCardMaterialText></View>
-     <BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>
+     {visibility.business_show_reviews===true&&<BusinessReviewSummary rating={rating} reviewCount={reviewCount} ink={finish.text} muted={finish.secondary}/>}
     </View>
    </View>
 
@@ -485,7 +486,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
 
  </View></JCardTextFinish.Provider>;
 }
-export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,onEditPersonalPhoto,ownerId,showOwnerActions=false,initialSide="personal",selectedSide,employerLink,onDemoSaveContact,onActiveSideChange,ownerQuickActions,publicVisibility,publicScope,awardsInAbout=false,profileCoverScope,profileInset=0,previewAppearance,previewOnly=false,ownAppearance,ownCover,onOwnCoverChange}:{card:CardData;previewTheme?:ThemeName;onEditBusiness?:()=>void;onEditBusinessMedia?:(slot:"banner"|"avatar")=>void;onEditPersonalPhoto?:()=>void;ownerId?:string;showOwnerActions?:boolean;initialSide?:"personal"|"business";selectedSide?:"personal"|"business";employerLink?:{id:string;name:string;handle:string}|null;onDemoSaveContact?:()=>void;onActiveSideChange?:(side:"personal"|"business")=>void;ownerQuickActions?:{onMore?:()=>void;onPanel:()=>void;onLive:()=>void;liveLabel:string};publicVisibility?:JCardVisibility;publicScope?:MessageScope;awardsInAbout?:boolean;profileCoverScope?:MessageScope|null;profileInset?:number;metalScrollY?:Animated.Value;previewAppearance?:JCardPremiumBackgroundId;previewOnly?:boolean;ownAppearance?:OwnAppearancePair;ownCover?:SharedCover;onOwnCoverChange?:(cover:SharedCover,scope:MessageScope)=>void}){
+export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,onEditPersonalPhoto,ownerId,showOwnerActions=false,initialSide="personal",selectedSide,employerLink,onDemoSaveContact,onActiveSideChange,ownerQuickActions,publicVisibility,publicScope,awardsInAbout=false,profileCoverScope,profileInset=0,previewAppearance,previewEngraving,previewOnly=false,ownAppearance,ownCover,onOwnCoverChange}:{card:CardData;previewTheme?:ThemeName;onEditBusiness?:()=>void;onEditBusinessMedia?:(slot:"banner"|"avatar")=>void;onEditPersonalPhoto?:()=>void;ownerId?:string;showOwnerActions?:boolean;initialSide?:"personal"|"business";selectedSide?:"personal"|"business";employerLink?:{id:string;name:string;handle:string}|null;onDemoSaveContact?:()=>void;onActiveSideChange?:(side:"personal"|"business")=>void;ownerQuickActions?:{onMore?:()=>void;onPanel:()=>void;onLive:()=>void;liveLabel:string};publicVisibility?:JCardVisibility;publicScope?:MessageScope;awardsInAbout?:boolean;profileCoverScope?:MessageScope|null;profileInset?:number;metalScrollY?:Animated.Value;previewAppearance?:JCardPremiumBackgroundId;previewEngraving?:JCardEngraving;previewOnly?:boolean;ownAppearance?:OwnAppearancePair;ownCover?:SharedCover;onOwnCoverChange?:(cover:SharedCover,scope:MessageScope)=>void}){
  const {theme}=useTheme();const {colors}=useUi(false);const {width,fontScale}=useWindowDimensions();const {type:profileType,lineHeight:profileLine,adaptive}=useRoyalHiveTypography();
  const [containerWidth,setContainerWidth]=useState(0);
  const [contact,setContact]=useState<{email:string|null;phone:string|null;details?:PersonalContactDetails}>({email:null,phone:null});
@@ -497,7 +498,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
  },[ownerId,publicScope,publicVisibility?.personal_enabled,previewOnly]));
  const appearanceOwnerScope=showOwnerActions?(profileCoverScope??publicScope):publicScope;
  const ownAppearanceScope=showOwnerActions&&appearanceOwnerScope?.owner===ownerId?appearanceOwnerScope:null;
- const [appearanceState,setAppearanceState]=useState<{target:string;scope:MessageScope;personal:JCardPremiumBackgroundId;business:JCardPremiumBackgroundId}|null>(null);
+ const [appearanceState,setAppearanceState]=useState<{target:string;scope:MessageScope;personal:JCardPremiumBackgroundId;business:JCardPremiumBackgroundId;engravings?:OwnAppearancePair["engravings"]}|null>(null);
  const matchedAppearance=appearanceState&&appearanceState.target===ownerId&&appearanceOwnerScope&&appearanceState.scope.owner===appearanceOwnerScope.owner&&appearanceState.scope.session===appearanceOwnerScope.session?appearanceState:null;
  const managedAppearance=!!ownAppearanceScope&&!!ownAppearance;
  // Only the verified owner can reuse immutable, public photo objects in its session.
@@ -517,7 +518,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
    if(!live)return;
    if(!showOwnerActions){
     const visible=await readPublicJCardAppearances(ownerId,scope);
-    if(live)setAppearanceState({target:ownerId,scope,personal:visible.personal??"original",business:visible.business??"original"});
+    if(live)setAppearanceState({target:ownerId,scope,personal:visible.personal??"original",business:visible.business??"original",engravings:visible.engravings});
     return;
    }
    if(scope.owner!==ownerId||!live)return;
@@ -553,6 +554,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
  const cardTheme=previewTheme??theme;
  const focused=useIsFocused();
  const frontAppearance=previewAppearance??appearance,backAppearance=previewAppearance??businessAppearance;
+ const engravings=(managedAppearance?ownAppearance:matchedAppearance)?.engravings;
  const cardColors=jobeenTokens(cardTheme);
  const surface=jcardSurfaceSize({screenWidth:containerWidth||width,measuredWidth:awardsInAbout?undefined:Math.min(containerWidth,jcardSurfaceMetrics.maxWidth),fontScale,theme:cardTheme,
   profile:awardsInAbout,horizontalInset:awardsInAbout?profileInset:undefined});
@@ -576,8 +578,8 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
    <BusinessCard3D height={cardHeight} faceRadius={profilePortrait?surface.radius:undefined} topInset={profilePortrait?.height??0} enabled={canFlip} initialSide={back?"business":"personal"} side={back?"business":"personal"}
      cardWidth={surface.width} frontPaper={(showOwnerActions||visibility.personal_enabled)&&(!previewOnly||!back)?jcardPhysicalMaterial(frontAppearance,cardTheme):undefined} backPaper={(showOwnerActions||visibility.business_enabled)&&(!previewOnly||back)?jcardPhysicalMaterial(backAppearance,cardTheme):undefined}
      onSideChange={side=>{if(selectedSide===undefined)setLocalBack(side==="business");else onActiveSideChange?.(side);}} shadowColor={jcardCommon.cardShadowColor}
-     front={(showOwnerActions||visibility.personal_enabled)?<CardFace card={card} theme={cardTheme} profilePortrait={profilePortrait} showExperience={!profilePortrait||showExperience} appearance={frontAppearance} materialActive={focused&&!back} contact={contact} employerLink={employerLink} onEdit={()=>router.push("/professional")} onEditPhoto={showOwnerActions?onEditPersonalPhoto:undefined} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?savePersonal:undefined)):undefined} onShare={!showOwnerActions?()=>void share("personal"):undefined}/>:null}
-     back={<View style={{height:cardHeight}}>{(showOwnerActions||visibility.business_enabled)&&<BusinessFace card={card} theme={cardTheme} appearance={backAppearance} materialActive={focused&&back} contact={contact} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?saveBusiness:undefined)):undefined} onShare={!showOwnerActions?()=>void share("business"):undefined} canEditMedia={showOwnerActions&&!!onEditBusinessMedia} onEditMedia={onEditBusinessMedia} visibility={visibility} profilePortrait={profilePortrait} previewOnly={previewOnly} logoMemoryScope={portraitMemory}
+     front={(showOwnerActions||visibility.personal_enabled)?<CardFace card={card} theme={cardTheme} profilePortrait={profilePortrait} showExperience={!profilePortrait||showExperience} appearance={frontAppearance} engraving={previewEngraving??engravings?.personal} materialActive={focused&&!back} contact={contact} employerLink={employerLink} onEdit={()=>router.push("/professional")} onEditPhoto={showOwnerActions?onEditPersonalPhoto:undefined} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?savePersonal:undefined)):undefined} onShare={!showOwnerActions?()=>void share("personal"):undefined}/>:null}
+     back={<View style={{height:cardHeight}}>{(showOwnerActions||visibility.business_enabled)&&<BusinessFace card={card} theme={cardTheme} appearance={backAppearance} engraving={previewEngraving??engravings?.business} materialActive={focused&&back} contact={contact} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?saveBusiness:undefined)):undefined} onShare={!showOwnerActions?()=>void share("business"):undefined} canEditMedia={showOwnerActions&&!!onEditBusinessMedia} onEditMedia={onEditBusinessMedia} visibility={visibility} profilePortrait={profilePortrait} previewOnly={previewOnly} logoMemoryScope={portraitMemory}
       contactScopeKey={JSON.stringify([ownerId,profileCoverScope?.owner??publicScope?.owner,profileCoverScope?.session??publicScope?.session])}/>}</View>}
    />
    {profilePortrait&&personal&&(showOwnerActions||visibility.personal_enabled)?<View testID="jcard-fixed-portrait" pointerEvents="box-none"
