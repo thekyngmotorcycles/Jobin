@@ -178,6 +178,22 @@ begin
  exception when check_violation then null; end;
 end $material$;
 select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'invalid material cannot overwrite last valid selection');
+reset role;
+\ir ../supabase/security-review/jcard-metal-refinement.sql
+-- The hosted business rating view has this public aggregate shape. Use a synthetic row in CI.
+create view public.jcard_business_ratings as
+ select '72222222-2222-4222-8222-222222222222'::uuid as business_owner_id,4.5::numeric as average_rating,9::integer as review_count;
+grant select on public.jcard_business_ratings to authenticated;
+\ir ../supabase/security-review/jcard-engraving-reviews.sql
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'retired Gunmetal survives adding new metals');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-brushed-copper');
+select pg_temp.combined_assert((select background_id='metal-brushed-copper' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'Copper publishes for the owner');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-rose-gold');
+select pg_temp.combined_assert((select background_id='metal-rose-gold' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'Rose Gold publishes for the owner');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','classic-navy');
+
 
 
 reset role;
@@ -342,6 +358,28 @@ select pg_temp.combined_assert((select avatar_ref='https://fixture.invalid/logo.
 select pg_temp.combined_assert((select wallet_note='private note A' and wallet_groups=array['Casa'] and wallet_tags=array['Confianza'] from public.jobeen_saved_jcard_previews_v3() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3.1 single batch returns own organization');
 select pg_temp.combined_assert((select wallet_note='' and cardinality(wallet_groups)=0 and cardinality(wallet_tags)=0 from public.jobeen_saved_jcard_previews_v3() where target_id='73333333-3333-4333-8333-333333333333' and card_side='personal'),'W3.1 second personal reference does not inherit organization');
 select pg_temp.combined_assert((select count(*)=3 and count(distinct (target_id,card_side))=3 from public.jobeen_saved_jcard_previews_v3()),'W3.1 batch preserves distinct references without duplicate rows');
+-- Style follows the saved face; review visibility never changes the underlying aggregate.
+select pg_temp.combined_assert((select business_review_count is null and business_review_rating is null
+ from public.jobeen_saved_jcard_previews_v5() where card_side='business'),'reviews start hidden in Wallet');
+select set_config('test.engraving_known',(select jsonb_object_agg(e->>'key',e->>'version')::text from jsonb_array_elements(public.jobeen_saved_jcard_delta('{}')) e),true);
+select pg_temp.combined_deny($q$select public.jobeen_publish_jcard_appearance('72222222-2222-4222-8222-222222222222','business','metal-brushed-silver','a2')$q$);
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select public.jobeen_publish_jcard_appearance(auth.uid(),'business','metal-brushed-silver','a2');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-rose-gold');
+select pg_temp.combined_assert((select engraving_id='a2' and background_id='metal-rose-gold' from public.jobeen_jcard_backgrounds
+ where owner_id=auth.uid() and card_side='business'),'old material publisher preserves engraving');
+update public.jcard_visibility set business_show_reviews=true where owner_id=auth.uid();
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select engraving_id='a2' and background_id='metal-rose-gold' and business_review_count=9 and business_review_rating=4.5
+ from public.jobeen_saved_jcard_previews_v5() where card_side='business'),'Wallet shows only the published business style and opted-in reviews');
+select pg_temp.combined_assert((select e->'row'->>'engraving_id'='a2' from jsonb_array_elements(public.jobeen_saved_jcard_delta(current_setting('test.engraving_known')::jsonb)) e
+ where e->>'key'='72222222-2222-4222-8222-222222222222:business'),'engraving changes invalidate the Wallet row version');
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+update public.jcard_visibility set business_show_reviews=false where owner_id=auth.uid();
+select public.jobeen_publish_jcard_appearance(auth.uid(),'business','metal-rose-gold','none');
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select engraving_id='none' and business_review_count is null and business_review_rating is null
+ from public.jobeen_saved_jcard_previews_v5() where card_side='business'),'owner can remove engraving and hide reviews without losing ratings');
 select set_config('test.wallet_known',(select jsonb_object_agg(e->>'key',e->>'version')::text from jsonb_array_elements(public.jobeen_saved_jcard_delta('{}')) e),true);
 select pg_temp.combined_assert(jsonb_array_length(public.jobeen_saved_jcard_delta('{}'))=3,'delta cold returns all authorized rows');
 select pg_temp.combined_assert(not exists(select 1 from jsonb_array_elements(public.jobeen_saved_jcard_delta(current_setting('test.wallet_known')::jsonb)) e where e ? 'row'),'unchanged delta returns versions only');

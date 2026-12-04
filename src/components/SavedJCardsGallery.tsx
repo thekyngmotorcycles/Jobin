@@ -4,6 +4,9 @@ import {Ionicons} from "@expo/vector-icons";
 import {CategoryGlyph} from "./CategoryGlyph";
 import {WalletStack} from "./WalletStack";
 import {JobeenHoneycomb} from "./JobinCard";
+import {jcardCategoryLabel} from "../lib/category-icons";
+import {BusinessReviewSummary} from "./BusinessReviewSummary";
+import type {JCardEngraving,JCardEngravingSide} from "../theme/jcard-engraving";
 import {JCardPremiumTexture} from "./JCardPremiumTexture";
 import {getPremiumBackground,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {router,useFocusEffect} from "expo-router";
@@ -22,9 +25,9 @@ import {walletCategory,walletGroups,walletResults,walletPrivateGroups,walletUnif
 import {WALLET_REFRESH_MS,WALLET_PREVIEW_TTL_MS,walletInactiveDays,WALLET_RETENTION_DAYS,WALLET_WARNING_DAYS} from "../lib/wallet-warm-policy";
 import {loadWalletCatalog,listSavedJCards,warmWallet,readWalletPreview,patchWalletPreview,maintainWallet,removeSavedJCard,setSavedJCardFavorite,updateWalletDetails,recordWalletOpen,loadWalletOrderSnapshot,moveWalletCardTo,resolveWalletContactAction,type WalletOrderSnapshot,type SavedJCard} from "../lib/saved-jcards";
 
-function WalletBackground({id,favorite}:{id:JCardPremiumBackgroundId;favorite:boolean}){
+function WalletBackground({id,favorite,engraving,side}:{id:JCardPremiumBackgroundId;favorite:boolean;engraving?:JCardEngraving;side:JCardEngravingSide}){
  const [size,setSize]=useState({width:0,height:0});
- return <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,bottom:0}} onLayout={e=>{const {width,height}=e.nativeEvent.layout;setSize(p=>p.width===width&&p.height===height?p:{width,height});}}>{size.width>0&&size.height>0&&<JCardPremiumTexture id={id} {...size} priority={favorite?"high":"normal"}/>}</View>;
+ return <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,bottom:0}} onLayout={e=>{const {width,height}=e.nativeEvent.layout;setSize(p=>p.width===width&&p.height===height?p:{width,height});}}>{size.width>0&&size.height>0&&<JCardPremiumTexture id={id} {...size} priority={favorite?"high":"normal"} engraving={engraving} side={side}/>}</View>;
 }
 
 /** Placeholder geometry uses the actual stack metrics, with no identity data or gestures. */
@@ -181,7 +184,7 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
   if(!scope||!item.available||!validAction(item,scope))return;
   if(busyRef.current)return;
   busyRef.current=true;setBusy(item.targetId+item.side);
-  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope))return;const allowed=await recordWalletOpen(item,owner,scope);if(revision.current===generation&&validAction(item,scope)){if(allowed)router.push({pathname:"/jcard",params:{user:item.targetId,card:item.side}});else{const masked={...item,title:"JCard no disponible",subtitle:"Esta tarjeta ya no está disponible para visualizar.",available:false,avatarRef:undefined,backgroundId:undefined,professionCode:undefined,professionLabel:undefined,categoryCode:undefined,workStatus:undefined};patchWalletPreview(scope,item.targetId,item.side,()=>masked);setItems(old=>old.map(row=>walletCardKey(row)===walletCardKey(item)?masked:row));Alert.alert("JCard no disponible","Esta tarjeta ya no está disponible para visualizar.");}}}
+  try{await captureMessageScope(scope);if(revision.current!==generation||!validAction(item,scope))return;const allowed=await recordWalletOpen(item,owner,scope);if(revision.current===generation&&validAction(item,scope)){if(allowed)router.push({pathname:"/jcard",params:{user:item.targetId,card:item.side}});else{const masked={...item,title:"JCard no disponible",subtitle:"Esta tarjeta ya no está disponible para visualizar.",available:false,avatarRef:undefined,backgroundId:undefined,engraving:undefined,businessReviews:undefined,professionCode:undefined,professionLabel:undefined,categoryCode:undefined,workStatus:undefined};patchWalletPreview(scope,item.targetId,item.side,()=>masked);setItems(old=>old.map(row=>walletCardKey(row)===walletCardKey(item)?masked:row));Alert.alert("JCard no disponible","Esta tarjeta ya no está disponible para visualizar.");}}}
   catch{if(activeRef.current&&scopeRef.current===scope){setActionError("No pudimos abrir la JCard. Vuelve a intentarlo.");}}
   finally{busyRef.current=false;if(activeRef.current)setBusy("");}
  };
@@ -275,14 +278,16 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
    const photo=expanded?60:40,{exposed:strip,overlap}=walletStackMetrics(fontScale,height);
   const avatar=available&&item.avatarRef?(item.side==="personal"?personalAvatarUrl(item.avatarRef):/^https:\/\//.test(item.avatarRef)?item.avatarRef:undefined):undefined;
   return <JCardTextFinish.Provider value={finish}><View style={{minHeight:expanded?76:strip+overlap,paddingHorizontal:12,paddingTop:expanded?12:4,paddingBottom:expanded?12:overlap+2,flexDirection:"row",alignItems:"center",gap:10,backgroundColor:headerFill,overflow:"hidden"}}>
-    {chosen&&item.backgroundId?<WalletBackground id={item.backgroundId} favorite={item.favorite}/>:available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
+    {chosen&&item.backgroundId?<WalletBackground id={item.backgroundId} favorite={item.favorite} engraving={item.engraving} side={item.side}/>:available&&theme==="light"&&<JobeenHoneycomb color={art.bizBorder} compact/>}
     {available?<Avatar key={avatar??item.targetId+item.side} uri={avatar} name={item.title} size={photo} height={photo} shape="portrait" framed={false} optimized memoryScope={scopeRef.current?.session}/>:<View style={{width:photo,height:photo,borderRadius:10,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"}}><Ionicons name="eye-off-outline" size={24} color={secondary}/></View>}
     <View style={{flex:1,minWidth:0,gap:3}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
-      <JCardMaterialText compact={!expanded} numberOfLines={1} style={{flex:1,color:headerMuted,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"500"}}>{available?category.shortLabel+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</JCardMaterialText>
+      <JCardMaterialText compact={!expanded} numberOfLines={1} style={{flex:1,color:headerMuted,fontSize:ty.micro,lineHeight:lh.micro,fontWeight:"500"}}>{available?jcardCategoryLabel(category.label,catalog)+" · "+(item.side==="business"?"Negocio":"Personal"):"No disponible"}</JCardMaterialText>
       {item.favorite&&<Ionicons name="star" size={14} color={colors.yellow}/>}
      </View>
      <JCardMaterialText compact={!expanded} inkRole="identity" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} ellipsizeMode="tail" style={{fontSize:expanded?ty.sectionTitle:ty.action,lineHeight:expanded?lh.sectionTitle:lh.action,fontWeight:"600",color:headerInk}}>{item.title}</JCardMaterialText>
+     {expanded&&available&&item.side==="business"&&item.businessReviews&&<BusinessReviewSummary
+      rating={item.businessReviews.rating} reviewCount={item.businessReviews.count} ink={headerInk} muted={headerMuted} starInk={headerInk}/>}
      {expanded&&available&&item.side==="personal"&&item.professionLabel&&<JCardMaterialText numberOfLines={1} ellipsizeMode="tail" style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:headerMuted}}>{item.professionLabel}</JCardMaterialText>}
      {expanded&&available&&item.workStatus&&<View accessibilityLabel={(item.workStatus==="AVAILABLE"?"Disponible":"Trabajando")+", estado declarado"} style={{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:4,paddingVertical:2}}><JCardMaterialMark color={art.okDot} role="mark">{color=><View style={{width:6,height:6,borderRadius:3,backgroundColor:color}}/>}</JCardMaterialMark><JCardMaterialText numberOfLines={1} style={{fontSize:ty.micro,lineHeight:lh.micro,color:headerInk}}> {item.workStatus==="AVAILABLE"?"Disponible":"Trabajando"}</JCardMaterialText></View>}
      {expanded&&available&&!item.favorite&&walletInactiveDays(item)>=WALLET_RETENTION_DAYS-WALLET_WARNING_DAYS&&<Text style={{fontSize:ty.micro,color:headerMuted}}>Por vencer · abre o marca favorita</Text>}

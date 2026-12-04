@@ -88,7 +88,7 @@ test("Personal card scales at wider logical widths; compact and business identit
  assert.deepEqual([mid.count,mid.countLabel],[13,9]);
  assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[16,10,26,16]);
  assert.ok(compact.rowGap<mid.rowGap&&mid.rowGap<wide.rowGap);
- assert.equal(jcardProfileNameLimits(408,"business").max,15);assert.equal(jcardProfileNameLimits(408,"personal").max,19);
- assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,12);
+ assert.equal(jcardProfileNameLimits(408,"business").max,25);assert.equal(jcardProfileNameLimits(408,"personal").max,19);
+ assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,15*408/370);
  assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"personal").subtitleSize,14);
 });
