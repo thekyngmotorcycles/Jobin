@@ -17,7 +17,7 @@ export function JCardProfileIdentity({portrait,side,name,subtitle,ink,muted,badg
       {/* Reserve the same width on both sides so only the name defines the center. */}
       <View pointerEvents="none" style={{width:badgeSpace,flexShrink:0}}/>
       <JCardMaterialText testID="jcard-profile-name-text" inkRole="identity" numberOfLines={1} ellipsizeMode="tail" adjustsFontSizeToFit={fit.fontSize>fit.min} minimumFontScale={fit.min/fit.fontSize} maxFontSizeMultiplier={2}
-       style={{flexShrink:1,minWidth:0,fontSize:fit.fontSize,lineHeight:space.lineHeight,includeFontPadding:false,fontWeight:"500",color:ink,textAlign:"center"}}>{fit.lines[0]}</JCardMaterialText>
+       style={{flexShrink:1,minWidth:0,fontSize:fit.fontSize,lineHeight:space.lineHeight,includeFontPadding:false,fontWeight:"600",color:ink,textAlign:"center"}}>{fit.lines[0]}</JCardMaterialText>
       <View pointerEvents="none" style={{width:badgeSpace,flexShrink:0,alignItems:"flex-end",justifyContent:"center"}}><View style={{width:badgeWidth,alignItems:"center"}}>{badge}</View></View>
    </View>
    <View testID="jcard-profile-subtitle" style={{height:space.subtitleHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:4*portrait.cardWidth/370}}>

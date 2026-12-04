@@ -6,6 +6,8 @@ El PR #239 conserva el refinamiento de `dc5f0eea` y añade los diez grabados exa
 
 ## Refinamiento visual definitivo de JCards (2026-12-04)
 
+PR #243 en revisión. CI 47291946236 del candidato inicial `28ddc468` aprobado 637/637; se corrige peso tipográfico de nombres a 600 compatible nativo y se verifica de nuevo CI. Texturas v4 inspeccionadas directamente: reflejo diagonal difuso, realismo y rendimiento físico pendientes; no regenerar recursos sin validar el resultado. Visor previo `f64d184b` READY. No integrar ni publicar este candidato sin aprobación.
+
 Candidato en `feat/jcard-visual-refinement`, base `development` `11a17fb`. El visor se verifica sobre `f64d184b` con los mismos archivos de producto. Se ajustan medidas y composición de Personal y Negocio, seis metales estáticos y pigmentos de los grabados. Los SVG aprobados, «Sin grabado», la selección por cara y la privacidad de reseñas se conservan. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md.
 
 Esperar aprobación de integración y validación física en Jelly 2. Tras la integración autorizada, verificar y entregar en paralelo Android OTA compatible con el binario actual, Vercel estable y multivisor privado. Los seis acabados adicionales y STREAM-UI quedan pendientes hasta la aprobación física de este refinamiento.

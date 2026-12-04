@@ -32,6 +32,8 @@ test("Shared static header reserves equal space beside the name and a fixed gap 
  assert.ok(!/Pressable|onPress|JobeenNoticeDialog|Modal/.test(header));
  assert.ok(header.includes("accessibilityLabel={name+"));
  assert.equal(header.match(/width:badgeSpace/g)?.length,2);
+ // Use the closest lighter supported native weight to the approved 650 reference.
+ assert.match(header,/fontWeight:"600",color:ink/);
 });
 test("Standard private footprint is content independent with compact contacts and integrated employment metrics",()=>{
  const card=source("src/components/JobinCard.tsx");

@@ -12,6 +12,8 @@ Pruebas pertinentes verifican 120 combinaciones de fuente, trazados, compatibili
 
 ## JCards — refinamiento visual definitivo (2026-12-04)
 
+Supervisión tras agotarse los créditos de Codex: CI del candidato `28ddc468` (47291946236) validate/database success, 637/637; Vercel candidato READY. Revisión directa de WebP v3/v4 de cobre y de las cinco miniaturas restantes: el reflejo es diagonal, pero difuso; falta validar el realismo con el propietario y medir rendimiento en el dispositivo. Corrección del peso de nombre de 500 a 600, semibold nativo más próximo por debajo de 650, sin cambiar la geometría ni las texturas. Se añade regresión de peso. El visor estable anterior se confirmó READY en `f64d184b`; el candidato aún no se ha sincronizado. Pendiente CI y preview del nuevo commit. No se autoriza merge ni OTA de este PR hasta aprobación expresa.
+
 Base real de `development` en `11a17fb` (PR #239) y del visor privado en `f64d184b` (PR #242). El PR documental #241 registra el CI verde de la base, la OTA del grupo `53b6b482-68e2-4e28-893e-44bb2668425b`, las migraciones alojadas ya aplicadas y el correctivo de Material Lab. El refinamiento parte de esos cambios integrados.
 
 Se aplican medidas proporcionales a ambas caras y se conservan las acciones autorizadas, la publicación por cara y el opt-in de reseñas. Los doce WebP de metal pasan de 150 324 a 95 980 bytes. Los 102 relieves adicionales pasan de 555 892 a 463 322 bytes. Se conserva el presupuesto de 10 MiB de la caché nativa y las resoluciones 288 × 192 y 864 × 576. El SVG aprobado conserva su SHA-256 y se verifica el contraste mínimo de 4,5:1 en cada píxel de las superficies de ambas resoluciones.
