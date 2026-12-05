@@ -3,7 +3,7 @@ export function jcardNameBadgeSpace(cardWidth:number){
  return (JCARD_NAME_BADGE_WIDTH+4)*cardWidth/370;
 }
 export const JCARD_PROFILE_NAME_MAX=20;
-export const jcardProfileNameLimits=(cardWidth:number,side:"personal"|"business"="personal")=>({max:Math.max(13,(side==="personal"?21.5:22)*cardWidth/370),min:13});
+export const jcardProfileNameLimits=(cardWidth:number,_side:"personal"|"business"="personal")=>({max:Math.max(13,18.5*cardWidth/370),min:12});
 /** Initial width estimate; native Text enforces final available width. */
 export function estimateJCardNameWidth(value:string,size:number,scale:number){
  return Array.from(value).reduce((sum,c)=>sum+(/\s/u.test(c)?0.28:/[ilIíìï.,'!|]/u.test(c)?0.29:/[MW@%&]/u.test(c)?0.88:/[A-ZÁÉÍÓÚÑ]/u.test(c)?0.69:/[mw]/u.test(c)?0.8:/[\u0300-\u036f]/u.test(c)?0:/[^\u0000-\u024f]/u.test(c)?1:0.57),0)*size*Math.max(1,scale);

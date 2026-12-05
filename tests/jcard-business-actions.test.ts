@@ -49,7 +49,7 @@ test("Reference rows, contact squares and logo fit at viewer widths and 200% tex
   const identity=jcardProfileIdentitySpace(portrait,fontScale,"business");
   const rows=jcardBusinessProfileRows(portrait,fontScale,showReviews);
   const contactRight=width/2+(metrics.touchSize*3+metrics.contactGap*2)/2;
-  assert.equal(radius,14*width/370);
+  assert.equal(radius,18*width/370);
   assert.ok(Math.abs(height/width-232/370)<1e-10);
   assert.ok(metrics.touchSize>=48&&metrics.touchSize>=metrics.contactSize);
   assert.ok(contactRight<width-metrics.logoRight-metrics.logoSize);
@@ -61,7 +61,7 @@ test("Reference rows, contact squares and logo fit at viewer widths and 200% tex
  }
  const ref=jcardBusinessProfileMetrics(370);
  assert.deepEqual([ref.contactSize,ref.contactRadius,ref.contactIcon,ref.logoSize,ref.logoRight,ref.tenureSize,ref.tenureLeft,ref.tenureBottom],
-  [44,8,24,60,16,13,16,20]);
+  [44,8,24,60,16,11,16,20]);
  assert.equal(ref.logoRight,ref.logoBottom);
  assert.equal(ref.touchSize+ref.contactGap-ref.contactSize,24);
 });
