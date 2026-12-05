@@ -44,7 +44,7 @@ export function jcardPersonalProfileMetrics(cardWidth:number){
   step,subtitle:Math.max(9,11.5*scale),subtitleLine:Math.max(14,17*scale),
   profession:Math.max(10,12*scale),professionIcon:Math.max(10,13*scale),
   professionLine:Math.max(15,14.5*scale+3),
-  count:13+Math.max(0,step-1),countLabel:9+Math.max(0,step-1),countWidth:194*scale,countGap:2*scale,countDrop:3*scale,
+  count:13+Math.max(0,step-1),countLabel:11+Math.max(0,step-1),countWidth:194*scale,countGap:12*scale,
   pill:11+step,pillLine:14+step,horizontalPadding:16*scale,rowGap:4*scale,
   experienceInset:26*scale,experienceBottom:20*scale,experienceValue:15*scale,experienceValueLine:20*scale,
   experienceLabel:Math.max(7.5,8.5*scale),experienceLabelLine:Math.max(11,12*scale),
@@ -70,6 +70,15 @@ export function jcardProfilePortraitMetrics(cardWidth:number){
  return {width,height,overlap,inset:14*scale,radius:14*scale,cardWidth,faceRadius:JCARD_PROFILE_FACE_RADIUS*scale};
 }
 export type JCardProfilePortraitMetrics=ReturnType<typeof jcardProfilePortraitMetrics>;
+/** Center against the full card/screen axis where possible, then constrain the
+ * group to clear the portrait. The card itself is horizontally centered. */
+export function jcardProfileCountGeometry(portrait:JCardProfilePortraitMetrics){
+ const m=jcardPersonalProfileMetrics(portrait.cardWidth),scale=portrait.cardWidth/370;
+ const minLeft=portrait.inset+portrait.width+m.countGap,right=16*scale;
+ const width=Math.max(0,Math.min(m.countWidth,portrait.cardWidth-minLeft-right));
+ const left=Math.max(minLeft,(portrait.cardWidth-width)/2);
+ return {left,width,top:portrait.height/2,bottom:0};
+}
 /** Uploaded covers keep the original 5:2 crop. The profile uses a shorter viewport. */
 export const JCARD_PROFILE_COVER_RATIO=5/2;
 export function jcardProfileCoverGeometry(coverWidth:number,portrait:JCardProfilePortraitMetrics){
