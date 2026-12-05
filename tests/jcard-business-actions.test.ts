@@ -49,7 +49,7 @@ test("Reference rows, contact squares and logo fit at viewer widths and 200% tex
   const identity=jcardProfileIdentitySpace(portrait,fontScale,"business");
   const rows=jcardBusinessProfileRows(portrait,fontScale,showReviews);
   const contactRight=width/2+(metrics.touchSize*3+metrics.contactGap*2)/2;
-  assert.equal(radius,12*width/370);
+  assert.equal(radius,14*width/370);
   assert.ok(Math.abs(height/width-232/370)<1e-10);
   assert.ok(metrics.touchSize>=48&&metrics.touchSize>=metrics.contactSize);
   assert.ok(contactRight<width-metrics.logoRight-metrics.logoSize);

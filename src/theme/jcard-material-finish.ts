@@ -26,7 +26,7 @@ export const jcardMaterialFinishes={
 export type JCardRenderedMaterial=keyof typeof jcardMaterialFinishes;
 export function materialSurfaceVersion(id:JCardRenderedMaterial){
  if(id==="metal-gunmetal-edge")return 2;
- return jcardMaterialFinishes[id].family==="metal"?4:1;
+ return jcardMaterialFinishes[id].family==="metal"?5:1;
 }
 export function isRenderedMaterial(id:string):id is JCardRenderedMaterial{
  return Object.prototype.hasOwnProperty.call(jcardMaterialFinishes,id);

@@ -104,7 +104,7 @@ test("Profile faces and skeleton share the same aspect ratio at all tested acces
    const skeleton=jcardSurfaceSize({...base,profile:true});
    assert.equal(skeleton.height,jcardProfileBodyHeight(width));
    assert.equal(skeleton.width,width);
-   assert.equal(skeleton.radius,12*skeleton.width/370);
+   assert.equal(skeleton.radius,14*skeleton.width/370);
    assert.ok(Math.abs(skeleton.height/width-232/370)<1e-10);
    assert.ok(jcardSurfaceSize({...base,profile:true,fontScale:2}).height===skeleton.height);
    assert.equal(jcardSurfaceSize(base).height,(theme==="light"?330:400)+(width<350?8:0));
