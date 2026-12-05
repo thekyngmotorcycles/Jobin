@@ -1,117 +1,75 @@
-"""Render the exact approved engraving groups with the card's six metal pigments."""
-import concurrent.futures
+"""Rasterize the untouched engraving geometry once for the offline CanvasKit renderer."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
 import copy
-import pathlib
+import json
+from pathlib import Path
 import re
 import subprocess
-import tempfile
 import xml.etree.ElementTree as ET
 
-root = pathlib.Path(__file__).resolve().parents[1]
-out = root / "assets/jcard/engravings"
-ns = "http://www.w3.org/2000/svg"
-ET.register_namespace("", ns)
-tag = lambda name: f"{{{ns}}}{name}"
-catalog = ET.parse(out / "catalog.svg").getroot()
-items = {node.attrib["id"]: node for node in catalog.findall(tag("g"))}
-WIDTH, HEIGHT = 432, 272
-metal_file = (root / "src/theme/jcard-material-finish.ts").read_text()
-pigments = {
-    name: base for name, base in re.findall(r'"(metal-[^"]+)":\{family:"metal",base:"(#[0-9A-Fa-f]{6})"', metal_file)
-    if name != "metal-gunmetal-edge"
-}
+CATALOG = Path(__file__).resolve().parents[1] / "assets/jcard/engravings/catalog.svg"
+NS = "http://www.w3.org/2000/svg"
+ET.register_namespace("", NS)
+WIDTH, HEIGHT = 864, 544
 
 
-def tint(source, base):
-    # Retain every stop, stroke and transform. Put the original light lip and the
-    # recessed floor on opposite sides of the substrate luminance.
-    ref = [int(source[i:i+2], 16) for i in (1, 3, 5)]
-    substrate = [int(base[i:i+2], 16) for i in (1, 3, 5)]
-    luminance = sum(c * w for c, w in zip(substrate, (.213, .715, .072)))
-    tone = (sum(c * w for c, w in zip(ref, (.213, .715, .072))) - 162) / 100
-    if tone >= 0:
-        strength = min(1, tone) * (.27 if luminance < 100 else .76)
-        target = [min(248, c + (246 - luminance) * .88) for c in substrate]
-    else:
-        strength = min(1, abs(tone)) * (.68 if luminance < 100 else .60)
-        target = [c * .21 for c in substrate]
-    return "#" + "".join(f"{round(c + (t-c)*strength):02x}" for c, t in zip(substrate, target))
+def tag(name):
+    return f"{{{NS}}}{name}"
 
 
-def recessed_lip(image, base):
-    # Shade only pixels inside the rasterized silhouette. The fixed light from above
-    # catches the lower wall of the recess while its upper wall falls in shade.
-    rgba = bytearray(subprocess.check_output(["convert", "png:-", "-depth", "8", "rgba:-"], input=image))
-    coverage = rgba[3::4]
-    substrate = [int(base[i:i+2], 16) for i in (1, 3, 5)]
-    light = [min(242, c + (255 - max(substrate)) * .44) for c in substrate]
-    shade = [c * .16 for c in substrate]
-    for y in range(1, HEIGHT - 1):
-        for x in range(1, WIDTH - 1):
-            pixel = y * WIDTH + x
-            alpha = coverage[pixel]
-            if not alpha:
-                continue
-            slope = (coverage[pixel - WIDTH] - coverage[pixel + WIDTH]
-                     + .35 * (coverage[pixel - 1] - coverage[pixel + 1]))
-            amount = min(.44, abs(slope) / 575)
-            lip = light if slope >= 0 else shade
-            for channel, target in enumerate(lip):
-                index = pixel * 4 + channel
-                rgba[index] = round(rgba[index] + (target - rgba[index]) * amount)
-    return rgba
-
-
-def render(job):
-    metal, base, key = job
-    svg = ET.Element(tag("svg"), {"viewBox": catalog.attrib["viewBox"], "width": str(WIDTH), "height": str(HEIGHT)})
-    svg.append(copy.deepcopy(catalog.find(tag("defs"))))
-    svg.append(copy.deepcopy(items[key]))
+def shape_only(svg):
+    # Opaque shapes encode pixel coverage. Their original tones and
+    # translucent details are exported separately to drive the depth field.
     for element in svg.iter():
-        for attribute in ("fill", "stroke", "stop-color"):
-            value = element.get(attribute, "")
-            if re.fullmatch(r"#[0-9a-fA-F]{6}", value):
-                element.set(attribute, tint(value, base))
-        opacity = element.get("opacity")
-        if opacity and element.get("fill") not in (None, "none"):
-            # Recessed areas have their own floor reflectance. Preserve the
-            # inner strokes and antialiasing while strengthening solid fills.
-            element.set("opacity", str(float(opacity) ** .33))
-    filename = f"{metal}-{key}.webp"
-    with tempfile.TemporaryDirectory() as work:
-        source = pathlib.Path(work) / "overlay.svg"
-        source.write_bytes(ET.tostring(svg, encoding="utf-8"))
-        image = subprocess.check_output(["inkscape", str(source), "--export-type=png", "--export-filename=-"])
-        subprocess.run(["convert", "-size", f"{WIDTH}x{HEIGHT}", "-depth", "8", "rgba:-", "-strip",
-                        "-define", "webp:method=6", "-quality", "92", str(out / filename)],
-                       input=recessed_lip(image, base), check=True)
-    engraving, side = key.rsplit("-", 1)
-    return metal, engraving, side, filename
+        for paint in ("fill", "stroke", "stop-color"):
+            if re.fullmatch(r"#[0-9A-Fa-f]{6}", element.get(paint, "")):
+                element.set(paint, "#FFFFFF")
+        for attr in ("opacity", "fill-opacity", "stroke-opacity", "stop-opacity"):
+            if attr in element.attrib and float(element.attrib[attr]) != 0:
+                del element.attrib[attr]
 
 
-# Some sides have identical geometry. Reuse the same bitmap and import in that case.
-def artwork(node):
-    return b"".join(ET.tostring(child) for child in node)
+def rasterize(job):
+    directory, catalog, shape = job
+    key = shape.attrib["id"]
+    artwork = ET.Element(tag("svg"), {
+        "viewBox": catalog.attrib["viewBox"], "width": str(WIDTH), "height": str(HEIGHT)
+    })
+    artwork.append(copy.deepcopy(catalog.find(tag("defs"))))
+    artwork.append(copy.deepcopy(shape))
+    source = directory / f"{key}.svg"
+    for kind in ("details", "coverage"):
+        if kind == "coverage":
+            shape_only(artwork)
+        source.write_bytes(ET.tostring(artwork, encoding="utf-8"))
+        subprocess.run(["inkscape", str(source), "--export-type=png",
+                        f"--export-filename={directory / f'{key}-{kind}.png'}"], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    source.unlink()
 
 
-canonical = {}
-unique = {}
-for key, node in items.items():
-    signature = artwork(node)
-    canonical[key] = unique.setdefault(signature, key)
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--engraving")
+    args = parser.parse_args()
+    catalog = ET.parse(CATALOG).getroot()
+    unique = {}
+    groups = {}
+    for shape in catalog.findall(tag("g")):
+        key = shape.attrib["id"]
+        if args.engraving and key.rsplit("-", 1)[0] != args.engraving:
+            continue
+        signature = b"".join(ET.tostring(child) for child in shape)
+        canonical = unique.setdefault(signature, shape)
+        groups[key] = canonical.attrib["id"]
+    if not groups:
+        parser.error("Unknown engraving")
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        list(workers.map(rasterize, ((args.directory, catalog, shape) for shape in unique.values())))
+    (args.directory / "masks.json").write_text(json.dumps({"groups": groups, "width": WIDTH, "height": HEIGHT}))
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-    rows = {(m, e + "-" + s): f for m, e, s, f in pool.map(
-        render, ((m, pigment, key) for m, pigment in pigments.items() for key in unique.values()))}
 
-source = ["// Generated by scripts/render-jcard-engravings.py.", 'import type {JCardEngraving} from "./jcard-engraving";',
-          'export const engravingSources: Record<string, Record<Exclude<JCardEngraving,"none">, {personal:number;business:number}>> = {']
-for metal in pigments:
-    source.append(f' "{metal}":{{')
-    for engraving in dict.fromkeys(k.rsplit("-", 1)[0] for k in items):
-        faces = ",".join(f'{side}:require("../../assets/jcard/engravings/{rows[(metal, canonical[engraving+"-"+side])]}")'
-                         for side in ("personal", "business"))
-        source.append(f'  "{engraving}":{{{faces}}},')
-    source.append(" },")
-source.append("};")
-(root / "src/theme/jcard-engraving-assets.ts").write_text("\n".join(source) + "\n")
+if __name__ == "__main__":
+    main()
