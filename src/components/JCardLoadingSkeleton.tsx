@@ -4,7 +4,7 @@ import {JobinLoadingGears} from "./JobinLoadingGears";
 import {JCardProfileLayers} from "./JCardProfileLayers";
 import {useTheme} from "../state/ThemeProvider";
 import {jcardArtTokens} from "../theme/jobeen";
-import {businessCardPaper,jcardCommon,jcardSurfaceMetrics,jcardSurfaceSize,jcardProfilePortraitMetrics,jcardProfileIdentitySpace,jcardPersonalProfileMetrics} from "../theme/jcard";
+import {businessCardPaper,jcardCommon,jcardSurfaceMetrics,jcardSurfaceSize,jcardProfilePortraitMetrics,jcardProfileIdentitySpace,jcardProfileCountGeometry} from "../theme/jcard";
 
 export function JCardLoadingSkeleton({profileInset=16}:{profileInset?:number}){
  const {theme}=useTheme(),t=jcardArtTokens(theme);
@@ -13,7 +13,7 @@ export function JCardLoadingSkeleton({profileInset=16}:{profileInset?:number}){
  const {height,radius,width,inset}=jcardSurfaceSize({screenWidth:containerWidth||screenWidth,fontScale,theme,profile:true,horizontalInset:profileInset});
  const portrait=jcardProfilePortraitMetrics(width);
  const identity=jcardProfileIdentitySpace(portrait,fontScale);
- const personal=jcardPersonalProfileMetrics(width);
+ const counts=jcardProfileCountGeometry(portrait);
  const titleSpace={paddingLeft:identity.paddingLeft,paddingRight:identity.paddingRight,paddingTop:identity.paddingTop,paddingBottom:identity.paddingBottom,minHeight:identity.minHeight,justifyContent:"center" as const,alignItems:"center" as const};
  const light=theme==="light",fill=light?businessCardPaper.background:t.ink;
  const muted=light?businessCardPaper.border:t.silver;
@@ -33,7 +33,7 @@ export function JCardLoadingSkeleton({profileInset=16}:{profileInset?:number}){
      </View>
     </View>
     <View pointerEvents="none" style={{position:"absolute",left:portrait.inset,top:0,width:portrait.width,height:portrait.height,borderRadius:portrait.radius,backgroundColor:muted,opacity:0.8,zIndex:3}}/>
-    <View pointerEvents="none" style={{position:"absolute",left:portrait.inset+portrait.width+personal.countGap,width:personal.countWidth,top:portrait.height/2+personal.countDrop,height:portrait.height/2,flexDirection:"row",alignItems:"center",justifyContent:"space-evenly"}}>
+    <View pointerEvents="none" style={{position:"absolute",...counts,bottom:undefined,height:portrait.height/2,flexDirection:"row",alignItems:"center",justifyContent:"space-evenly"}}>
      {line("29%",11)}{line("29%",11)}
     </View>
    </View>

@@ -193,3 +193,10 @@ test("Profile faces show personal counts only and present languages and services
   assert.ok(app.includes("<ProfileBusinessAbout business={"));
  }
 });
+
+test("Profile loading summary reuses the horizontal connection geometry",()=>{
+ const card=source("src/components/JobinCard.tsx"),skeleton=source("src/components/JCardLoadingSkeleton.tsx");
+ assert.ok(card.includes("jcardProfileCountGeometry(profilePortrait)"));
+ assert.ok(skeleton.includes("jcardProfileCountGeometry(portrait)"));
+ assert.ok(!skeleton.includes("countDrop"));
+});
