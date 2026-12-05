@@ -32,8 +32,8 @@ test("Shared static header reserves equal space beside the name and a fixed gap 
  assert.ok(!/Pressable|onPress|JobeenNoticeDialog|Modal/.test(header));
  assert.ok(header.includes("accessibilityLabel={name+"));
  assert.equal(header.match(/width:badgeSpace/g)?.length,2);
- // Use the closest lighter supported native weight to the approved 650 reference.
- assert.match(header,/fontWeight:"600",color:ink/);
+ // Both approved identity rows use the lighter, cross-platform medium weight.
+ assert.match(header,/fontWeight:"500",color:ink/);
 });
 test("Standard private footprint is content independent with compact contacts and integrated employment metrics",()=>{
  const card=source("src/components/JobinCard.tsx");
@@ -86,15 +86,36 @@ test("Unknown or nonpositive experience omits the footer",async()=>{
 test("Personal card scales at wider logical widths; compact and business identity stay stable",async()=>{
  const {jcardPersonalProfileMetrics,jcardProfileIdentitySpace,jcardProfilePortraitMetrics}=await import("../src/theme/jcard.ts");
  const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(370),wide=jcardPersonalProfileMetrics(408);
- assert.equal(compact.step,0);assert.equal(compact.profession,10.5);assert.equal(mid.profession,13.2);assert.equal(wide.profession,13.2*(408/370));
+ assert.equal(compact.step,0);assert.equal(compact.profession,10);assert.equal(mid.profession,12);assert.equal(wide.profession,12*(408/370));
  assert.deepEqual([mid.count,mid.countLabel],[13,9]);
- assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[16.5,9.3,26,20]);
+ assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[15,8.5,26,20]);
  const jelly=jcardPersonalProfileMetrics(370*320/402);
- assert.ok(jelly.profession<12&&jelly.professionIcon<12&&jelly.experienceLabel<9);
+ assert.ok(jelly.profession<10.5&&jelly.professionIcon<12&&jelly.experienceLabel<8&&jelly.subtitle<10);
  assert.equal(mid.professionIcon,13);
  assert.equal(mid.professionLine,17.5);
  assert.ok(compact.rowGap<mid.rowGap&&mid.rowGap<wide.rowGap);
- assert.equal(jcardProfileNameLimits(370,"business").max,22);assert.equal(jcardProfileNameLimits(370,"personal").max,21.5);
- assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,15*(408/370));
- assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"personal").subtitleSize,14*(408/370));
+ assert.equal(jcardProfileNameLimits(370,"business").max,18.5);assert.equal(jcardProfileNameLimits(370,"personal").max,18.5);
+ assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,13*(408/370));
+ assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"personal").subtitleSize,11.5*(408/370));
+});
+
+test("Approved reductions apply to both identities at all three viewer widths without moving the rows",async()=>{
+ const {jcardSurfaceSize,jcardPersonalProfileMetrics,jcardBusinessProfileMetrics,jcardProfilePortraitMetrics,jcardProfileIdentitySpace}=await import("../src/theme/jcard.ts");
+ for(const screenWidth of [320,360,402]){
+  const {width,radius}=jcardSurfaceSize({screenWidth,fontScale:1,theme:"light",profile:true});
+  const scale=width/370,p=jcardPersonalProfileMetrics(width),b=jcardBusinessProfileMetrics(width);
+  const portrait=jcardProfilePortraitMetrics(width);
+  assert.ok(Math.abs(radius-18*scale)<1e-10);
+  assert.ok(Math.abs(portrait.faceRadius-radius)<1e-10);
+  assert.ok(Math.abs(jcardProfileNameLimits(width,"personal").max-18.5*scale)<1e-10);
+  assert.equal(jcardProfileNameLimits(width,"personal").max,jcardProfileNameLimits(width,"business").max);
+  assert.ok(p.subtitle<Math.max(11,14*scale)&&p.profession<Math.max(10.5,13.2*scale));
+  assert.ok(p.experienceValue<16.5*scale&&p.experienceLabel<Math.max(8,9.3*scale));
+  assert.ok(b.tenureSize<Math.max(11,13*scale)&&b.categorySize<Math.max(12,15*scale)&&b.categoryIcon<Math.max(12,13*scale));
+  for(const side of ["personal","business"] as const){
+   const row=jcardProfileIdentitySpace(portrait,1,side);
+   assert.equal(row.nameHeight,Math.ceil(Math.max(13,(side==="personal"?21.5:22)*scale)+3*scale));
+   assert.equal(row.paddingLeft,row.paddingRight);
+  }
+ }
 });

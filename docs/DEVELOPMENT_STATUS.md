@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## JCards — Bloque tipográfico y radio 18 dp (candidato)
+
+Base de ambos bloques `a27d98c` (PR #245, OTA Android grupo `4dd7e1fe-8b1c-4b21-b955-a6d17da9af7f`, web READY y visor `f0a35c9a` READY). El propietario aprueba radio 18 dp y encarga a ChatGPT las reducciones de tipografía; Codex trabaja en PBR independiente. Referencia 370 × 232 dp: ambos nombres 18,5 dp peso 500; usuario 11,5; profesión 12; experiencia 15/8,5; categoría 13/icono 12; antigüedad 11. Se preservan alturas de línea, anclajes, centrado, icono profesional, contactos de 44 dp y objetivo táctil 48 dp, logo 60 dp, márgenes, reseñas, SVG y materiales vigentes. Se reducen mínimos responsivos solo para que el ajuste sea visible también en Jelly 2, con escalado de accesibilidad conservado. El mínimo del nombre es 12 dp; los textos secundarios tienen mínimos de 7,5–10,5 dp según el rol. Se verifica CI; la validación de la apariencia real y aprobación de merge siguen pendientes. El bloque PBR debe editar únicamente generadores, óptica, recursos y sus pruebas, actualizar base y coordinar documentación. No integrar sin autorización, sin SQL, APK ni producción.
+
 ## Microajustes finales de JCards (2026-12-05)
 
 Base `development` `b2d21a8` (PR #243). CI de integración `47294042853` con validate, database y publicación Android correctos. Vercel de development READY para el mismo SHA. El alias permanente del multivisor sigue en `f64d184b`. Su sincronización #244 está abierta y su preview está READY; se usa su cabeza `cb1db5b` para comparar localmente el mismo producto aprobado y conservar las herramientas del visor.
