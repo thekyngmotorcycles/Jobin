@@ -86,9 +86,13 @@ test("Unknown or nonpositive experience omits the footer",async()=>{
 test("Personal card scales at wider logical widths; compact and business identity stay stable",async()=>{
  const {jcardPersonalProfileMetrics,jcardProfileIdentitySpace,jcardProfilePortraitMetrics}=await import("../src/theme/jcard.ts");
  const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(370),wide=jcardPersonalProfileMetrics(408);
- assert.equal(compact.step,0);assert.equal(compact.profession,12);assert.equal(mid.profession,14.5);assert.equal(wide.profession,14.5*(408/370));
+ assert.equal(compact.step,0);assert.equal(compact.profession,10.5);assert.equal(mid.profession,13.2);assert.equal(wide.profession,13.2*(408/370));
  assert.deepEqual([mid.count,mid.countLabel],[13,9]);
- assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[18,10.5,26,20]);
+ assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[16.5,9.3,26,20]);
+ const jelly=jcardPersonalProfileMetrics(370*320/402);
+ assert.ok(jelly.profession<12&&jelly.professionIcon<12&&jelly.experienceLabel<9);
+ assert.equal(mid.professionIcon,13);
+ assert.equal(mid.professionLine,17.5);
  assert.ok(compact.rowGap<mid.rowGap&&mid.rowGap<wide.rowGap);
  assert.equal(jcardProfileNameLimits(370,"business").max,22);assert.equal(jcardProfileNameLimits(370,"personal").max,21.5);
  assert.equal(jcardProfileIdentitySpace(jcardProfilePortraitMetrics(408),1,"business").subtitleSize,15*(408/370));

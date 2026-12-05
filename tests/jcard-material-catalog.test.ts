@@ -27,7 +27,7 @@ test("New materials ship two complete WebP sizes and a matching inline fallback"
  const sources=path("src/theme/jcard-material-assets.ts");
  assert.equal(materialSurfaceVersion("metal-gunmetal-edge"),2);
  for(const id of ["metal-brushed-copper","metal-rose-gold"] as const){
-  assert.equal(materialSurfaceVersion(id),4);
+  assert.equal(materialSurfaceVersion(id),5);
   assert.equal(materialInk(id,"identity"),undefined);
  }
  let total=0;
@@ -173,4 +173,19 @@ test("Approved reliefs cover ten geometries, both faces and six metals with one 
  }
  assert.ok(total<600*1024,"overlays stay below 600 KiB");
  assert.ok(!bindings.includes("metal-gunmetal-edge"));
+});
+
+test("Hive Dimension has a solid recessed floor and leaves its clear zone transparent",async()=>{
+ const {default:initialize}=await import("canvaskit-wasm");
+ const skia=await initialize();
+ for(const {id} of JCARD_BACKGROUND_GROUPS[2].items){
+  const image=skia.MakeImageFromEncoded(readFileSync(`assets/jcard/engravings/${id}-g-personal.webp`));
+  assert.ok(image,id);
+  try{
+   const alpha=(x:number,y:number)=>image.readPixels(x,y,{width:1,height:1,alphaType:skia.AlphaType.Unpremul,
+    colorType:skia.ColorType.RGBA_8888,colorSpace:skia.ColorSpace.SRGB})?.[3]??-1;
+   assert.ok(alpha(400,108)>=240,`${id} has a defined floor in the lower cell`);
+   assert.equal(alpha(216,136),0,`${id} preserves the clear center`);
+  }finally{image.delete();}
+ }
 });

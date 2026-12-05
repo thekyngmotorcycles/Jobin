@@ -1,16 +1,17 @@
 # Jobin — continuidad de OTA compatible
 
+## Microajustes finales de JCards (2026-12-05)
+
+Rama `fix/jcard-final-microadjustments`, base `b2d21a8` de development (PR #243 integrado). Fuente del visor para verificación `cb1db5b` (PR #244), cuyos archivos de producto coinciden con esa base. Continuar desde las comparativas y el CI indicados en DEVELOPMENT_STATUS.md. Pedir autorización antes de integrar. Tras la integración autorizada, verificar en conjunto Android OTA compatible, Vercel estable y multivisor privado. Quedan pendientes la revisión física y los bloques posteriores.
+
 ## Cierre de JCards — grabados y reseñas (2026-12-04)
 
 El PR #239 conserva el refinamiento de `dc5f0eea` y añade los diez grabados exactos por cara, seis pigmentos metálicos y la opción «Sin grabado». Reseñas independientes, ocultas en la JCard y Wallet por defecto, con lista paginada en Acerca de. Los dos SQL candidatos requieren autorización alojada antes del guardado. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md. Integración, publicación y revisión física pendientes.
 
 ## Refinamiento visual definitivo de JCards (2026-12-04)
 
-PR #243 en revisión. CI 47291946236 del candidato inicial `28ddc468` aprobado 637/637; se corrige peso tipográfico de nombres a 600 compatible nativo y se verifica de nuevo CI. Texturas v4 inspeccionadas directamente: reflejo diagonal difuso, realismo y rendimiento físico pendientes; no regenerar recursos sin validar el resultado. Visor previo `f64d184b` READY. No integrar ni publicar este candidato sin aprobación.
+PR #243 integrado en `b2d21a8`. CI 47294042853 con OTA Android verificada por el publicador y web development READY. El PR #244 contiene la sincronización del visor para ese SHA. La sección de microajustes registra el siguiente candidato.
 
-Candidato en `feat/jcard-visual-refinement`, base `development` `11a17fb`. El visor se verifica sobre `f64d184b` con los mismos archivos de producto. Se ajustan medidas y composición de Personal y Negocio, seis metales estáticos y pigmentos de los grabados. Los SVG aprobados, «Sin grabado», la selección por cara y la privacidad de reseñas se conservan. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md.
-
-Esperar aprobación de integración y validación física en Jelly 2. Tras la integración autorizada, verificar y entregar en paralelo Android OTA compatible con el binario actual, Vercel estable y multivisor privado. Los seis acabados adicionales y STREAM-UI quedan pendientes hasta la aprobación física de este refinamiento.
 
 ## JCards — refinamiento metálico (2026-12-04)
 

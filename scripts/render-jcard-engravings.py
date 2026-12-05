@@ -14,6 +14,7 @@ ET.register_namespace("", ns)
 tag = lambda name: f"{{{ns}}}{name}"
 catalog = ET.parse(out / "catalog.svg").getroot()
 items = {node.attrib["id"]: node for node in catalog.findall(tag("g"))}
+WIDTH, HEIGHT = 432, 272
 metal_file = (root / "src/theme/jcard-material-finish.ts").read_text()
 pigments = {
     name: base for name, base in re.findall(r'"(metal-[^"]+)":\{family:"metal",base:"(#[0-9A-Fa-f]{6})"', metal_file)
@@ -29,17 +30,41 @@ def tint(source, base):
     luminance = sum(c * w for c, w in zip(substrate, (.213, .715, .072)))
     tone = (sum(c * w for c, w in zip(ref, (.213, .715, .072))) - 162) / 100
     if tone >= 0:
-        strength = tone * (.18 if luminance < 100 else .68)
+        strength = min(1, tone) * (.27 if luminance < 100 else .76)
         target = [min(248, c + (246 - luminance) * .88) for c in substrate]
     else:
-        strength = min(1, abs(tone)) * (.54 if luminance < 100 else .39)
-        target = [c * .25 for c in substrate]
+        strength = min(1, abs(tone)) * (.68 if luminance < 100 else .60)
+        target = [c * .21 for c in substrate]
     return "#" + "".join(f"{round(c + (t-c)*strength):02x}" for c, t in zip(substrate, target))
+
+
+def recessed_lip(image, base):
+    # Shade only pixels inside the rasterized silhouette. The fixed light from above
+    # catches the lower wall of the recess while its upper wall falls in shade.
+    rgba = bytearray(subprocess.check_output(["convert", "png:-", "-depth", "8", "rgba:-"], input=image))
+    coverage = rgba[3::4]
+    substrate = [int(base[i:i+2], 16) for i in (1, 3, 5)]
+    light = [min(242, c + (255 - max(substrate)) * .44) for c in substrate]
+    shade = [c * .16 for c in substrate]
+    for y in range(1, HEIGHT - 1):
+        for x in range(1, WIDTH - 1):
+            pixel = y * WIDTH + x
+            alpha = coverage[pixel]
+            if not alpha:
+                continue
+            slope = (coverage[pixel - WIDTH] - coverage[pixel + WIDTH]
+                     + .35 * (coverage[pixel - 1] - coverage[pixel + 1]))
+            amount = min(.44, abs(slope) / 575)
+            lip = light if slope >= 0 else shade
+            for channel, target in enumerate(lip):
+                index = pixel * 4 + channel
+                rgba[index] = round(rgba[index] + (target - rgba[index]) * amount)
+    return rgba
 
 
 def render(job):
     metal, base, key = job
-    svg = ET.Element(tag("svg"), {"viewBox": catalog.attrib["viewBox"], "width": "432", "height": "272"})
+    svg = ET.Element(tag("svg"), {"viewBox": catalog.attrib["viewBox"], "width": str(WIDTH), "height": str(HEIGHT)})
     svg.append(copy.deepcopy(catalog.find(tag("defs"))))
     svg.append(copy.deepcopy(items[key]))
     for element in svg.iter():
@@ -47,12 +72,19 @@ def render(job):
             value = element.get(attribute, "")
             if re.fullmatch(r"#[0-9a-fA-F]{6}", value):
                 element.set(attribute, tint(value, base))
+        opacity = element.get("opacity")
+        if opacity and element.get("fill") not in (None, "none"):
+            # Recessed areas have their own floor reflectance. Preserve the
+            # inner strokes and antialiasing while strengthening solid fills.
+            element.set("opacity", str(float(opacity) ** .33))
     filename = f"{metal}-{key}.webp"
     with tempfile.TemporaryDirectory() as work:
         source = pathlib.Path(work) / "overlay.svg"
         source.write_bytes(ET.tostring(svg, encoding="utf-8"))
         image = subprocess.check_output(["inkscape", str(source), "--export-type=png", "--export-filename=-"])
-        subprocess.run(["convert", "png:-", "-strip", "-define", "webp:method=6", "-quality", "88", str(out / filename)], input=image, check=True)
+        subprocess.run(["convert", "-size", f"{WIDTH}x{HEIGHT}", "-depth", "8", "rgba:-", "-strip",
+                        "-define", "webp:method=6", "-quality", "92", str(out / filename)],
+                       input=recessed_lip(image, base), check=True)
     engraving, side = key.rsplit("-", 1)
     return metal, engraving, side, filename
 

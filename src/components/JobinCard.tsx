@@ -206,7 +206,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
           onPress={()=>setInfo("primary-profession")}
           style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",alignItems:"center",flexDirection:"row",gap:personal.rowGap,maxWidth:"100%"}}>
            <JCardMaterialMark color={finish.text}>{color=><ProfessionGlyph profession={card.role} fallback={primarySeal?.icon??"briefcase-outline"} size={personal.professionIcon} color={color}/>}</JCardMaterialMark>
-           <JCardMaterialText numberOfLines={fontScale>1.3?1:2} maxFontSizeMultiplier={2} style={{flexShrink:1,textAlign:"center",fontSize:personal.profession,lineHeight:personal.profession+3,includeFontPadding:false,fontWeight:"600",color:finish.text}}>{professionText}</JCardMaterialText>
+           <JCardMaterialText numberOfLines={fontScale>1.3?1:2} maxFontSizeMultiplier={2} style={{flexShrink:1,textAlign:"center",fontSize:personal.profession,lineHeight:personal.professionLine,includeFontPadding:false,fontWeight:"600",color:finish.text}}>{professionText}</JCardMaterialText>
          </Pressable>
          {showProfileShare&&<Pressable accessibilityRole="button" accessibilityLabel="Compartir JCard personal"
             onPress={onShare} style={{position:"absolute",right:0,width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
