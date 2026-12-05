@@ -1,8 +1,17 @@
 # Jobin — continuidad de OTA compatible
 
+## Microajustes finales de JCards (2026-12-05)
+
+Rama `fix/jcard-final-microadjustments`, base `b2d21a8` de development (PR #243 integrado). Fuente del visor para verificación `cb1db5b` (PR #244), cuyos archivos de producto coinciden con esa base. Continuar desde las comparativas y el CI indicados en DEVELOPMENT_STATUS.md. Pedir autorización antes de integrar. Tras la integración autorizada, verificar en conjunto Android OTA compatible, Vercel estable y multivisor privado. Quedan pendientes la revisión física y los bloques posteriores.
+
 ## Cierre de JCards — grabados y reseñas (2026-12-04)
 
 El PR #239 conserva el refinamiento de `dc5f0eea` y añade los diez grabados exactos por cara, seis pigmentos metálicos y la opción «Sin grabado». Reseñas independientes, ocultas en la JCard y Wallet por defecto, con lista paginada en Acerca de. Los dos SQL candidatos requieren autorización alojada antes del guardado. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md. Integración, publicación y revisión física pendientes.
+
+## Refinamiento visual definitivo de JCards (2026-12-04)
+
+PR #243 integrado en `b2d21a8`. CI 47294042853 con OTA Android verificada por el publicador y web development READY. El PR #244 contiene la sincronización del visor para ese SHA. La sección de microajustes registra el siguiente candidato.
+
 
 ## JCards — refinamiento metálico (2026-12-04)
 
