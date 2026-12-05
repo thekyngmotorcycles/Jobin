@@ -176,6 +176,12 @@ Opción 3 refinada: una portada única pública y elegida expresamente por su ti
 - Personal presenta 18 dp para la cifra de experiencia y 10,5 dp para su etiqueta. En Negocio los controles muestran cuadrados de 44 dp, iconos de 24 dp y separación visual de 24 dp, con áreas táctiles de al menos 48 dp. El logo mide 60 × 60 dp y sus márgenes derecho e inferior son de 16 dp. «Desde» usa 13 dp y comienza a 16 dp del borde izquierdo de referencia. Las reseñas son optativas. La composición reserva espacio para las acciones y adapta las filas cuando el texto se amplía.
 - El Material Engine prerenderiza la reflexión estática y el cepillado anisotrópico en dos tamaños WebP. El pigmento y la rugosidad determinan la luz del metal. El canto, bisel y sombra reutilizan las capas físicas compartidas. Los grabados conservan el SVG aprobado, su geometría por cara y «Sin grabado». Los WebP transparentes aportan la luz del labio y la sombra del corte según el metal y se componen sobre la superficie compartida. El color, el acabado y el grabado se pueden evolucionar sin multiplicar fondos completos.
 
+### Microajustes de las JCards (2026-12-05)
+
+- La cara sigue midiendo 370 × 232 dp de referencia. Ambas caras, el bisel, el canto y la sombra comparten el radio proporcional de 14 dp.
+- Personal usa 16,5 dp para la cifra de experiencia, 9,3 dp para su etiqueta, 13,2 dp para profesión y 13 dp para su icono. Se conservan las alturas de línea, los anclajes y la separación de referencia de 4 dp entre profesión e icono. Los mínimos compactos permiten que la reducción se aplique en Jelly 2. La distribución empresarial de #243 se conserva.
+- Las seis superficies WebP mantienen iluminación estática. El Material Engine combina un reflejo direccional definido con dispersión anisotrópica y grano irregular. Los grabados conservan los SVG por cara. El color del fondo del corte y la luz y sombra de su pared se generan dentro de su silueta. «Sin grabado» sigue disponible por cara.
+
 ### Ajustes del frente tras la revisión en Jelly 2 (2026-11-26)
 
 - El cuerpo de la JCard se solapa sobre la parte inferior de la portada. Mantener la altura responsiva y la posición del banner, también durante la carga. El solape de la tarjeta y el 25% del retrato son medidas independientes.

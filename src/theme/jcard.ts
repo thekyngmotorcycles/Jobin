@@ -32,7 +32,7 @@ export const jcardSurfaceMetrics={
  lightHeight:330, darkHeight:400, compactHeightExtra:8,
  maxFontScale:1.3, fontScaleExtra:40, radius:JCARD_MATERIAL_METRICS.radius,
 } as const;
-export const JCARD_PROFILE_FACE_RADIUS=12;
+export const JCARD_PROFILE_FACE_RADIUS=14;
 const profileReference={viewport:402,width:370,height:232,photoWidth:86};
 export function jcardProfileScale(viewportWidth:number){
  return Math.min(Math.max(0,viewportWidth)/profileReference.viewport,jcardSurfaceMetrics.maxWidth/profileReference.width);
@@ -43,11 +43,12 @@ export function jcardPersonalProfileMetrics(cardWidth:number){
  const scale=cardWidth/profileReference.width;
  return {
   step,subtitle:Math.max(11,14*scale),subtitleLine:Math.max(14,17*scale),
-  profession:Math.max(12,14.5*scale),professionIcon:Math.max(12,14*scale),
+  profession:Math.max(10.5,13.2*scale),professionIcon:Math.max(10,13*scale),
+  professionLine:Math.max(15,14.5*scale+3),
   count:13+Math.max(0,step-1),countLabel:9+Math.max(0,step-1),countWidth:194*scale,countGap:2*scale,countDrop:3*scale,
   pill:11+step,pillLine:14+step,horizontalPadding:16*scale,rowGap:4*scale,
-  experienceInset:26*scale,experienceBottom:20*scale,experienceValue:18*scale,experienceValueLine:20*scale,
-  experienceLabel:Math.max(9,10.5*scale),experienceLabelLine:Math.max(11,12*scale),
+  experienceInset:26*scale,experienceBottom:20*scale,experienceValue:16.5*scale,experienceValueLine:20*scale,
+  experienceLabel:Math.max(8,9.3*scale),experienceLabelLine:Math.max(11,12*scale),
  } as const;
 }
 export function jcardProfileBodyHeight(width:number){

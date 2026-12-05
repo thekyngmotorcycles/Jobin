@@ -1,5 +1,29 @@
 # Jobin — registro central de desarrollo
 
+## Microajustes finales de JCards (2026-12-05)
+
+Base `development` `b2d21a8` (PR #243). CI de integración `47294042853` con validate, database y publicación Android correctos. Vercel de development READY para el mismo SHA. El alias permanente del multivisor sigue en `f64d184b`. Su sincronización #244 está abierta y su preview está READY; se usa su cabeza `cb1db5b` para comparar localmente el mismo producto aprobado y conservar las herramientas del visor.
+
+El candidato ajusta solo tipografía de Personal, radio compartido, seis superficies metálicas y relieves. Mantiene el SVG aprobado, la composición empresarial, selección independiente por cara, los tamaños prerenderizados y la caché existente.
+
+Capturas del componente `JobinCard` con datos ficticios en Chromium. Antes es el producto de #243 y después el candidato con el mismo visor. [Jelly 2](validation/jcard-micro/jelly-2.webp) · [Galaxy S22](validation/jcard-micro/galaxy-s22.webp) · [iPhone 17](validation/jcard-micro/iphone-17.webp) · [Seis metales](validation/jcard-micro/seis-metales.webp) · [Diez grabados](validation/jcard-micro/diez-grabados.webp).
+
+Se verificaron 69 pares en anchos lógicos de 320, 360 y 402 px, con ambos temas, nombres largos, reseñas optativas y «Sin grabado». Los 39 pares empresariales tuvieron las mismas coordenadas de identidad, categoría, contactos, año y logo. El SVG conserva su SHA-256 aprobado. Las pruebas de recursos verifican los 120 vínculos por acabado y cara, la opacidad del fondo de Hive Dimension y el contraste mínimo de 4,5:1 de la tinta sobre cada textura WebP de base.
+
+| Medición | #243 | Microajustes |
+| --- | ---: | ---: |
+| 12 WebP de superficies, bytes | 95 980 | 140 984 |
+| 102 WebP de grabados, bytes | 463 322 | 555 402 |
+| Transferencia en frío de los seis metales, bytes | 123 446 | 171 770 |
+| Recursos desde caché al recargar | 18/18 | 18/18 |
+| RGBA teórico de los recursos distintos presentes por JCard | 2,56 MiB | 2,56 MiB |
+| Intervalo mediano de fotograma en reposo | 16,7 ms | 16,7 ms |
+| Tiempo mediano al último recurso gráfico, frío / caliente | 434 / 325 ms | 195 / 206 ms |
+
+Mediciones del navegador en loopback a 320 px con DPR 2, seis visitas en frío y seis recargas por versión. Los tiempos dependen de la carga del entorno. La memoria RGBA se deriva del tamaño de las imágenes, con el mismo presupuesto nativo de 10 MiB. Los recursos prerenderizados conservan sus dimensiones y su número de capas. El archivo a resolución completa y los grabados ganan detalle a cambio de peso. La medición nativa y la revisión física del aspecto quedan pendientes.
+
+TypeScript y lint sin errores, 638/638 pruebas locales. Web exportado con `postexport:web` y Material Lab probado en Chromium usando la variante local del visor.
+
 ## Cierre de JCards — catálogo de grabados y reseñas (2026-12-04)
 
 Continuación del PR #239 desde `dc5f0eea`. El SVG geométrico, despojado de pinceladas genéricas y contenido de muestra, conserva los grupos específicos de Personal y Negocio. La generación retoca solo los pigmentos. Los 102 WebP transparentes deduplicados suman 555 892 bytes. El motor mantiene su superficie y caché existente y compone un único WebP estático adicional cuando se ha seleccionado grabado.
@@ -12,13 +36,13 @@ Pruebas pertinentes verifican 120 combinaciones de fuente, trazados, compatibili
 
 ## JCards — refinamiento visual definitivo (2026-12-04)
 
-Supervisión tras agotarse los créditos de Codex: CI del candidato `28ddc468` (47291946236) validate/database success, 637/637; Vercel candidato READY. Revisión directa de WebP v3/v4 de cobre y de las cinco miniaturas restantes: el reflejo es diagonal, pero difuso; falta validar el realismo con el propietario y medir rendimiento en el dispositivo. Corrección del peso de nombre de 500 a 600, semibold nativo más próximo por debajo de 650, sin cambiar la geometría ni las texturas. Se añade regresión de peso. El visor estable anterior se confirmó READY en `f64d184b`; el candidato aún no se ha sincronizado. Pendiente CI y preview del nuevo commit. No se autoriza merge ni OTA de este PR hasta aprobación expresa.
+El PR #243 se integró en `b2d21a8` con los nombres a peso 600 (semibold). La integración y el estado de los despliegues se registran en el bloque de microajustes.
 
 Base real de `development` en `11a17fb` (PR #239) y del visor privado en `f64d184b` (PR #242). El PR documental #241 registra el CI verde de la base, la OTA del grupo `53b6b482-68e2-4e28-893e-44bb2668425b`, las migraciones alojadas ya aplicadas y el correctivo de Material Lab. El refinamiento parte de esos cambios integrados.
 
 Se aplican medidas proporcionales a ambas caras y se conservan las acciones autorizadas, la publicación por cara y el opt-in de reseñas. Los doce WebP de metal pasan de 150 324 a 95 980 bytes. Los 102 relieves adicionales pasan de 555 892 a 463 322 bytes. Se conserva el presupuesto de 10 MiB de la caché nativa y las resoluciones 288 × 192 y 864 × 576. El SVG aprobado conserva su SHA-256 y se verifica el contraste mínimo de 4,5:1 en cada píxel de las superficies de ambas resoluciones.
 
-Pendiente revisión del candidato en Android físico. La integración requiere autorización del propietario. Tras la aprobación, verificar y entregar juntos la OTA compatible de Android, la web estable y el multivisor privado.
+La revisión posterior motivó los microajustes del 2026-12-05.
 
 ## JCards — refinamiento de los metales y composición (2026-12-04)
 
