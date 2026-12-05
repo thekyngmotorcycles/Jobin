@@ -1,0 +1,156 @@
+// Uses the CanvasKit bundled with the existing React Native Skia dependency.
+// Run from the repository root after changing optics. The app ships the resulting pixels.
+import CanvasKitInit from "canvaskit-wasm";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {materialSurfaceVersion, jcardMaterialFinishes} from "../src/theme/jcard-material-finish.ts";
+
+const skia=await CanvasKitInit();
+const optics=skia.RuntimeEffect.Make(`
+uniform float2 size;
+uniform float3 pigment;
+uniform float3 ink;
+uniform float kind;
+uniform float sheen;
+uniform float rough;
+uniform float grain;
+uniform float anisotropy;
+uniform float seed;
+
+// Rotate the sample grid and vary fiber length so there is no array of ruled lines.
+float hash(float2 p) {
+ p=fract(p*float2(.1031,.11369)+seed*.0631);
+ p+=dot(p,p.yx+19.19);
+ return fract((p.x+p.y)*p.x);
+}
+float noise(float2 p) {
+ float2 i=floor(p), w=fract(p);
+ w=w*w*(3.-2.*w);
+ return mix(mix(hash(i),hash(i+float2(1.,0.)),w.x),
+            mix(hash(i+float2(0.,1.)),hash(i+1.),w.x),w.y);
+}
+float bell(float x) { return exp(-x*x); }
+half4 main(float2 point) {
+ float2 uv=point/size;
+ float2 p=uv*float2(510.,340.);
+ float2 fibre=float2(p.x+p.y*.17,p.y-p.x*.036);
+ float micro=noise(p*1.38)-.5;
+ float slivers=noise(fibre*float2(.048,1.67))-.5;
+ float pores=smoothstep(.62,.98,noise(p*.91));
+ float broad=noise(p*.063)-.5;
+ float value=.045-uv.y*.09-uv.x*.025;
+ if(kind<.5) {
+  float filaments=noise(fibre*float2(.23,1.19));
+  float whiskers=smoothstep(.60,.92,filaments);
+  float weave=(sin((p.x+p.y*.06)*2.45)*sin((p.y-p.x*.04)*2.41));
+  value+=grain*(.52*micro+.39*broad-.34*pores-.37*whiskers+.32*weave*anisotropy);
+ } else if(kind<1.5) {
+  float reflected=uv.y+uv.x*.21;
+  // Softbox reflection broadens as the surface gets rougher.
+  float spread=.065+rough*.27;
+  float light=bell((reflected-.24)/spread);
+  float bounce=bell((uv.y-.90)/.17);
+  float falloff=smoothstep(.18,.21,reflected)*(1.-smoothstep(.25,.32,reflected));
+  value+=sheen*(.39*light+.17*bounce+.22*(1.-rough)*falloff);
+  value+=grain*(micro*.33+broad*.37-pores*.15+slivers*.49*anisotropy);
+ } else if(kind<2.5) {
+  // Lengthwise cuts of different lengths, with a soft transverse specular band.
+  // Keep each fine band irregular; no repeating transverse weave or low-frequency noise.
+  float ribbon=uv.x+uv.y*.11;
+  float lobe=bell((ribbon-.46)/(.13+rough*.28));
+  float bounce=bell((ribbon-.91)/(.07+rough*.21));
+  float cut=noise(float2(p.x*.033,p.y*3.4)+float2(p.y*.009,19.0))-.5;
+  float scratch=noise(float2(p.x*.112,p.y*4.8)+35.)-.5;
+  float polished=bell((ribbon-.47)/(.04+rough*.10));
+  value+=sheen*(.59*lobe+.31*bounce+.18*(1.-rough)*polished-.24);
+  value+=grain*(.13*micro+(cut*.60+scratch*.28)*anisotropy);
+ } else {
+  // Static studio lighting, with a narrow, curved softbox reflection and a
+  // wider lobe scattered across the brush. Both keep the approved light axis.
+  float sweep=uv.x*.76-uv.y*.67;
+  float along=uv.x*.67+uv.y*.76;
+  float bow=along-.60;
+  float reflected=sweep-.046-.13*bow*bow;
+  float slope=noise(float2(p.x*.019,p.y*.025)+seed)-.5;
+  float localRough=rough+slope*.15;
+  float spread=.047+localRough*.13;
+  float specular=reflected/spread;
+  float scatter=1./(1.+specular*specular);
+  float rolloff=smoothstep(-.048-localRough*.035,-.01,reflected)
+               *(1.-smoothstep(.038,.082+localRough*.055,reflected));
+  float strip=bell((along-.38)/.71)*(.69*scatter+.31*rolloff);
+  float bounce=bell((sweep+.40)/(.094+localRough*.13))*bell((along-.64)/.58);
+  float reflectedShade=bell((sweep-.30)/.27)*bell((along-.77)/.51);
+  // Broken grain at two frequencies modulates the reflection in addition to
+  // pigment. The irregular cross-section remains visible on low-density displays.
+  float row=p.y+p.x*.006;
+  float cut=noise(float2(p.x*.026,row*1.29)+19.)-.5;
+  float filament=noise(float2(p.x*.103,row*2.46)+37.)-.5;
+  float breakage=noise(float2(p.x*.021,row*.195)+73.);
+  float toolMark=noise(float2(p.x*.013,row*.43)+53.)-.5;
+  float brush=(cut*.69+filament*.25+toolMark*.16)*mix(.55,1.21,breakage)*anisotropy;
+  value=-.065-.042*uv.y+sheen*((1.14-.49*localRough)*strip+.41*bounce-.22*reflectedShade);
+  value+=grain*(.04*micro+brush*(.92+.72*strip)+.07*broad);
+ }
+ // On the new metals reflected light retains the conductor's pigment. Warm metals
+ // reflect proportionally more red/yellow light, including in the specular lobe.
+ float3 reflection=kind>2.5? mix(float3(.97,.98,1.),pigment,.24+.44*(pigment.r-pigment.b)):float3(1.);
+ float3 color=pigment+(value>=0.? (reflection-pigment)*value:pigment*value);
+ // Protect small light labels from bright specular peaks on dark materials.
+ // For dark labels, protect the lower end of the attainable luminance instead.
+ if(dot(ink,float3(.213,.715,.072))>.5) {
+  color=min(color,pigment+float3(max(.018,.46-max(pigment.r,max(pigment.g,pigment.b)))));
+ } else {
+  color=max(color,pigment*(kind>2.5?.87:.79));
+ }
+ return half4(clamp(color,0.,1.),1.);
+}`, error=>{throw Error(error);});
+if(!optics)throw Error("Skia could not compile the JCard material shader");
+
+const outputDir=new URL("../assets/jcard/materials/",import.meta.url);
+mkdirSync(outputDir,{recursive:true});
+const rgb=hex=>[1,3,5].map(start=>parseInt(hex.slice(start,start+2),16)/255);
+const sizes={preview:[288,192],full:[864,576]};
+const sources=["// Generated by scripts/render-jcard-materials.mjs.",'import type {JCardRenderedMaterial} from "./jcard-material-finish";',"export const materialSources={"];
+const sourcesFile=new URL("../src/theme/jcard-material-assets.ts",import.meta.url);
+// Keep approved legacy bitmaps and their inline previews byte-for-byte during metal refinements.
+const previous=process.argv.includes("--metals-only")?readFileSync(sourcesFile,"utf8").split("\n"):null;
+for(const [id,material] of Object.entries(jcardMaterialFinishes)){
+ if(previous&&(material.family!=="metal"||id==="metal-gunmetal-edge")){
+  const binding=previous.find(line=>line.startsWith(' "'+id+'":'));
+  if(!binding)throw Error("Existing material binding not found: "+id);
+  sources.push(binding);
+  continue;
+ }
+ const binding={};
+ for(const [resolution,[width,height]] of Object.entries(sizes)){
+  const surface=skia.MakeSurface(width,height);
+  if(!surface)throw Error("Skia could not allocate a staging surface");
+  const kind=materialSurfaceVersion(id)>=5?3:["paper","plastic","metal"].indexOf(material.family);
+  const shader=optics.makeShader([width,height,...rgb(material.base),...rgb(material.ink),kind,material.sheen,material.roughness,material.grain,material.direction,material.seed]);
+  const paint=new skia.Paint();
+  try{
+   paint.setShader(shader);
+   surface.getCanvas().drawPaint(paint);
+   surface.flush();
+   const image=surface.makeImageSnapshot();
+   try{
+    const bytes=image.encodeToBytes(skia.ImageFormat.PNG);
+    if(!bytes)throw Error("Skia could not encode "+id);
+    const name=`v${materialSurfaceVersion(id)}-${id}-${resolution}.webp`;
+    const output=fileURLToPath(new URL(name,outputDir));
+    execFileSync("convert",["png:-","-strip","-define","webp:method=6","-quality","94",output],{input:bytes});
+    binding[resolution]=`require("../../assets/jcard/materials/${name}")`;
+    if(resolution==="preview"){
+     const miniature=execFileSync("convert",["png:-","-strip","-resize","8x6!","webp:-"],{input:bytes});
+     binding.placeholder=JSON.stringify("data:image/webp;base64,"+miniature.toString("base64"));
+    }
+   }finally{image.delete();}
+  }finally{paint.delete();shader.delete();surface.delete();}
+ }
+ sources.push(` "${id}":{preview:${binding.preview},full:${binding.full},placeholder:${binding.placeholder}},`);
+}
+optics.delete();
+sources.push("} as const satisfies Record<JCardRenderedMaterial,{preview:number;full:number;placeholder:string}>;");
+writeFileSync(sourcesFile,sources.join("\n")+"\n");

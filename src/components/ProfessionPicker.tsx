@@ -6,7 +6,7 @@ import { useUi } from "./ui";
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { ProfessionGlyph } from "./ProfessionGlyph";
-import {categoryGlyph} from "../lib/category-icons";
+import {CategoryGlyph} from "./CategoryGlyph";
 import type { ProfessionalCatalog } from "../lib/professional-types";
 
 const normalize=(text:string)=>text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
@@ -55,14 +55,14 @@ export function ProfessionPicker({catalog,value,onChange}:{catalog:ProfessionalC
  return <View style={{gap:10}}>
   <Text style={[s.eyebrow,{fontSize:12}]}>1. Elige una categoría</Text>
   <Pressable accessibilityRole="button" accessibilityState={{expanded:categoriesOpen}} onPress={()=>setCategoriesOpen(open=>!open)} style={{minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:12,borderWidth:1,borderColor:colors.line,borderRadius:JOBEEN_CONTROL.inputRadius,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
-   <Ionicons name={category?categoryGlyph(category):"grid-outline"} size={20} color={colors.ink}/><Text style={{color:colors.ink,flex:1,marginLeft:8}}>{category?categories.find(c=>c.code===category)?.label??"Categoría":"Todas las categorías"}</Text>
+   <CategoryGlyph value={category??""} catalog={categories} size={20} color={colors.ink}/><Text style={{color:colors.ink,flex:1,marginLeft:8}}>{category?categories.find(c=>c.code===category)?.label??"Categoría":"Todas las categorías"}</Text>
    <Ionicons name={categoriesOpen?"chevron-up":"chevron-down"} size={20} color={colors.ink}/>
   </Pressable>
   {categoriesOpen&&<View style={{gap:8,borderWidth:1,borderColor:colors.line,borderRadius:JOBEEN_CONTROL.inputRadius,padding:10}}>
    <TextInput accessibilityLabel="Buscar categoría" placeholder="Filtrar categorías…" placeholderTextColor={colors.muted} value={categoryQuery} onChangeText={setCategoryQuery} style={{color:colors.ink,borderWidth:1,borderColor:colors.outline,borderRadius:JOBEEN_CONTROL.inputRadius,padding:10,minHeight:JOBEEN_CONTROL.inputHeight,fontSize:JOBEEN_TYPE.input}}/>
    <ScrollView style={{maxHeight:220}} nestedScrollEnabled keyboardShouldPersistTaps="handled">
     {[{code:"",label:"Todas las categorías"},...categories].filter(item=>normalize(item.label).includes(normalize(categoryQuery))).map(item=><Pressable key={item.code||"all"} accessibilityRole="button" accessibilityState={{selected:(category??"")===item.code}} onPress={()=>{setCategory(item.code||null);setCategoriesOpen(false);setCategoryQuery("");}} style={{padding:12,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:JOBEEN_CONTROL.buttonRadius,backgroundColor:(category??"")===item.code?colors.ink:colors.paper}}>
-     <View style={{flexDirection:"row",alignItems:"center",gap:10}}><Ionicons name={item.code?categoryGlyph(item.code):"grid-outline"} size={20} color={(category??"")===item.code?colors.inverse:colors.ink}/><Text style={{color:(category??"")===item.code?colors.inverse:colors.ink}}>{item.label}</Text></View>
+     <View style={{flexDirection:"row",alignItems:"center",gap:10}}><CategoryGlyph value={item.code} catalog={categories} size={20} color={(category??"")===item.code?colors.inverse:colors.ink}/><Text style={{color:(category??"")===item.code?colors.inverse:colors.ink}}>{item.label}</Text></View>
     </Pressable>)}
    </ScrollView>
   </View>}

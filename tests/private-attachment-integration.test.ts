@@ -12,6 +12,7 @@ const other="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const scope=(id:string,session:string)=>({owner:id,session:"jobeen.session.started.v3."+id+"."+session});
 const a=scope(owner,"one"),a2=scope(owner,"two"),b=scope(other,"one");
 const jpeg=Uint8Array.of(255,216,255,4,5,6),pdf=Uint8Array.of(37,80,68,70,45,5,6);
+const numberedPhoto=(index:number)=>Uint8Array.of(...jpeg,index);
 function fixture(){
  let current=a,oversized=false,changeDuringRead=false;
  const buffers=new Map<string,Uint8Array>(),keys=new Map<string,Buffer>(),cleaned:string[]=[],reads:string[]=[];
@@ -40,7 +41,8 @@ function fixture(){
   readPicked(uri,output,shouldNormalize){
    reads.push(uri);
    assert.equal(output.length,PRIVATE_ATTACHMENT_LIMIT);
-   const content=uri.endsWith(".pdf")?pdf:jpeg;
+   const number=/\/(\d+)\.jpg$/.exec(uri);
+   const content=uri.endsWith(".pdf")?pdf:number?numberedPhoto(Number(number[1])):jpeg;
    assert.equal(shouldNormalize,uri.startsWith("file:"));
    output.set(content);
    return oversized?-1:content.length;
@@ -134,6 +136,12 @@ test("publication picker accepts ten distinct photos while other callers retain 
  const photos=Array.from({length:10},(_,i)=>({uri:"file:///"+i+".jpg"}));
  const f=fixture();const files=await f.client.protect(a,"draft-photo",photos,"image",undefined,10);
  assert.equal(files.length,10);assert.equal(new Set(files.map(x=>x.ref.id)).size,10);assert.equal(f.cleaned.length,10);
+ f.switchTo(b);
+ await assert.rejects(f.client.use(b,"draft-photo",files[0],()=>assert.fail("different owner read")));
+ f.switchTo(a2);
+ for(const [index,file] of files.entries()){
+  await f.client.use(a2,"draft-photo",file,bytes=>assert.deepEqual(Array.from(bytes),Array.from(numberedPhoto(index))));
+ }
  const g=fixture();await assert.rejects(g.client.protect(a,"draft-photo",photos,"image"),/5 archivos/);assert.equal(g.buffers.size,0);
  const h=fixture();await assert.rejects(h.client.protect(a,"draft-photo",[...photos,{uri:"file:///11.jpg"}],"image",undefined,10),/10 archivos/);assert.equal(h.buffers.size,0);
  const j=fixture();await assert.rejects(j.client.protect(a,"report-evidence",photos,"image",undefined,10),/5 archivos/);assert.equal(j.buffers.size,0);

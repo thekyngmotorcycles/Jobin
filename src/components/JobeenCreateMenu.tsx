@@ -1,3 +1,4 @@
+import {HOME_NAVIGATION_SATIN} from "../theme/navigation-fade";
 import {Ionicons} from "@expo/vector-icons";
 import {router,usePathname} from "expo-router";
 import {useEffect,useRef,useState} from "react";
@@ -21,7 +22,7 @@ const actions=[
 ] as const;
 
 /** Shared create entry: used only in Home and the signed-in owner's profile. */
-export function JobeenCreateMenu(){
+export function JobeenCreateMenu({compact=false}:{compact?:boolean}={}){
  const {theme}=useTheme();const t=jobeenTokens(theme);const modal=jobeenModalTokens(theme);
  const insets=useSafeAreaInsets();const {width:screenWidth,height:screenHeight,fontScale}=useWindowDimensions();
  const trigger=useRef<View>(null);
@@ -57,7 +58,7 @@ export function JobeenCreateMenu(){
    onPress={()=>visible?setVisible(false):open()}
    style={({pressed})=>({width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24,
     opacity:pressed?0.6:1})}>
-   <JobeenCreateIcon size={30}/>
+   <JobeenCreateIcon size={compact?HOME_NAVIGATION_SATIN.createIcon:30}/>
   </Pressable>
   <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={()=>setVisible(false)}>
    <View style={{flex:1}}>

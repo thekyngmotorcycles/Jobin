@@ -24,5 +24,5 @@ test("brand change preserves scoped sharing, inbox and private profile contracts
  assert.ok(account.includes("await endJobinSession(scope)"));
  const card=read("src/components/JobinCard.tsx");
  assert.ok(card.includes('card.identityVerified?"Identidad verificada por Jobin.":"Identidad sin verificar."'));
- assert.ok(card.includes("Esto no significa que Jobin haya confirmado su relación laboral."));
+ assert.ok(read("src/lib/jcard.ts").includes("Esto no significa que Jobin haya confirmado su relación laboral."));
 });

@@ -26,14 +26,19 @@ test("Services use a raw text buffer until save to prevent rewriting at each com
 test("Business card groups contacts between heading and non-overlapping medals without shrinking touch targets",()=>{
  assert.ok(business.includes('borderBottomColor:finish.line,flexShrink:0'));
  assert.ok(business.includes('height:64,flexShrink:0'));
- assert.ok(business.includes('minHeight:44,paddingRight:3'));
- assert.ok(business.includes('minHeight:44,paddingRight:5'));
- assert.ok(business.includes('minimumFontScale={0.84}'));
+ assert.ok(business.includes('style={profileFaceStyles.contactRow}'));
+ assert.ok(business.includes('minHeight:JOBEEN_CONTROL.touchTarget'));
+ assert.ok(business.includes('flexDirection:stackPhones?"column":"row"'));
  assert.ok(business.includes('businessName?wrapBusinessCardName(businessName):"Cargando negocio…"'));
  assert.ok(home.includes('const cached=await readScopedBusinessCard(owner,scope)'));
  const cachedIndex=home.indexOf('const cached=await readScopedBusinessCard(owner,scope)');
- const cloudIndex=home.indexOf('const row=await readCloudBusiness(owner,scope);');
+ const cloudIndex=home.indexOf('const current=await refreshScopedBusinessCard(owner,scope);',cachedIndex);
  assert.ok(cachedIndex>=0&&cloudIndex>cachedIndex,'Scoped cache precedes owner-validated cloud refresh');
+ const cache=src("src/lib/business-card-cache.ts");
+ const refresh=cache.slice(cache.indexOf("export async function refreshScopedBusinessCard"),cache.indexOf("export async function warmOwnBusinessCard"));
+ const remote=refresh.indexOf("await readCloudBusiness(owner,scope)");
+ assert.ok(remote>=0&&refresh.indexOf("await assertMessageScope(scope)")<remote);
+ assert.ok(refresh.lastIndexOf("await assertMessageScope(scope)")>remote);
 });
 test("Personal contact button is raised clear of language badges without resizing the card",()=>{
  assert.ok(business.includes('marginBottom:theme==="light"?12:0,transform:[{translateY:theme==="light"?-6:0}]'));
@@ -45,11 +50,12 @@ test("Conversation uses exactly one screen header for the recipient",()=>{
  assert.ok(message.includes('accessibilityLabel="Volver"'));
 });
 test("Public profile has the overlay header and only three bottom actions",()=>{
- assert.ok(profile.includes('top:insets.top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT'));
+ assert.ok(profile.includes('<VisitorProfileChrome top={insets.top}'));
+ assert.ok(profile.includes('top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT'));
  assert.ok(profile.includes('accessibilityLabel="Opciones del perfil"'));
  assert.ok(profile.includes('menuOpen={profileMenuOpen} onMenuClose={()=>setProfileMenuOpen(false)}'));
- assert.ok(actions.includes('width:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget'));
- assert.ok(actions.includes('<Ionicons name="paper-plane-outline" size={22}'));
+ assert.ok(actions.includes('width:actionHeight,minHeight:actionHeight'));
+ assert.ok(actions.includes('<Ionicons name="paper-plane-outline" size={PROFILE_CONTROL_RHYTHM.icon*scale}'));
  assert.ok(!actions.includes('fontWeight:"700",fontSize:12}}>Mensaje</Text>'));
  assert.ok(actions.includes('<Modal visible={menuOpen}'));
  assert.ok(!actions.includes('setMenu(v=>!v)'));
@@ -72,11 +78,13 @@ test("Personal and business QR are available only via Share JCard",()=>{
  assert.ok(!business.includes('accessibilityLabel="Ampliar código QR del negocio"'));
  assert.ok(!business.includes('Share.share({message:'));
 });
-test("Own profile removes upper left wordmark without changing actions",()=>{
+test("Own profile banner stays clean while all actions remain reachable",()=>{
+ const social=src("src/components/SocialHeader.tsx");
  assert.ok(!home.includes("<JobinWordmark"));
- assert.ok(home.includes("<JobeenCreateMenu/>"));
- assert.ok(home.includes("<NotificationBell/>"));
- assert.ok(home.includes('accessibilityLabel="Opciones del perfil"'));
+ assert.ok(!home.includes("<JobeenCreateMenu/>")&&!home.includes("<NotificationBell/>"));
+ assert.ok(social.includes("<JobeenCreateMenu compact/>")&&social.includes("<NotificationBell compact/>"));
+ assert.ok(home.includes("onMore:openProfileMenu"));
+ assert.ok(home.includes('title="Notificaciones"'));
 });
 
 test("Share sheet identifies personal/business JCard without duplicate name text",()=>{
@@ -157,16 +165,16 @@ test("Royal Hive editor warnings preserve private contact defaults and prevent h
  }
  assert.ok(dialog.includes('{!singleAction&&<Button title={cancelLabel}'));
  assert.ok(personal.includes('await saveContactPreferences({show_email:showEmail,show_phone:showPhone},owner,origin)'));
- assert.ok(personal.includes('await saveJCardVisibility(visibility,owner,origin)'));
- assert.ok(businessEditor.includes('await saveJCardVisibility(visibility,editorOwner,origin)'));
+ assert.ok(personal.includes('await saveJCardVisibility(visibility,owner,origin,'));
+ assert.ok(businessEditor.includes('await saveJCardVisibility(visibility,editorOwner,origin,false,'));
 });
 
 test("Standard form pages preserve editor identity, privacy and unsaved-change handling",()=>{
  const personal=src("src/app/professional.tsx");
  assert.ok(personal.includes('<PageFrame kind="form" scrollRef={scrollRef}>'));
  assert.ok(personal.includes('usePreventRemove(hasUnsavedChanges||professionFormOpen'));
- assert.ok(personal.includes('saveJCardVisibility(visibility,owner,origin)'));
+ assert.ok(personal.includes('saveJCardVisibility(visibility,owner,origin,'));
  assert.ok(editor.includes('<PageFrame kind="form">'));
- assert.ok(editor.includes('saveJCardVisibility(visibility,editorOwner,origin)'));
+ assert.ok(editor.includes('saveJCardVisibility(visibility,editorOwner,origin,false,'));
  assert.ok(editor.includes('writeCloudBusiness(clean,editorOwner,origin)'));
 });

@@ -36,3 +36,24 @@ export function jobeenPageLayout(width:number,kind:JobeenPageKind){
  const maxWidth=kind==="settings"||kind==="form"?720:980;
  return {padding:margin,gap:16,maxWidth,width:"100%",alignSelf:"center",paddingBottom:32} as const;
 }
+
+/** Profile-only segmented controls: separate painted geometry from the real hit area.
+ * Vertical insets grow naturally with the row when accessibility text wraps.
+ */
+export const PROFILE_SEGMENTED={
+ touchHeight:JOBEEN_CONTROL.touchTarget,trackInset:5,pillInset:9,horizontalInset:4,
+ textPadding:10,radius:999,outerVerticalPadding:0,
+} as const;
+
+/** Approved option 2: unified profile control rhythm. No global control changes. */
+export const PROFILE_CONTROL_RHYTHM={
+ gap:8,sectionGap:16,horizontalInset:16,actionInset:4,actionRadius:20,icon:18,
+ aboutTrackInset:2,aboutPillInset:6,
+ // W2.2: gaps measured between painted surfaces, not touch bounds.
+ actionTouchHeight:60,sectionTouchHeight:54,aboutTouchHeight:50,
+ cardActionGap:16,heroBottom:7,aboutTop:9,contentTop:11,aboutAfter:8,
+} as const;
+export function profileActionSurface(backgroundColor:string,borderColor?:string,scale=1){
+ return {position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.actionInset*scale,bottom:PROFILE_CONTROL_RHYTHM.actionInset*scale,
+  borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius*scale,backgroundColor,...(borderColor?{borderColor,borderWidth:1}:{})} as const;
+}

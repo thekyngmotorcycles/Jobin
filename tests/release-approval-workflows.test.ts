@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
+import {verifyFingerprint} from "../scripts/verify-eas-fingerprint.mjs";
 
 const folder = ".github/workflows";
 function workflow(name: string): string {
@@ -19,7 +20,7 @@ test("manual development OTA accepts an Android-only scope and rejects other pla
 
 test("the November APK runtime is limited to Android and the reviewed native source", () => {
   const text = workflow("expo-development.yml");
-  assert.match(text, /android_runtime:[\s\S]*?options:\s+- fingerprint\s+- jobeen-native-20261123\s+- jobeen-native-20261123-feed-4425bdf1\s+default: fingerprint/);
+  assert.match(text, /android_runtime:[\s\S]*?options:\s+- fingerprint\s+- jobeen-native-20261123\s+- c2369c876ebc3a9a8edf3710fc19615653b3689d\s+default: fingerprint/);
   assert.match(text, /inputs\.android_runtime == 'jobeen-native-20261123' && inputs\.platform == 'android'/);
   assert.match(text, /git ls-tree -r --full-tree HEAD -- app\.json app\.config\.js .*package-lock\.json modules android ios/);
   assert.match(text, /test "\$native_tree" = '[0-9a-f]{64}' &&\s+test "\$preview_profile" = '[0-9a-f]{64}'/);
@@ -28,7 +29,7 @@ test("the November APK runtime is limited to Android and the reviewed native sou
   assert.doesNotMatch(text, /config\.expo\.runtimeVersion = runtime/);
 });
 
-test("no EAS OTA publisher automatically runs on push and every publisher checks exact owner approval", () => {
+test("only the existing development publisher accepts automatic calls after owner integration", () => {
   const publishers = all.filter(name => /\b(?:eas|eas-cli@[^\s]+)\s+update\s+--branch\b/.test(workflow(name)));
   assert.deepEqual(publishers.sort(), ["approved-google-login-ota.yml", "expo-development.yml"]);
   for (const name of publishers) {
@@ -44,7 +45,8 @@ test("no EAS OTA publisher automatically runs on push and every publisher checks
       continue;
     }
     assert.match(text, /^on:\s*\n\s+workflow_dispatch:/m);
-    assert.doesNotMatch(text, /^  push:|^  pull_request:|^  schedule:/m);
+    assert.doesNotMatch(text, /^  push:|^  pull_request:|^  pull_request_target:|^  workflow_run:|^  schedule:/m);
+    assert.match(text, /^  workflow_call:/m);
     assert.match(text, ownerGuard);
     assert.match(text, /inputs\.approved_commit\s*==\s*github\.sha/);
     assert.match(text, /inputs\.confirm_ota\s*==\s*true/);
@@ -116,12 +118,71 @@ test("EAS configuration never contains invalid empty profile env values and pilo
 
 test("Consolidated Android APK OTA uses the same manual publisher and verifies native compatibility",()=>{
  const text=workflow("expo-development.yml");
- assert.match(text,/inputs\.android_runtime == 'jobeen-native-20261123-feed-4425bdf1' && inputs\.platform == 'android'/);
- assert.ok(text.includes("BASE=4425bdf1b39d3085033e77296dac2ec4a528f443"));
+ assert.match(text,/inputs\.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d' && inputs\.platform == 'android'/);
+ assert.ok(text.includes("BASE=45d8ec7a421345ab64b6c51fc0994fcfacb9aba1"));
  assert.ok(text.includes('git diff --exit-code "$BASE" HEAD -- app.json app.config.js app.config.ts eas.json package.json package-lock.json modules android ios'));
- assert.ok(text.includes("4497923f-9f26-47ae-bfd9-92864b677028"));
+ assert.ok(text.includes("41e50738-6514-4fd5-8b90-2a3a1f744829"));
  assert.ok(text.includes("build.status!=='FINISHED'"));
  assert.ok(text.includes("build.runtime?.version!==runtime"));
- assert.ok(text.includes("config.expo.android.runtimeVersion = runtime"));
- assert.ok(text.indexOf("Match the consolidated feed APK runtime")<text.indexOf("Publish only the explicitly approved OTA"));
+ assert.ok(text.includes("fingerprint:generate --platform android --environment preview"));
+ assert.ok(text.includes("node scripts/verify-eas-fingerprint.mjs"));
+ const lot=text.slice(text.indexOf("Verify consolidated lot B APK fingerprint"),text.indexOf("Verify the approved commit is still current development"));
+ assert.doesNotMatch(lot,/writeFileSync|runtimeVersion\s*=\s*runtime/);
+ assert.ok(text.indexOf("Verify consolidated lot B APK fingerprint")<text.indexOf("Publish only the explicitly approved OTA"));
+});
+
+
+test("Automatic OTA is owner-only, current development, Android compatible, and follows both CI checks",()=>{
+ const ci=workflow("check.yml"), publisher=workflow("expo-development.yml");
+ const job=ci.slice(ci.indexOf("\n  development-ota:"));
+ for(const check of [
+  "needs: [validate, database]",
+  "github.repository == 'thekyngmotorcycles/Jobin'",
+  "github.event_name == 'push'",
+  "github.ref == 'refs/heads/development'",
+  "github.actor == 'thekyngmotorcycles'",
+  "github.triggering_actor == 'thekyngmotorcycles'",
+  "github.run_attempt == '1'",
+  "needs.validate.result == 'success'",
+  "needs.database.result == 'success'",
+  "needs.validate.outputs.ota_changed == 'true'",
+  "uses: ./.github/workflows/expo-development.yml",
+  "approved_commit: ${{ github.sha }}",
+  "confirm_ota: true",
+  "platform: android",
+  "android_runtime: c2369c876ebc3a9a8edf3710fc19615653b3689d",
+  "EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}",
+ ]) assert.ok(job.includes(check),check);
+ assert.doesNotMatch(job,/\balways\(\)|\bsecrets:\s*inherit\b|platform:\s*(?:all|ios)\b/);
+ assert.ok(ci.includes('git merge-base --is-ancestor "$BEFORE_SHA" "$GITHUB_SHA"'));
+ assert.ok(ci.includes('git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- src/ assets/'));
+ assert.ok(ci.includes("ota_changed: ${{ steps.ota_scope.outputs.changed }}"));
+ assert.ok(ci.includes('echo "changed=false" >> "$GITHUB_OUTPUT"'));
+ for(const check of [
+  "github.workflow_ref == 'thekyngmotorcycles/Jobin/.github/workflows/check.yml@refs/heads/development'",
+  "github.repository == 'thekyngmotorcycles/Jobin'",
+  "github.triggering_actor == 'thekyngmotorcycles'",
+  "github.run_attempt == '1'",
+  "inputs.platform == 'android'",
+  "inputs.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d'",
+  "if(ref.object?.sha!==process.env.GITHUB_SHA)throw Error",
+  "git diff --exit-code",
+  "build.runtime?.version!==runtime",
+ ]) assert.ok(publisher.includes(check),check);
+ assert.ok(publisher.indexOf("Verify the approved commit is still current development")<publisher.indexOf("Publish only the explicitly approved OTA"));
+ assert.doesNotMatch(publisher,/--branch\s+production|--environment\s+production|\beas-cli@[^\s]+\s+build\b/);
+});
+
+
+test("EAS fingerprint accepts a leading environment notice without weakening hash validation",()=>{
+ const expected="c2369c876ebc3a9a8edf3710fc19615653b3689d";
+ const payload=JSON.stringify({sources:[],hash:expected},null,2);
+ const notice='Environment variables loaded from the "preview" environment on EAS: EXAMPLE.\n\n';
+ assert.equal(verifyFingerprint(payload,expected),expected);
+ assert.equal(verifyFingerprint(notice+payload,expected),expected);
+ assert.equal(verifyFingerprint("\u001b[36m"+notice+"\u001b[0m"+payload,expected),expected);
+ assert.throws(()=>verifyFingerprint(notice,expected),/JSON missing/);
+ assert.throws(()=>verifyFingerprint(notice+payload+"\nextra",expected),/Invalid EAS fingerprint JSON/);
+ assert.throws(()=>verifyFingerprint(notice+JSON.stringify({sources:[],hash:"0".repeat(40)}),expected),/fingerprint mismatch/);
+ assert.throws(()=>verifyFingerprint(JSON.stringify({hash:expected}),expected),/fingerprint mismatch/);
 });

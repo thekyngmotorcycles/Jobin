@@ -80,7 +80,14 @@ $rank_fixture$;
 \ir ../supabase/security-review/business-card-projection.sql
 \ir ../supabase/security-review/business-card-privacy.sql
 \ir ../supabase/security-review/saved-jcard-visibility.sql
+\ir ../supabase/security-review/jcard-wallet-private-organization.sql
 \ir ../supabase/security-review/personal-jcard-visibility.sql
+\ir ../supabase/security-review/jcard-wallet-w3.sql
+\ir ../supabase/security-review/jcard-wallet-hybrid-preview.sql
+\ir ../supabase/security-review/jcard-background-publication.sql
+\ir ../supabase/security-review/jcard-paper-backgrounds.sql
+\ir ../supabase/security-review/jcard-wallet-delta.sql
+\ir ../supabase/security-review/jcard-wallet-retention.sql
 \ir ../supabase/security-review/account-search-privacy.sql
 \ir ../supabase/security-review/map-presence-privacy.sql
 \ir ../supabase/security-review/jshop-location-privacy.sql
@@ -131,6 +138,81 @@ insert into storage.objects(bucket_id,name) values
  ('jobeen-post-draft-photos','a1111111-1111-4111-8111-111111111111/combined-draft.jpg');
 insert into public.jobeen_feed_posts(author_id,body,kind,photo_paths,audience,audience_followers,photo_bucket)
  values('a1111111-1111-4111-8111-111111111111','combined private post','photos',array['a1111111-1111-4111-8111-111111111111/combined.jpg'],'private',true,'jobeen-private-post-photos');
+
+
+-- Published appearance follows the exact face authorization; all catalog IDs allowed in dev.
+select pg_temp.combined_assert(not has_table_privilege('anon','public.jobeen_jcard_backgrounds','SELECT'),'anonymous appearance denied');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+insert into public.jobeen_jcard_backgrounds(owner_id,card_side,background_id) values
+(auth.uid(),'personal','finish-black-titanium'),(auth.uid(),'business','classic-navy');
+select public.jobeen_publish_jcard_background(auth.uid(),'personal','finish-silver-royal');
+select pg_temp.combined_assert((select background_id='finish-silver-royal' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'atomic publish replaces only selected face');
+select public.jobeen_publish_jcard_background(auth.uid(),'personal','paper-light');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','paper-dark');
+select pg_temp.combined_assert((select count(*)=2 from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and background_id in ('paper-light','paper-dark')),'both paper backgrounds are publishable');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','classic-navy');
+select pg_temp.combined_assert((select background_id='classic-navy' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'old style ID retained');
+-- Extend the real published catalog while old styles are already stored.
+reset role;
+\ir ../supabase/security-review/jcard-material-backgrounds.sql
+\ir ../supabase/security-review/jcard-material-engine.sql
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select background_id='classic-navy' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'existing legacy selection survives material extension');
+do $material$
+declare material text;
+begin
+ foreach material in array array['paper-sand','paper-slate','paper-linen','paper-kraft','plastic-frost-clear','plastic-gloss-white','plastic-smoke-black','plastic-satin-blue','plastic-brushed-polymer','metal-brushed-silver','metal-graphite','metal-titanium-gold','metal-black-satin','metal-gunmetal-edge'] loop
+  perform public.jobeen_publish_jcard_background(auth.uid(),'personal',material);
+  if not exists(select 1 from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal' and background_id=material) then
+   raise exception 'Material did not publish: %',material;
+  end if;
+  if not exists(select 1 from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business' and background_id='classic-navy') then
+   raise exception 'Material publication modified the other face';
+  end if;
+ end loop;
+ begin
+  perform public.jobeen_publish_jcard_background(auth.uid(),'personal','unknown-material');
+  raise exception 'Unknown material unexpectedly accepted';
+ exception when check_violation then null; end;
+end $material$;
+select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'invalid material cannot overwrite last valid selection');
+reset role;
+\ir ../supabase/security-review/jcard-metal-refinement.sql
+-- The hosted business rating view has this public aggregate shape. Use a synthetic row in CI.
+create view public.jcard_business_ratings as
+ select '72222222-2222-4222-8222-222222222222'::uuid as business_owner_id,4.5::numeric as average_rating,9::integer as review_count;
+grant select on public.jcard_business_ratings to authenticated;
+\ir ../supabase/security-review/jcard-engraving-reviews.sql
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='personal'),'retired Gunmetal survives adding new metals');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-brushed-copper');
+select pg_temp.combined_assert((select background_id='metal-brushed-copper' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'Copper publishes for the owner');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-rose-gold');
+select pg_temp.combined_assert((select background_id='metal-rose-gold' from public.jobeen_jcard_backgrounds where owner_id=auth.uid() and card_side='business'),'Rose Gold publishes for the owner');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','classic-navy');
+
+
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert((select count(*)=2 from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111'),'visitor reads only published styles');
+with changed as (update public.jobeen_jcard_backgrounds set background_id='original' where owner_id='a1111111-1111-4111-8111-111111111111' returning owner_id)
+select pg_temp.combined_assert((select count(*)=0 from changed),'visitor cannot edit appearance');
+select pg_temp.combined_assert((select background_id='metal-gunmetal-edge' from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111' and card_side='personal'),'visitor sees authorized new material unchanged');
+select pg_temp.combined_deny($q$select public.jobeen_publish_jcard_background('a1111111-1111-4111-8111-111111111111','personal','paper-linen')$q$);
+select pg_temp.combined_deny($q$insert into public.jobeen_jcard_backgrounds(owner_id,card_side,background_id) values('c3333333-3333-4333-8333-333333333333','personal','original')$q$);
+reset role;
+update public.jcard_visibility set personal_enabled=false where owner_id='a1111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert((select count(*)=1 from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111' and card_side='business'),'business style remains visible');
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_jcard_backgrounds where owner_id='a1111111-1111-4111-8111-111111111111' and card_side='personal'),'hidden face style denied');
+reset role;
+update public.jcard_visibility set personal_enabled=true where owner_id='a1111111-1111-4111-8111-111111111111';
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);
@@ -213,6 +295,163 @@ select pg_temp.combined_assert(not exists(select 1 from storage.objects where na
 select pg_temp.combined_deny($q$insert into public.jobeen_feed_posts(author_id,body,kind) values(auth.uid(),'inactive post','text')$q$);
 reset role;
 select pg_temp.combined_assert(not has_table_privilege('anon','public.jshop_listings','SELECT'),'anonymous listing table access withdrawn');
+
+-- Wallet W2: synthetic identities only, all writes roll back.
+insert into auth.users(id,raw_user_meta_data) values
+ ('71111111-1111-4111-8111-111111111111','{"display_name":"Wallet saver"}'),
+ ('72222222-2222-4222-8222-222222222222','{"display_name":"Wallet target"}'),
+ ('73333333-3333-4333-8333-333333333333','{"display_name":"Wallet other"}');
+insert into public.jcard_business_details(owner_id,name,business_handle,avatar_url) values('72222222-2222-4222-8222-222222222222','Wallet test business','wallet_test_business','https://fixture.invalid/logo.jpg');
+update public.profiles set avatar_path='72222222-2222-4222-8222-222222222222/portrait.jpg' where id='72222222-2222-4222-8222-222222222222';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+insert into public.jobeen_saved_jcards(saver_id,target_id,card_side) values(auth.uid(),'72222222-2222-4222-8222-222222222222','personal'),(auth.uid(),'72222222-2222-4222-8222-222222222222','business');
+update public.jobeen_saved_jcards set wallet_note='private note A',wallet_groups=array['Casa'],wallet_tags=array['Confianza'] where card_side='personal';
+select pg_temp.combined_assert((select wallet_note='private note A' from public.jobeen_saved_jcards where card_side='personal'),'owner edits private organization');
+select pg_temp.combined_assert(public.jobeen_wallet_record_open('72222222-2222-4222-8222-222222222222','personal'),'public card opening counted');
+select pg_temp.combined_assert((select wallet_open_count=1 and wallet_last_opened is not null from public.jobeen_saved_jcards where card_side='personal'),'one explicit opening recorded');
+select pg_temp.combined_deny($q$update public.jobeen_saved_jcards set wallet_open_count=100$q$);
+select pg_temp.combined_assert(public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','personal',-1),'atomic swap of distinct faces');
+select pg_temp.combined_assert((select wallet_rank=0 from public.jobeen_saved_jcards where card_side='personal'),'manual order persisted');
+-- W3-C/D: declared status is opt-in, contact actions are freshly masked and side-scoped.
+select pg_temp.combined_assert((select work_status is null from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 default availability is not shared');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email') is null,'W3 default personal email denied');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','business','phone') is null,'W3 default business phone denied');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','message') = '{"allowed":true}'::jsonb,'W3 message navigation only');
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_availability_preference(),'W3 owner starts opted out');
+select pg_temp.combined_assert(public.jobeen_wallet_set_availability_preference(true),'W3 explicit opt in');
+select pg_temp.combined_assert(public.jobeen_wallet_availability_preference(),'W3 consent persisted for owner');
+insert into public.jcard_personal_contacts(owner_id,email_primary,phone_primary) values(auth.uid(),'wallet@fixture.invalid','5551000');
+insert into public.jcard_contact_preferences(owner_id,show_email,show_phone) values(auth.uid(),true,false);
+update public.jcard_business_details set phone='5552000',email='business@fixture.invalid' where owner_id=auth.uid();
+insert into public.jcard_visibility(owner_id,personal_enabled,business_enabled,business_show_email,business_show_phone) values(auth.uid(),true,true,false,true);
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_availability_preference(),'W3 saver cannot read target consent preference directly');
+select pg_temp.combined_assert((select work_status in ('AVAILABLE','ACTIVE') from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 consented declared status');
+select pg_temp.combined_assert((select work_status is null from public.jobeen_saved_jcard_previews_v2() where card_side='business'),'W3 no personal status on business side');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email')->>'value'='wallet@fixture.invalid','W3 published personal email');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','phone') is null,'W3 personal phone stays hidden');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','business','phone')->>'value'='5552000','W3 public business phone');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','business','email') is null,'W3 business email independent');
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcard_previews_v2() v where to_jsonb(v)::text like '%fixture.invalid%' or to_jsonb(v)::text like '%5552000%'),'W3 no contact values in previews');
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email') is null,'W3 contact requires own saved reference');
+select pg_temp.combined_deny($q$select * from jobeen_private.wallet_availability_consent$q$);
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert(public.jobeen_wallet_set_availability_preference(false),'W3 revoke status sharing');
+update public.jcard_contact_preferences set show_email=false where owner_id=auth.uid();
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select work_status is null from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 revocation takes effect on fresh preview');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','email') is null,'W3 revoked email denied on action');
+
+-- W3: one atomic multi-position move, stale snapshot and independent faces.
+reset role;
+insert into public.person_professions(worker_id,profession_code,training_status,primary_profession)
+values('72222222-2222-4222-8222-222222222222','tecnico_hvac_aire_acondicionado','graduado',true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+insert into public.jobeen_saved_jcards(saver_id,target_id,card_side) values(auth.uid(),'73333333-3333-4333-8333-333333333333','personal');
+select pg_temp.combined_assert((select profession_code='tecnico_hvac_aire_acondicionado' and category_code='climate' from public.jobeen_saved_jcard_previews_v2() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 public primary profession');
+select pg_temp.combined_assert((select avatar_ref='72222222-2222-4222-8222-222222222222/portrait.jpg' from public.jobeen_saved_jcard_previews_v3() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3.1 public portrait');
+select pg_temp.combined_assert((select avatar_ref='https://fixture.invalid/logo.jpg' from public.jobeen_saved_jcard_previews_v3() where card_side='business'),'W3.1 public business logo independent');
+select pg_temp.combined_assert((select wallet_note='private note A' and wallet_groups=array['Casa'] and wallet_tags=array['Confianza'] from public.jobeen_saved_jcard_previews_v3() where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3.1 single batch returns own organization');
+select pg_temp.combined_assert((select wallet_note='' and cardinality(wallet_groups)=0 and cardinality(wallet_tags)=0 from public.jobeen_saved_jcard_previews_v3() where target_id='73333333-3333-4333-8333-333333333333' and card_side='personal'),'W3.1 second personal reference does not inherit organization');
+select pg_temp.combined_assert((select count(*)=3 and count(distinct (target_id,card_side))=3 from public.jobeen_saved_jcard_previews_v3()),'W3.1 batch preserves distinct references without duplicate rows');
+-- Style follows the saved face; review visibility never changes the underlying aggregate.
+select pg_temp.combined_assert((select business_review_count is null and business_review_rating is null
+ from public.jobeen_saved_jcard_previews_v5() where card_side='business'),'reviews start hidden in Wallet');
+select set_config('test.engraving_known',(select jsonb_object_agg(e->>'key',e->>'version')::text from jsonb_array_elements(public.jobeen_saved_jcard_delta('{}')) e),true);
+select pg_temp.combined_deny($q$select public.jobeen_publish_jcard_appearance('72222222-2222-4222-8222-222222222222','business','metal-brushed-silver','a2')$q$);
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select public.jobeen_publish_jcard_appearance(auth.uid(),'business','metal-brushed-silver','a2');
+select public.jobeen_publish_jcard_background(auth.uid(),'business','metal-rose-gold');
+select pg_temp.combined_assert((select engraving_id='a2' and background_id='metal-rose-gold' from public.jobeen_jcard_backgrounds
+ where owner_id=auth.uid() and card_side='business'),'old material publisher preserves engraving');
+update public.jcard_visibility set business_show_reviews=true where owner_id=auth.uid();
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select engraving_id='a2' and background_id='metal-rose-gold' and business_review_count=9 and business_review_rating=4.5
+ from public.jobeen_saved_jcard_previews_v5() where card_side='business'),'Wallet shows only the published business style and opted-in reviews');
+select pg_temp.combined_assert((select e->'row'->>'engraving_id'='a2' from jsonb_array_elements(public.jobeen_saved_jcard_delta(current_setting('test.engraving_known')::jsonb)) e
+ where e->>'key'='72222222-2222-4222-8222-222222222222:business'),'engraving changes invalidate the Wallet row version');
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+update public.jcard_visibility set business_show_reviews=false where owner_id=auth.uid();
+select public.jobeen_publish_jcard_appearance(auth.uid(),'business','metal-rose-gold','none');
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((select engraving_id='none' and business_review_count is null and business_review_rating is null
+ from public.jobeen_saved_jcard_previews_v5() where card_side='business'),'owner can remove engraving and hide reviews without losing ratings');
+select set_config('test.wallet_known',(select jsonb_object_agg(e->>'key',e->>'version')::text from jsonb_array_elements(public.jobeen_saved_jcard_delta('{}')) e),true);
+select pg_temp.combined_assert(jsonb_array_length(public.jobeen_saved_jcard_delta('{}'))=3,'delta cold returns all authorized rows');
+select pg_temp.combined_assert(not exists(select 1 from jsonb_array_elements(public.jobeen_saved_jcard_delta(current_setting('test.wallet_known')::jsonb)) e where e ? 'row'),'unchanged delta returns versions only');
+update public.jobeen_saved_jcards set wallet_note='changed' where card_side='personal' and target_id='72222222-2222-4222-8222-222222222222';
+select pg_temp.combined_assert((select count(*)=1 from jsonb_array_elements(public.jobeen_saved_jcard_delta(current_setting('test.wallet_known')::jsonb)) e where e ? 'row'),'only changed card returned');
+update public.jobeen_saved_jcards set wallet_note='private note A' where card_side='personal' and target_id='72222222-2222-4222-8222-222222222222';
+select pg_temp.combined_assert((select profession_code is null from public.jobeen_saved_jcard_previews_v2() where card_side='business'),'W3 business does not expose personal profession');
+select set_config('test.wallet_version',public.jobeen_wallet_order_snapshot()->>'version',true);
+select pg_temp.combined_assert((public.jobeen_wallet_order_snapshot()->>'total')::int=3,'W3 snapshot counts only own collection');
+select pg_temp.combined_assert(public.jobeen_wallet_move_to('72222222-2222-4222-8222-222222222222','personal','73333333-3333-4333-8333-333333333333','personal',true,current_setting('test.wallet_version')),'W3 atomic move across positions');
+select pg_temp.combined_assert((select wallet_rank=2 from public.jobeen_saved_jcards where target_id='72222222-2222-4222-8222-222222222222' and card_side='personal'),'W3 target rank persisted');
+select pg_temp.combined_assert(not public.jobeen_wallet_move_to('72222222-2222-4222-8222-222222222222','personal','72222222-2222-4222-8222-222222222222','business',false,current_setting('test.wallet_version')),'W3 stale snapshot rejected');
+select pg_temp.combined_deny($q$update public.jobeen_saved_jcards set wallet_rank=100$q$);
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert((public.jobeen_wallet_order_snapshot()->>'total')::int=0,'W3 foreign collection inaccessible');
+select pg_temp.combined_assert(not public.jobeen_wallet_move_to('72222222-2222-4222-8222-222222222222','personal','72222222-2222-4222-8222-222222222222','business',false,public.jobeen_wallet_order_snapshot()->>'version'),'W3 foreign move denied');
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcard_previews_v2()),'W3 no foreign previews');
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcard_previews_v3()),'W3.1 foreign preview denied');
+select pg_temp.combined_assert(public.jobeen_saved_jcard_delta(current_setting('test.wallet_known')::jsonb)='[]'::jsonb,'foreign known versions cannot grant access');
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+delete from public.jobeen_saved_jcards where target_id='73333333-3333-4333-8333-333333333333';
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcards),'foreign notes and collection inaccessible');
+update public.jobeen_saved_jcards set wallet_note='foreign';
+select pg_temp.combined_assert(not public.jobeen_wallet_record_open('72222222-2222-4222-8222-222222222222','personal'),'foreign collection cannot record open');
+select pg_temp.combined_assert(not public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','personal',1),'foreign collection cannot reorder');
+select set_config('request.jwt.claim.sub','72222222-2222-4222-8222-222222222222',true);
+select pg_temp.combined_assert(not exists(select 1 from public.jobeen_saved_jcards),'card subject cannot read saver notes');
+update public.jcard_visibility set personal_enabled=false,business_enabled=true where owner_id=auth.uid();
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_record_open('72222222-2222-4222-8222-222222222222','personal'),'hidden face cannot be opened or counted');
+select pg_temp.combined_assert((select not available and title='JCard no disponible' from public.jobeen_saved_jcard_previews() where card_side='personal'),'hidden public identity revoked');
+select pg_temp.combined_assert((select not available and profession_code is null and profession_label is null and category_code is null from public.jobeen_saved_jcard_previews_v2() where card_side='personal'),'W3 hidden face loses profession immediately');
+select pg_temp.combined_assert((select not available and avatar_ref is null from public.jobeen_saved_jcard_previews_v3() where card_side='personal'),'W3.1 hidden portrait revoked');
+select pg_temp.combined_assert((select e->>'available'='false' and e->'row'->>'avatar_ref' is null and e->'row'->>'background_id' is null and e->'row'->>'title'='JCard no disponible' from jsonb_array_elements(public.jobeen_saved_jcard_delta(current_setting('test.wallet_known')::jsonb)) e where e->>'key'='72222222-2222-4222-8222-222222222222:personal'),'delta revocation returns masked replacement not cached identity');
+select pg_temp.combined_assert(public.jobeen_wallet_contact_action('72222222-2222-4222-8222-222222222222','personal','message') is null,'W3 hidden face denies contact action');
+select pg_temp.combined_assert((select wallet_note='private note A' and wallet_open_count=1 from public.jobeen_saved_jcards where card_side='personal'),'A-B-A private notes and counts intact');
+delete from public.jobeen_saved_jcards where card_side='personal';
+select pg_temp.combined_assert((select count(*)=1 from public.jobeen_saved_jcards),'remove hidden reference and private metadata together');
+select pg_temp.combined_assert(jsonb_array_length(public.jobeen_saved_jcard_delta(current_setting('test.wallet_known')::jsonb))=1,'delta omits removed references');
+reset role;
+update public.jobeen_saved_jcards set created_at=now()-interval '200 days' where saver_id='71111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'warning')::int=1,'expired old reference receives notice before deletion');
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=0,'no immediate deletion before grace');
+reset role;
+update public.jobeen_saved_jcards set wallet_expiry_notice_at=now()-interval '16 days' where saver_id='71111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+update public.jobeen_saved_jcards set favorite=true where card_side='business';
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=0,'favorites never expire');
+update public.jobeen_saved_jcards set favorite=false where card_side='business';
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'warning')::int=1,'unfavorite starts notice period again');
+reset role;
+update public.jobeen_saved_jcards set wallet_expiry_notice_at=now()-interval '16 days' where saver_id='71111111-1111-4111-8111-111111111111';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','73333333-3333-4333-8333-333333333333',true);
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=0,'foreign wallet maintenance cannot remove owner rows');
+select set_config('request.jwt.claim.sub','71111111-1111-4111-8111-111111111111',true);
+select pg_temp.combined_assert((public.jobeen_wallet_maintenance()->>'removed')::int=1,'expired nonfavorite removed after full notice');
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_maintenance()','EXECUTE'),'anonymous maintenance denied');
+select set_config('request.jwt.claim.sub','',true);
+select pg_temp.combined_assert(not public.jobeen_wallet_move('72222222-2222-4222-8222-222222222222','business',1),'no identity cannot reorder');
+reset role;
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_saved_jcard_delta(jsonb)','EXECUTE'),'anonymous delta denied');
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_record_open(uuid,text)','EXECUTE') and not has_function_privilege('anon','public.jobeen_wallet_move(uuid,text,integer)','EXECUTE'),'anonymous wallet actions denied');
+
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_order_snapshot()','EXECUTE') and not has_function_privilege('anon','public.jobeen_wallet_move_to(uuid,text,uuid,text,boolean,text)','EXECUTE') and not has_function_privilege('anon','public.jobeen_saved_jcard_previews_v2()','EXECUTE'),'W3 anonymous access denied');
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_saved_jcard_previews_v3()','EXECUTE'),'W3.1 anonymous preview denied');
+
+select pg_temp.combined_assert(not has_function_privilege('anon','public.jobeen_wallet_contact_action(uuid,text,text)','EXECUTE') and not has_function_privilege('anon','public.jobeen_wallet_set_availability_preference(boolean)','EXECUTE'),'W3 anonymous consent and contact denied');
 
 -- Recovery authority: synthetic session catalog only; no hosted data.
 create table if not exists auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),not_after timestamptz);

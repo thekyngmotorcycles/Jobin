@@ -50,7 +50,7 @@ test("Personal and business JCard editors use compact accessible accordion secti
   assert.ok(page.includes("padding:JOBEEN_CONTROL.panelPadding"));
   assert.ok(page.includes("paddingVertical:JOBEEN_CONTROL.accordionRowVerticalPadding"));
  }
- assert.equal((personal.match(/paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget/g)??[]).length,3,"Personal privacy toggles keep accessible touch height");
+ assert.equal((personal.match(/paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget/g)??[]).length,4,"Personal privacy toggles keep accessible touch height");
  assert.ok(business.includes('paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name={visibility[item.key]'),"Business privacy toggles keep accessible touch height");
  assert.ok(personal.includes("pendingExitRef"),"Unsaved-change confirmation retained");
  assert.ok(personal.includes("minHeight:JOBEEN_CONTROL.touchTarget"),"Personal editor keeps accessible tap targets");
@@ -64,7 +64,7 @@ test("Personal and business JCard editors use compact accessible accordion secti
  assert.ok(personal.includes('fontSize:JOBEEN_TYPE.sectionTitle,fontStyle:"normal",fontFamily:undefined,color:colors.ink}]}>Apariencia'),"Personal appearance row uses section typography");
  assert.ok(business.includes('fontSize:JOBEEN_TYPE.sectionTitle,fontStyle:"normal",fontFamily:undefined}]}>Apariencia'),"Business appearance row uses section typography");
  assert.ok(personal.includes("backgroundColor:modal.scrim"));
- assert.ok(business.includes("saveJCardVisibility(visibility,editorOwner,origin)"),"Business privacy persistence retains the originating session");
+ assert.ok(business.includes("saveJCardVisibility(visibility,editorOwner,origin,false,"),"Business privacy persistence retains the originating session");
  assert.ok(business.includes('minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name="lock-closed-outline" size={23}'),"Business privacy row matches the other accessible editor sections");
  assert.ok(business.includes('fontSize:JOBEEN_TYPE.sectionTitle,fontStyle:"normal",fontFamily:undefined}]}>Privacidad'),"Privacy section matches editor typography");
 });

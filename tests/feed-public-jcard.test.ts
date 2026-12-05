@@ -3,6 +3,8 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import {resolveProfileCardSide} from "../src/lib/jcard-profile-side.ts";
+import {royalHiveTypography} from "../src/theme/typography.ts";
+import * as profileScroll from "../src/lib/profile-section-scroll.ts";
 
 const author="a1111111-1111-4111-8111-111111111111";
 const stranger="b2222222-2222-4222-8222-222222222222";
@@ -15,8 +17,11 @@ const routeSource=readFileSync("src/app/jcard.tsx","utf8");
 const {outputText}=ts.transpileModule(routeSource,{
  fileName:"jcard.tsx",compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}
 });
+const navigationJs=ts.transpileModule(readFileSync("src/state/useProfileSectionNavigation.ts","utf8"),{
+ compilerOptions:{module:ts.ModuleKind.CommonJS},
+}).outputText;
 
-type Element={type:string;props:Record<string,unknown>};
+type Element={type:string|(()=>Element);props:Record<string,unknown>};
 function find(node:unknown,type:string):Element|undefined{
  if(Array.isArray(node))return node.map(child=>find(child,type)).find(Boolean);
  if(!node||typeof node!=="object"||!("props" in node))return;
@@ -29,30 +34,38 @@ function mount(config:{
  cardError?:Error;visibilityError?:Error;loadBusiness?:()=>Promise<unknown>;
 }={}){
  const state:unknown[]=[],refs:{current:unknown}[]=[];
+ const memos:{deps:readonly unknown[];value:unknown}[]=[];
  const effects:(()=>void|(()=>void))[]=[];
- let cursor=0,refCursor=0,businessReads=0,cvReads=0;
+ let cursor=0,refCursor=0,memoCursor=0,businessReads=0,cvReads=0;
  let currentScope={owner:config.viewer??stranger,session:"viewer-session"};
  const route={user:author,card:config.requestedSide};
  const visibility={personal_enabled:config.personal??true,business_enabled:config.businessVisible??true};
  const module={exports:{}};
- const jsx=(type:string,props:Element["props"])=>({type,props});
- class AnimatedValue{interpolate() {return 0;}}
+ const jsx=(type:Element["type"],props:Element["props"])=>({type,props});
+ class AnimatedValue{setValue() {}}
  const modules:Record<string,unknown>={
   react:{useState:(initial:unknown)=>{
    const index=cursor++;
-   if(!(index in state))state[index]=initial;
-   return [state[index],(next:unknown)=>{state[index]=next;}];
+   if(!(index in state))state[index]=typeof initial==="function"?initial():initial;
+   return [state[index],(next:unknown)=>{state[index]=typeof next==="function"?next(state[index]):next;}];
   },useRef:(initial:unknown)=>refs[refCursor++]??(refs[refCursor-1]={current:initial}),
-  useCallback:(fn:unknown)=>fn,useEffect:()=>{}},
+  useMemo:(factory:()=>unknown,deps:readonly unknown[])=>{
+   const index=memoCursor++,prior=memos[index];
+   if(prior&&prior.deps.length===deps.length&&deps.every((value,i)=>Object.is(value,prior.deps[i])))return prior.value;
+   const value=factory();memos[index]={deps:[...deps],value};return value;
+  },useCallback:(fn:unknown)=>fn,useEffect:()=>{},useLayoutEffect:()=>{}},
   "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"Fragment"},
-  "react-native":{Animated:{Value:AnimatedValue,multiply:()=>new AnimatedValue(),event:()=>()=>{}},
-   useWindowDimensions:()=>({height:720})},
+  "react-native":{Platform:{OS:"android"},Animated:{Value:AnimatedValue},
+   useWindowDimensions:()=>({height:720,width:320,fontScale:1})},
   "expo-router":{Stack:{Screen:"Screen"},router:{},useLocalSearchParams:()=>route,
    useFocusEffect:(effect:()=>void|(()=>void))=>effects.push(effect)},
   "react-native-safe-area-context":{useSafeAreaInsets:()=>({top:0}),SafeAreaView:"SafeAreaView"},
-  "react-native-reanimated":{useReducedMotion:()=>false},
+  "react-native-reanimated":{default:{View:"AnimatedView",ScrollView:"AnimatedScrollView"},useReducedMotion:()=>false,
+   useSharedValue:(value:number)=>({value}),useAnimatedScrollHandler:(fn:unknown)=>fn,useAnimatedStyle:()=>({})},
+  "../lib/profile-section-scroll":profileScroll,
   "../theme/navigation":{useTabClearance:()=>({contentBottom:0}),NAVIGATION_ROW_HEIGHT:50},
   "../theme/jobeen":{jobeenTokens:()=>({})},
+  "../theme/ProfileTypographyScope":{ProfileTypographyScope:"ProfileTypographyScope",useRoyalHiveTypography:()=>royalHiveTypography(320,true)},
   "../state/ThemeProvider":{useTheme:()=>({theme:"light"})},
   "../components/ui":{useUi:()=>({s:{},colors:{}})},
   "../lib/message-session":{
@@ -62,7 +75,8 @@ function mount(config:{
     if(expected!==currentScope)throw Error("La sesión cambió.");
    }
   },
-  "../lib/professional-api":{loadPublicCard:async(id:string)=>{
+  "../state/useProfessionalData":{useProfessionalData:()=>({data:null,scope:null,loading:false,error:""})},
+  "../lib/professional-api":{loadCatalog:async()=>({categories:[],professions:[]}),loadPublicCard:async(id:string)=>{
    if(config.cardError)throw config.cardError;
    return {id,name:"Personal profile",profileUrl:"jobin://jcard?user="+id};
   }},
@@ -78,9 +92,20 @@ function mount(config:{
   }}
  };
  const components=new Proxy({}, {get:(_target,key)=>String(key)});
- new Function("require","module","exports",outputText)((name:string)=>modules[name]??components,module,module.exports);
+ const requireFixture=(name:string)=>modules[name]??components;
+ const navigationModule={exports:{}};
+ new Function("require","exports",navigationJs)(requireFixture,navigationModule.exports);
+ modules["../state/useProfileSectionNavigation"]=navigationModule.exports;
+ new Function("require","module","exports",outputText)(requireFixture,module,module.exports);
  const {default:Page}=module.exports as {default:()=>Element};
- function render(){cursor=0;refCursor=0;effects.length=0;return Page();}
+ function render(){
+  cursor=0;refCursor=0;memoCursor=0;effects.length=0;
+  const root=Page();
+  assert.equal(root.type,"ProfileTypographyScope","Visitor route must opt into the scoped typography");
+  const screen=root.props.children as Element;
+  assert.equal(typeof screen.type,"function","Render the actual screen inside the typography provider");
+  return (screen.type as ()=>Element)();
+ }
  render();
  const close=effects[0]();
  const closeCV=effects[1]();

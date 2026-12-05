@@ -1,3 +1,4 @@
+import {JCardMaterialColumns,JCardMaterialText} from "./JCardMaterialDetails";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {createContext,useContext,useCallback,useImperativeHandle,useRef,useState,type Ref,type ReactNode} from "react";
@@ -6,6 +7,7 @@ import {ActivityIndicator,Pressable,Text,TextInput,View} from "react-native";
 import {requireSupabase} from "../lib/supabase";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {contactCount,myContacts,replyContactRequest,removeContactRequest,type ContactPerson} from "../lib/professional-contacts";
+import {rememberOwnCounts,type OwnCounts} from "../lib/own-profile-memory";
 import {useUi} from "./ui";
 import {BottomSheet} from "./social-ui";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
@@ -21,36 +23,36 @@ export type ProfileContactsHandle={openContacts:(expectedOwner:string)=>void};
 type CountSummary={followers:number|null;contacts:number};
 const ProfileCountContext=createContext<{counts:CountSummary|null;isOwner:boolean;openList:(kind:ListType)=>void}|null>(null);
 /** Two visual rows can share one provider; no network or private lists in either face. */
-export function ProfileConnectionCountRow({ink,muted,line}:{ink?:string;muted?:string;line?:string}){
+export function ProfileConnectionCountRow({ink,muted,line,numberSize=14,labelSize=12,divider=true}:{ink?:string;muted?:string;line?:string;numberSize?:number;labelSize?:number;divider?:boolean}){
  const context=useContext(ProfileCountContext),markInteractive=useContext(CardFlipInteractionContext);
  const {colors}=useUi(),{theme}=useTheme(),jt=jobeenTokens(theme);
  if(!context)return null;
  const {counts,isOwner,openList}=context;
- return <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:6,minHeight:JOBEEN_CONTROL.touchTarget}}>
-  {([{id:"followers",label:counts?.followers===1?"Seguidor":"Seguidores",value:counts?.followers},{id:"contacts",label:counts?.contacts===1?"Contacto":"Contactos",value:counts?.contacts}] as const).map((item,index)=>
-   <View key={item.id} style={{flex:1,minWidth:0,flexDirection:"row",alignItems:"center",gap:5}}>
-    {index>0&&<View style={{width:1,height:18,backgroundColor:line??jt.line}}/>}
-    <Pressable accessibilityRole={isOwner?"button":undefined} accessibilityLabel={item.label+": "+(item.value??"no disponible")+(isOwner?", ver lista":"")}
-     disabled={!isOwner} onTouchStart={isOwner?()=>markInteractive?.():undefined} onPress={event=>{event.stopPropagation();openList(item.id);}}
-     style={{flex:1,minWidth:0,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",gap:4,alignItems:"center",justifyContent:"center",paddingHorizontal:2}}>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:14,fontWeight:"800",color:ink??colors.ink,flexShrink:1}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</Text>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:12,color:muted??colors.muted,flexShrink:1}}>{item.label}</Text>
-    </Pressable>
-   </View>)}
- </View>;
+ const count= (item:{id:"followers"|"contacts";label:string;value?:number|null})=>
+  <Pressable accessibilityRole={isOwner?"button":undefined} accessibilityLabel={item.label+": "+(item.value??"no disponible")+(isOwner?", ver lista":"")}
+   disabled={!isOwner} onTouchStart={isOwner?()=>markInteractive?.():undefined} onPress={event=>{event.stopPropagation();openList(item.id);}}
+   style={{maxWidth:"100%",minWidth:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",paddingHorizontal:divider?4:2}}>
+   <JCardMaterialText inkRole="primary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={divider?undefined:2} style={{fontSize:numberSize,fontWeight:"800",color:ink??colors.ink,...(!divider&&{lineHeight:numberSize+2,includeFontPadding:false})}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</JCardMaterialText>
+   <JCardMaterialText maxFontSizeMultiplier={divider?undefined:2} numberOfLines={divider?undefined:1} style={{fontSize:labelSize,color:muted??colors.muted,textAlign:"center",...(!divider&&{lineHeight:labelSize+2,includeFontPadding:false})}}>{item.label}</JCardMaterialText>
+  </Pressable>;
+ return <JCardMaterialColumns id="jcard-connections" line={divider?line??jt.line:undefined}
+  first={count({id:"followers",label:counts?.followers===1?"Seguidor":"Seguidores",value:counts?.followers})}
+  second={count({id:"contacts",label:counts?.contacts===1?"Contacto":"Contactos",value:counts?.contacts})}/>;
+
 }
 
-type ProfileFollowCountsProps={userId:string;refreshKey?:number;contactsMenuRef?:Ref<ProfileContactsHandle>;children?:ReactNode;countsInCard?:boolean;expectedScope?:MessageScope|null};
+type ProfileFollowCountsProps={userId:string;refreshKey?:number;contactsMenuRef?:Ref<ProfileContactsHandle>;children?:ReactNode;countsInCard?:boolean;expectedScope?:MessageScope|null;ownCounts?:OwnCounts;onOwnCountsChange?:(counts:OwnCounts,scope:MessageScope)=>void};
 export function ProfileFollowCounts(props:ProfileFollowCountsProps){
  // A new target or verified session must never inherit a previous owner's sheet or rows.
  const key=JSON.stringify([props.userId,props.expectedScope?.owner??null,props.expectedScope?.session??null,!!props.countsInCard]);
  return <ScopedProfileFollowCounts key={key} {...props}/>;
 }
-function ScopedProfileFollowCounts({userId,refreshKey=0,contactsMenuRef,children,countsInCard=false,expectedScope}:ProfileFollowCountsProps){
+function ScopedProfileFollowCounts({userId,refreshKey=0,contactsMenuRef,children,countsInCard=false,expectedScope,ownCounts,onOwnCountsChange}:ProfileFollowCountsProps){
  const {colors,s}=useUi();
  const scopeRef=useRef<MessageScope|null>(null),countRevision=useRef(0),listRevision=useRef(0);
  const [summary,setSummary]=useState<{target:string;viewer:string;followers:number|null;contacts:number}|null>(null);
- const counts=summary?.target===userId?summary:null;
+ const managed=!!ownCounts&&expectedScope?.owner===userId;
+ const counts=managed&&ownCounts?{...ownCounts,target:userId,viewer:userId}:summary?.target===userId?summary:null;
  const viewer=counts?.viewer??"";
  const [sheet,setSheet]=useState(false);
  const [tab,setTab]=useState<ListType>("followers");
@@ -75,11 +77,11 @@ function ScopedProfileFollowCounts({userId,refreshKey=0,contactsMenuRef,children
    ]);
    if(followers.error)throw new Error("No se pudieron cargar los contadores.");
    await assertMessageScope(scope);
-   if(countRevision.current===generation){scopeRef.current=scope;setSummary({target:userId,viewer:scope.owner,followers:followers.count,contacts});}
+   if(countRevision.current===generation){scopeRef.current=scope;setSummary({target:userId,viewer:scope.owner,followers:followers.count,contacts});if(managed&&scope.owner===userId){const value={followers:followers.count,contacts};await rememberOwnCounts(userId,scope,value);if(countRevision.current===generation)onOwnCountsChange?.(value,scope);}}
   }catch{if(countRevision.current===generation){scopeRef.current=null;setSummary(null);}}
- },[userId,countsInCard,expectedScope?.owner,expectedScope?.session]);
+ },[userId,countsInCard,expectedScope?.owner,expectedScope?.session,managed,onOwnCountsChange]);
  // Focus and explicit refresh share one trigger; do not also request on mount.
- useFocusEffect(useCallback(()=>{void refreshCounts();return()=>{scopeRef.current=null;countRevision.current++;listRevision.current++;setSummary(null);setSheet(false);setPendingRemove(null);contactMutation.current=null;setBusy("");setRows([]);setContactRows([]);};},[refreshCounts,refreshKey]));
+ useFocusEffect(useCallback(()=>{if(managed&&expectedScope)scopeRef.current=expectedScope;else void refreshCounts();return()=>{scopeRef.current=null;countRevision.current++;listRevision.current++;setSummary(null);setSheet(false);setPendingRemove(null);contactMutation.current=null;setBusy("");setRows([]);setContactRows([]);};},[refreshCounts,refreshKey,managed,expectedScope?.owner,expectedScope?.session]));
  const isOwner=!!viewer&&viewer===userId;
 
  async function loadConnections(kind:ListType){

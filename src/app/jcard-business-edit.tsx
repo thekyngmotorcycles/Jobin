@@ -7,6 +7,7 @@ import {loadCatalog} from "../lib/professional-api";
 import type {ProfessionalCatalog} from "../lib/professional-types";
 import {EMPTY_BUSINESS_CARD} from "../lib/business-card-cache";
 import {Ionicons} from "@expo/vector-icons";
+import {CategoryGlyph} from "../components/CategoryGlyph";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {PageFrame,Button,useUi} from "../components/ui";
 import {JOBEEN_TYPE,JOBEEN_LINE_HEIGHT} from "../theme/typography";
@@ -37,6 +38,7 @@ export default function BusinessEditor(){
  const [categoryQuery,setCategoryQuery]=useState("");
  useEffect(()=>{let active=true;void loadCatalog().then(value=>{if(active)setCatalog(value);}).catch(()=>{});return()=>{active=false;};},[]);
  const [visibility,setVisibility]=useState(DEFAULT_JCARD_VISIBILITY);
+ const savedReviews=useRef(false);
  const [visibilityWarning,setVisibilityWarning]=useState(false);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[notice,setNotice]=useState("");
  useEffect(()=>{
@@ -52,7 +54,7 @@ export default function BusinessEditor(){
     await assertMessageScope(scope);
     if(!live)return;
     const next={...EMPTY_BUSINESS_CARD,...(cloud??{})};
-    setData(next);setServicesInput(next.services.join(", "));setVisibility(settings);setEditorScope(scope);
+    setData(next);setServicesInput(next.services.join(", "));savedReviews.current=settings.business_show_reviews===true;setVisibility(settings);setEditorScope(scope);
    }catch{
     if(live)setNotice("No se pudo cargar tu JCard y su privacidad. Vuelve a intentarlo o abre de nuevo el editor.");
    }finally{if(live)setLoading(false);}
@@ -104,7 +106,10 @@ export default function BusinessEditor(){
    if(section==="main"&&businessHandle&&!(await checkBusinessHandleAvailable(businessHandle,origin)))throw Error("Este usuario empresarial ya está ocupado.");
    await verify();
    if(section==="privacy"){
-    await saveJCardVisibility(visibility,editorOwner,origin);
+    const showReviews=visibility.business_show_reviews===true;
+    await saveJCardVisibility(visibility,editorOwner,origin,false,showReviews!==savedReviews.current);
+    await verify();
+    savedReviews.current=showReviews;
    }else{
     const stored=await readCloudBusiness(editorOwner,origin)??empty;
     await verify();
@@ -144,7 +149,7 @@ export default function BusinessEditor(){
     {visibleCategories.map(option=><Pressable key={option.code||"none"} accessibilityRole="button" accessibilityState={{selected:data.category===option.label}}
      onPress={()=>{setData(d=>({...d,category:option.code?option.label:""}));setCategoryOpen(false);setCategoryQuery("");Keyboard.dismiss();}}
      style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:10,paddingHorizontal:10,paddingVertical:6,borderRadius:9,backgroundColor:data.category===option.label?colors.line:colors.paper}}>
-     <Ionicons name={data.category===option.label?"checkmark-circle":"grid-outline"} size={18} color={colors.ink}/>
+     <CategoryGlyph value={option.code} catalog={catalog?.categories} size={18} color={colors.ink}/>
      <Text style={{color:colors.ink,flex:1}}>{option.label}</Text>
     </Pressable>)}
     {!catalog&&<Text style={{color:colors.muted,padding:10,fontSize:12}}>Cargando catálogo de categorías…</Text>}
@@ -153,7 +158,7 @@ export default function BusinessEditor(){
   </View>}
  </View>:<TextInput accessibilityLabel={fields[key]} value={value(key)} onChangeText={v=>update(key,v)} maxLength={key==="businessHandle"?31:key==="name"?30:key==="services"?100:undefined} keyboardType={key==="opened"||key==="closed"?"number-pad":key.startsWith("email")?"email-address":key.startsWith("phone")&&!key.includes("Label")?"phone-pad":"default"} autoCapitalize={key.startsWith("email")||key==="businessHandle"?"none":"sentences"} autoCorrect={key==="businessHandle"||key==="services"?false:undefined} style={s.formInput}/>}{key==="businessHandle"&&!!handleFeedback&&<Text accessibilityLiveRegion="polite" style={s.muted}>{handleFeedback}</Text>}</View>)}<Button title="Guardar cambios" busy={saving} busyLabel="Guardando…" onPress={()=>void save(section.id)}/></View>}
    </View>)}
-   <View style={[s.panel,{padding:JOBEEN_CONTROL.panelPadding,gap:JOBEEN_CONTROL.panelGap}]}><Pressable accessibilityRole="button" accessibilityState={{expanded:open==="privacy"}} onPress={()=>setOpen(v=>v==="privacy"?null:"privacy")} style={{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:JOBEEN_CONTROL.accordionRowVerticalPadding,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name="lock-closed-outline" size={23} color={colors.ink}/><Text style={[s.h3,{flex:1,fontSize:JOBEEN_TYPE.sectionTitle,fontStyle:"normal",fontFamily:undefined}]}>Privacidad</Text><Ionicons name={open==="privacy"?"chevron-up":"chevron-down"} size={20} color={colors.muted}/></Pressable>{open==="privacy"&&<View style={{gap:12,paddingBottom:12}}>{([{key:"business_show_email",label:"Mostrar correo empresarial"},{key:"business_show_phone",label:"Mostrar teléfono empresarial"},{key:"business_enabled",label:"Mostrar mi JCard de negocio en el perfil"}] as const).map(item=><Pressable key={item.key} accessibilityRole="checkbox" accessibilityState={{checked:visibility[item.key]}} onPress={()=>{if(item.key==="business_enabled"&&visibility.business_enabled&&!visibility.personal_enabled){setVisibilityWarning(true);return;}setVisibility(v=>({...v,[item.key]:!v[item.key]}));}} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name={visibility[item.key]?"checkbox":"square-outline"} size={25} color={colors.ink}/><Text style={[s.text,{flex:1}]}>{item.label}</Text></Pressable>)}<Button title="Guardar cambios" busy={saving} busyLabel="Guardando…" onPress={()=>void save("privacy")}/></View>}</View>
+   <View style={[s.panel,{padding:JOBEEN_CONTROL.panelPadding,gap:JOBEEN_CONTROL.panelGap}]}><Pressable accessibilityRole="button" accessibilityState={{expanded:open==="privacy"}} onPress={()=>setOpen(v=>v==="privacy"?null:"privacy")} style={{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:JOBEEN_CONTROL.accordionRowVerticalPadding,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name="lock-closed-outline" size={23} color={colors.ink}/><Text style={[s.h3,{flex:1,fontSize:JOBEEN_TYPE.sectionTitle,fontStyle:"normal",fontFamily:undefined}]}>Privacidad</Text><Ionicons name={open==="privacy"?"chevron-up":"chevron-down"} size={20} color={colors.muted}/></Pressable>{open==="privacy"&&<View style={{gap:12,paddingBottom:12}}>{([{key:"business_show_email",label:"Mostrar correo empresarial"},{key:"business_show_phone",label:"Mostrar teléfono empresarial"},{key:"business_show_reviews",label:"Mostrar reseñas en la JCard"},{key:"business_enabled",label:"Mostrar mi JCard de negocio en el perfil"}] as const).map(item=><Pressable key={item.key} accessibilityRole="checkbox" accessibilityState={{checked:visibility[item.key]}} onPress={()=>{if(item.key==="business_enabled"&&visibility.business_enabled&&!visibility.personal_enabled){setVisibilityWarning(true);return;}setVisibility(v=>({...v,[item.key]:!v[item.key]}));}} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name={visibility[item.key]?"checkbox":"square-outline"} size={25} color={colors.ink}/><Text style={[s.text,{flex:1}]}>{item.label}</Text></Pressable>)}<Button title="Guardar cambios" busy={saving} busyLabel="Guardando…" onPress={()=>void save("privacy")}/></View>}</View>
    <View style={[s.panel,{padding:JOBEEN_CONTROL.panelPadding,gap:JOBEEN_CONTROL.panelGap}]}><Pressable accessibilityRole="button" onPress={()=>router.push("/jcard-business-backgrounds")} style={{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:JOBEEN_CONTROL.accordionRowVerticalPadding,minHeight:JOBEEN_CONTROL.touchTarget}}><Ionicons name="color-palette-outline" size={23} color={colors.ink}/><Text style={[s.h3,{flex:1,fontSize:JOBEEN_TYPE.sectionTitle,fontStyle:"normal",fontFamily:undefined}]}>Apariencia</Text><Ionicons name="chevron-forward" size={20} color={colors.muted}/></Pressable></View>
    </>}
    {!!notice&&<Text accessibilityLiveRegion="polite" style={s.text}>{notice}</Text>}
