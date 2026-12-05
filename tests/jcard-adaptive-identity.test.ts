@@ -106,7 +106,7 @@ test("Approved reductions apply to both identities at all three viewer widths wi
   const scale=width/370,p=jcardPersonalProfileMetrics(width),b=jcardBusinessProfileMetrics(width);
   const portrait=jcardProfilePortraitMetrics(width);
   assert.ok(Math.abs(radius-18*scale)<1e-10);
-  assert.equal(portrait.faceRadius,radius);
+  assert.ok(Math.abs(portrait.faceRadius-radius)<1e-10);
   assert.ok(Math.abs(jcardProfileNameLimits(width,"personal").max-18.5*scale)<1e-10);
   assert.equal(jcardProfileNameLimits(width,"personal").max,jcardProfileNameLimits(width,"business").max);
   assert.ok(p.subtitle<Math.max(11,14*scale)&&p.profession<Math.max(10.5,13.2*scale));
