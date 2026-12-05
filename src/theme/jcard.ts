@@ -4,7 +4,6 @@ import { composite,opacity,contrastRatio,secondaryText } from "./color.ts";
 import type { ThemeName } from "../state/ThemeProvider";
 import type { JCardTier } from "../lib/jcard";
 import { JOBEEN_CONTROL } from "./control-metrics.ts";
-import {jcardProfileNameLimits} from "../lib/jcard-profile-name.ts";
 
 /** JCard-specific tokens. Existing global theme palettes remain unchanged. */
 const silver = {
@@ -32,7 +31,7 @@ export const jcardSurfaceMetrics={
  lightHeight:330, darkHeight:400, compactHeightExtra:8,
  maxFontScale:1.3, fontScaleExtra:40, radius:JCARD_MATERIAL_METRICS.radius,
 } as const;
-export const JCARD_PROFILE_FACE_RADIUS=14;
+export const JCARD_PROFILE_FACE_RADIUS=18;
 const profileReference={viewport:402,width:370,height:232,photoWidth:86};
 export function jcardProfileScale(viewportWidth:number){
  return Math.min(Math.max(0,viewportWidth)/profileReference.viewport,jcardSurfaceMetrics.maxWidth/profileReference.width);
@@ -42,13 +41,13 @@ export function jcardPersonalProfileMetrics(cardWidth:number){
  const step=cardWidth>=408?2:cardWidth>=358?1:0;
  const scale=cardWidth/profileReference.width;
  return {
-  step,subtitle:Math.max(11,14*scale),subtitleLine:Math.max(14,17*scale),
-  profession:Math.max(10.5,13.2*scale),professionIcon:Math.max(10,13*scale),
+  step,subtitle:Math.max(9,11.5*scale),subtitleLine:Math.max(14,17*scale),
+  profession:Math.max(10,12*scale),professionIcon:Math.max(10,13*scale),
   professionLine:Math.max(15,14.5*scale+3),
   count:13+Math.max(0,step-1),countLabel:9+Math.max(0,step-1),countWidth:194*scale,countGap:2*scale,countDrop:3*scale,
   pill:11+step,pillLine:14+step,horizontalPadding:16*scale,rowGap:4*scale,
-  experienceInset:26*scale,experienceBottom:20*scale,experienceValue:16.5*scale,experienceValueLine:20*scale,
-  experienceLabel:Math.max(8,9.3*scale),experienceLabelLine:Math.max(11,12*scale),
+  experienceInset:26*scale,experienceBottom:20*scale,experienceValue:15*scale,experienceValueLine:20*scale,
+  experienceLabel:Math.max(7.5,8.5*scale),experienceLabelLine:Math.max(11,12*scale),
  } as const;
 }
 export function jcardProfileBodyHeight(width:number){
@@ -88,20 +87,21 @@ export function jcardBusinessProfileMetrics(cardWidth:number){
   contactSize,contactRadius:8*scale,contactIcon:24*scale,touchSize,
   // The requested gap is measured between the painted squares.
   contactGap:Math.max(0,contactSize+24*scale-touchSize),
-  tenureSize:Math.max(11,13*scale),tenureLine:Math.max(14,16*scale),tenureLeft:16*scale,tenureBottom:20*scale,
-  categorySize:Math.max(12,15*scale),categoryLine:Math.max(15,18*scale),categoryIcon:Math.max(12,13*scale),
+  tenureSize:Math.max(9,11*scale),tenureLine:Math.max(14,16*scale),tenureLeft:16*scale,tenureBottom:20*scale,
+  categorySize:Math.max(10.5,13*scale),categoryLine:Math.max(15,18*scale),categoryIcon:Math.max(10,12*scale),
   reviewSize:13*scale,reviewLine:16*scale,reviewIcon:12*scale};
 }
 /** Centered identity with a fixed number of lines. */
 export function jcardProfileIdentitySpace(portrait:JCardProfilePortraitMetrics,fontScale:number,side:"personal"|"business"="personal"){
  const scale=Math.max(1,Number.isFinite(fontScale)?fontScale:1);
- const {max}=jcardProfileNameLimits(portrait.cardWidth,side);
+ // Preserve the established row geometry while reducing the painted glyphs.
+ const rowNameSize=Math.max(13,(side==="personal"?21.5:22)*portrait.cardWidth/profileReference.width);
  const personal=jcardPersonalProfileMetrics(portrait.cardWidth);
  const business=jcardBusinessProfileMetrics(portrait.cardWidth);
  const subtitleSize=side==="personal"?personal.subtitle:business.categorySize;
  const subtitleLine=side==="personal"?personal.subtitleLine:business.categoryLine;
  const textScale=Math.min(2,scale);
- const lineHeight=max+(textScale>1.5?1.5:3)*portrait.cardWidth/profileReference.width;
+ const lineHeight=rowNameSize+(textScale>1.5?1.5:3)*portrait.cardWidth/profileReference.width;
  const nameHeight=Math.ceil(lineHeight*textScale),subtitleHeight=Math.ceil(subtitleLine*textScale);
  const paddingTop=textScale>1.5?0:personal.rowGap,paddingBottom=textScale>1.5?0:2;
  const paddingLeft=side==="personal"?personal.horizontalPadding:business.inset;
