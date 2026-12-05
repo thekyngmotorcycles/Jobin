@@ -88,7 +88,7 @@ export function ProfileSectionTabs({section,onSelect,pin,showPrivateJCards=false
  const labelStyle={fontSize:adaptive?JOBEEN_TYPE.segmented:compact&&fontScale<=1.15?JOBEEN_TYPE.input-2:JOBEEN_TYPE.input-1,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.segmented}:{}),textAlign:"center" as const};
  return <View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setEnvelope(old=>old.width===width&&old.height===height?old:{width,height});}} style={{width:"100%",zIndex:5,paddingHorizontal:compact?5:10,paddingTop:PROFILE_SEGMENTED.outerVerticalPadding,paddingBottom:PROFILE_SEGMENTED.outerVerticalPadding}}>
   <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)}}>
-   <Svg width="100%" height="100%" viewBox={`0 0 ${Math.max(1,envelope.width)} ${Math.max(1,envelope.height)}`} preserveAspectRatio="none" accessible={false}><Path d={sectionSatinPath(envelope.width,envelope.height,compact?5:10,PROFILE_SEGMENTED.trackInset)} fill={jt.bg}/></Svg>
+   <Svg width="100%" height="100%" viewBox={`0 ${sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset).top} ${Math.max(1,envelope.width)} ${Math.max(1,envelope.height-sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset).top)}`} preserveAspectRatio="none" accessible={false}><Path d={sectionSatinPath(envelope.width,envelope.height,compact?5:10,PROFILE_SEGMENTED.trackInset)} fill={jt.bg}/></Svg>
   </View>
   <View style={{position:"relative"}}>
    <ProfileSectionTrack pin={pin}/>

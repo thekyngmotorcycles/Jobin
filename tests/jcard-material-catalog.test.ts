@@ -26,8 +26,10 @@ test("Six selectable metals and saved-only styles remain distinct",()=>{
 test("New materials ship two complete WebP sizes and a matching inline fallback",()=>{
  const sources=path("src/theme/jcard-material-assets.ts");
  assert.equal(materialSurfaceVersion("metal-gunmetal-edge"),2);
+ for(const {id} of JCARD_BACKGROUND_GROUPS[2].items){
+  assert.equal(materialSurfaceVersion(id as JCardRenderedMaterial),6);
+ }
  for(const id of ["metal-brushed-copper","metal-rose-gold"] as const){
-  assert.equal(materialSurfaceVersion(id),5);
   assert.equal(materialInk(id,"identity"),undefined);
  }
  let total=0;
@@ -114,12 +116,21 @@ test("All exported surfaces preserve 4.5:1 contrast with their information ink",
     const pixels=image.readPixels(0,0,{width:image.width(),height:image.height(),alphaType:skia.AlphaType.Opaque,
      colorType:skia.ColorType.RGBA_8888,colorSpace:skia.ColorSpace.SRGB});
     assert.ok(pixels instanceof Uint8Array);
+    const histogram=new Uint32Array(256);
     let minimum=Infinity;
     for(let n=0;n<pixels.length;n+=4){
      const l=luminance(pixels[n],pixels[n+1],pixels[n+2]);
+     histogram[Math.min(255,Math.floor(l*256))]++;
      minimum=Math.min(minimum,(Math.max(l,inkLuminance)+.05)/(Math.min(l,inkLuminance)+.05));
     }
     assert.ok(minimum>=4.5,`${id} ${tier} contrast ${minimum.toFixed(3)}:1`);
+    if(materialSurfaceVersion(id as JCardRenderedMaterial)===6){
+     let count=0;
+     const cumulative=histogram.map(value=>count+=value);
+     const percentile=(fraction:number)=>cumulative.findIndex(value=>value>=pixels.length/4*fraction)/256;
+     assert.ok(percentile(.9)>=percentile(.1)*1.35,`${id} ${tier} retains a visible specular range`);
+     assert.ok(percentile(.99)<.91,`${id} ${tier} retains the highlight shoulder`);
+    }
    }finally{image.delete();}
   }
  }
@@ -159,6 +170,7 @@ test("Approved reliefs cover ten geometries, both faces and six metals with one 
  const bindings=path("src/theme/jcard-engraving-assets.ts");
  const imported=[...bindings.matchAll(/require\("\.\.\/\.\.\/(assets\/jcard\/engravings\/[^"]+\.webp)"\)/g)].map(match=>match[1]);
  assert.equal(imported.length,120);
+ assert.equal(new Set(imported).size,102,"equivalent face masks share the same decoded overlay");
  const byMetal=JCARD_BACKGROUND_GROUPS[2].items.map(item=>imported.filter(asset=>asset.includes("/"+item.id+"-")).length);
  assert.deepEqual(byMetal,[20,20,20,20,20,20]);
  let total=0;
@@ -188,4 +200,40 @@ test("Hive Dimension has a solid recessed floor and leaves its clear zone transp
    assert.equal(alpha(216,136),0,`${id} preserves the clear center`);
   }finally{image.delete();}
  }
+});
+
+test("Offline conductor shader turns an exact mask into a recessed surface with no exterior paint",async()=>{
+ const {default:initialize}=await import("canvaskit-wasm");
+ const {conductors,makeCutMap,makePbrRenderer}=await import(new URL("../scripts/jcard-pbr-optics.mjs",import.meta.url).href);
+ const skia=await initialize(),width=48,height=32;
+ const info={width,height,colorType:skia.ColorType.RGBA_8888,
+  alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB};
+ const pixels=new Uint8Array(width*height*4);
+ for(let y=6;y<26;y++)for(let x=8;x<40;x++)pixels.set([100,100,100,255],(y*width+x)*4);
+ const mask=skia.MakeImage(info,pixels,width*4);
+ assert.ok(mask);
+ const png=mask.encodeToBytes(skia.ImageFormat.PNG);
+ mask.delete();
+ assert.ok(png);
+ const cut=makeCutMap(skia,png,png,width,height);
+ const renderer=makePbrRenderer(skia);
+ try{
+  const probe=(x:number,y:number)=>{
+   const sample:unknown=cut.image.readPixels(x,y,{...info,width:1,height:1});
+   assert.ok(sample instanceof Uint8Array);
+   return sample;
+  };
+  assert.equal(probe(0,0)[0],0);
+  assert.equal(probe(16,16)[0],255);
+  assert.ok(probe(16,16)[1]>probe(8,16)[1],"the interior is below the lip");
+  assert.ok(probe(10,16)[2]>probe(16,16)[2],"the wall has a distinct roughness profile");
+  const copper=conductors["metal-brushed-copper"];
+  const result=skia.MakeImageFromEncoded(renderer.render(copper,width,height,cut));
+  assert.ok(result);
+  try{
+   const alpha=(x:number,y:number)=>result.readPixels(x,y,{...info,width:1,height:1})?.[3];
+   assert.equal(alpha(0,0),0);
+   assert.equal(alpha(24,16),255);
+  }finally{result.delete();}
+ }finally{renderer.delete();cut.image.delete();}
 });
