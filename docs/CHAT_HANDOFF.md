@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Perfil y Apariencia — geometría universal (2026-12-06)
+
+Bloque autorizado en `feat/profile-appearance-selectors`, base `9d26f183` de `development`. [DESIGN_RULES.md](../DESIGN_RULES.md) fija las métricas y [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) reúne alcance y comparativas. Esperar autorización antes de integrar y comprobar entonces las tres entregas habituales. La revisión física sigue pendiente.
+
 ## Perfil — acordeón concéntrico y estadísticas horizontales (candidato)
 
 Aprobado por el propietario: conservar cápsula y selector; fondo continuo de ancho completo con radio exterior igual al interior más el margen lateral y la misma tangencia. Cuando el margen lateral es mayor que el superior, extender solamente el fondo hacia arriba, sin cambiar las alturas ni los hit targets. Seguidores y Contactos en una línea por grupo, cifra semibold y etiqueta, sin separadores ni fondos; margen de 12 dp proporcional a partir del retrato, ancho de grupo de 194 dp de referencia, centro del teléfono como objetivo sujeto a ese límite y margen derecho de 16 dp; centrado vertical en la mitad inferior del retrato. Mantener accesibilidad y valores completos en etiqueta accesible; abreviar cifras grandes visualmente. Perfil propio y visitante comparten componentes. No cambiar materiales, datos ni navegación. Candidato combinado sobre PBR #248 `45f3b9f`; CI y revisión física pendientes. Publicación conjunta autorizada si CI satisfactorio. No APK nueva ni SQL ni producción.

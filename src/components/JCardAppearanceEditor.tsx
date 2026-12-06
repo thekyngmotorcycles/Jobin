@@ -3,7 +3,7 @@ import {ActivityIndicator,Pressable,ScrollView,Text,View,useWindowDimensions} fr
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Ionicons} from "@expo/vector-icons";
 import {useTheme} from "../state/ThemeProvider";
-import {JOBEEN_CONTROL} from "../theme/control-metrics";
+import {JOBEEN_CONTROL,PROFILE_SEGMENTED} from "../theme/control-metrics";
 import {jcardSurfaceSize} from "../theme/jcard";
 import {JCARD_BACKGROUND_GROUPS,isPremiumBackground,type JCardPremiumBackgroundId} from "../theme/jcard-premium-backgrounds";
 import {JCARD_ENGRAVINGS} from "../theme/jcard-engraving";
@@ -11,6 +11,7 @@ import {engravingSources} from "../theme/jcard-engraving-assets";
 import {appearanceEditorOptions,appearanceFamilyBackground,type AppearanceSelection} from "../lib/jcard-appearance-editor";
 import type {AppearanceSide} from "../lib/jcard-appearance";
 import {ProfileAboutSelector} from "./ProfileSharedSections";
+import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
 import {JCardPremiumTexture} from "./JCardPremiumTexture";
 
 const tabs=[
@@ -30,13 +31,28 @@ type Props={
  ready:boolean;
  saving:boolean;
  error:string;
- onSide:(side:AppearanceSide)=>void;
  onSelect:(selection:AppearanceSelection)=>void;
  onApply:()=>void;
  onRetry:()=>void;
 };
 
-export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving,error,onSide,onSelect,onApply,onRetry}:Props){
+export function JCardAppearanceHeader({side,onSelect,onBack}:{side:AppearanceSide;onSelect:(side:AppearanceSide)=>void;onBack?:()=>void}){
+ const {colors}=useTheme(),insets=useSafeAreaInsets(),{width}=useWindowDimensions();
+ const sideSpace=PROFILE_SEGMENTED.touchHeight+Math.max(insets.left,insets.right);
+ return <View testID="jcard-appearance-header" style={{backgroundColor:colors.paper,paddingTop:insets.top+8,paddingBottom:4}}>
+  <View style={{alignItems:"center",justifyContent:"center",height:PROFILE_SEGMENTED.touchHeight}}>
+   {onBack&&<Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={onBack}
+    style={{position:"absolute",left:insets.left,top:0,bottom:0,width:PROFILE_SEGMENTED.touchHeight,alignItems:"center",justifyContent:"center"}}>
+    <Ionicons name="arrow-back" size={24} color={colors.ink}/>
+   </Pressable>}
+   <View style={{width:Math.min(width*.75,Math.max(0,width-2*sideSpace))}}>
+    <ProfileAboutSelector side={side} onSelect={onSelect}/>
+   </View>
+  </View>
+ </View>;
+}
+
+export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving,error,onSelect,onApply,onRetry}:Props){
  const {colors,theme}=useTheme();
  const {width,height,fontScale}=useWindowDimensions();
  const insets=useSafeAreaInsets();
@@ -61,21 +77,14 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
   <Text style={{flex:1,color:colors.ink,fontSize:14}}>{label}</Text>
   {active&&<Ionicons name="checkmark" size={18} color={colors.ink}/>}
  </View>;
- const top=<View testID="jcard-appearance-top" style={{paddingBottom:8,gap:8}}>
-  <View style={{width:"54%",minWidth:154,maxWidth:250,alignSelf:"center"}}>
-   <ProfileAboutSelector side={side} onSelect={onSide}/>
-  </View>
+ const top=<View testID="jcard-appearance-top" style={{paddingTop:8,paddingBottom:8,gap:8}}>
   {ready?preview:<View style={{height:geometry.height,justifyContent:"center",alignItems:"center",paddingHorizontal:inset,gap:8}}>{
    error?<><Text style={{textAlign:"center",color:colors.ink}}>{error}</Text>
     <Pressable accessibilityRole="button" onPress={onRetry} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink}}>Reintentar</Text></Pressable></>:<ActivityIndicator color={colors.ink}/>
   }</View>}
-  <View accessibilityRole="tablist" accessibilityLabel="Opciones de apariencia" testID="jcard-appearance-tabs"
-   style={{width:contentWidth,alignSelf:"center",flexDirection:"row",padding:3,borderRadius:28,borderWidth:1,borderColor:colors.line,backgroundColor:colors.card,marginTop:4}}>
-   {tabs.map(option=><Pressable key={option.id} accessibilityRole="tab" aria-selected={option.id===tab}
-    onPress={()=>{if(option.id!==tab){setTab(option.id);optionsScroll.current?.scrollTo({y:0,animated:false});}}} style={{flex:1,minWidth:0,minHeight:48,paddingHorizontal:2,paddingVertical:6,
-     alignItems:"center",justifyContent:"center",borderRadius:24,backgroundColor:option.id===tab?colors.ink:undefined}}>
-    <Text style={{fontSize:12,textAlign:"center",color:option.id===tab?colors.paper:colors.ink}}>{option.label}</Text>
-   </Pressable>)}
+  <View style={{width:contentWidth,alignSelf:"center"}}>
+   <ProfileSegmentedSelector options={tabs} value={tab} label="Opciones de apariencia" testID="jcard-appearance-tabs"
+    onSelect={id=>{if(id!==tab){setTab(id);optionsScroll.current?.scrollTo({y:0,animated:false});}}}/>
   </View>
  </View>;
  return <View testID="jcard-appearance-editor" style={{flex:1,backgroundColor:colors.paper}}>

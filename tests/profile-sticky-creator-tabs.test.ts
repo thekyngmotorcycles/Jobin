@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 
 const source=(path:string)=>readFileSync(path,"utf8");
 const tabs=source("src/components/ProfileSharedSections.tsx");
+const segmented=source("src/components/ProfileSegmentedSelector.tsx");
 const owner=source("src/app/(tabs)/profile.tsx");
 const visitor=source("src/app/jcard.tsx");
 const ui=source("src/components/ui.tsx");
@@ -13,19 +14,13 @@ test("Creator profiles use a scrollable five-section tab bar with accessible nam
  for(const label of ['label:"JCards"','label:"Todo"','label:"Videos"','label:"En vivo"','label:"Acerca de"'])
   assert.ok(tabs.includes(label),"Missing label "+label);
  assert.ok(tabs.includes('export type ProfileSection="grid"|"jcards"|"cv"|"videos"|"live"'));
- assert.ok(tabs.includes("<ScrollView horizontal"));
- assert.ok(tabs.includes("contentContainerStyle={{flexGrow:1"),"Tab strip fills the phone when there is room and scrolls when narrower");
- assert.ok(tabs.includes('accessibilityRole="tab"'));
- assert.ok(tabs.includes("accessibilityState={{selected}}"));
- assert.ok(tabs.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
- assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)"),"Continuous profile envelope spanning the full container");
- assert.ok(!tabs.includes("borderBottomColor:selected?jt.yellow:jt.bg"));
- assert.ok(!tabs.includes("name={tab.icon}"));
- assert.ok(tabs.includes("const compact=width<380"));
- assert.ok(tabs.includes("minWidth:JOBEEN_CONTROL.touchTarget"));
- assert.ok(tabs.includes("setViewportWidth(current=>current===next?current:next)"));
- assert.ok(tabs.includes("setLayouts(current=>"));
- assert.ok(tabs.includes("useReducedMotion()"));
+ assert.ok(segmented.includes("<ScrollView")&&segmented.includes(" horizontal "));
+ assert.ok(segmented.includes("contentContainerStyle={{flexGrow:1"));
+ assert.ok(segmented.includes('accessibilityRole="tab"')&&segmented.includes("accessibilityState={{selected}}"));
+ assert.ok(segmented.includes("minWidth:JOBEEN_CONTROL.touchTarget"));
+ assert.ok(tabs.includes('testID="profile-section-envelope"')&&tabs.includes("sectionSatinGeometry(margin,trackInset)"));
+ assert.ok(tabs.includes("const margin=width<380?5:10"));
+ assert.ok(segmented.includes("setLayouts(current=>")&&segmented.includes("useReducedMotion()"));
 });
 test("Both own and public profile have separate scrolling hero, sticky tabs and section body",()=>{
  assert.ok(tabs.includes("export function ProfileIdentityHeader"));

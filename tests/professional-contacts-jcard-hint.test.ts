@@ -122,11 +122,12 @@ test("Connection counts request only displayed aggregates once per focus and cle
 
 test("About follows the JCard selection and respects both public faces",()=>{
  const shared=source("src/components/ProfileSharedSections.tsx"),owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx");
+ const selector=source("src/components/ProfileSegmentedSelector.tsx");
  assert.ok(shared.includes("export function ProfileAboutSelector"));
  assert.ok(shared.includes("if(!personalAvailable||!businessAvailable)return null"));
- assert.ok(shared.includes("if(reducedMotion||!width)"));
- assert.ok(shared.includes("accessibilityState={{selected:side===option}}"));
- assert.ok(shared.includes("useNativeDriver:true"));
+ assert.ok(shared.includes("<ProfileSegmentedSelector options={aboutOptions} value={side} onSelect={onSelect}"));
+ assert.ok(selector.includes("placed.current&&!reducedMotion?withTiming"));
+ assert.ok(selector.includes("accessibilityState={{selected}}"));
  assert.ok(owner.includes('mode==="cv"&&aboutSide==="personal"'));
  assert.ok(owner.includes("businessScope.current?.session===workspaceSession"));
  assert.ok(visitor.includes('activeCardSide==="personal"&&cardVisibility.personal_enabled'));

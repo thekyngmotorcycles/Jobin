@@ -35,11 +35,11 @@ test("Compact chrome and editing marks preserve touch targets and private-only e
  assert.ok(!preview.includes("ProfileFollowCounts"));
  assert.match(card,/!previewOnly&&profilePortrait&&personal[^\n]*testID="jcard-fixed-portrait"/);
  assert.ok(card.includes("!!onEdit&&<ProfilePhotoEditMark/>"));
+ assert.ok(card.includes('onEdit={!previewOnly&&canEditMedia&&onEditMedia?()=>onEditMedia("avatar"):undefined}'));
  assert.ok(cover.includes("{owner&&<Pressable"));
 });
 test("Section compact threshold cannot depend on its own measured width",()=>{
  const tabs=read("src/components/ProfileSharedSections.tsx");
- assert.ok(tabs.includes("const compact=width<380"));
- assert.ok(!tabs.includes("compact=viewportWidth"));
- assert.ok(tabs.includes("Math.round(event.nativeEvent.layout.width)"));
+ assert.ok(tabs.includes("const margin=width<380?5:10"));
+ assert.ok(tabs.includes("sectionSatinPath(envelopeWidth,height,margin,trackInset)"));
 });

@@ -261,7 +261,7 @@ function PublicJCardScreen(){
    {!!resource.data&&<Animated.View collapsable={false}
     style={[{zIndex:androidSticky?10:3,width:"100%",maxWidth:1180,alignSelf:"center"},androidSticky&&tabsStyle]}>
     <ProfileSectionTopInset height={insets.top} pin={pin}/>
-    <ProfileSectionTabs section={section} onSelect={selectSection} pin={pin}/>
+    <ProfileSectionTabs section={section} onSelect={selectSection}/>
    </Animated.View>}
    {!!resource.data&&<View style={{width:"100%",maxWidth:1180,alignSelf:"center",gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:section==="cv"&&cardVisibility.personal_enabled&&!!publicBusiness?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:20,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
 

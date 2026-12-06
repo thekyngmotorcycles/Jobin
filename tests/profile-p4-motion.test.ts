@@ -72,7 +72,7 @@ function style(value:unknown):Record<string,any>{
 }
 
 function mount(width:number,owner:boolean,reducedMotion=false,platform="android",topInset=0){
- const navHooks=hooks(),tabHooks=hooks();
+ const navHooks=hooks(),tabHooks=hooks(),wrapperHooks=hooks();
  const commands:{y:number;animated:boolean}[]=[];
  const horizontal:{x:number;animated:boolean}[]=[];
  const timing:Timing[]=[];
@@ -112,14 +112,20 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
    Platform:{OS:platform},Animated:{Value:class{setValue(){}}},
   },
  });
- const {ProfileSectionTabs}=load<typeof import("../src/components/ProfileSharedSections.tsx")>("src/components/ProfileSharedSections.tsx",{
-  ...reanimatedHooks,react:tabHooks.react,"react/jsx-runtime":{jsx,jsxs:jsx},
+ const tabModules={
+  ...reanimatedHooks,"react/jsx-runtime":{jsx,jsxs:jsx},
   "react-native":{View:"View",Text:"Text",Pressable:"Pressable",ScrollView:"ScrollView",useWindowDimensions:()=>({width,fontScale:1})},
   "../state/ThemeProvider":{useTheme:()=>({theme:"light"})},
   "../theme/jobeen":{jobeenTokens:()=>({ink,surface})},
   "../theme/control-metrics":{JOBEEN_CONTROL,PROFILE_SEGMENTED,PROFILE_CONTROL_RHYTHM},
-  "../theme/ProfileTypographyScope":{useRoyalHiveTypography:()=>royalHiveTypography(width,true)},
-  "../theme/navigation-fade":{sectionSatinGeometry:()=>({}),sectionSatinPath:()=>""},
+  "../theme/typography":{royalHiveTypography},
+  "../theme/navigation-fade":{sectionSatinGeometry:()=>({top:0}),sectionSatinPath:()=>""},
+ };
+ const {ProfileSectionTabs}=load<typeof import("../src/components/ProfileSharedSections.tsx")>("src/components/ProfileSharedSections.tsx",{
+  ...tabModules,react:wrapperHooks.react,"./ProfileSegmentedSelector":{ProfileSegmentedSelector:"ProfileSegmentedSelector"},
+ });
+ const {ProfileSegmentedSelector}=load<typeof import("../src/components/ProfileSegmentedSelector.tsx")>("src/components/ProfileSegmentedSelector.tsx",{
+  ...tabModules,react:tabHooks.react,
  });
  const renderNavigation=()=>navHooks.render(()=>useProfileSectionNavigation(owner,topInset));
  let navigation=renderNavigation();
@@ -131,9 +137,11 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
  const parts=(id:string)=>nodes(tree,node=>node.props.testID===id);
  function render(){
   navigation=renderNavigation();
-  tree=tabHooks.render(()=>ProfileSectionTabs({
-   section:navigation.section,onSelect:navigation.selectSection,pin:navigation.pin,showPrivateJCards:owner,
-  })) as unknown as Node;
+  const wrapper=wrapperHooks.render(()=>ProfileSectionTabs({
+   section:navigation.section,onSelect:navigation.selectSection,showPrivateJCards:owner,
+  }));
+  const [selector]=nodes(wrapper,node=>node.type==="ProfileSegmentedSelector");
+  tree=tabHooks.render(()=>ProfileSegmentedSelector(selector.props as Parameters<typeof ProfileSegmentedSelector<ProfileSection>>[0])) as unknown as Node;
  }
  render();
  const tabScroll=nodes(tree,node=>node.type==="ScrollView")[0];
@@ -141,9 +149,9 @@ function mount(width:number,owner:boolean,reducedMotion=false,platform="android"
  const viewport=width-(width<380?10:20);
  tabScroll.props.onLayout({nativeEvent:{layout:{width:viewport}}});
  const minimums=owner?[76,50,61,58,57]:[83,58,68,65];
- const remaining=viewport-minimums.reduce((sum,n)=>sum+n,0)-2*PROFILE_SEGMENTED.horizontalInset;
+ const remaining=viewport-minimums.reduce((sum,n)=>sum+n,0)-2*PROFILE_SEGMENTED.innerGap;
  const widths=minimums.map(size=>size+Math.max(0,Math.floor(remaining/minimums.length)));
- let x=PROFILE_SEGMENTED.horizontalInset;
+ let x=PROFILE_SEGMENTED.innerGap;
  const layouts=widths.map(width=>{const layout={x,width};x+=width;return layout;});
  buttons().forEach((node,index)=>node.props.onLayout({nativeEvent:{layout:layouts[index]}}));
  render();
@@ -195,6 +203,7 @@ test("Measured owner and visitor labels stay in place and follow the capsule's c
   f.render();
   assert.equal(f.navigation().section,sections[count-1]);
   assert.equal(f.timing.length,1);
+  assert.equal(f.timing[0].duration,180);
   f.advance(100);
   const frame=f.geometry(),[active]=f.parts("profile-section-active-labels");
   assert.ok(frame.x>f.layouts[1].x&&frame.x<f.layouts[count-1].x);
@@ -224,7 +233,7 @@ test("Rapid presses can reverse a single capsule from its current frame, and the
  assert.equal(f.timing.length,2);
  f.advance(100);
  assert.ok(f.geometry().x<crossing.x);
- assert.equal(f.geometry().width,crossing.width+(f.layouts[1].width-crossing.width)*100/230);
+ assert.equal(f.geometry().width,crossing.width+(f.layouts[1].width-crossing.width)*100/PROFILE_SEGMENTED.duration);
  f.advance(200);
  assert.deepEqual(f.geometry(),f.layouts[1]);
  const still=f.geometry();
