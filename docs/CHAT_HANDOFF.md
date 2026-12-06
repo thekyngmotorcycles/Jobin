@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Mi perfil — equilibrio vertical (2026-12-06)
+
+Bloque visual aprobado en `fix/profile-drawer-vertical-balance`, desde `04082ef1`. Consultar [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) para el estado y [DESIGN_RULES.md](../DESIGN_RULES.md) para el equilibrio superior e inferior de Mi perfil. Esperar autorización antes de integrar.
+
 ## Menús laterales y cierre de sesión (2026-12-06)
 
 El ajuste aprobado parte de `78cbb8a5` en `fix/drawer-safe-area-logout`. Ver las reglas y alcance en [DESIGN_RULES.md](../DESIGN_RULES.md) y [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Esperar autorización antes de integrar.
