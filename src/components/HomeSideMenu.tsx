@@ -5,7 +5,7 @@ import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {useTheme} from "../state/ThemeProvider";
 import {SettingsDrawerHeader} from "./SettingsDrawerHeader";
 import {SettingsMenuRow} from "./SettingsMenuRow";
-import {SettingsDrawerSurface,SettingsDrawerViewport} from "./SettingsDrawerSurface";
+import {SettingsDrawerSurface,SettingsDrawerViewport,SettingsDrawerSection} from "./SettingsDrawerSurface";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {endJobinSession} from "./AuthGate";
 import {captureMessageScope,type MessageScope} from "../lib/message-session";
@@ -98,11 +98,12 @@ export function HomeSideMenu({visible,onClose,onNavigate}:{visible:boolean;onClo
        <Ionicons name="search-outline" size={21} color={chrome.muted}/>
        <TextInput accessibilityLabel="Buscar configuración" value={query} onChangeText={setQuery} placeholder="Buscar configuración" placeholderTextColor={chrome.muted} style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,color:chrome.text,fontSize:JOBEEN_TYPE.input}}/>
       </View>
-      {filtered.map(group=><View key={group.title} style={{gap:2,marginBottom:12}}>
-       <Text accessibilityRole="header" style={{color:chrome.text,fontWeight:"700",fontSize:JOBEEN_TYPE.sectionTitle}}>{group.title}</Text>
+      <View style={{gap:16,marginBottom:8}}>
+      {filtered.map(group=><SettingsDrawerSection key={group.title} title={group.title}>
        {group.items.map(entry=><SettingsMenuRow key={entry.id} icon={entry.icon} title={entry.title}
         onPress={()=>{onNavigate?.();onClose();if(entry.route){router.push(entry.route as any);}else{router.push({pathname:"/settings/[item]",params:{item:entry.id}});}}}/>)}
-      </View>)}
+      </SettingsDrawerSection>)}
+      </View>
       {matchesLogout(query)&&<Pressable accessibilityRole="button" accessibilityLabel="Cerrar sesión" onPress={()=>void requestExit()}
        style={({pressed})=>({marginTop:"auto",minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:JOBEEN_CONTROL.buttonRadius,borderWidth:1,
         borderColor:colors.outline,backgroundColor:pressed?chrome.selected:chrome.action,flexDirection:"row",alignItems:"center",justifyContent:"center",padding:10,gap:8})}>
