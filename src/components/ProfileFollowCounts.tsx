@@ -3,7 +3,7 @@ import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {createContext,useContext,useCallback,useImperativeHandle,useRef,useState,type Ref,type ReactNode} from "react";
 import {CardFlipInteractionContext} from "./BusinessCard3D";
-import {ActivityIndicator,Pressable,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Pressable,Text,TextInput,View,type LayoutChangeEvent} from "react-native";
 import {requireSupabase} from "../lib/supabase";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {contactCount,myContacts,replyContactRequest,removeContactRequest,type ContactPerson} from "../lib/professional-contacts";
@@ -23,23 +23,37 @@ export type ProfileContactsHandle={openContacts:(expectedOwner:string)=>void};
 type CountSummary={followers:number|null;contacts:number};
 const ProfileCountContext=createContext<{counts:CountSummary|null;isOwner:boolean;openList:(kind:ListType)=>void}|null>(null);
 /** Two visual rows can share one provider; no network or private lists in either face. */
-export function ProfileConnectionCountRow({ink,muted,line,numberSize=14,labelSize=12,divider=true}:{ink?:string;muted?:string;line?:string;numberSize?:number;labelSize?:number;divider?:boolean}){
+export function ProfileConnectionCountRow({ink,muted,line,numberSize=14,labelSize=12,divider=true,inlineFollowersWidth="50%"}:{
+ ink?:string;muted?:string;line?:string;numberSize?:number;labelSize?:number;divider?:boolean;inlineFollowersWidth?:number|"50%";
+}){
  const context=useContext(ProfileCountContext),markInteractive=useContext(CardFlipInteractionContext);
  const {colors}=useUi(),{theme}=useTheme(),jt=jobeenTokens(theme);
+ const [followersEnd,setFollowersEnd]=useState<number|null>(null);
  if(!context)return null;
  const {counts,isOwner,openList}=context;
- const count= (item:{id:"followers"|"contacts";label:string;value?:number|null})=>
+ const count= (item:{id:"followers"|"contacts";label:string;value?:number|null},onLayout?:(event:LayoutChangeEvent)=>void)=>
   <Pressable accessibilityRole={isOwner?"button":undefined} accessibilityLabel={item.label+": "+(item.value??"no disponible")+(isOwner?", ver lista":"")}
    disabled={!isOwner} onTouchStart={isOwner?()=>markInteractive?.():undefined} onPress={event=>{event.stopPropagation();openList(item.id);}}
-   style={{maxWidth:"100%",...(!divider&&{width:"100%"}),minWidth:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",paddingHorizontal:divider?4:0}}>
+   onLayout={onLayout}
+   style={{maxWidth:"100%",minWidth:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,
+    alignItems:!divider&&item.id==="contacts"?"flex-start":"center",justifyContent:"center",paddingHorizontal:divider?4:0}}>
    {!divider?<Text testID={"profile-inline-"+item.id} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={2} style={{maxWidth:"100%",fontSize:labelSize,color:muted??colors.muted,textAlign:"center",includeFontPadding:false}}><Text style={{fontSize:numberSize,fontWeight:"600",color:ink??colors.ink}}>{item.value==null?"—":new Intl.NumberFormat("es",item.value>=1000?{notation:"compact",maximumFractionDigits:1}:{}).format(item.value)}</Text>{" "}{item.label}</Text>:<>
    <JCardMaterialText inkRole="primary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={divider?undefined:2} style={{fontSize:numberSize,fontWeight:"800",color:ink??colors.ink}}>{item.value==null?"—":new Intl.NumberFormat("es").format(item.value)}</JCardMaterialText>
    <JCardMaterialText maxFontSizeMultiplier={divider?undefined:2} numberOfLines={divider?undefined:1} style={{fontSize:labelSize,color:muted??colors.muted,textAlign:"center"}}>{item.label}</JCardMaterialText></>}
   </Pressable>;
- return <JCardMaterialColumns id="jcard-connections" line={divider?line??jt.line:undefined}
-  first={count({id:"followers",label:counts?.followers===1?"Seguidor":"Seguidores",value:counts?.followers})}
-  second={count({id:"contacts",label:counts?.contacts===1?"Contacto":"Contactos",value:counts?.contacts})}/>;
-
+ const followers={id:"followers",label:counts?.followers===1?"Seguidor":"Seguidores",value:counts?.followers} as const;
+ const contacts={id:"contacts",label:counts?.contacts===1?"Contacto":"Contactos",value:counts?.contacts} as const;
+ if(divider)return <JCardMaterialColumns id="jcard-connections" line={line??jt.line} first={count(followers)} second={count(contacts)}/>;
+ return <View testID="jcard-connections" style={{width:"100%"}}>
+  <View pointerEvents="box-none" style={{width:inlineFollowersWidth,alignItems:"center"}}>
+   {count(followers,({nativeEvent:{layout:{x,width}}})=>setFollowersEnd(x+width))}
+  </View>
+  {/* Use the spare room to the right without moving the followers' original anchor. */}
+  <View pointerEvents="box-none" style={{position:"absolute",top:0,bottom:0,
+   left:followersEnd===null?inlineFollowersWidth:followersEnd+11.5,right:0,justifyContent:"center"}}>
+   {count(contacts)}
+  </View>
+ </View>;
 }
 
 type ProfileFollowCountsProps={userId:string;refreshKey?:number;contactsMenuRef?:Ref<ProfileContactsHandle>;children?:ReactNode;countsInCard?:boolean;expectedScope?:MessageScope|null;ownCounts?:OwnCounts;onOwnCountsChange?:(counts:OwnCounts,scope:MessageScope)=>void};

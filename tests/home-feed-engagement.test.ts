@@ -116,7 +116,8 @@ test("Creator profiles show Acerca de, Todo, En vivo and Videos; private JCards 
  assert.ok(own.includes('<ProfileOwnedPosts filter="all"/>'));
  assert.ok(own.includes('<ProfileOwnedPosts filter="videos"/>'));
  assert.ok(visitor.includes("<ProfilePublicPosts userId={resource.data.id}"));
- assert.ok(sections.includes("<ScrollView horizontal"));
+ assert.ok(sections.includes("<ProfileSegmentedSelector options={showPrivateJCards?tabs:visitorTabs}"));
+ assert.match(source("src/components/ProfileSegmentedSelector.tsx"),/<ScrollView[^>]* horizontal /);
  assert.ok(own.includes("stickyHeaderIndices={androidSticky?undefined:[1]}"));
  assert.ok(visitor.includes("stickyHeaderIndices={!androidSticky&&resource.data?[1]:undefined}"));
  assert.ok(grid.includes("loadAllProfilePosts(viewer,target,scope)"));

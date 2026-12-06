@@ -412,7 +412,7 @@ function ProfileScreen(){
         </Animated.View>
         <Animated.View collapsable={false} style={[{zIndex:androidSticky?10:3},androidSticky&&tabsStyle]}>
           <ProfileSectionTopInset height={statusInset} pin={pin}/>
-          <ProfileSectionTabs section={mode} onSelect={selectSection} pin={pin} showPrivateJCards/>
+          <ProfileSectionTabs section={mode} onSelect={selectSection} showPrivateJCards/>
         </Animated.View>
         <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
         {mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} expectedSession={workspaceSession} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}

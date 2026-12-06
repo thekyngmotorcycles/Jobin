@@ -1,10 +1,16 @@
 # Jobin — registro central de desarrollo
 
+## Perfil y Apariencia — geometría universal (2026-12-06)
+
+PENDIENTE DE INTEGRACIÓN. Rama `feat/profile-appearance-selectors` desde `development` `9d26f183` (PR #251, [CI de integración](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47596359271), OTA Android `39c388e7-5c4b-437e-9300-98ed082300c1` y visor privado `5d5cfad2`). El propietario aprobó las medidas de [DESIGN_RULES.md](../DESIGN_RULES.md). Acerca de, el menú intermedio y la cabecera y pestañas de Apariencia comparten el selector. El menú conserva su fondo concéntrico y su anclaje. Seguidores conserva el ancla y Contactos usa un margen visual de 10–12 dp. El lápiz del logo se conserva en el Perfil del titular.
+
+Las comparativas usan componentes de Jobin con datos ficticios en Chromium, en claro y oscuro. En los seis casos se conservaron las dimensiones de la JCard, que subió 60 dp en Apariencia, y el área visible de opciones ganó 70 dp. [Jelly 2](validation/profile-appearance-selectors/jelly-2.webp) · [Galaxy S22](validation/profile-appearance-selectors/galaxy-s22.webp) · [iPhone 17](validation/profile-appearance-selectors/iphone-17.webp) · [Acerca de y logo](validation/profile-appearance-selectors/acerca-de-y-logo.webp). Pendientes la revisión física y la autorización de integración.
+
 ## Apariencia de JCards — editor de cuatro pestañas (2026-12-06)
 
-PENDIENTE DE INTEGRACIÓN. Rama `feat/jcard-appearance-editor` sobre `development` `36d4ee5` (PR #249). La vista previa conserva `JobinCard` a 370:232 y retira el retrato exterior y los contadores. Material ordena Papel, Plástico duro y Metal, y Acabado, Grabado y Tipografía muestran las opciones aplicables. Los borradores son independientes por cara y Aplicar guarda mediante el contrato de Apariencia que comparten Perfil y Wallet. El catálogo puede asociar varios acabados a cada color y opciones tipográficas a cada cara conforme se aprueben.
+Integrado por PR #251 en `9d26f183`. La vista previa conserva `JobinCard` a 370:232 y retira el retrato exterior y los contadores. Material ordena Papel, Plástico duro y Metal, y Acabado, Grabado y Tipografía muestran las opciones aplicables. Los borradores son independientes por cara y Aplicar guarda mediante el contrato de Apariencia que comparten Perfil y Wallet. El catálogo puede asociar varios acabados a cada color y opciones tipográficas a cada cara conforme se aprueben.
 
-Las comparativas antes y después usan componentes de Jobin y datos ficticios en Chromium, en ambos temas. Se comprobó la igualdad de dimensiones antes y después, el orden de familias y pestañas, el guardado explícito y la posición del botón Aplicar. [Jelly 2](validation/jcard-appearance/jelly-2.webp) · [Galaxy S22](validation/jcard-appearance/galaxy-s22.webp) · [iPhone 17](validation/jcard-appearance/iphone-17.webp) · [Cuatro pestañas](validation/jcard-appearance/pestanas.webp). Pendientes la verificación física y la autorización de integración por el propietario.
+Las comparativas antes y después usan componentes de Jobin y datos ficticios en Chromium, en ambos temas. Se comprobó la igualdad de dimensiones antes y después, el orden de familias y pestañas, el guardado explícito y la posición del botón Aplicar. [Jelly 2](validation/jcard-appearance/jelly-2.webp) · [Galaxy S22](validation/jcard-appearance/galaxy-s22.webp) · [iPhone 17](validation/jcard-appearance/iphone-17.webp) · [Cuatro pestañas](validation/jcard-appearance/pestanas.webp). Pendiente la verificación física.
 
 ## Perfil — acordeón concéntrico y estadísticas horizontales (candidato)
 
