@@ -23,10 +23,10 @@ test("Home settings, owned profile, and visitor profile reuse the same menu-row 
  const visitor=src("src/components/ProfileCommunityActions.tsx");
  const shared=src("src/components/SettingsMenuRow.tsx");
  assert.ok(home.includes("<SettingsMenuRow"));
- assert.ok(owned.includes('<SettingsMenuRow fillHeight title="Reseñas de empresas"'));
- assert.ok(owned.includes('<SettingsMenuRow fillHeight title="Certificados y sellos"'));
- assert.ok(owned.includes('<SettingsMenuRow fillHeight title="Oportunidades laborales"'));
- assert.ok(owned.includes('{__DEV__&&<SettingsMenuRow fillHeight title="Ver perfil ficticio (demo)"'),"Demo remains available only in development");
+ assert.ok(owned.includes('<SettingsMenuRow title="Reseñas de empresas"'));
+ assert.ok(owned.includes('<SettingsMenuRow title="Certificados y sellos"'));
+ assert.ok(owned.includes('<SettingsMenuRow title="Oportunidades laborales"'));
+ assert.ok(owned.includes('{__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)"'),"Demo remains available only in development");
  assert.ok(visitor.includes('<SettingsMenuRow variant="action" title="Compartir perfil"'));
  assert.ok(visitor.includes('<SettingsMenuRow variant="action" tone="danger" title="Bloquear perfil"'));
  assert.ok(visitor.includes('<SettingsMenuRow variant="action" title="Denunciar perfil"'));
@@ -133,7 +133,7 @@ test("Home and profile drawers center the title in the full window with equal si
  const header=src("src/components/SettingsDrawerHeader.tsx");
  const home=src("src/components/HomeSideMenu.tsx"),owned=src("src/app/(tabs)/profile.tsx");
  assert.ok(home.includes('<SettingsDrawerHeader title="Configuración" onClose={onClose}/>'));
- assert.ok(owned.includes('<SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu} titleTopInset={menuTextInset}/>'));
+ assert.ok(owned.includes('<SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>'));
  assert.equal((header.match(/width:JOBEEN_CONTROL\.touchTarget/g)??[]).length,2);
  assert.ok(header.includes('flex:1,minWidth:0,textAlign:"center"'));
  assert.ok(header.includes('alignItems:"center"'));
@@ -157,17 +157,16 @@ test("Drawers place their surfaces inside the safe viewport and scroll the round
  assert.ok(surface.includes("contentContainerStyle={{flexGrow:1}}")&&surface.includes("backgroundColor:surface,...corners"));
 });
 
-test("Profile drawer uses one text inset for the centered heading and the last eligible action",()=>{
- const profile=src("src/app/(tabs)/profile.tsx");
- const row=src("src/components/SettingsMenuRow.tsx"),header=src("src/components/SettingsDrawerHeader.tsx");
- assert.ok(profile.includes('side="right" verticalPadding={0}'));
- assert.ok(profile.includes("titleTopInset={menuTextInset}"));
- assert.ok(profile.includes("labelBottomInset={!menuHasManagement&&!__DEV__?menuTextInset:undefined}"));
- assert.ok(profile.includes("labelBottomInset={!menuHasReviewer&&!__DEV__?menuTextInset:undefined}"));
- assert.ok(profile.includes("labelBottomInset={!__DEV__?menuTextInset:undefined}"));
- assert.ok(profile.includes("labelBottomInset={menuTextInset}"));
- assert.ok(profile.includes('flexGrow:1,gap:16'));
- assert.ok(row.includes('fillHeight&&labelBottomInset===undefined&&{flexGrow:1}'));
- assert.ok(row.includes('justifyContent:"flex-end",paddingTop:10,paddingBottom:labelBottomInset'));
- assert.ok(header.includes('marginTop:titleTopInset,includeFontPadding:false'));
+test("Drawer rows and group headings retain intrinsic height across viewport sizes",()=>{
+ const profile=src("src/app/(tabs)/profile.tsx"),home=src("src/components/HomeSideMenu.tsx");
+ const row=src("src/components/SettingsMenuRow.tsx"),header=src("src/components/SettingsDrawerHeader.tsx"),surface=src("src/components/SettingsDrawerSurface.tsx");
+ const drawer=profile.slice(profile.indexOf('<SettingsDrawerSurface side="right"'),profile.indexOf("</SettingsDrawerSurface>"));
+ assert.ok(drawer.includes('<View style={{gap:16}}>'));
+ assert.ok(home.includes('<View style={{gap:16,marginBottom:8}}>'));
+ assert.ok(drawer.includes('<SettingsDrawerSection title="JCard">')&&home.includes('<SettingsDrawerSection key={group.title} title={group.title}>'));
+ assert.ok(!/flexGrow|fillHeight|labelBottomInset|titleTopInset/.test(drawer));
+ assert.ok(!/flexGrow|fillHeight|labelBottomInset/.test(row));
+ assert.ok(row.includes("minHeight:JOBEEN_CONTROL.touchTarget")&&row.includes("paddingVertical:10"));
+ assert.ok(row.includes("useRoyalHiveTypography(false)")&&header.includes("useRoyalHiveTypography(false)"));
+ assert.ok(surface.includes("paddingTop:16,paddingBottom:24")&&surface.includes('fontWeight:"700",fontSize:JOBEEN_TYPE.sectionTitle'));
 });

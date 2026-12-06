@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Menús — opción 1 (2026-12-06)
+
+Propietario aprobó geometría uniforme con Inicio como referencia. Candidato `fix/unified-drawer-rhythm` sobre `26b6773`. Sustituye el reparto de altura de #254 por filas intrínsecas, encabezados y superficies compartidos. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md. Verificar CI y comparativa de ambos temas/anchos; solicitar autorización de merge antes de OTA, web y visor. Sin APK ni SQL.
+
 ## Mi perfil — equilibrio vertical (2026-12-06)
 
 Bloque visual aprobado en `fix/profile-drawer-vertical-balance`, desde `04082ef1`. Consultar [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) para el estado y [DESIGN_RULES.md](../DESIGN_RULES.md) para el equilibrio superior e inferior de Mi perfil. Esperar autorización antes de integrar.
