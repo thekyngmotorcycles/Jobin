@@ -1,11 +1,11 @@
 import {Ionicons} from "@expo/vector-icons";
 import Svg,{Path} from "react-native-svg";
-import {Animated,Image,Linking,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
-import {useCallback,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from "react";
+import {Image,Linking,Pressable,Text,View,useWindowDimensions} from "react-native";
+import {useCallback,useState,useSyncExternalStore} from "react";
 import {BottomSheet} from "./social-ui";
 import {languageProgress} from "../lib/profile-progress";
 import {profileProgressColors} from "../theme/profile-progress";
-import Reanimated,{useAnimatedStyle,useReducedMotion,useSharedValue,withTiming} from "react-native-reanimated";
+import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
 import type {ReactNode,ComponentProps,Ref} from "react";
 import {ProfileFollowCounts,type ProfileContactsHandle} from "./ProfileFollowCounts";
 import type {OwnCounts} from "../lib/own-profile-memory";
@@ -37,8 +37,6 @@ const tabs=[
  {id:"jcards",label:"JCards"}
 ] as const;
 const visitorTabs=tabs.filter(tab=>tab.id!=="jcards");
-type TabLayout={x:number;width:number};
-const unpinned:ProfilePin={getSnapshot:()=>false,subscribe:()=>()=>{}};
 
 /** The header starts at the screen edge, while the pinned menu clears the status bar. */
 export function ProfileSectionTopInset({height,pin}:{height:number;pin:ProfilePin}){
@@ -47,115 +45,31 @@ export function ProfileSectionTopInset({height,pin}:{height:number;pin:ProfilePi
  return <View pointerEvents="none" style={{height,backgroundColor:pinned?jobeenTokens(theme).bg:undefined}}/>;
 }
 
-function ProfileSectionTrack({pin=unpinned}:{pin?:ProfilePin}){
- const pinned=useSyncExternalStore(pin.subscribe,pin.getSnapshot,pin.getSnapshot);
- const {theme}=useTheme(),jt=jobeenTokens(theme);
- return <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.trackInset,bottom:PROFILE_SEGMENTED.trackInset,backgroundColor:jt.surface,borderColor:jt.line,borderWidth:1,borderRadius:PROFILE_SEGMENTED.radius,shadowColor:jt.floatingCardShadow,shadowOffset:{width:0,height:pinned?2:1},shadowOpacity:theme==="light"?.08:.16,shadowRadius:3,elevation:pinned?2:1}}/>;
-}
-
-/** Opaque full-width accordion sheet with one elevated, moving selection capsule. */
-export function ProfileSectionTabs({section,onSelect,pin,showPrivateJCards=false}:{section:ProfileSection;onSelect:(section:ProfileSection)=>void;pin?:ProfilePin;showPrivateJCards?:boolean}){
- const {theme}=useTheme();const jt=jobeenTokens(theme);
- const {width,fontScale}=useWindowDimensions();const reducedMotion=useReducedMotion();
- const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
- const [viewportWidth,setViewportWidth]=useState(width);
- const [envelope,setEnvelope]=useState<{width:number;height:number}>({width,height:PROFILE_CONTROL_RHYTHM.sectionTouchHeight});
- const compact=width<380;
- const tabPadding=compact?3:7;
- const scroller=useRef<ScrollView|null>(null);
- const [layouts,setLayouts]=useState<Partial<Record<ProfileSection,TabLayout>>>({});
- const visibleTabs=showPrivateJCards?tabs:visitorTabs;
- const ready=visibleTabs.every(tab=>(layouts[tab.id]?.width??0)>0);
- const layout=layouts[section];
- const x=layout?.x??0,pillWidth=layout?.width??0;
- const pill=useSharedValue<TabLayout>({x:0,width:0});
- const hasPlacedPill=useRef(false);
- const active=jt.ink,activeInk=jt.surface;
- const pillMotion=useAnimatedStyle(()=>({width:pill.value.width,transform:[{translateX:pill.value.x}]}));
- const labelMotion=useAnimatedStyle(()=>({transform:[{translateX:-pill.value.x}]}));
- useLayoutEffect(()=>{
-  if(!ready||!pillWidth)return;
-  const target={x,width:pillWidth};
-  pill.value=hasPlacedPill.current&&!reducedMotion?withTiming(target,{duration:230}):target;
-  hasPlacedPill.current=true;
- },[ready,x,pillWidth,pill,reducedMotion]);
- const right=Math.max(0,...visibleTabs.map(tab=>{const item=layouts[tab.id];return item?item.x+item.width:0;}));
- const maxScroll=Math.max(0,right+PROFILE_SEGMENTED.horizontalInset-viewportWidth);
- const scrollTarget=ready&&pillWidth>0&&maxScroll>0?Math.min(maxScroll,Math.max(0,x+pillWidth/2-viewportWidth/2)):null;
- useEffect(()=>{
-  if(scrollTarget!==null)scroller.current?.scrollTo({x:scrollTarget,animated:!reducedMotion});
- },[scrollTarget,reducedMotion]);
- const labelStyle={fontSize:adaptive?JOBEEN_TYPE.segmented:compact&&fontScale<=1.15?JOBEEN_TYPE.input-2:JOBEEN_TYPE.input-1,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.segmented}:{}),textAlign:"center" as const};
- return <View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setEnvelope(old=>old.width===width&&old.height===height?old:{width,height});}} style={{width:"100%",zIndex:5,paddingHorizontal:compact?5:10,paddingTop:PROFILE_SEGMENTED.outerVerticalPadding,paddingBottom:PROFILE_SEGMENTED.outerVerticalPadding}}>
-  <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset)}}>
-   <Svg width="100%" height="100%" viewBox={`0 ${sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset).top} ${Math.max(1,envelope.width)} ${Math.max(1,envelope.height-sectionSatinGeometry(compact?5:10,PROFILE_SEGMENTED.trackInset).top)}`} preserveAspectRatio="none" accessible={false}><Path d={sectionSatinPath(envelope.width,envelope.height,compact?5:10,PROFILE_SEGMENTED.trackInset)} fill={jt.bg}/></Svg>
+/** The shared selector sits inside the full-width envelope of the pinned accordion. */
+export function ProfileSectionTabs({section,onSelect,showPrivateJCards=false}:{section:ProfileSection;onSelect:(section:ProfileSection)=>void;showPrivateJCards?:boolean}){
+ const {theme}=useTheme(),{width}=useWindowDimensions();
+ const [measuredWidth,setMeasuredWidth]=useState(0);
+ const margin=width<380?5:10;
+ const height=PROFILE_SEGMENTED.touchHeight,trackInset=PROFILE_SEGMENTED.trackInset;
+ const envelope=sectionSatinGeometry(margin,trackInset);
+ const envelopeWidth=measuredWidth||width;
+ return <View onLayout={event=>setMeasuredWidth(event.nativeEvent.layout.width)} style={{width:"100%",zIndex:5,paddingHorizontal:margin}}>
+  <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...envelope}}>
+   <Svg width="100%" height="100%" viewBox={`0 ${envelope.top} ${Math.max(1,envelopeWidth)} ${height-envelope.top}`} preserveAspectRatio="none" accessible={false}>
+    <Path d={sectionSatinPath(envelopeWidth,height,margin,trackInset)} fill={jobeenTokens(theme).bg}/>
+   </Svg>
   </View>
-  <View style={{position:"relative"}}>
-   <ProfileSectionTrack pin={pin}/>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
-    onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setViewportWidth(current=>current===next?current:next);}} ref={scroller} contentContainerStyle={{flexGrow:1,alignItems:"stretch",paddingHorizontal:PROFILE_SEGMENTED.horizontalInset}}>
-    {visibleTabs.map(tab=>{
-     const selected=section===tab.id;
-     const initialSelected=!ready&&selected;
-     return <Pressable key={tab.id} accessibilityRole="tab" accessibilityLabel={tab.label}
-       accessibilityState={{selected}} aria-selected={selected} onPress={()=>onSelect(tab.id)}
-       onLayout={event=>{const x=Math.round(event.nativeEvent.layout.x),width=Math.round(event.nativeEvent.layout.width);setLayouts(current=>current[tab.id]?.x===x&&current[tab.id]?.width===width?current:{...current,[tab.id]:{x,width}});}}
-       style={{minHeight:PROFILE_CONTROL_RHYTHM.sectionTouchHeight,minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0,
-        paddingHorizontal:tabPadding,paddingVertical:PROFILE_SEGMENTED.textPadding,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_SEGMENTED.radius}}>
-      {initialSelected&&<View pointerEvents="none" accessible={false} testID="profile-section-capsule" style={{position:"absolute",left:0,right:0,top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active}}/>}
-      <View style={{position:"relative"}}>
-       {/* Reserve the selected weight's footprint for every label. */}
-       <Text accessible={false} importantForAccessibility="no-hide-descendants" style={[labelStyle,{fontWeight:"600",opacity:0}]}>{tab.label}</Text>
-       <Text accessible={false} style={[labelStyle,{position:"absolute",left:0,right:0,top:0,fontWeight:adaptive&&!initialSelected?"500":"600",color:initialSelected?activeInk:jt.ink}]}>{tab.label}</Text>
-      </View>
-     </Pressable>;
-    })}
-    {ready&&<Reanimated.View testID="profile-section-capsule" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
-     style={[{position:"absolute",top:PROFILE_SEGMENTED.pillInset,bottom:PROFILE_SEGMENTED.pillInset,left:0,zIndex:1,overflow:"hidden",borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:active},pillMotion]}>
-     {/* Counter-translate the labels so the moving capsule clips their contrast at its exact edge. */}
-     <Reanimated.View testID="profile-section-active-labels" style={[{position:"absolute",top:0,bottom:0,left:0,width:right},labelMotion]}>
-      {visibleTabs.map(tab=>{
-       const item=layouts[tab.id];
-       if(!item)return null;
-       return <View key={tab.id} style={{position:"absolute",left:item.x,width:item.width,top:0,bottom:0,paddingHorizontal:tabPadding,justifyContent:"center"}}>
-        <Text style={[labelStyle,{fontWeight:"600",color:activeInk}]}>{tab.label}</Text>
-       </View>;
-      })}
-     </Reanimated.View>
-    </Reanimated.View>}
-   </ScrollView>
-  </View>
+  <ProfileSegmentedSelector options={showPrivateJCards?tabs:visitorTabs} value={section} onSelect={onSelect} label="Secciones del perfil" testID="profile-section"/>
  </View>;
 }
-
 
 export type ProfileAboutSide="personal"|"business";
+const aboutOptions=[{id:"personal",label:"Personal"},{id:"business",label:"Negocio"}] as const;
 
-/** Controlled selector: the profile uses the same authorized side for About and the rotating JCard. */
+/** About and Appearance use the same selector for the two authorized faces. */
 export function ProfileAboutSelector({side,onSelect,personalAvailable=true,businessAvailable=true}:{side:ProfileAboutSide;onSelect:(side:ProfileAboutSide)=>void;personalAvailable?:boolean;businessAvailable?:boolean}){
- const {theme}=useTheme(),jt=jobeenTokens(theme),reducedMotion=useReducedMotion();
- const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
- const [width,setWidth]=useState(0);
- const position=useRef(new Animated.Value(side==="business"?1:0)).current;
- const destination=side==="business"?1:0;
- useEffect(()=>{
-  if(reducedMotion||!width){position.setValue(destination);return;}
-  const transition=Animated.timing(position,{toValue:destination,duration:180,useNativeDriver:true});
-  transition.start();return()=>transition.stop();
- },[destination,position,reducedMotion,width]);
  if(!personalAvailable||!businessAvailable)return null;
- const half=Math.max(0,(width-2*PROFILE_SEGMENTED.horizontalInset)/2);
- return <View accessibilityRole="tablist" onLayout={event=>setWidth(event.nativeEvent.layout.width)}
-  style={{position:"relative",flexDirection:"row",alignItems:"stretch",marginBottom:PROFILE_CONTROL_RHYTHM.aboutAfter,paddingHorizontal:PROFILE_SEGMENTED.horizontalInset,minHeight:PROFILE_CONTROL_RHYTHM.aboutTouchHeight}}>
-  <View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.aboutTrackInset,bottom:PROFILE_CONTROL_RHYTHM.aboutTrackInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:jt.surface,borderWidth:1,borderColor:jt.line}}/>
-  {half>0&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-   style={{position:"absolute",left:PROFILE_SEGMENTED.horizontalInset,top:PROFILE_CONTROL_RHYTHM.aboutPillInset,bottom:PROFILE_CONTROL_RHYTHM.aboutPillInset,width:half,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:jt.ink,transform:[{translateX:position.interpolate({inputRange:[0,1],outputRange:[0,half]})}]}}/>}
-  {(["personal","business"] as const).map(option=><Pressable key={option} accessibilityRole="tab" accessibilityState={{selected:side===option}} aria-selected={side===option}
-   accessibilityLabel={option==="personal"?"Personal":"Negocio"} onPress={()=>onSelect(option)} style={{flex:1,minWidth:JOBEEN_CONTROL.touchTarget,minHeight:PROFILE_CONTROL_RHYTHM.aboutTouchHeight,paddingHorizontal:4,paddingVertical:PROFILE_SEGMENTED.textPadding,alignItems:"center",justifyContent:"center",borderRadius:PROFILE_SEGMENTED.radius}}>
-   {half===0&&side===option&&<View pointerEvents="none" accessible={false} style={{position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.aboutPillInset,bottom:PROFILE_CONTROL_RHYTHM.aboutPillInset,borderRadius:PROFILE_SEGMENTED.radius,backgroundColor:jt.ink}}/>}
-   <Text numberOfLines={adaptive?undefined:1} adjustsFontSizeToFit={!adaptive} minimumFontScale={0.85} style={{fontSize:adaptive?JOBEEN_TYPE.segmented:JOBEEN_TYPE.input,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.segmented}:{}),fontWeight:adaptive?(side===option?"600":"500"):(side===option?"700":"600"),color:side===option?jt.surface:jt.ink,textAlign:"center",maxWidth:"100%"}}>{option==="personal"?"Personal":"Negocio"}</Text>
-  </Pressable>)}
- </View>;
+ return <ProfileSegmentedSelector options={aboutOptions} value={side} onSelect={onSelect} label="Cara de JCard" testID="profile-about-selector"/>;
 }
 
 /** Only manually published contact fields; no private profile or auth fallback. */

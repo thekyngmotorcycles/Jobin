@@ -1,10 +1,10 @@
 import {useCallback,useRef,useState} from "react";
-import {useFocusEffect} from "expo-router";
+import {Stack,useFocusEffect} from "expo-router";
 import {Alert} from "react-native";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {readJCardAppearance,saveJCardAppearance,type AppearanceSide} from "../lib/jcard-appearance";
 import type {AppearanceSelection} from "../lib/jcard-appearance-editor";
-import {JCardAppearanceEditor} from "../components/JCardAppearanceEditor";
+import {JCardAppearanceEditor,JCardAppearanceHeader} from "../components/JCardAppearanceEditor";
 import {JCardPremiumSample} from "../components/JCardPremiumSample";
 import {loadWorkspace,loadCatalog} from "../lib/professional-api";
 import {loadCloudHistory,readCloudBusiness,readBusinessRating} from "../lib/jcard-cloud";
@@ -96,10 +96,14 @@ export default function JCardBackgroundGallery({side:initialSide="personal"}:{si
   }catch(e){if(scopeRef.current===scope)Alert.alert("No se pudo guardar",e instanceof Error?e.message:"Inténtalo de nuevo.");}
   finally{writing.current=false;setSaving(false);}
  };
- return <JCardAppearanceEditor side={side}
+ const changeSide=(next:AppearanceSide)=>{if(!writing.current)setSide(next);};
+ return <>
+  <Stack.Screen options={{header:({navigation,back})=><JCardAppearanceHeader side={side} onSelect={changeSide} onBack={back?()=>navigation.goBack():undefined}/>}}/>
+  <JCardAppearanceEditor side={side}
   selection={preview?.selection??defaultSelection} saved={preview?.saved??defaultSelection}
   preview={preview&&<JCardPremiumSample id={preview.selection.id} side={side} engraving={preview.selection.engraving}
    card={preview.card} scope={preview.scope} visibility={preview.visibility}/>}
   ready={!!preview} saving={saving} error={error}
-  onSide={next=>{if(!writing.current)setSide(next);}} onSelect={select} onApply={()=>void apply()} onRetry={()=>setRetry(value=>value+1)}/>;
+  onSelect={select} onApply={()=>void apply()} onRetry={()=>setRetry(value=>value+1)}/>
+ </>;
 }

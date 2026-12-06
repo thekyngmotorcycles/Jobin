@@ -463,7 +463,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
        maxFontSizeMultiplier={2} numberOfLines={1}>Desde {openingYear}</JCardMaterialText>
      </View>}
      <BusinessProfileLogo key={b?.avatarUrl} uri={b?.avatarUrl} metrics={metrics} theme={theme} appearance={appearance} memoryScope={logoMemoryScope}
-      onEdit={previewOnly?()=>{}:canEditMedia&&onEditMedia?()=>onEditMedia("avatar"):undefined}/>
+      onEdit={!previewOnly&&canEditMedia&&onEditMedia?()=>onEditMedia("avatar"):undefined}/>
    </View>:<>
    <View style={{flexDirection:"row",alignItems:"center",gap:9,marginTop:5,paddingRight:5}}>
     <Pressable disabled={!canEditMedia} accessibilityLabel="Foto del negocio" onPress={event=>{event.stopPropagation();onEditMedia?.("avatar");}} style={{width:64,height:70.4,borderRadius:14,backgroundColor:jobeen.surface,alignItems:"center",justifyContent:"center",overflow:"hidden",flexShrink:0}}>{b?.avatarUrl?<ProfileImage uri={b.avatarUrl} style={{width:60,height:66,borderRadius:11}}/>:<Ionicons name="person-outline" size={27} color={businessIconInk}/>}</Pressable>
@@ -560,6 +560,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
   profile:awardsInAbout,horizontalInset:awardsInAbout?profileInset:undefined});
  const profilePortrait=awardsInAbout?jcardProfilePortraitMetrics(surface.width):undefined;
  const personal=profilePortrait&&jcardPersonalProfileMetrics(surface.width);
+ const profileCounts=profilePortrait&&jcardProfileCountGeometry(profilePortrait);
  const actionScale=jcardProfileScale(containerWidth||width);
  const actionHeight=Math.max(JOBEEN_CONTROL.touchTarget,PROFILE_CONTROL_RHYTHM.actionTouchHeight*actionScale);
  // Identical outer footprint for both faces, independent of profile content.
@@ -582,12 +583,14 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
      back={<View style={{height:cardHeight}}>{(showOwnerActions||visibility.business_enabled)&&<BusinessFace card={card} theme={cardTheme} appearance={backAppearance} engraving={previewEngraving??engravings?.business} materialActive={focused&&back} contact={contact} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?saveBusiness:undefined)):undefined} onShare={!showOwnerActions?()=>void share("business"):undefined} canEditMedia={showOwnerActions&&!!onEditBusinessMedia} onEditMedia={onEditBusinessMedia} visibility={visibility} profilePortrait={profilePortrait} previewOnly={previewOnly} logoMemoryScope={portraitMemory}
       contactScopeKey={JSON.stringify([ownerId,profileCoverScope?.owner??publicScope?.owner,profileCoverScope?.session??publicScope?.session])}/>}</View>}
    />
-   {!previewOnly&&profilePortrait&&personal&&(showOwnerActions||visibility.personal_enabled)?<View testID="jcard-fixed-portrait" pointerEvents="box-none"
+   {!previewOnly&&profilePortrait&&personal&&profileCounts&&(showOwnerActions||visibility.personal_enabled)?<View testID="jcard-fixed-portrait" pointerEvents="box-none"
      style={{position:"absolute",top:0,left:0,right:0,height:profilePortrait.height,zIndex:3}}>
       <Pressable disabled={!showOwnerActions||!onEditPersonalPhoto} accessibilityRole={showOwnerActions&&onEditPersonalPhoto?"button":undefined} accessibilityLabel="Foto de JCard personal" onPress={event=>{event.stopPropagation();onEditPersonalPhoto?.();}} style={{position:"absolute",top:0,left:profilePortrait.inset,width:profilePortrait.width,height:profilePortrait.height,borderRadius:profilePortrait.radius,overflow:"hidden",zIndex:3}}><JCardPortraitSupport id={frontAppearance} width={profilePortrait.width} height={profilePortrait.height} radius={profilePortrait.radius}/><Avatar uri={personalAvatarUrl(card.avatar)} name={card.name} size={profilePortrait.width} height={profilePortrait.height} shape="portrait" framed={false} optimized memoryScope={portraitMemory}/><JCardPortraitSupport id={frontAppearance} width={profilePortrait.width} height={profilePortrait.height} radius={profilePortrait.radius} bevel/>{showOwnerActions&&onEditPersonalPhoto&&<ProfilePhotoEditMark/>}</Pressable>
-      <View pointerEvents="box-none" style={{position:"absolute",...jcardProfileCountGeometry(profilePortrait),zIndex:3,justifyContent:"center"}}>
+      <View pointerEvents="box-none" style={{position:"absolute",...profileCounts,zIndex:3,justifyContent:"center",
+       width:Math.max(profileCounts.width,profilePortrait.cardWidth-profileCounts.left-personal.horizontalPadding)}}>
        <JCardTextFinish.Provider value={frontAppearance}>
-        <ProfileConnectionCountRow ink={cardColors.ink} muted={cardColors.ink2} divider={false} numberSize={personal.count} labelSize={personal.countLabel}/>
+        <ProfileConnectionCountRow ink={cardColors.ink} muted={cardColors.ink2} divider={false} numberSize={personal.count} labelSize={personal.countLabel}
+         inlineFollowersWidth={profileCounts.width/2}/>
        </JCardTextFinish.Provider>
       </View>
    </View>:null}
