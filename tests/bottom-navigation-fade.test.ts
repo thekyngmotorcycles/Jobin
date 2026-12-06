@@ -26,7 +26,7 @@ test("All mobile navigation shares the same contained decorative surface",()=>{
  }
 });
 test("Outer section envelope reaches both screen edges independently of the capsule",()=>{
- for(const margin of [5,10]){const g=sectionSatinGeometry(margin,5);assert.equal(g.left,0);assert.equal(g.right,0);assert.equal(g.top,0);assert.equal(g.bottom,0);}
+ for(const margin of [5,10]){const g=sectionSatinGeometry(margin,5);assert.equal(g.left,0);assert.equal(g.right,0);assert.equal(g.top,5-margin);assert.equal(g.bottom,0);}
 });
 
 test("Home header and shared lower capsule have balanced painted heights without reducing hit targets",()=>{
@@ -44,5 +44,5 @@ test("Home header and shared lower capsule have balanced painted heights without
 });
 
 test("Profile sheet has curved shoulders and a continuous full-width lower edge",()=>{
- for(const w of [320,360,390,440])for(const h of [54,72]){const d=sectionSatinPath(w,h,w<380?5:10,5);assert.ok(d.startsWith("M 0 "+h*.68+" C "));assert.equal((d.match(/ C /g)||[]).length,2);assert.ok(d.endsWith(" V "+h+" H 0 Z"));assert.ok(d.includes(" "+w+" "+h*.68+" V "));assert.ok(!d.includes("NaN"));}
+ for(const w of [320,360,390,440])for(const h of [54,72,100]){const margin=w<380?5:10,inner=(h-10)/2,r=inner+margin,top=5-margin,cy=5+inner;const d=sectionSatinPath(w,h,margin,5);assert.equal(d,`M 0 ${cy} A ${r} ${r} 0 0 1 ${r} ${top} H ${w-r} A ${r} ${r} 0 0 1 ${w} ${cy} V ${h} H 0 Z`);assert.equal(r-inner,margin);assert.equal(5-top,margin);assert.equal(r,margin+inner);assert.ok(cy<h);}
 });

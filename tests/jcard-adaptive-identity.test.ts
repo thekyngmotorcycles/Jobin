@@ -87,7 +87,7 @@ test("Personal card scales at wider logical widths; compact and business identit
  const {jcardPersonalProfileMetrics,jcardProfileIdentitySpace,jcardProfilePortraitMetrics}=await import("../src/theme/jcard.ts");
  const compact=jcardPersonalProfileMetrics(288),mid=jcardPersonalProfileMetrics(370),wide=jcardPersonalProfileMetrics(408);
  assert.equal(compact.step,0);assert.equal(compact.profession,10);assert.equal(mid.profession,12);assert.equal(wide.profession,12*(408/370));
- assert.deepEqual([mid.count,mid.countLabel],[13,9]);
+ assert.deepEqual([mid.count,mid.countLabel],[13,11]);
  assert.deepEqual([mid.experienceValue,mid.experienceLabel,mid.experienceInset,mid.experienceBottom],[15,8.5,26,20]);
  const jelly=jcardPersonalProfileMetrics(370*320/402);
  assert.ok(jelly.profession<10.5&&jelly.professionIcon<12&&jelly.experienceLabel<8&&jelly.subtitle<10);
@@ -118,4 +118,19 @@ test("Approved reductions apply to both identities at all three viewer widths wi
    assert.equal(row.paddingLeft,row.paddingRight);
   }
  }
+});
+
+test("Inline profile counts respect portrait clearance and the full screen center",async()=>{
+ const {jcardSurfaceSize,jcardProfilePortraitMetrics,jcardProfileCountGeometry}=await import("../src/theme/jcard.ts");
+ for(const screenWidth of [320,360,402,440,600]){
+  const {width}=jcardSurfaceSize({screenWidth,fontScale:1,theme:"light",profile:true});
+  const p=jcardProfilePortraitMetrics(width),g=jcardProfileCountGeometry(p),s=width/370;
+  assert.ok(g.left>=p.inset+p.width+12*s-1e-8);
+  assert.ok(g.left+g.width<=width-16*s+1e-8);
+  assert.ok(Math.abs(g.left-Math.max(p.inset+p.width+12*s,(width-g.width)/2))<1e-8);
+  assert.equal(g.top,p.height/2);assert.equal(g.bottom,0);assert.ok(g.width/2>=48);
+ }
+ const counts=source("src/components/ProfileFollowCounts.tsx");
+ assert.ok(counts.includes('testID={"profile-inline-"+item.id}')&&counts.includes('maxFontSizeMultiplier={2}'));
+ assert.ok(counts.includes('notation:"compact"')&&counts.includes('accessibilityLabel={item.label+'));
 });
