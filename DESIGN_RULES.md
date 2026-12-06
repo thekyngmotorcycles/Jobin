@@ -4,7 +4,7 @@
 
 Inicio y Mi perfil colocan el panel dentro del área segura del teléfono. Las esquinas exteriores redondeadas forman parte de la superficie desplazable. Si todas las opciones caben, el menú queda quieto. Si hay desbordamiento, las esquinas acompañan al contenido y el desplazamiento se recorta en el límite del área segura.
 
-En Mi perfil, la primera línea del título y la última línea de la última opción visible tienen el mismo margen respecto al panel. Los encabezados van junto a sus filas y las filas comparten el espacio adicional cuando el contenido cabe. Se conservan los objetivos táctiles de 48 dp.
+Opción 1 aprobada por el propietario (2026-12-06): los menús equivalentes de Jobin reutilizan la línea visual de Inicio. Inicio y Mi perfil comparten SettingsDrawerSurface, SettingsDrawerHeader, SettingsDrawerSection y SettingsMenuRow, mismos colores, tipografía general y pesos, iconos y alineación. Filas de altura intrínseca mínima de 48 dp, padding vertical de 10 dp y separación entre secciones de 16 dp; los textos pueden crecer por ancho o accesibilidad, nunca por altura sobrante. El panel ocupa el área segura, las opciones se agrupan arriba y el espacio libre queda abajo. Desplazar solo cuando desborda. Cerrar sesión conserva su anclaje inferior de Inicio. Esta regla sustituye el reparto de altura y la igualdad forzada de márgenes de la primera y última línea de #254. Aplicar a futuros menús equivalentes sin alterar funciones ni rediseñar otros tipos de controles.
 
 Cerrar sesión tiene un único acceso al pie de Configuración en Inicio. Icono y texto se centran como un grupo. La confirmación se abre sobre Inicio y actúa sobre la sesión verificada al solicitarla.
 

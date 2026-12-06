@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## Menús — opción 1, ritmo uniforme (2026-12-06)
+
+Propietario aprobó eliminar el estiramiento vertical observado en el multivisor y conservar Inicio como referencia. Base integrada `26b6773` (#254; CI 47696614898, OTA `0c8c5899-89f4-4573-8a4a-9fc869f768ea`, visor `55be1660`). Candidato `fix/unified-drawer-rhythm`: componentes comunes, fila mínima 48 dp sin crecimiento por altura, sección 16 dp, tipografía y pesos de Inicio, scroll seguro si desborda. Cerrar sesión, rutas y permisos intactos. CI y revisión visual pendientes; integración requiere autorización separada.
+
 ## Mi perfil — equilibrio vertical (2026-12-06)
 
 Implementado en `fix/profile-drawer-vertical-balance` desde `04082ef1` (PR #253). Mi perfil iguala el margen de las líneas de texto superior e inferior con 12 dp de referencia, mantiene 16 dp entre secciones y reparte el espacio adicional entre las filas y respeta el desbordamiento. El ancla inferior corresponde a la última acción visible según permisos. Pendientes CI remoto, integración autorizada y revisión física.
