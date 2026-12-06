@@ -124,8 +124,8 @@ test("Approved Home/Profile separation uses existing destinations and reserves u
  assert.ok(counts.includes('openList("contacts")'));
  assert.ok(counts.includes("await myContacts(scope)"));
  assert.ok(counts.includes("await captureMessageScope(scope)"));
- assert.ok(owned.includes('!!workspace.data?.organization&&<SettingsMenuRow'));
- assert.ok(owned.includes('!!workspace.data?.reviewer&&<SettingsMenuRow'));
+ assert.ok(owned.includes('menuHasOrganization&&<SettingsMenuRow'));
+ assert.ok(owned.includes('menuHasReviewer&&<SettingsMenuRow'));
  assert.ok(!owned.includes('title="Guardados"')&&!owned.includes('title="Registro de actividad"'));
 });
 
@@ -133,7 +133,7 @@ test("Home and profile drawers center the title in the full window with equal si
  const header=src("src/components/SettingsDrawerHeader.tsx");
  const home=src("src/components/HomeSideMenu.tsx"),owned=src("src/app/(tabs)/profile.tsx");
  assert.ok(home.includes('<SettingsDrawerHeader title="Configuración" onClose={onClose}/>'));
- assert.ok(owned.includes('<SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>'));
+ assert.ok(owned.includes('<SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu} titleTopInset={menuTextInset}/>'));
  assert.equal((header.match(/width:JOBEEN_CONTROL\.touchTarget/g)??[]).length,2);
  assert.ok(header.includes('flex:1,minWidth:0,textAlign:"center"'));
  assert.ok(header.includes('alignItems:"center"'));
@@ -149,10 +149,25 @@ test("Drawers place their surfaces inside the safe viewport and scroll the round
  for(const [drawer,side] of [[home,"left"],[profile,"right"]]){
   assert.ok(drawer.includes("statusBarTranslucent navigationBarTranslucent"));
   assert.ok(drawer.includes("<SettingsDrawerViewport>"));
-  assert.ok(drawer.includes(`<SettingsDrawerSurface side="${side}">`));
+  assert.ok(drawer.includes(`<SettingsDrawerSurface side="${side}"`));
  }
  assert.ok(surface.includes('edges={["top","right","bottom","left"]}'));
  assert.ok(surface.includes('bounces={false} overScrollMode="never"'));
  assert.ok(surface.indexOf('testID="settings-drawer-scroll"')<surface.indexOf('testID="settings-drawer-surface"'));
  assert.ok(surface.includes("contentContainerStyle={{flexGrow:1}}")&&surface.includes("backgroundColor:surface,...corners"));
+});
+
+test("Profile drawer uses one text inset for the centered heading and the last eligible action",()=>{
+ const profile=src("src/app/(tabs)/profile.tsx");
+ const row=src("src/components/SettingsMenuRow.tsx"),header=src("src/components/SettingsDrawerHeader.tsx");
+ assert.ok(profile.includes('side="right" verticalPadding={0}'));
+ assert.ok(profile.includes("titleTopInset={menuTextInset}"));
+ assert.ok(profile.includes("labelBottomInset={!menuHasManagement&&!__DEV__?menuTextInset:undefined}"));
+ assert.ok(profile.includes("labelBottomInset={!menuHasReviewer&&!__DEV__?menuTextInset:undefined}"));
+ assert.ok(profile.includes("labelBottomInset={!__DEV__?menuTextInset:undefined}"));
+ assert.ok(profile.includes("labelBottomInset={menuTextInset}"));
+ assert.ok(profile.includes('flexGrow:1,gap:16'));
+ assert.ok(row.includes('fillHeight&&labelBottomInset===undefined&&{flexGrow:1}'));
+ assert.ok(row.includes('justifyContent:"flex-end",paddingTop:10,paddingBottom:labelBottomInset'));
+ assert.ok(header.includes('marginTop:titleTopInset,includeFontPadding:false'));
 });

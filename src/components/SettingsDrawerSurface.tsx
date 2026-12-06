@@ -12,7 +12,7 @@ export function SettingsDrawerViewport({children}:{children:ReactNode}){
  </SafeAreaProvider>;
 }
 
-export function SettingsDrawerSurface({side,children}:{side:"left"|"right";children:ReactNode}){
+export function SettingsDrawerSurface({side,children,verticalPadding}:{side:"left"|"right";children:ReactNode;verticalPadding?:number}){
  const {theme}=useTheme(),{surface,radius}=jobeenModalTokens(theme);
  const corners=side==="left"
   ?{borderTopRightRadius:radius.dialog,borderBottomRightRadius:radius.dialog}
@@ -20,7 +20,7 @@ export function SettingsDrawerSurface({side,children}:{side:"left"|"right";child
  return <ScrollView testID="settings-drawer-scroll" style={{flex:1}} contentContainerStyle={{flexGrow:1}}
   contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never">
   <View testID="settings-drawer-surface" style={{flexGrow:1,backgroundColor:surface,...corners,
-   paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,paddingTop:16,paddingBottom:24,gap:8}}>
+   paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,paddingTop:verticalPadding??16,paddingBottom:verticalPadding??24,gap:8}}>
    {children}
   </View>
  </ScrollView>;

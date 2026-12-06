@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## Mi perfil — equilibrio vertical (2026-12-06)
+
+Implementado en `fix/profile-drawer-vertical-balance` desde `04082ef1` (PR #253). Mi perfil iguala el margen de las líneas de texto superior e inferior con 12 dp de referencia, mantiene 16 dp entre secciones y reparte el espacio adicional entre las filas y respeta el desbordamiento. El ancla inferior corresponde a la última acción visible según permisos. Pendientes CI remoto, integración autorizada y revisión física.
+
 ## Menús laterales y cierre de sesión (2026-12-06)
 
 PENDIENTE DE INTEGRACIÓN. Rama `fix/drawer-safe-area-logout` desde `78cbb8a5` (PR #252). El propietario aprobó conservar las esquinas y desplazar el panel únicamente cuando desborda. Inicio aloja el acceso único y centrado a Cerrar sesión y la confirmación de la sesión activa. Pendientes la autorización de integración y la revisión física.
