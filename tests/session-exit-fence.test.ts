@@ -21,7 +21,7 @@ test("Failure releases only the temporary fence so auth can be reverified",async
 test("Logout is scoped and serialized; no legacy deletion or stale navigation",()=>{
  const auth=readFileSync("src/components/AuthGate.tsx","utf8");
  const scope=readFileSync("src/lib/account-scope.ts","utf8");
- const settings=readFileSync("src/app/settings/cuenta.tsx","utf8");
+ const settings=readFileSync("src/components/HomeSideMenu.tsx","utf8");
  assert.ok(auth.includes("await runAuthExit(async()=>"));
  assert.ok(auth.includes("await sessionExitFence.close(origin.session"));
  assert.ok(auth.includes('AsyncStorage.setItem(origin.session,"revoked")'));

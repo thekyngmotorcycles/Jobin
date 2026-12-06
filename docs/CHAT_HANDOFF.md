@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Menús laterales y cierre de sesión (2026-12-06)
+
+El ajuste aprobado parte de `78cbb8a5` en `fix/drawer-safe-area-logout`. Ver las reglas y alcance en [DESIGN_RULES.md](../DESIGN_RULES.md) y [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Esperar autorización antes de integrar.
+
 ## Perfil y Apariencia — geometría universal (2026-12-06)
 
 Bloque autorizado en `feat/profile-appearance-selectors`, base `9d26f183` de `development`. [DESIGN_RULES.md](../DESIGN_RULES.md) fija las métricas y [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) reúne alcance y comparativas. Esperar autorización antes de integrar y comprobar entonces las tres entregas habituales. La revisión física sigue pendiente.

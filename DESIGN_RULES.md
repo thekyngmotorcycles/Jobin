@@ -1,5 +1,11 @@
 # Jobeen — DESIGN_RULES.md
 
+## Menús laterales y cierre de sesión (2026-12-06)
+
+Inicio y Mi perfil colocan el panel dentro del área segura del teléfono. Las esquinas exteriores redondeadas forman parte de la superficie desplazable. Si todas las opciones caben, el menú queda quieto. Si hay desbordamiento, las esquinas acompañan al contenido y el desplazamiento se recorta en el límite del área segura.
+
+Cerrar sesión tiene un único acceso al pie de Configuración en Inicio. Icono y texto se centran como un grupo. La confirmación se abre sobre Inicio y actúa sobre la sesión verificada al solicitarla.
+
 ## Selectores segmentados de Perfil y Apariencia — norma permanente (2026-12-06)
 
 - `ProfileSegmentedSelector` aplica la geometría de referencia de `ProfileAboutSelector` a Personal/Negocio de Perfil y Apariencia, Material/Acabado/Grabado/Tipografía y Acerca de/Todo/En vivo/Videos/JCards. Los selectores comparten métricas y márgenes internos. El ancho horizontal se adapta a las opciones y al espacio disponible.

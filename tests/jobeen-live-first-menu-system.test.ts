@@ -81,7 +81,7 @@ test("Approved minimalist menus render titles only while keeping search metadata
  assert.ok(!account.includes("description={item.detail}"));
  assert.ok(!account.includes("{group.description}</Text>"));
  assert.ok(visitor.includes('description={confirm==="remove"?"La relación profesional se eliminará para ambos perfiles."'));
- assert.ok(account.includes('description={exitError||"¿Quieres salir de tu cuenta de Jobin?"}'));
+ assert.ok(home.includes('description={exitError||"¿Quieres salir de tu cuenta de Jobin?"}'));
  assert.ok(row.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
  assert.ok(row.includes("borderRadius:JOBEEN_CONTROL.buttonRadius"));
  assert.ok(row.includes("backgroundColor:pressed?chrome.selected:colors.transparent"));
@@ -92,7 +92,7 @@ test("Approved minimalist menus render titles only while keeping search metadata
  assert.ok(visitor.includes("<ScrollView"));
  assert.ok(visitor.includes("await assertMessageScope(scope)"));
  assert.ok(visitor.includes("await removeContactRequest(contact.id,scope)"));
- assert.ok(account.includes("await endJobinSession(scope)"));
+ assert.ok(home.includes("await endJobinSession(scope)"));
 });
 
 test("Approved Home/Profile separation uses existing destinations and reserves unavailable functions",()=>{
@@ -110,10 +110,12 @@ test("Approved Home/Profile separation uses existing destinations and reserves u
  assert.ok(active.includes('route:"/menu/normas-politicas"'));
  assert.ok(menu.includes('router.push("/terms")')&&menu.includes('router.push("/safety")'));
  assert.ok(menu.includes('router.push("/professional")')&&menu.includes('router.push("/message-requests")'));
- assert.ok(home.includes('variant="action" tone="danger" icon="log-out-outline" title="Cerrar sesión"'));
- assert.ok(account.includes('confirmExit==="1"&&!consumedExitLink.current'));
- assert.ok(account.includes("exitScope.current=await captureMessageScope()"));
- assert.ok(account.includes("await endJobinSession(scope)"));
+ assert.match(home,/marginTop:"auto"[^]*?justifyContent:"center"[^]*?>Cerrar sesión<\/Text>/);
+ assert.ok(home.includes('<JobeenNoticeDialog embedded visible title="Cerrar sesión"'));
+ assert.ok(!home.includes("SETTINGS_LOGOUT_ROUTE")&&!catalog.includes("confirmExit"));
+ assert.ok(!account.includes("Cerrar sesión")&&!menu.includes("Cerrar sesión"));
+ assert.ok(home.includes("exitScope.current=await captureMessageScope()"));
+ assert.ok(home.includes("await endJobinSession(scope)"));
  assert.ok(owned.includes('title="Mi zona profesional"'));
  assert.ok(owned.includes('router.push("/map-presence")'));
  assert.ok(owned.includes('title="Mis contactos"'));
@@ -140,4 +142,17 @@ test("Home and profile drawers center the title in the full window with equal si
  assert.ok(header.includes('accessibilityLabel="Cerrar menú" onPress={onClose}'));
  assert.ok(owned.includes('setContactsRequested(ownerId);closeProfileMenu();'));
  assert.ok(home.includes('onNavigate?.();onClose();'));
+});
+
+test("Drawers place their surfaces inside the safe viewport and scroll the rounded corners with the content",()=>{
+ const home=src("src/components/HomeSideMenu.tsx"),profile=src("src/app/(tabs)/profile.tsx"),surface=src("src/components/SettingsDrawerSurface.tsx");
+ for(const [drawer,side] of [[home,"left"],[profile,"right"]]){
+  assert.ok(drawer.includes("statusBarTranslucent navigationBarTranslucent"));
+  assert.ok(drawer.includes("<SettingsDrawerViewport>"));
+  assert.ok(drawer.includes(`<SettingsDrawerSurface side="${side}">`));
+ }
+ assert.ok(surface.includes('edges={["top","right","bottom","left"]}'));
+ assert.ok(surface.includes('bounces={false} overScrollMode="never"'));
+ assert.ok(surface.indexOf('testID="settings-drawer-scroll"')<surface.indexOf('testID="settings-drawer-surface"'));
+ assert.ok(surface.includes("contentContainerStyle={{flexGrow:1}}")&&surface.includes("backgroundColor:surface,...corners"));
 });

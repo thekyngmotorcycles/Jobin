@@ -47,5 +47,4 @@ export const JOBIN_SETTINGS_GROUPS:JobinSettingsGroup[]=[
 ];
 // Approved locations for unavailable capabilities; not rendered as dead links.
 export const SETTINGS_RESERVED_IDS=["bloqueos","idioma","contenido","multimedia","accesibilidad","ayuda","permisos","sesiones","verificacion","suscripciones","tiempo","pagos","actividad"] as const;
-export const SETTINGS_LOGOUT_ROUTE="/settings/cuenta?confirmExit=1";
 export function matchesLogout(query:string){return "cerrar sesión salir desconectar logout".includes(query.trim().toLowerCase());}

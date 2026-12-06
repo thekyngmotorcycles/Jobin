@@ -26,7 +26,8 @@ test("One Royal Hive surface is shared by all major Jobeen windows",()=>{
  ]){
   const page=src(path);
   assert.ok(page.includes("jobeenModalTokens(theme)"),path+" must reuse the modal theme");
-  assert.ok(page.includes("modal.surface"),path+" must use the common surface");
+  if(page.includes("<SettingsDrawerSurface"))assert.ok(src("src/components/SettingsDrawerSurface.tsx").includes("{surface,radius}=jobeenModalTokens(theme)"));
+  else assert.ok(page.includes("modal.surface"),path+" must use the common surface");
   assert.ok(page.includes("modal.scrim"),path+" must use the common scrim");
  }
 });
