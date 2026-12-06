@@ -1,5 +1,11 @@
 # Jobin — registro central de desarrollo
 
+## Apariencia de JCards — editor de cuatro pestañas (2026-12-06)
+
+PENDIENTE DE INTEGRACIÓN. Rama `feat/jcard-appearance-editor` sobre `development` `36d4ee5` (PR #249). La vista previa conserva `JobinCard` a 370:232 y retira el retrato exterior y los contadores. Material ordena Papel, Plástico duro y Metal, y Acabado, Grabado y Tipografía muestran las opciones aplicables. Los borradores son independientes por cara y Aplicar guarda mediante el contrato de Apariencia que comparten Perfil y Wallet. El catálogo puede asociar varios acabados a cada color y opciones tipográficas a cada cara conforme se aprueben.
+
+Las comparativas antes y después usan componentes de Jobin y datos ficticios en Chromium, en ambos temas. Se comprobó la igualdad de dimensiones antes y después, el orden de familias y pestañas, el guardado explícito y la posición del botón Aplicar. [Jelly 2](validation/jcard-appearance/jelly-2.webp) · [Galaxy S22](validation/jcard-appearance/galaxy-s22.webp) · [iPhone 17](validation/jcard-appearance/iphone-17.webp) · [Cuatro pestañas](validation/jcard-appearance/pestanas.webp). Pendientes la verificación física y la autorización de integración por el propietario.
+
 ## Perfil — acordeón concéntrico y estadísticas horizontales (candidato)
 
 Aprobado por el propietario: conservar cápsula y selector; fondo continuo de ancho completo con radio exterior igual al interior más el margen lateral y la misma tangencia. Cuando el margen lateral es mayor que el superior, extender solamente el fondo hacia arriba, sin cambiar las alturas ni los hit targets. Seguidores y Contactos en una línea por grupo, cifra semibold y etiqueta, sin separadores ni fondos; margen de 12 dp proporcional a partir del retrato, ancho de grupo de 194 dp de referencia, centro del teléfono como objetivo sujeto a ese límite y margen derecho de 16 dp; centrado vertical en la mitad inferior del retrato. Mantener accesibilidad y valores completos en etiqueta accesible; abreviar cifras grandes visualmente. Perfil propio y visitante comparten componentes. No cambiar materiales, datos ni navegación. Candidato combinado sobre PBR #248 `45f3b9f`; CI y revisión física pendientes. Publicación conjunta autorizada si CI satisfactorio. No APK nueva ni SQL ni producción.

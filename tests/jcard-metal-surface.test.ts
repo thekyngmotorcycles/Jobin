@@ -14,14 +14,15 @@ test("Metal finish is static with broad corner light, no dark central stripe",()
  assert.match(read("src/components/JCardPremiumTexture.tsx"),/t\.pattern==="solid".*NativeGradient/);
 });
 test("Gallery uses exact profile renderer, 5 free choices and decorative locks",()=>{
+ const editor=read("src/components/JCardAppearanceEditor.tsx");
  const sample=read("src/components/JCardPremiumSample.tsx"),gallery=read("src/app/jcard-backgrounds.tsx"),catalog=read("src/theme/jcard-premium-backgrounds.ts"),card=read("src/components/JobinCard.tsx");
  assert.match(sample,/<JobinCard.*awardsInAbout profileInset=\{16\}.*previewOnly previewAppearance=\{id\}/);
  assert.doesNotMatch(sample,/QRCode|Nombre de ejemplo/);
  assert.match(card,/frontAppearance=previewAppearance\?\?appearance/);
  assert.match(catalog,/JCARD_FREE_IDS=\["original","paper-light","paper-dark","paper-linen","paper-kraft"/);
- assert.match(gallery,/JCARD_BACKGROUND_GROUPS\.map/);
- assert.match(gallery,/name="lock-closed-outline"/);
- assert.doesNotMatch(gallery,/setGroup|scrollTo|disabled=\{[^}]*isPremiumBackground/);
+ assert.match(editor,/JCARD_BACKGROUND_GROUPS\.map/);
+ assert.match(editor,/name="lock-closed-outline"/);
+ assert.doesNotMatch(editor,/disabled=\{[^}]*isPremiumBackground/);
  assert.match(gallery,/saveJCardAppearance\(scope.owner,id,side,scope,chosenEngraving\)/);
 });
 

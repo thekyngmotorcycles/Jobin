@@ -80,8 +80,8 @@ export const JCARD_FREE_IDS=["original","paper-light","paper-dark","paper-linen"
  * previously saved own/public JCards and Wallet previews remain unchanged.
  * The current metal row excludes the saved-only Gunmetal Edge. */
 export const JCARD_BACKGROUND_GROUPS=[
- {label:"Papel",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_PAPER_BACKGROUNDS.filter(item=>item.id!=="paper-sand"&&item.id!=="paper-slate")]},
- {label:"Plástico duro",access:"Plan intermedio",items:JCARD_PLASTIC_BACKGROUNDS},
- {label:"Metal",access:"Plan superior",items:JCARD_METAL_BACKGROUNDS},
+ {id:"paper",label:"Papel",access:"Gratis",items:[JCARD_NO_BACKGROUND,...JCARD_PAPER_BACKGROUNDS.filter(item=>item.id!=="paper-sand"&&item.id!=="paper-slate")]},
+ {id:"plastic",label:"Plástico duro",access:"Plan intermedio",items:JCARD_PLASTIC_BACKGROUNDS},
+ {id:"metal",label:"Metal",access:"Plan superior",items:JCARD_METAL_BACKGROUNDS},
 ] as const;
 export function isPremiumBackground(id:JCardPremiumBackgroundId){return !JCARD_FREE_IDS.some(free=>free===id);}
