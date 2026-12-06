@@ -133,7 +133,7 @@ test("The full-width cover is exactly 90% of its previous height and retains the
  }
  const card=source("src/components/JobinCard.tsx");
  assert.ok(card.includes("<JCardProfileLayers portrait={previewOnly?undefined:profilePortrait}"));
- assert.ok(card.includes("topInset={profilePortrait?.height??0}"),"Profiles and the preview reserve the same portrait height.");
+ assert.ok(card.includes("topInset={previewOnly?0:profilePortrait?.height??0}"),"Only the full profile reserves exterior portrait height.");
  assert.ok(!card.includes("marginBottom:-(profilePortrait.overlap"));
  const owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx");
  for(const [screen,inset] of [[owner,16],[visitor,16]] as const){
