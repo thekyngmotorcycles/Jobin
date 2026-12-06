@@ -4,6 +4,8 @@
 
 Inicio y Mi perfil colocan el panel dentro del área segura del teléfono. Las esquinas exteriores redondeadas forman parte de la superficie desplazable. Si todas las opciones caben, el menú queda quieto. Si hay desbordamiento, las esquinas acompañan al contenido y el desplazamiento se recorta en el límite del área segura.
 
+En Mi perfil, la primera línea del título y la última línea de la última opción visible tienen el mismo margen respecto al panel. Los encabezados van junto a sus filas y las filas comparten el espacio adicional cuando el contenido cabe. Se conservan los objetivos táctiles de 48 dp.
+
 Cerrar sesión tiene un único acceso al pie de Configuración en Inicio. Icono y texto se centran como un grupo. La confirmación se abre sobre Inicio y actúa sobre la sesión verificada al solicitarla.
 
 ## Selectores segmentados de Perfil y Apariencia — norma permanente (2026-12-06)

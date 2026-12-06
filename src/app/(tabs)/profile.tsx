@@ -360,6 +360,11 @@ function ProfileScreen(){
   },[heroReady,ownerId,workspaceSession,mode]));
   const heroError=presentation.error||(historyError?"No se pudo cargar la experiencia. Reintenta.":"");
   const retryHero=()=>{workspace.reload();presentation.reload();retryHistory();};
+  const menuSessionVisible=!!ownerId&&workspace.scope?.owner===ownerId;
+  const menuHasOrganization=!!workspace.data?.organization,menuHasReviewer=!!workspace.data?.reviewer;
+  const menuHasManagement=menuHasOrganization||menuHasReviewer;
+  const menuTextInset=12;
+  const menuSectionTitle={fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600" as const};
   return (
     <SafeAreaView edges={{top:"off",left:"additive",right:"additive"}} style={[s.screen,{backgroundColor:jt.bg}]}>
       <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent navigationBarTranslucent>
@@ -368,24 +373,42 @@ function ProfileScreen(){
           <View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim}}/>
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar menú de perfil" onPress={closeProfileMenu} style={{flex:1}}/>
           <View style={{width:Math.min(screenWidth*0.88,410)}}>
-            <SettingsDrawerSurface side="right"><View style={{gap:2}}>
-              <SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>
-              {!!ownerId&&workspace.scope?.owner===ownerId&&<><Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600",marginTop:8}}>JCard</Text>
-              <SettingsMenuRow title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/>
-               <SettingsMenuRow title="Compartir perfil / Mi QR" icon="share-social-outline" onPress={()=>{closeProfileMenu();if(ownerId&&workspaceSession)setProfileShareOwner(ownerId+":"+workspaceSession);}}/></>}
-              <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600",marginTop:8}}>Mi actividad</Text>
-              <SettingsMenuRow title="Notificaciones" icon="notifications-outline" onPress={()=>{closeProfileMenu();router.push("/notifications");}}/>
-               {!!ownerId&&<SettingsMenuRow title="Mis contactos" icon="people-outline" variant="action" onPress={()=>{setContactsRequested(ownerId);closeProfileMenu();}}/>}
-              <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600",marginTop:12}}>Desarrollo profesional</Text>
-              <SettingsMenuRow title="Certificados y sellos" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/certificates");}}/>
-              <SettingsMenuRow title="Oportunidades laborales" icon="briefcase-outline" onPress={()=>{closeProfileMenu();router.push("/opportunities");}}/>
-              <SettingsMenuRow title="Reseñas de empresas" icon="star-outline" onPress={()=>{closeProfileMenu();router.push("/reviews");}}/>
-              <SettingsMenuRow title="Mi zona profesional" icon="location-outline" onPress={()=>{closeProfileMenu();router.push("/map-presence");}}/>
-              {(!!workspace.data?.organization||!!workspace.data?.reviewer)&&<Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600",marginTop:12}}>Gestión profesional</Text>}
-              {!!workspace.data?.organization&&<SettingsMenuRow title="Mi empresa o institución" icon="business-outline" onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
-              {!!workspace.data?.reviewer&&<SettingsMenuRow title="Revisar acreditaciones" icon="shield-checkmark-outline" onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
-              {__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)" icon="eye-outline" onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
-            </View></SettingsDrawerSurface>
+            <SettingsDrawerSurface side="right" verticalPadding={0}>
+              <SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu} titleTopInset={menuTextInset}/>
+              <View style={{flexGrow:1,gap:16}}>
+                {menuSessionVisible&&<View style={{gap:4,flexGrow:2}}>
+                  <Text accessibilityRole="header" style={menuSectionTitle}>JCard</Text>
+                  <View style={{gap:2,flexGrow:1}}>
+                    <SettingsMenuRow fillHeight title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/>
+                    <SettingsMenuRow fillHeight title="Compartir perfil / Mi QR" icon="share-social-outline" onPress={()=>{closeProfileMenu();if(ownerId&&workspaceSession)setProfileShareOwner(ownerId+":"+workspaceSession);}}/>
+                  </View>
+                </View>}
+                <View style={{gap:4,flexGrow:ownerId?2:1}}>
+                  <Text accessibilityRole="header" style={menuSectionTitle}>Mi actividad</Text>
+                  <View style={{gap:2,flexGrow:1}}>
+                    <SettingsMenuRow fillHeight title="Notificaciones" icon="notifications-outline" onPress={()=>{closeProfileMenu();router.push("/notifications");}}/>
+                    {!!ownerId&&<SettingsMenuRow fillHeight title="Mis contactos" icon="people-outline" variant="action" onPress={()=>{setContactsRequested(ownerId);closeProfileMenu();}}/>}
+                  </View>
+                </View>
+                <View style={{gap:4,flexGrow:menuHasManagement||__DEV__?4:3}}>
+                  <Text accessibilityRole="header" style={menuSectionTitle}>Desarrollo profesional</Text>
+                  <View style={{gap:2,flexGrow:1}}>
+                    <SettingsMenuRow fillHeight title="Certificados y sellos" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/certificates");}}/>
+                    <SettingsMenuRow fillHeight title="Oportunidades laborales" icon="briefcase-outline" onPress={()=>{closeProfileMenu();router.push("/opportunities");}}/>
+                    <SettingsMenuRow fillHeight title="Reseñas de empresas" icon="star-outline" onPress={()=>{closeProfileMenu();router.push("/reviews");}}/>
+                    <SettingsMenuRow fillHeight title="Mi zona profesional" icon="location-outline" labelBottomInset={!menuHasManagement&&!__DEV__?menuTextInset:undefined} onPress={()=>{closeProfileMenu();router.push("/map-presence");}}/>
+                  </View>
+                </View>
+                {menuHasManagement&&<View style={{gap:4,flexGrow:Number(menuHasOrganization)+Number(menuHasReviewer)-(__DEV__?0:1)}}>
+                  <Text accessibilityRole="header" style={menuSectionTitle}>Gestión profesional</Text>
+                  <View style={{gap:2,flexGrow:1}}>
+                    {menuHasOrganization&&<SettingsMenuRow fillHeight title="Mi empresa o institución" icon="business-outline" labelBottomInset={!menuHasReviewer&&!__DEV__?menuTextInset:undefined} onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
+                    {menuHasReviewer&&<SettingsMenuRow fillHeight title="Revisar acreditaciones" icon="ribbon-outline" labelBottomInset={!__DEV__?menuTextInset:undefined} onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
+                  </View>
+                </View>}
+                {__DEV__&&<SettingsMenuRow fillHeight title="Ver perfil ficticio (demo)" icon="eye-outline" labelBottomInset={menuTextInset} onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
+              </View>
+            </SettingsDrawerSurface>
           </View>
         </View>
         </SettingsDrawerViewport>
