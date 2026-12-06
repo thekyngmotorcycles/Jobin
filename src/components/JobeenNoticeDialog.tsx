@@ -10,9 +10,9 @@ import {Button} from "./ui";
 /** Branded, accessible confirmation for ordinary and important notices.
  * Royal Hive surfaces stay neutral; only icons/actions carry severity.
  */
-export function JobeenNoticeDialog({visible,title,description,tone="neutral",confirmLabel="Aceptar",cancelLabel="Cancelar",onConfirm,onCancel,busy=false,singleAction=false}:{
+export function JobeenNoticeDialog({visible,title,description,tone="neutral",confirmLabel="Aceptar",cancelLabel="Cancelar",onConfirm,onCancel,busy=false,singleAction=false,embedded=false}:{
  visible:boolean;title:string;description:string;tone?:JobeenNoticeTone;confirmLabel?:string;cancelLabel?:string;
- onConfirm:()=>void;onCancel:()=>void;busy?:boolean;singleAction?:boolean;
+ onConfirm:()=>void;onCancel:()=>void;busy?:boolean;singleAction?:boolean;embedded?:boolean;
 }){
  const {theme}=useTheme();
  const t=jobeenModalTokens(theme,tone);
@@ -22,8 +22,8 @@ export function JobeenNoticeDialog({visible,title,description,tone="neutral",con
   tone==="success"?"checkmark-circle-outline":tone==="info"?"information-circle-outline":"help-circle-outline";
  const destructive=tone==="danger";
  const stacked=fontScale>1.3||width<280;
- return <Modal transparent visible={visible} animationType="fade" statusBarTranslucent={false} onRequestClose={()=>{if(!busy)onCancel();}}>
-  <View style={{flex:1,justifyContent:"center",alignItems:"center",paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,paddingTop:inset.top+16,paddingBottom:inset.bottom+16}}>
+ const content=<View style={{flex:1,justifyContent:"center",alignItems:"center",paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,
+  paddingTop:embedded?16:inset.top+16,paddingBottom:embedded?16:inset.bottom+16}}>
    <Pressable accessibilityRole="button" accessibilityLabel="Cerrar aviso" disabled={busy} onPress={onCancel}
     style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:t.scrim}}/>
    <View accessibilityViewIsModal style={{width:"100%",maxWidth:Math.min(420,width-2*JOBEEN_CONTROL.modalHorizontalPadding),maxHeight:"100%",borderRadius:t.radius.dialog,
@@ -46,6 +46,9 @@ export function JobeenNoticeDialog({visible,title,description,tone="neutral",con
     </View>
     </ScrollView>
    </View>
-  </View>
+  </View>;
+ if(embedded)return visible?content:null;
+ return <Modal transparent visible={visible} animationType="fade" statusBarTranslucent={false} onRequestClose={()=>{if(!busy)onCancel();}}>
+  {content}
  </Modal>;
 }

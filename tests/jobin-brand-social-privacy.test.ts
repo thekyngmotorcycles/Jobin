@@ -19,7 +19,7 @@ test("brand change preserves scoped sharing, inbox and private profile contracts
  const profile=read("src/app/(tabs)/profile.tsx");
  assert.ok(profile.includes("visible={cvShareOpen&&!!ownHistory}"));
  assert.ok(profile.includes('contentMessage={["Historial profesional de Jobin",...history.map('));
- const account=read("src/app/settings/cuenta.tsx");
+ const account=read("src/components/HomeSideMenu.tsx");
  assert.ok(account.includes("exitScope.current=await captureMessageScope()"));
  assert.ok(account.includes("await endJobinSession(scope)"));
  const card=read("src/components/JobinCard.tsx");

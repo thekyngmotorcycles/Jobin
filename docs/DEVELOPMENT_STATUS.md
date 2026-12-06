@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## Menús laterales y cierre de sesión (2026-12-06)
+
+PENDIENTE DE INTEGRACIÓN. Rama `fix/drawer-safe-area-logout` desde `78cbb8a5` (PR #252). El propietario aprobó conservar las esquinas y desplazar el panel únicamente cuando desborda. Inicio aloja el acceso único y centrado a Cerrar sesión y la confirmación de la sesión activa. Pendientes la autorización de integración y la revisión física.
+
 ## Perfil y Apariencia — geometría universal (2026-12-06)
 
 PENDIENTE DE INTEGRACIÓN. Rama `feat/profile-appearance-selectors` desde `development` `9d26f183` (PR #251, [CI de integración](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47596359271), OTA Android `39c388e7-5c4b-437e-9300-98ed082300c1` y visor privado `5d5cfad2`). El propietario aprobó las medidas de [DESIGN_RULES.md](../DESIGN_RULES.md). Acerca de, el menú intermedio y la cabecera y pestañas de Apariencia comparten el selector. El menú conserva su fondo concéntrico y su anclaje. Seguidores conserva el ancla y Contactos usa un margen visual de 10–12 dp. El lápiz del logo se conserva en el Perfil del titular.

@@ -24,6 +24,7 @@ import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
 import {ProfessionalHistoryGrid} from "../../components/ProfessionalHistoryGrid";
 import {ProfileOwnedPosts} from "../../components/ProfileOwnedPosts";
 import {SettingsDrawerHeader} from "../../components/SettingsDrawerHeader";
+import {SettingsDrawerSurface,SettingsDrawerViewport} from "../../components/SettingsDrawerSurface";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
 import {ProfileCreatorCard} from "../../components/ProfileCreatorCard";
 import { ProfessionalTrustMark } from "../../components/ProfessionalTrustMark";
@@ -361,13 +362,13 @@ function ProfileScreen(){
   const retryHero=()=>{workspace.reload();presentation.reload();retryHistory();};
   return (
     <SafeAreaView edges={{top:"off",left:"additive",right:"additive"}} style={[s.screen,{backgroundColor:jt.bg}]}>
-      <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent={false}>
+      <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent navigationBarTranslucent>
+        <SettingsDrawerViewport>
         <View style={{flex:1,flexDirection:"row"}}>
           <View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim}}/>
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar menú de perfil" onPress={closeProfileMenu} style={{flex:1}}/>
-          <View style={{width:Math.min(screenWidth*0.88,410)}}><SafeAreaView edges={["top","bottom"]}
-           style={{flex:1,backgroundColor:modal.surface,borderTopLeftRadius:modal.radius.dialog,borderBottomLeftRadius:modal.radius.dialog,overflow:"hidden"}}>
-            <ScrollView contentContainerStyle={{paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,paddingTop:16,paddingBottom:30,gap:2}}>
+          <View style={{width:Math.min(screenWidth*0.88,410)}}>
+            <SettingsDrawerSurface side="right"><View style={{gap:2}}>
               <SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>
               {!!ownerId&&workspace.scope?.owner===ownerId&&<><Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"600",marginTop:8}}>JCard</Text>
               <SettingsMenuRow title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/>
@@ -384,9 +385,10 @@ function ProfileScreen(){
               {!!workspace.data?.organization&&<SettingsMenuRow title="Mi empresa o institución" icon="business-outline" onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
               {!!workspace.data?.reviewer&&<SettingsMenuRow title="Revisar acreditaciones" icon="shield-checkmark-outline" onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
               {__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)" icon="eye-outline" onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
-            </ScrollView>
-          </SafeAreaView></View>
+            </View></SettingsDrawerSurface>
+          </View>
         </View>
+        </SettingsDrawerViewport>
       </Modal>
 
       <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={androidSticky?undefined:[1]} scrollEventThrottle={16} scrollEnabled={!walletDragging}
