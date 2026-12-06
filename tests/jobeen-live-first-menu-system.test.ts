@@ -23,10 +23,10 @@ test("Home settings, owned profile, and visitor profile reuse the same menu-row 
  const visitor=src("src/components/ProfileCommunityActions.tsx");
  const shared=src("src/components/SettingsMenuRow.tsx");
  assert.ok(home.includes("<SettingsMenuRow"));
- assert.ok(owned.includes('<SettingsMenuRow title="Reseñas de empresas"'));
- assert.ok(owned.includes('<SettingsMenuRow title="Certificados y sellos"'));
- assert.ok(owned.includes('<SettingsMenuRow title="Oportunidades laborales"'));
- assert.ok(owned.includes('{__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)"'),"Demo remains available only in development");
+ assert.ok(owned.includes('<SettingsMenuRow fillHeight title="Reseñas de empresas"'));
+ assert.ok(owned.includes('<SettingsMenuRow fillHeight title="Certificados y sellos"'));
+ assert.ok(owned.includes('<SettingsMenuRow fillHeight title="Oportunidades laborales"'));
+ assert.ok(owned.includes('{__DEV__&&<SettingsMenuRow fillHeight title="Ver perfil ficticio (demo)"'),"Demo remains available only in development");
  assert.ok(visitor.includes('<SettingsMenuRow variant="action" title="Compartir perfil"'));
  assert.ok(visitor.includes('<SettingsMenuRow variant="action" tone="danger" title="Bloquear perfil"'));
  assert.ok(visitor.includes('<SettingsMenuRow variant="action" title="Denunciar perfil"'));
