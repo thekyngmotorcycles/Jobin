@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Material Engine — piloto físico (2026-12-07)
+
+El piloto aprobado parte de `5bd3464` y afecta únicamente B1, G y E1. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) reúne comparativas, mediciones y límites. Esperar autorización expresa antes de integrar y validar en los teléfonos antes de ampliar técnicas.
+
 ## Menús — opción 1 (2026-12-06)
 
 Propietario aprobó geometría uniforme con Inicio como referencia. Candidato `fix/unified-drawer-rhythm` sobre `26b6773`. Sustituye el reparto de altura de #254 por filas intrínsecas, encabezados y superficies compartidos. Ver DESIGN_RULES.md y DEVELOPMENT_STATUS.md. Verificar CI y comparativa de ambos temas/anchos; solicitar autorización de merge antes de OTA, web y visor. Sin APK ni SQL.
