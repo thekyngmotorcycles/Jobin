@@ -1,5 +1,24 @@
 # Jobin — registro central de desarrollo
 
+## Material Engine — piloto de grabados físicos (2026-12-07)
+
+PENDIENTE DE INTEGRACIÓN. Rama `feat/jcard-physical-engraving-pilot` desde `development` `5bd3464` (#255). B1 cambia la respuesta óptica con un marcado láser superficial. G usa un fondo sólido, un bisel calculado sobre la silueta aprobada y oclusión local. E1 usa una cara perforada y un respaldo perforado registrados al mismo origen. La pared interior se prerenderiza desde una vista de referencia. El canto inferior conserva su espesor. Los SVG, las letras, las dimensiones y los otros siete grabados conservan su implementación.
+
+[Comparativa Jelly 2](validation/jcard-physical-pilot/jelly-2.webp) · [Galaxy S22](validation/jcard-physical-pilot/galaxy-s22.webp) · [iPhone 17](validation/jcard-physical-pilot/iphone-17.webp) · [Negocio](validation/jcard-physical-pilot/business.webp) · [Prueba del fondo a través de E1](validation/jcard-physical-pilot/transparencia.webp).
+
+| Medida en la página con tres JCards de cobre | Motor actual | Piloto |
+| --- | ---: | ---: |
+| Mediana hasta las imágenes decodificadas y dos fotogramas, frío | 835 ms | 795 ms |
+| Mediana del mismo indicador al recargar | 344 ms | 345 ms |
+| Transferencia fría de recursos gráficos | 69 836 B | 102 738 B |
+| Recursos gráficos en caché al recargar | 42/42 | 54/54 |
+| RGBA de imágenes distintas presentes, máximo en frío | 4,35 MiB | 6,09 MiB |
+| Memoria del heap JavaScript, mediana | 17,53 MiB | 17,57 MiB |
+| Intervalo mediano de fotogramas | 16,7 ms | 16,7 ms |
+| Fotogramas por encima de 25 ms, de 270 por variante | 0 | 0 |
+
+Chromium en loopback a DPR 2 con datos ficticios. Seis casos por variante (320 × 569, 360 × 780 y 402 × 874 en ambos temas) y capturas de Negocio a 402 px. Cada caso usa una apertura en contexto frío, una recarga y 45 intervalos de desplazamiento. RGBA se estima con el tamaño decodificado de las imágenes presentes y el heap se obtiene de CDP. El límite de la caché nativa sigue en 10 MiB. La variación pequeña de carga corresponde a este entorno y queda pendiente medir en los teléfonos. [Mediciones](validation/jcard-physical-pilot/mediciones.json).
+
 ## Menús — opción 1, ritmo uniforme (2026-12-06)
 
 Propietario aprobó eliminar el estiramiento vertical observado en el multivisor y conservar Inicio como referencia. Base integrada `26b6773` (#254; CI 47696614898, OTA `0c8c5899-89f4-4573-8a4a-9fc869f768ea`, visor `55be1660`). Candidato `fix/unified-drawer-rhythm`: componentes comunes, fila mínima 48 dp sin crecimiento por altura, sección 16 dp, tipografía y pesos de Inicio, scroll seguro si desborda. Cerrar sesión, rutas y permisos intactos. CI y revisión visual pendientes; integración requiere autorización separada.

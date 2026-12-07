@@ -1,0 +1,434 @@
+[
+  {
+    "device": "jelly-2",
+    "theme": "light",
+    "version": "before",
+    "cold": {
+      "paintMs": 842.7999999999884,
+      "resources": 7,
+      "hits": 0,
+      "wire": 69836,
+      "rgba": 4561920
+    },
+    "warm": {
+      "paintMs": 361,
+      "resources": 7,
+      "hits": 7,
+      "wire": 0,
+      "rgba": 4561920
+    },
+    "frames": 16.699999999999932,
+    "slowFrames": 0,
+    "jsHeap": 18510752,
+    "cards": {
+      "b1": [
+        295,
+        185
+      ],
+      "g": [
+        295,
+        185
+      ],
+      "e1": [
+        295,
+        185
+      ]
+    }
+  },
+  {
+    "device": "jelly-2",
+    "theme": "light",
+    "version": "after",
+    "cold": {
+      "paintMs": 825.0999999999767,
+      "resources": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "paintMs": 394.8999999999651,
+      "resources": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "frames": 16.700000000000045,
+    "slowFrames": 0,
+    "jsHeap": 18542440,
+    "cards": {
+      "b1": [
+        295,
+        185
+      ],
+      "g": [
+        295,
+        185
+      ],
+      "e1": [
+        295,
+        185
+      ]
+    }
+  },
+  {
+    "device": "jelly-2",
+    "theme": "dark",
+    "version": "before",
+    "cold": {
+      "paintMs": 826.5999999999767,
+      "resources": 7,
+      "hits": 0,
+      "wire": 69836,
+      "rgba": 4561920
+    },
+    "warm": {
+      "paintMs": 426.70000000001164,
+      "resources": 7,
+      "hits": 7,
+      "wire": 0,
+      "rgba": 4561920
+    },
+    "frames": 16.699999999999818,
+    "slowFrames": 0,
+    "jsHeap": 18554192,
+    "cards": {
+      "b1": [
+        295,
+        185
+      ],
+      "g": [
+        295,
+        185
+      ],
+      "e1": [
+        295,
+        185
+      ]
+    }
+  },
+  {
+    "device": "jelly-2",
+    "theme": "dark",
+    "version": "after",
+    "cold": {
+      "paintMs": 1022.5,
+      "resources": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6388992
+    },
+    "warm": {
+      "paintMs": 410,
+      "resources": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "frames": 16.700000000000045,
+    "slowFrames": 0,
+    "jsHeap": 18585340,
+    "cards": {
+      "b1": [
+        295,
+        185
+      ],
+      "g": [
+        295,
+        185
+      ],
+      "e1": [
+        295,
+        185
+      ]
+    }
+  },
+  {
+    "device": "galaxy-s22",
+    "theme": "light",
+    "version": "before",
+    "cold": {
+      "paintMs": 924.2999999999884,
+      "resources": 7,
+      "hits": 0,
+      "wire": 69836,
+      "rgba": 4561920
+    },
+    "warm": {
+      "paintMs": 310.20000000001164,
+      "resources": 7,
+      "hits": 7,
+      "wire": 0,
+      "rgba": 4561920
+    },
+    "frames": 16.699999999999818,
+    "slowFrames": 0,
+    "jsHeap": 18347104,
+    "cards": {
+      "b1": [
+        331,
+        208
+      ],
+      "g": [
+        331,
+        208
+      ],
+      "e1": [
+        331,
+        208
+      ]
+    }
+  },
+  {
+    "device": "galaxy-s22",
+    "theme": "light",
+    "version": "after",
+    "cold": {
+      "paintMs": 813.2000000000116,
+      "resources": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "paintMs": 325.79999999998836,
+      "resources": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "frames": 16.699999999999818,
+    "slowFrames": 0,
+    "jsHeap": 18364200,
+    "cards": {
+      "b1": [
+        331,
+        208
+      ],
+      "g": [
+        331,
+        208
+      ],
+      "e1": [
+        331,
+        208
+      ]
+    }
+  },
+  {
+    "device": "galaxy-s22",
+    "theme": "dark",
+    "version": "before",
+    "cold": {
+      "paintMs": 844.7000000000116,
+      "resources": 7,
+      "hits": 0,
+      "wire": 69836,
+      "rgba": 4561920
+    },
+    "warm": {
+      "paintMs": 344.20000000001164,
+      "resources": 7,
+      "hits": 7,
+      "wire": 0,
+      "rgba": 4561920
+    },
+    "frames": 16.700000000000045,
+    "slowFrames": 0,
+    "jsHeap": 18408152,
+    "cards": {
+      "b1": [
+        331,
+        208
+      ],
+      "g": [
+        331,
+        208
+      ],
+      "e1": [
+        331,
+        208
+      ]
+    }
+  },
+  {
+    "device": "galaxy-s22",
+    "theme": "dark",
+    "version": "after",
+    "cold": {
+      "paintMs": 776,
+      "resources": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "paintMs": 344.0999999999767,
+      "resources": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "frames": 16.699999999999818,
+    "slowFrames": 0,
+    "jsHeap": 18469276,
+    "cards": {
+      "b1": [
+        331,
+        208
+      ],
+      "g": [
+        331,
+        208
+      ],
+      "e1": [
+        331,
+        208
+      ]
+    }
+  },
+  {
+    "device": "iphone-17",
+    "theme": "light",
+    "version": "before",
+    "cold": {
+      "paintMs": 794.8999999999651,
+      "resources": 7,
+      "hits": 0,
+      "wire": 69836,
+      "rgba": 4561920
+    },
+    "warm": {
+      "paintMs": 327.9000000000233,
+      "resources": 7,
+      "hits": 7,
+      "wire": 0,
+      "rgba": 4561920
+    },
+    "frames": 16.699999999999818,
+    "slowFrames": 0,
+    "jsHeap": 18109228,
+    "cards": {
+      "b1": [
+        370,
+        232
+      ],
+      "g": [
+        370,
+        232
+      ],
+      "e1": [
+        370,
+        232
+      ]
+    }
+  },
+  {
+    "device": "iphone-17",
+    "theme": "light",
+    "version": "after",
+    "cold": {
+      "paintMs": 697.2000000000116,
+      "resources": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "paintMs": 345.1000000000349,
+      "resources": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "frames": 16.699999999999818,
+    "slowFrames": 0,
+    "jsHeap": 18104120,
+    "cards": {
+      "b1": [
+        370,
+        232
+      ],
+      "g": [
+        370,
+        232
+      ],
+      "e1": [
+        370,
+        232
+      ]
+    }
+  },
+  {
+    "device": "iphone-17",
+    "theme": "dark",
+    "version": "before",
+    "cold": {
+      "paintMs": 722.6000000000349,
+      "resources": 7,
+      "hits": 0,
+      "wire": 69836,
+      "rgba": 4561920
+    },
+    "warm": {
+      "paintMs": 344.70000000001164,
+      "resources": 7,
+      "hits": 7,
+      "wire": 0,
+      "rgba": 4561920
+    },
+    "frames": 16.699999999999932,
+    "slowFrames": 0,
+    "jsHeap": 18343120,
+    "cards": {
+      "b1": [
+        370,
+        232
+      ],
+      "g": [
+        370,
+        232
+      ],
+      "e1": [
+        370,
+        232
+      ]
+    }
+  },
+  {
+    "device": "iphone-17",
+    "theme": "dark",
+    "version": "after",
+    "cold": {
+      "paintMs": 748.1000000000349,
+      "resources": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6388992
+    },
+    "warm": {
+      "paintMs": 311.0999999999767,
+      "resources": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "frames": 16.699999999999932,
+    "slowFrames": 0,
+    "jsHeap": 18381188,
+    "cards": {
+      "b1": [
+        370,
+        232
+      ],
+      "g": [
+        370,
+        232
+      ],
+      "e1": [
+        370,
+        232
+      ]
+    }
+  }
+]
