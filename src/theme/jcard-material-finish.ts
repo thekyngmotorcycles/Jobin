@@ -1,6 +1,8 @@
 /** Optical parameters shared by the prerenderer, the catalog and the live card. */
 export const JCARD_MATERIAL_METRICS={radius:11,depth:3,bevel:1.5,portraitBevel:.8,portraitDepth:.7} as const;
 
+export const JCARD_PERFORATION_CLEAR="transparent";
+
 type Pigment={base:string;ink:string;line:string};
 type Optics={
  family:"paper"|"plastic"|"metal";

@@ -1,6 +1,7 @@
+import {perforationSources} from "../theme/jcard-perforation-assets";
 import {useIsFocused} from "@react-navigation/native";
 import {JCardFaceBevel,JCardMaterialColumns,JCardMaterialMark,JCardMaterialText,JCardPortraitSupport,JCardTextFinish} from "./JCardMaterialDetails";
-import {cardMaterial,JCARD_MATERIAL_METRICS} from "../theme/jcard-material-finish";
+import {cardMaterial,JCARD_MATERIAL_METRICS,JCARD_PERFORATION_CLEAR} from "../theme/jcard-material-finish";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {presentJCardContact} from "../lib/jcard-save-contact";
 import {BusinessCard3D,CardFlipInteractionContext} from "./BusinessCard3D";
@@ -178,8 +179,9 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
         </View>;
   const material=cardMaterial(appearance);
   const profileRadius=profilePortrait?.faceRadius;
-  return <JCardTextFinish.Provider value={appearance}><View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setArtSize(prev=>prev.width===width&&prev.height===height?prev:{width,height});}} style={[s.panel, { flex:1, padding:0, gap:0, borderRadius:profileRadius??(material?JCARD_MATERIAL_METRICS.radius:28), borderColor:finish.line, backgroundColor:finish.start, overflow:"hidden", ...(material||paperMaterial(appearance)?{borderWidth:0}: {}) }]}>
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 400 650" preserveAspectRatio="none" accessible={false} pointerEvents="none">
+  const perforated=!!profilePortrait&&!!perforationSources(appearance,engraving,"personal");
+  return <JCardTextFinish.Provider value={appearance}><View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setArtSize(prev=>prev.width===width&&prev.height===height?prev:{width,height});}} style={[s.panel, { flex:1, padding:0, gap:0, borderRadius:profileRadius??(material?JCARD_MATERIAL_METRICS.radius:28), borderColor:finish.line, backgroundColor:perforated?JCARD_PERFORATION_CLEAR:finish.start, overflow:"hidden", ...(material||paperMaterial(appearance)?{borderWidth:0}: {}) }]}>
+    {!perforated&&<Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 400 650" preserveAspectRatio="none" accessible={false} pointerEvents="none">
       <Defs><LinearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
         <Stop offset="0%" stopColor={finish.start}/><Stop offset="100%" stopColor={finish.end}/>
       </LinearGradient><LinearGradient id={shineId} x1="0%" y1="0%" x2="100%" y2="100%"><Stop offset="0%" stopColor={finish.start} stopOpacity="0.34"/><Stop offset="34%" stopColor={finish.start} stopOpacity="0"/><Stop offset="70%" stopColor={finish.end} stopOpacity="0.08"/><Stop offset="100%" stopColor={finish.end} stopOpacity="0.26"/></LinearGradient></Defs>
@@ -190,7 +192,7 @@ function CardFace({ card, theme, appearance="original", expanded = false, onEdit
       {showDecorativeCurves&&JCARD_LEFT_CURVES.map(({d,index:i})=><Path key={"left"+i} d={d} stroke={embossInk} strokeOpacity={embossStrength+(i%3)*0.018} strokeWidth={i%4===0?1.35:0.75} fill="none"/>)}
       {showDecorativeCurves&&JCARD_BOTTOM_CURVES.map(({d,index:i})=><Path key={"bottom"+i} d={d} stroke={embossInk} strokeOpacity={embossStrength+(i%4)*0.018} strokeWidth={i%5===0?1.45:0.75} fill="none"/>)}
       {showDecorativeCurves&&<Path d="M-20 420 C105 250 225 300 420 95" stroke={embossInk} strokeOpacity={embossStrength*0.7} strokeWidth="2" fill="none"/>}
-    </Svg>
+    </Svg>}
     {premium&&artSize.width>0&&<View pointerEvents="none" style={StyleSheet.absoluteFill}><JCardPremiumTexture id={appearance} width={artSize.width} height={artSize.height} detail active={materialActive} engraving={profilePortrait?engraving:undefined} side="personal"/></View>}
     {appearance==="original"&&artSize.width>0&&<JCardMetalSurface {...artSize} radius={profileRadius??JCARD_MATERIAL_METRICS.radius} light={theme==="light"}/>}
     {theme==="light"&&appearance==="original"&&<JobeenHoneycomb color={jobeen.bizBorder} compact={artSize.width>0&&artSize.width<360}/> }
@@ -426,8 +428,9 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
  </View>;
  const material=cardMaterial(appearance);
  const profileRadius=profilePortrait?.faceRadius;
+ const perforated=!!profilePortrait&&!!perforationSources(appearance,engraving,"business");
  const topRadius=profileRadius??(material?JCARD_MATERIAL_METRICS.radius:26);
- return <JCardTextFinish.Provider value={appearance}><View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setArtSize(prev=>prev.width===width&&prev.height===height?prev:{width,height});}} style={{flex:1,borderRadius:profileRadius??(material?JCARD_MATERIAL_METRICS.radius:30),backgroundColor:finish.start,overflow:"hidden"}}>
+ return <JCardTextFinish.Provider value={appearance}><View onLayout={e=>{const {width,height}=e.nativeEvent.layout;setArtSize(prev=>prev.width===width&&prev.height===height?prev:{width,height});}} style={{flex:1,borderRadius:profileRadius??(material?JCARD_MATERIAL_METRICS.radius:30),backgroundColor:perforated?JCARD_PERFORATION_CLEAR:finish.start,overflow:"hidden"}}>
   <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 400 650" preserveAspectRatio="none" pointerEvents="none">
    {showDecorativeCurves&&JCARD_LEFT_CURVES.map(({d,index:i})=><Path key={"left"+i} d={d} stroke={finish.text} strokeOpacity={0.12+(i%3)*0.018} strokeWidth={0.8} fill="none"/>)}
    {showDecorativeCurves&&JCARD_BOTTOM_CURVES.map(({d,index:i})=><Path key={"bottom"+i} d={d} stroke={finish.text} strokeOpacity={0.13+(i%4)*0.018} strokeWidth={0.8} fill="none"/>)}
@@ -435,7 +438,7 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
   </Svg>
 
   <View style={{flex:1,paddingHorizontal:0,paddingTop:0,paddingBottom:0,gap:0}}>
-   <View style={{flex:1,marginTop:0,borderTopLeftRadius:topRadius,borderTopRightRadius:topRadius,backgroundColor:finish.start,overflow:"hidden",paddingHorizontal:profilePadding,paddingTop:profilePortrait?0:theme==="light"?14:16,paddingBottom:profilePortrait?0:theme==="light"?8:9,gap:theme==="light"?3:5,zIndex:2}}>
+   <View style={{flex:1,marginTop:0,borderTopLeftRadius:topRadius,borderTopRightRadius:topRadius,backgroundColor:perforated?JCARD_PERFORATION_CLEAR:finish.start,overflow:"hidden",paddingHorizontal:profilePadding,paddingTop:profilePortrait?0:theme==="light"?14:16,paddingBottom:profilePortrait?0:theme==="light"?8:9,gap:theme==="light"?3:5,zIndex:2}}>
    {premium&&artSize.width>0&&<View pointerEvents="none" style={StyleSheet.absoluteFill}><JCardPremiumTexture id={appearance} width={artSize.width} height={artSize.height} detail active={materialActive} engraving={profilePortrait?engraving:undefined} side="business"/></View>}
    {material&&appearance!=="original"&&<JCardFaceBevel id={appearance} radius={profileRadius}/>}
    {appearance==="original"&&artSize.width>0&&<JCardMetalSurface {...artSize} radius={profileRadius??JCARD_MATERIAL_METRICS.radius} light={theme==="light"}/>}
@@ -578,6 +581,8 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
   <View style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth,alignSelf:"center"}}>
    <BusinessCard3D height={cardHeight} faceRadius={profilePortrait?surface.radius:undefined} topInset={previewOnly?0:profilePortrait?.height??0} enabled={canFlip} initialSide={back?"business":"personal"} side={back?"business":"personal"}
      cardWidth={surface.width} frontPaper={(showOwnerActions||visibility.personal_enabled)&&(!previewOnly||!back)?jcardPhysicalMaterial(frontAppearance,cardTheme,profilePortrait?.cardWidth):undefined} backPaper={(showOwnerActions||visibility.business_enabled)&&(!previewOnly||back)?jcardPhysicalMaterial(backAppearance,cardTheme,profilePortrait?.cardWidth):undefined}
+     frontBackplate={profilePortrait?perforationSources(frontAppearance,previewEngraving??engravings?.personal,"personal")?.backing:undefined}
+     backBackplate={profilePortrait?perforationSources(backAppearance,previewEngraving??engravings?.business,"business")?.backing:undefined}
      onSideChange={side=>{if(selectedSide===undefined)setLocalBack(side==="business");else onActiveSideChange?.(side);}} shadowColor={jcardCommon.cardShadowColor}
      front={(showOwnerActions||visibility.personal_enabled)?<CardFace card={card} theme={cardTheme} profilePortrait={profilePortrait} showExperience={!profilePortrait||showExperience} appearance={frontAppearance} engraving={previewEngraving??engravings?.personal} materialActive={focused&&!back} contact={contact} employerLink={employerLink} onEdit={()=>router.push("/professional")} onEditPhoto={showOwnerActions?onEditPersonalPhoto:undefined} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?savePersonal:undefined)):undefined} onShare={!showOwnerActions?()=>void share("personal"):undefined}/>:null}
      back={<View style={{height:cardHeight}}>{(showOwnerActions||visibility.business_enabled)&&<BusinessFace card={card} theme={cardTheme} appearance={backAppearance} engraving={previewEngraving??engravings?.business} materialActive={focused&&back} contact={contact} onSaveContact={!profilePortrait&&!showOwnerActions?(onDemoSaveContact??(ownerId?saveBusiness:undefined)):undefined} onShare={!showOwnerActions?()=>void share("business"):undefined} canEditMedia={showOwnerActions&&!!onEditBusinessMedia} onEditMedia={onEditBusinessMedia} visibility={visibility} profilePortrait={profilePortrait} previewOnly={previewOnly} logoMemoryScope={portraitMemory}

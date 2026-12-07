@@ -11,6 +11,7 @@ export const conductors = {
 
 const shaderSource = `
 uniform shader cutMap;
+uniform shader faceMap;
 uniform float2 size;
 uniform float3 eta;
 uniform float3 extinction;
@@ -19,6 +20,7 @@ uniform float exposure;
 uniform float angle;
 uniform float seed;
 uniform float engraved;
+uniform float3 edgeColor;
 
 const float PI = 3.14159265;
 const float ASPECT = 370. / 232.;
@@ -116,6 +118,9 @@ float3 encodeSrgb(float3 linear) {
 
 half4 main(float2 point) {
  float4 cut = cutMap.eval(point);
+ // B1 and G remain sparse overlays. E1 replaces the surface and backplate.
+ if (engraved>=4.5) return half4(edgeColor*(1.-cut.r),1.-cut.r);
+ if (engraved>=3.5 && cut.r<=0.) return faceMap.eval(point);
  if (engraved>.5 && cut.r<=0.) return half4(0.);
  float2 uv = point/size;
  float2 card = (uv-.5)*float2(ASPECT,1.);
@@ -131,20 +136,51 @@ half4 main(float2 point) {
  float height=0.;
  float ambientVisibility=1.;
  float keyVisibility=1.;
+ float coverage=engraved>.5?cut.r:1.;
  float2 alpha=roughness*(1.+.36*warp.x+.23*machined.x);
- if (engraved>.5) {
+ if (engraved>1.5 && engraved<2.5) {
+  // Laser oxidation changes the surface optics without displacing the metal.
+  alpha=mix(alpha*1.65,float2(.24,.32),.38);
+  slope*=.68;
+ } else if (engraved>=3.5) {
+  // A ray must pass both ends of the opening. A ray blocked by the far rim
+  // sees a metal wall whose normal comes from the distance field of the SVG.
+  const float thickness=4./232.;
+  float2 ray=(card-float2(.05,.08))/2.2;
+  float2 exitPoint=point+ray*thickness*size/float2(ASPECT,1.);
+  float exitCoverage=cutMap.eval(exitPoint).r;
+  coverage=1.-cut.r*exitCoverage;
+  if(coverage<=0.) return half4(0.);
+  float2 inward=float2(cutMap.eval(point+float2(1.,0.)).g-cutMap.eval(point-float2(1.,0.)).g,
+    cutMap.eval(point+float2(0.,1.)).g-cutMap.eval(point-float2(0.,1.)).g);
+  float2 wallNormal=inward/max(length(inward),.001);
+  float wall=smoothstep(.07,.76,cut.g);
+  height=-thickness*min(.83,cut.g*1.9);
+  slope=mix(slope,-wallNormal*(.90+3.1*wall),smoothstep(.02,.8,cut.r));
+  alpha=mix(alpha,float2(.18,.24),cut.r);
+  ambientVisibility=1.-cut.r*(.33+.40*wall);
+  keyVisibility=1.-cut.r*.56*wall;
+ } else if (engraved>.5) {
   // G contains the recessed height field, B the local wall profile.
-  const float depth=.0045;
+  float deep=step(2.5,engraved);
+  float depth=mix(.0045,.0095,deep);
   float left=cutMap.eval(point-float2(1.,0.)).g, right=cutMap.eval(point+float2(1.,0.)).g;
   float up=cutMap.eval(point-float2(0.,1.)).g, down=cutMap.eval(point+float2(0.,1.)).g;
   float2 wallSlope=-depth*.5*float2((right-left)*size.x/ASPECT,(down-up)*size.y);
   height=-depth*cut.g;
   slope=slope*.55+wallSlope;
   alpha=mix(alpha*float2(1.46,1.25),float2(.16,.20),cut.b);
-  float ahead=cutMap.eval(point+float2(-3.,-4.)).g;
+  float ahead=cutMap.eval(point+mix(float2(-3.,-4.),float2(-5.,-8.),deep)).g;
   float horizon=smoothstep(.17,.66,cut.g-ahead);
   keyVisibility=1.-.75*horizon;
   ambientVisibility=1.-.53*cut.g-.18*horizon;
+  if(deep>.5){
+   float nearSky=(cutMap.eval(point+float2(7.,0.)).g+cutMap.eval(point-float2(7.,0.)).g
+    +cutMap.eval(point+float2(0.,7.)).g+cutMap.eval(point-float2(0.,7.)).g)*.25;
+   float edgeBlock=max(0.,cut.g-nearSky);
+   ambientVisibility=max(.13,ambientVisibility-.42*edgeBlock);
+   alpha=mix(alpha*1.10,float2(.13,.19),cut.b);
+  }
  }
  float3 position=float3(card,height);
  float3 normal=normalize(float3(-slope,1.));
@@ -156,34 +192,55 @@ half4 main(float2 point) {
  float3 reflection=reflect(-toCamera,normal);
  float3 linear=ambientVisibility*studioEnvironment(reflection,alpha.y)*conductorFresnel(clamp(view.z,0.,1.))
   + keyVisibility*softboxes(position,view,tangent,bitangent,normal,alpha);
+ if(engraved>1.5&&engraved<2.5){
+  // Absorption of an effective thin oxide film. Preserve the conductor and
+  // its lighting response while the marked area broadens and attenuates peaks.
+  float oxide=.69+.12*warp.x+.08*machined.x;
+  linear*=oxide*float3(1.01,.92,.84);
+ }
  // Exposure and a smooth shoulder in linear light preserve local contrast.
  float3 encoded=encodeSrgb(1.-exp(-linear*exposure));
- float coverage=engraved>.5?cut.r:1.;
+ if(engraved>=3.5){
+  float uncut=1.-cut.r, wallCoverage=coverage-uncut;
+  return half4(faceMap.eval(point).rgb*uncut+encoded*wallCoverage,coverage);
+ }
  return half4(encoded*coverage,coverage);
 }
 `;
 
+const techniques={b1:2,g:3,e1:4,backing:5};
 export function makePbrRenderer(skia) {
  const effect=skia.RuntimeEffect.Make(shaderSource, error=>{throw Error(error);});
  if (!effect) throw Error("Skia could not compile the conductor shader");
  const empty=skia.Shader.MakeColor(skia.Color(0,0,0,1),skia.ColorSpace.SRGB);
  return {
-  render(material,width,height,map) {
+  render(material,width,height,map,technique,face,edgeColor=[0,0,0]) {
    const {eta,extinction,roughness,exposure,angle,seed}=material;
    const sampled=map?.image.makeShaderOptions(skia.TileMode.Clamp,skia.TileMode.Clamp,skia.FilterMode.Nearest,skia.MipmapMode.None);
+   const faceShader=face?.makeShaderOptions(skia.TileMode.Clamp,skia.TileMode.Clamp,skia.FilterMode.Linear,skia.MipmapMode.None,
+    skia.Matrix.scaled(width/face.width(),height/face.height()));
    const shader=effect.makeShaderWithChildren(
-    [width,height,...eta,...extinction,...roughness,exposure,angle,seed,map?1:0],[sampled??empty]);
+    [width,height,...eta,...extinction,...roughness,exposure,angle,seed,techniques[technique]??(map?1:0),...edgeColor],[sampled??empty,faceShader??empty]);
    const surface=skia.MakeSurface(width,height);
    if (!surface) {
     shader.delete();
     sampled?.delete();
+    faceShader?.delete();
     throw Error("Skia could not allocate the conductor surface");
    }
    const paint=new skia.Paint();
    try {
     paint.setShader(shader);
     const canvas=surface.getCanvas();
-    if(map){
+    if(technique==="backing")canvas.drawPaint(paint);
+    else if(face){
+     paint.setShader(null);
+     canvas.drawImageRectOptions(face,skia.XYWHRect(0,0,face.width(),face.height()),skia.XYWHRect(0,0,width,height),
+      skia.FilterMode.Linear,skia.MipmapMode.None,paint);
+     paint.setShader(shader);
+     paint.setBlendMode(skia.BlendMode.Src);
+     for(const rectangle of map.regions)canvas.drawRect(rectangle,paint);
+    }else if(map){
      for(const rectangle of map.regions)canvas.drawRect(rectangle,paint);
     }else canvas.drawPaint(paint);
     surface.flush();
@@ -198,6 +255,7 @@ export function makePbrRenderer(skia) {
     surface.delete();
     shader.delete();
     sampled?.delete();
+    faceShader?.delete();
    }
   },
   delete() { empty.delete();effect.delete(); },
@@ -231,7 +289,7 @@ function innerDistance(coverage,width,height) {
  return distance;
 }
 
-export function makeCutMap(skia,coveragePng,detailsPng,width,height) {
+export function makeCutMap(skia,coveragePng,detailsPng,width,height,technique) {
  const format={width,height,colorType:skia.ColorType.RGBA_8888,
   alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB};
  function read(png) {
@@ -272,7 +330,7 @@ export function makeCutMap(skia,coveragePng,detailsPng,width,height) {
   const tone=(.2126*detail[offset]+.7152*detail[offset+1]+.0722*detail[offset+2])/255;
   const normalizedDepth=profile*(.78+.20*(1-tone))+.14*coverage[i]/255*(1-profile);
   rgba[offset]=coverage[i];
-  rgba[offset+1]=Math.round(255*normalizedDepth);
+  rgba[offset+1]=Math.round(255*(technique==="e1"?Math.min(1,distance[i]/8):normalizedDepth));
   rgba[offset+2]=Math.round(255*4*t*(1-t));
   rgba[offset+3]=255;
  }

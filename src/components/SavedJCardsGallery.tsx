@@ -1,3 +1,4 @@
+import {perforationSources} from "../theme/jcard-perforation-assets";
 import {JCARD_MATERIAL_METRICS} from "../theme/jcard-material-finish";
 import {JCardMaterialText,JCardMaterialMark,JCardTextFinish} from "./JCardMaterialDetails";
 import {Ionicons} from "@expo/vector-icons";
@@ -272,7 +273,7 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
   const art=jcardArtTokens(theme);
   const chosen=available&&item.backgroundId&&item.backgroundId!=="original"?getPremiumBackground(item.backgroundId):null;
   const finish=available?item.backgroundId??"original":undefined;
-  const headerFill=available?(chosen?.base??(item.side==="business"?art.biz:art.surface)):colors.surface;
+  const headerFill=available?(chosen&&item.backgroundId&&perforationSources(item.backgroundId,item.engraving,item.side)?themeColors.transparent:chosen?.base??(item.side==="business"?art.biz:art.surface)):colors.surface;
   const headerInk=available?(chosen?.ink??art.ink):colors.ink,headerMuted=available?(chosen?.ink??(item.side==="business"?art.textSoft:art.ink2)):colors.ink2;
   const secondary=colors.ink2;
    const photo=expanded?60:40,{exposed:strip,overlap}=walletStackMetrics(fontScale,height);

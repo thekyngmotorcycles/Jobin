@@ -237,3 +237,34 @@ test("Offline conductor shader turns an exact mask into a recessed surface with 
   }finally{result.delete();}
  }finally{renderer.delete();cut.image.delete();}
 });
+
+test("Pilot perforations open both the conductor and the backing at the approved SVG coordinates",async()=>{
+ const {default:initialize}=await import("canvaskit-wasm");
+ const skia=await initialize();
+ const catalog=path("assets/jcard/engravings/catalog.svg");
+ for(const side of ["personal","business"]){
+  const group=catalog.split('id="e1-'+side+'"')[1].split("</g>")[0];
+  const centers=[...group.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)];
+  assert.ok(centers.length>=30);
+  for(const {id} of JCARD_BACKGROUND_GROUPS[2].items)for(const [tier,width,height] of [
+   ["full",864,544],["preview",288,181],["backing",432,272],
+  ] as const){
+   const file=`assets/jcard/engravings/${id}-e1-${side}-p1-${tier}.webp`;
+   const image=skia.MakeImageFromEncoded(readFileSync(file));
+   assert.ok(image,file);
+   try{
+    assert.equal(image.width(),width);
+    assert.equal(image.height(),height);
+    const pixels=image.readPixels(0,0,{width,height,alphaType:skia.AlphaType.Unpremul,colorType:skia.ColorType.RGBA_8888,colorSpace:skia.ColorSpace.SRGB});
+    assert.ok(pixels instanceof Uint8Array);
+    const alpha=(x:number,y:number)=>pixels[(y*width+x)*4+3];
+    for(const [,cx,cy] of centers){
+     const x=Math.floor((Number(cx)-8)*width/324),y=Math.floor((Number(cy)-6)*height/204.3);
+     const minimum=Math.min(alpha(x,y),alpha(x-1,y),alpha(x,y+1),alpha(x-1,y+1));
+     assert.ok(minimum<=(tier==="preview"?68:8),`${file} at ${cx},${cy}: ${minimum}`);
+    }
+    assert.equal(alpha(width>>1,height>>1),255,`${file} keeps the center solid`);
+   }finally{image.delete();}
+  }
+ }
+});

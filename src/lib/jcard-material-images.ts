@@ -1,7 +1,6 @@
 import {Image,type ImageRef} from "expo-image";
 import {AppState,Platform} from "react-native";
 import {materialSurfaceVersion,type JCardRenderedMaterial} from "../theme/jcard-material-finish";
-import {materialSources} from "../theme/jcard-material-assets";
 import {createMaterialCache,createMaterialDecodeQueue,materialDetailKey} from "./jcard-material-cache";
 
 export function scheduleMaterialIdle(run:()=>void){
@@ -23,17 +22,20 @@ if(Platform.OS!=="web"){
  });
 }
 
-export function readMaterialTexture(id:JCardRenderedMaterial){
- return cache.read(materialDetailKey(id,materialSurfaceVersion(id)));
+function textureKey(id:JCardRenderedMaterial,variant:string){
+ return materialDetailKey(id+variant,materialSurfaceVersion(id));
 }
-export function prepareMaterialTexture(id:JCardRenderedMaterial,onReady:(image:ImageRef)=>void){
- const key=materialDetailKey(id,materialSurfaceVersion(id));
+export function readMaterialTexture(id:JCardRenderedMaterial,variant:string){
+ return cache.read(textureKey(id,variant));
+}
+export function prepareMaterialTexture(id:JCardRenderedMaterial,variant:string,source:number,onReady:(image:ImageRef)=>void){
+ const key=textureKey(id,variant);
  return queue.request(key,async()=>{
   const old=cache.read(key);
   if(old)return old;
   if(AppState.currentState==="background")throw Error("Material request expired");
   const revision=memoryRevision;
-  const image=await Image.loadAsync(materialSources[id].full);
+  const image=await Image.loadAsync(source);
   if(queue.hasConsumers(key)&&revision===memoryRevision)cache.retain(key,image,image.width*image.height*4);
   return image;
  },onReady);
