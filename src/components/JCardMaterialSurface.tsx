@@ -16,26 +16,37 @@ function Surface({id,width,height,detail=false,active=true,priority="normal",eng
  const {base}=jcardMaterialFinishes[id];
  const sources=materialSources[id];
  const perforation=perforationSources(id,engraving,side);
- const variant=perforation?":e1-p1-"+side:"";
+ const variant=perforation?":e1-p2-"+side:"";
  const detailAsset=perforation?.full??sources.full;
  const previewAsset=perforation?.preview??sources.preview;
  const overlay=engraving==="none"||perforation?undefined:engravingSources[id]?.[engraving]?.[side];
  const [decoded,setDecoded]=useState<ImageRef>();
  const [webDetail,setWebDetail]=useState(()=>Platform.OS==="web"&&warmWebMaterials.has(detailAsset));
  const [detailDisplayed,setDetailDisplayed]=useState(false);
+ const [detailFailed,setDetailFailed]=useState(false);
  const full=materialPresentation(width,height,detail,PixelRatio.get())==="full";
  const nativeTexture=full&&Platform.OS!=="web"?(decoded??readMaterialTexture(id,variant)):undefined;
  useEffect(()=>{
-  if(!full||!active||nativeTexture||webDetail)return;
+  if(!full||!active||nativeTexture||webDetail||detailFailed)return;
   if(Platform.OS!=="web")return prepareMaterialTexture(id,variant,detailAsset,setDecoded);
   // The browser reuses the same immutable URL. No JS-held blob or extra copy.
   return scheduleMaterialIdle(()=>setWebDetail(true));
- },[id,variant,detailAsset,full,active,nativeTexture,webDetail]);
+ },[id,variant,detailAsset,full,active,nativeTexture,webDetail,detailFailed]);
  const fullSource=nativeTexture??(full&&webDetail?detailAsset:undefined);
- return <View testID={"jcard-material-"+id} pointerEvents="none" accessible={false} style={{width,height,backgroundColor:perforation?JCARD_PERFORATION_CLEAR:base,overflow:"hidden"}}>
-  {(!fullSource||!detailDisplayed)&&<Image testID={perforation?"jcard-engraving-e1":undefined} source={previewAsset} placeholder={perforation?undefined:sources.placeholder} placeholderContentFit="fill" priority={priority} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} style={StyleSheet.absoluteFill}/>}
+ if(perforation){
+  // Alpha from the preview and detail must not be composited twice along a bore.
+  const detailSource=detailFailed?undefined:fullSource;
+  return <View testID={"jcard-material-"+id} pointerEvents="none" accessible={false}
+    style={{width,height,backgroundColor:JCARD_PERFORATION_CLEAR,overflow:"hidden"}}>
+    <Image source={detailSource??previewAsset} testID="jcard-engraving-e1" contentFit="fill" cachePolicy="memory-disk"
+      priority={priority} transition={0} accessible={false} style={StyleSheet.absoluteFill}
+      onDisplay={()=>{if(detailSource&&Platform.OS==="web")warmWebMaterials.add(detailAsset);}}
+      onError={()=>{if(detailSource)setDetailFailed(true);}}/>
+  </View>;
+ }
+ return <View testID={"jcard-material-"+id} pointerEvents="none" accessible={false} style={{width,height,backgroundColor:base,overflow:"hidden"}}>
+  {(!fullSource||!detailDisplayed)&&<Image source={previewAsset} placeholder={sources.placeholder} placeholderContentFit="fill" priority={priority} contentFit="fill" cachePolicy="memory-disk" transition={0} accessible={false} style={StyleSheet.absoluteFill}/>}
   {fullSource&&<Image source={fullSource} contentFit="fill" cachePolicy="memory-disk" transition={0}
-   testID={perforation?"jcard-engraving-e1":undefined}
    onDisplay={()=>{if(Platform.OS==="web")warmWebMaterials.add(detailAsset);setDetailDisplayed(true);}} onError={()=>setDetailDisplayed(false)} accessible={false} style={StyleSheet.absoluteFill}/>}
   {overlay&&<Image key={overlay} testID={"jcard-engraving-"+engraving} source={overlay} contentFit="contain" cachePolicy="memory-disk"
    priority={priority} transition={0} accessible={false} style={StyleSheet.absoluteFill}/>}

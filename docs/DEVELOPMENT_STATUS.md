@@ -1,5 +1,34 @@
 # Jobin — registro central de desarrollo
 
+## Material Engine — corrección óptica de B1, G y E1 (2026-12-07)
+
+Candidato en `fix/jcard-engraving-optical-depth` sobre `development` `7ff4e98`. Las capturas Android del propietario motivaron la corrección. B1 simplificaba la respuesta a un teñido uniforme suavizado. G tomaba profundidad del tono del SVG y fundía las paredes de los polígonos que se tocaban. E1 ya tenía alfa real, pero mostraba un labio estrecho sobre el fondo claro y la salida giraba pegada a la entrada.
+
+- B1 usa dosis del láser para cambiar la rugosidad anisotrópica y la absorción del óxido dentro del trazado. El campo de altura permanece plano y el borde de baja energía retiene cepillado.
+- G deriva la altura de cada polígono aprobado. El fondo sólido conserva una textura de mecanizado propia. Las normales, los reflejos rasantes y las muestras de visibilidad respecto a las fuentes del estudio y a las paredes determinan las diferencias de luz.
+- E1 usa el mismo espesor en el prerender y el giro existente. El avellanado deja el centro abierto y la salida se desplaza durante el giro. Cerca del canto se cierra ópticamente la abertura para evitar que aparezca por error la perforación contigua. El cliente muestra una sola resolución de la cara perforada a la vez.
+
+La geometría del catálogo queda separada de la respuesta óptica del conductor. Esto permite reutilizar la geometría con un material distinto cuando se apruebe su óptica. Este candidato activa la corrección en los seis metales existentes. Los archivos de los otros siete grabados, la composición de 370:232 y el límite nativo de 10 MiB se conservan. Android usa la misma textura WebP y el decodificador de `expo-image` admite ARGB8888. La evidencia Android disponible corresponde al #257. Los resultados del candidato corresponden a Chromium a DPR 2 con el iframe y las medidas del multivisor, perfiles ficticios y los componentes reales.
+
+[Jelly 2](validation/jcard-optical-correction/jelly.webp) · [Galaxy S22](validation/jcard-optical-correction/galaxy.webp) · [iPhone 17](validation/jcard-optical-correction/iphone.webp) · [Metales en tema claro](validation/jcard-optical-correction/metales-light.webp) · [Metales en tema oscuro](validation/jcard-optical-correction/metales-dark.webp) · [Ampliaciones](validation/jcard-optical-correction/ampliaciones.webp) · [Fondo y giro E1](validation/jcard-optical-correction/e1-fondo-y-giro.webp)
+
+En la misma ventana de píxeles de los agujeros superiores de E1, el candidato mostró 551 píxeles del color exacto del fondo verde de frente, 232 durante el arrastre a 29° y 591 al llegar al reverso. El #257 mostró 718, 812 y 759. La reducción durante el giro corresponde al solapamiento de la entrada y la salida. No se usa renderizado 3D continuo.
+
+| Página web con tres JCards de cobre | PR #257 | Candidato |
+| --- | ---: | ---: |
+| Mediana de carga fría | 735 ms | 754 ms |
+| Mediana al recargar | 374 ms | 338 ms |
+| Transferencia fría de gráficos | 102 738 B | 104 492 B |
+| Aciertos de caché al recargar | 54/54 | 54/54 |
+| RGBA estimado máximo de las imágenes presentes | 5,89 MiB | 5,89 MiB |
+| Mediana del heap JavaScript según CDP | 20,28 MiB | 20,00 MiB |
+| Intervalo mediano al desplazar | 16,7 ms | 16,7 ms |
+| Intervalos por encima de 25 ms | 0/270 | 0/270 |
+
+Misma prueba local en el marco del multivisor para ambas revisiones, en tres tamaños y ambos temas. Los tiempos se miden hasta la decodificación y dos fotogramas. El conteo de caché incluye las nueve entradas gráficas de cada recarga. La estimación de RGBA cubre las imágenes distintas presentes en el DOM y no mide la memoria nativa ni la GPU. [Datos de las doce mediciones](validation/jcard-optical-correction/mediciones.json)
+
+Pendiente de aprobación visual y revisión del candidato en Android real. Integración y OTA requieren autorización del propietario.
+
 ## Material Engine — piloto de grabados físicos (2026-12-07)
 
 PENDIENTE DE INTEGRACIÓN. Rama `feat/jcard-physical-engraving-pilot` desde `development` `5bd3464` (#255). B1 cambia la respuesta óptica con un marcado láser superficial. G usa un fondo sólido, un bisel calculado sobre la silueta aprobada y oclusión local. E1 usa una cara perforada y un respaldo perforado registrados al mismo origen. La pared interior se prerenderiza desde una vista de referencia. El canto inferior conserva su espesor. Los SVG, las letras, las dimensiones y los otros siete grabados conservan su implementación.

@@ -177,7 +177,7 @@ function renderPerforation(id,key,map,width,height,directory){
  const base=skia.MakeImageFromEncoded(readFileSync(new URL(`v${materialSurfaceVersion(id)}-${id}-full.webp`,outputDir)));
  if(!base)throw Error("Missing conductor surface for "+id);
  try{
-  const prefix=`${id}-${key}-p1`;
+  const prefix=`${id}-${key}-p2`;
   const surface=renderer.render(conductors[id],width,height,map,"e1",base);
   const backing=renderer.render(conductors[id],width,height,map,"backing",undefined,rgb(jcardMaterialFinishes[id].line));
   webp(surface,94,fileURLToPath(new URL(prefix+"-full.webp",directory)));
@@ -194,7 +194,7 @@ function writePerforationBindings(metals,groups){
  for(const id of metals){
   source.push(` "${id}":{`);
   for(const side of ["personal","business"]){
-   const prefix=`${id}-${groups["e1-"+side]}-p1`;
+   const prefix=`${id}-${groups["e1-"+side]}-p2`;
    const variants=["preview","full","backing"].map(tier=>`${tier}:require("../../assets/jcard/engravings/${prefix}-${tier}.webp")`);
    source.push(`  "${side}":{${variants.join(",")}},`);
   }
@@ -212,12 +212,12 @@ function renderEngravings(){
  try{
   const rasterizer=fileURLToPath(new URL("./render-jcard-engravings.py",import.meta.url));
   execFileSync("python3",[rasterizer,work,...(engraving?["--engraving",engraving]:[])],{stdio:"inherit"});
-  const {groups,width,height}=JSON.parse(readFileSync(join(work,"masks.json"),"utf8"));
+  const {groups,width,height,viewBox,hiveCells}=JSON.parse(readFileSync(join(work,"masks.json"),"utf8"));
   const directory=new URL("../assets/jcard/engravings/",import.meta.url);
   for(const key of new Set(Object.values(groups))){
    const technique=key.split("-")[0];
    const map=makeCutMap(skia,readFileSync(join(work,key+"-coverage.png")),
-    readFileSync(join(work,key+"-details.png")),width,height,technique);
+    readFileSync(join(work,key+"-details.png")),width,height,technique,{viewBox,cells:hiveCells[key]});
    try{
     for(const id of metals){
      if(technique==="e1")renderPerforation(id,key,map,width,height,directory);
@@ -226,7 +226,7 @@ function renderEngravings(){
      if(technique==="e1")continue;
      const pixels=renderer.render(conductors[id],width,height,map,technique);
      webp(pixels,94,fileURLToPath(new URL(`${id}-${key}.webp`,directory)),
-      ["-filter","Triangle","-resize","432x272!"]);
+      ["-filter",technique==="b1"||technique==="g"?"Lanczos2":"Triangle","-resize","432x272!"]);
     }
    }finally{map.image.delete();}
   }
