@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Material Engine — corrección óptica (2026-12-07)
+
+Candidato `fix/jcard-engraving-optical-depth` desde `7ff4e98`. Las capturas Android del #257 mostraron un marcado demasiado uniforme, cavidades poco legibles y perforaciones cuyo espesor no se apreciaba. La corrección mantiene los SVG y el Material Engine. B1 trabaja la respuesta del óxido, G calcula la geometría y la visibilidad de cada cavidad y E1 registra entrada y salida con paralaje durante el giro. Las capturas reales de Jobin en el multivisor, las mediciones y sus límites quedan en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Esperar la aprobación visual y la autorización de integración y OTA antes de publicar.
+
 ## Material Engine — piloto físico (2026-12-07)
 
 El piloto aprobado parte de `5bd3464` y afecta únicamente B1, G y E1. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) reúne comparativas, mediciones y límites. Esperar autorización expresa antes de integrar y validar en los teléfonos antes de ampliar técnicas.

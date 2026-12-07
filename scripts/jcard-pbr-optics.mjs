@@ -1,3 +1,5 @@
+import {JCARD_PROFILE_METAL_THICKNESS} from "../src/theme/jcard-material-finish.ts";
+
 // Effective RGB optical constants for each approved finish. The tinted and
 // coated finishes are calibrated looks, rather than measured alloy spectra.
 export const conductors = {
@@ -24,6 +26,8 @@ uniform float3 edgeColor;
 
 const float PI = 3.14159265;
 const float ASPECT = 370. / 232.;
+const float HIVE_DEPTH = 2.35 / 232.;
+const float SHEET_DEPTH = ${JCARD_PROFILE_METAL_THICKNESS}. / 232.;
 
 float hash(float2 cell) {
  cell = fract(cell * float2(.1031, .11369) + seed * .0743);
@@ -76,7 +80,24 @@ float3 surfaceAxes(float3 direction, float3 tangent, float3 bitangent, float3 no
  return float3(dot(tangent,direction),dot(bitangent,direction),dot(normal,direction));
 }
 
-float3 softboxes(float3 position, float3 view, float3 tangent, float3 bitangent, float3 normal, float2 alpha) {
+float hiveDepth(float2 point) {
+ return cutMap.eval(point).g*HIVE_DEPTH;
+}
+
+float cavityVisibility(float2 point, float depth, float3 direction) {
+ if(depth<=0.)return 1.;
+ float2 travel=direction.xy/max(direction.z,.12)*depth*size/float2(ASPECT,1.);
+ float clearance=1.;
+ for(int i=1;i<=3;++i){
+  float stepAlong=float(i)*.24;
+  float inside=depth*(1.-stepAlong)-hiveDepth(point+travel*stepAlong);
+  clearance=min(clearance,1.-smoothstep(.00028,.00145,-inside));
+ }
+ return clearance;
+}
+
+float3 softboxes(float3 position, float3 view, float3 tangent, float3 bitangent, float3 normal, float2 alpha,
+ float2 point,float occlusionDepth) {
  float3 radiance = float3(0.);
  // Midpoint quadrature over a rotated strip softbox and a gentler rim panel.
  // The cosine at the emitter and inverse squared distance convert its area to solid angle.
@@ -88,7 +109,7 @@ float3 softboxes(float3 position, float3 view, float3 tangent, float3 bitangent,
    float3 offset=key-position;
    float range=dot(offset,offset);
    float3 direction=offset*inversesqrt(range);
-   radiance += float3(1.85,1.77,1.63)*(.782/24.)*direction.z/range
+   radiance += cavityVisibility(point,occlusionDepth,direction)*float3(1.85,1.77,1.63)*(.782/24.)*direction.z/range
     * brdf(surfaceAxes(direction,tangent,bitangent,normal),view,alpha);
   }
  }
@@ -98,7 +119,7 @@ float3 softboxes(float3 position, float3 view, float3 tangent, float3 bitangent,
    float3 offset=float3(.77,.31,.75)+float3(x*.74,y*1.13,0.)-position;
    float range=dot(offset,offset);
    float3 direction=offset*inversesqrt(range);
-   radiance += float3(.55,.59,.65)*(.8362/9.)*direction.z/range
+   radiance += cavityVisibility(point,occlusionDepth,direction)*float3(.55,.59,.65)*(.8362/9.)*direction.z/range
     * brdf(surfaceAxes(direction,tangent,bitangent,normal),view,alpha);
   }
  }
@@ -119,7 +140,10 @@ float3 encodeSrgb(float3 linear) {
 half4 main(float2 point) {
  float4 cut = cutMap.eval(point);
  // B1 and G remain sparse overlays. E1 replaces the surface and backplate.
- if (engraved>=4.5) return half4(edgeColor*(1.-cut.r),1.-cut.r);
+ if (engraved>=4.5) {
+  float bore=cut.r*smoothstep(.045,.27,cut.g);
+  return half4(edgeColor*(1.-bore),1.-bore);
+ }
  if (engraved>=3.5 && cut.r<=0.) return faceMap.eval(point);
  if (engraved>.5 && cut.r<=0.) return half4(0.);
  float2 uv = point/size;
@@ -136,51 +160,73 @@ half4 main(float2 point) {
  float height=0.;
  float ambientVisibility=1.;
  float keyVisibility=1.;
+ float occlusionDepth=0.;
+ float laserDose=0.;
+ float formedWall=0.;
  float coverage=engraved>.5?cut.r:1.;
  float2 alpha=roughness*(1.+.36*warp.x+.23*machined.x);
  if (engraved>1.5 && engraved<2.5) {
-  // Laser oxidation changes the surface optics without displacing the metal.
-  alpha=mix(alpha*1.65,float2(.24,.32),.38);
-  slope*=.68;
+  // The low-energy fringe retains the original brush. In the track
+  // the pulse changes the microfacets and deposits an absorbing oxide.
+  laserDose=cut.b;
+  float3 pulse=heightNoise(card,float2(126.,155.),113.);
+  slope=slope*(1.-.32*laserDose)+pulse.yz*(.00035*laserDose);
+  alpha=mix(alpha,alpha*float2(2.35,1.64)+.028*pulse.x,laserDose);
  } else if (engraved>=3.5) {
-  // A ray must pass both ends of the opening. A ray blocked by the far rim
-  // sees a metal wall whose normal comes from the distance field of the SVG.
-  const float thickness=4./232.;
-  float2 ray=(card-float2(.05,.08))/2.2;
-  float2 exitPoint=point+ray*thickness*size/float2(ASPECT,1.);
-  float exitCoverage=cutMap.eval(exitPoint).r;
-  coverage=1.-cut.r*exitCoverage;
+  // A small countersink is carved inside the approved mouth. The inner
+  // cylindrical bore is alpha and is occluded by the exit plane on rotation.
+  // The studio camera sits slightly above the card. Even face-on, the
+  // ray clips the far wall before reaching the exit; the mouth stays exact.
+  float throatDistance=min(cut.g,cutMap.eval(point+float2(0.,1.1)).g);
+  float bore=smoothstep(.11,.37,throatDistance);
+  coverage=1.-cut.r*bore;
   if(coverage<=0.) return half4(0.);
-  float2 inward=float2(cutMap.eval(point+float2(1.,0.)).g-cutMap.eval(point-float2(1.,0.)).g,
-    cutMap.eval(point+float2(0.,1.)).g-cutMap.eval(point-float2(0.,1.)).g);
+  float2 inward=float2(cutMap.eval(point+float2(1.5,0.)).g-cutMap.eval(point-float2(1.5,0.)).g,
+    cutMap.eval(point+float2(0.,1.5)).g-cutMap.eval(point-float2(0.,1.5)).g);
   float2 wallNormal=inward/max(length(inward),.001);
-  float wall=smoothstep(.07,.76,cut.g);
-  height=-thickness*min(.83,cut.g*1.9);
-  slope=mix(slope,-wallNormal*(.90+3.1*wall),smoothstep(.02,.8,cut.r));
-  alpha=mix(alpha,float2(.18,.24),cut.r);
-  ambientVisibility=1.-cut.r*(.33+.40*wall);
-  keyVisibility=1.-cut.r*.56*wall;
+  float throat=smoothstep(.07,.36,cut.g);
+  height=-SHEET_DEPTH*(.05+.53*throat);
+  slope=mix(slope,-wallNormal*mix(.58,2.4,throat),smoothstep(.02,.85,cut.r));
+  formedWall=cut.r*(1.-throat);
+  alpha=mix(alpha,roughness*float2(1.32,1.14),cut.r);
+  ambientVisibility=mix(1.,mix(.52,.14,throat),cut.r);
+  keyVisibility=mix(1.,mix(.92,.24,throat),cut.r);
+ } else if (engraved>2.5) {
+  // Per-cell CNC profile. Height, slope and tool finish come from the
+  // polygon geometry. No pigment from the SVG is used to shade the floor.
+  occlusionDepth=hiveDepth(point);
+  height=-occlusionDepth;
+  float2 tangentRise=float2(hiveDepth(point+float2(1.,0.))-hiveDepth(point-float2(1.,0.)),
+    hiveDepth(point+float2(0.,1.))-hiveDepth(point-float2(0.,1.)));
+  float floorWeight=smoothstep(.60,.98,cut.g);
+  float3 routing=heightNoise(card,float2(82.,240.),77.);
+  slope=-.5*tangentRise*size/float2(ASPECT,1.) + slope*.22
+   + axis*routing.y*.00042 + crossAxis*routing.z*.00067;
+  formedWall=smoothstep(.17,1.2,length(tangentRise)*size.y)
+   *(1.-smoothstep(.58,.97,cut.g));
+  alpha=mix(roughness*float2(.78,.77),roughness*float2(1.95,1.43),floorWeight)
+   *(1.+.38*routing.x);
+  float ring=occlusionDepth*2.1*size.y;
+  float unblocked=0.;
+  for(int i=0;i<6;++i){
+   float azimuth=float(i)*PI/3.;
+   float neighbour=hiveDepth(point+ring*float2(cos(azimuth),sin(azimuth)));
+   unblocked+=smoothstep(.0,.005,neighbour-occlusionDepth*.54);
+  }
+  float contact=cut.b*smoothstep(.56,.97,cut.g);
+  ambientVisibility=mix(1.,.34+.40*unblocked/6.-.16*contact,smoothstep(0.,.93,cut.g));
  } else if (engraved>.5) {
-  // G contains the recessed height field, B the local wall profile.
-  float deep=step(2.5,engraved);
-  float depth=mix(.0045,.0095,deep);
+  float depth=.0045;
   float left=cutMap.eval(point-float2(1.,0.)).g, right=cutMap.eval(point+float2(1.,0.)).g;
   float up=cutMap.eval(point-float2(0.,1.)).g, down=cutMap.eval(point+float2(0.,1.)).g;
   float2 wallSlope=-depth*.5*float2((right-left)*size.x/ASPECT,(down-up)*size.y);
   height=-depth*cut.g;
   slope=slope*.55+wallSlope;
   alpha=mix(alpha*float2(1.46,1.25),float2(.16,.20),cut.b);
-  float ahead=cutMap.eval(point+mix(float2(-3.,-4.),float2(-5.,-8.),deep)).g;
+  float ahead=cutMap.eval(point+float2(-3.,-4.)).g;
   float horizon=smoothstep(.17,.66,cut.g-ahead);
   keyVisibility=1.-.75*horizon;
   ambientVisibility=1.-.53*cut.g-.18*horizon;
-  if(deep>.5){
-   float nearSky=(cutMap.eval(point+float2(7.,0.)).g+cutMap.eval(point-float2(7.,0.)).g
-    +cutMap.eval(point+float2(0.,7.)).g+cutMap.eval(point-float2(0.,7.)).g)*.25;
-   float edgeBlock=max(0.,cut.g-nearSky);
-   ambientVisibility=max(.13,ambientVisibility-.42*edgeBlock);
-   alpha=mix(alpha*1.10,float2(.13,.19),cut.b);
-  }
  }
  float3 position=float3(card,height);
  float3 normal=normalize(float3(-slope,1.));
@@ -190,13 +236,25 @@ half4 main(float2 point) {
  float3 toCamera=normalize(float3(.05,.08,2.2)-position);
  float3 view=surfaceAxes(toCamera,tangent,bitangent,normal);
  float3 reflection=reflect(-toCamera,normal);
- float3 linear=ambientVisibility*studioEnvironment(reflection,alpha.y)*conductorFresnel(clamp(view.z,0.,1.))
-  + keyVisibility*softboxes(position,view,tangent,bitangent,normal,alpha);
- if(engraved>1.5&&engraved<2.5){
-  // Absorption of an effective thin oxide film. Preserve the conductor and
-  // its lighting response while the marked area broadens and attenuates peaks.
-  float oxide=.69+.12*warp.x+.08*machined.x;
-  linear*=oxide*float3(1.01,.92,.84);
+ float3 fresnel=conductorFresnel(clamp(view.z,0.,1.));
+ float3 room=studioEnvironment(reflection,alpha.y);
+ float3 direct=softboxes(position,view,tangent,bitangent,normal,alpha,point,occlusionDepth);
+ float3 linear=ambientVisibility*room*fresnel+keyVisibility*direct;
+ if(formedWall>0.){
+  // Grazing reflected light from the pale studio wall. The exposed lip
+  // picks up a directional reflection while the lower wall loses its view.
+  float reflectedPanel=pow(max(0.,dot(reflection,normalize(float3(-.54,-.77,.32)))),mix(15.,7.,alpha.y));
+  linear+=formedWall*ambientVisibility*reflectedPanel*fresnel*float3(1.65,1.56,1.48);
+ }
+ if(laserDose>0.){
+  // Effective Beer–Lambert absorption over the incident and exiting paths.
+  // The coated dark finishes have less headroom for an absorptive track.
+  float coating=mix(.37,1.,smoothstep(.23,.83,dot(fresnel,float3(.213,.715,.072))));
+  float film=laserDose*(.58+.29*machined.x)*coating;
+  float pathLength=1.+.33/max(view.z,.35);
+  float3 absorption=float3(.80,1.05,1.27)+.15*eta;
+  linear=linear*exp(-absorption*film*pathLength)
+   + room*(.055*laserDose)*mix(float3(.75,.70,.62),fresnel,.55);
  }
  // Exposure and a smooth shoulder in linear light preserve local contrast.
  float3 encoded=encodeSrgb(1.-exp(-linear*exposure));
@@ -289,7 +347,37 @@ function innerDistance(coverage,width,height) {
  return distance;
 }
 
-export function makeCutMap(skia,coveragePng,detailsPng,width,height,technique) {
+function hiveEdges(cells,viewBox,width,height) {
+ const [x,y,boxWidth,boxHeight]=viewBox;
+ const scale=Math.min(width/boxWidth,height/boxHeight);
+ const dx=(width-boxWidth*scale)/2-x*scale;
+ const dy=(height-boxHeight*scale)/2-y*scale;
+ return cells.map(points=>points.map(([startX,startY],index)=>{
+  const [endX,endY]=points[(index+1)%points.length];
+  const length=Math.hypot(endX-startX,endY-startY);
+  return [-(endY-startY)/length,(endX-startX)/length,startX*scale+dx,startY*scale+dy];
+ }));
+}
+
+function hiveDistance(cells,x,y,outerDistance) {
+ let distance=outerDistance;
+ for(const edges of cells){
+  let cellDistance=Infinity;
+  for(const [normalX,normalY,startX,startY] of edges){
+   cellDistance=Math.min(cellDistance,(x-startX)*normalX+(y-startY)*normalY);
+  }
+  // Each pocket keeps its own shoulder where the approved outlines overlap.
+  distance=Math.min(distance,Math.abs(cellDistance+.85));
+ }
+ return distance;
+}
+
+const smoothUnit=value=>{
+ const t=Math.min(1,Math.max(0,value));
+ return t*t*(3-2*t);
+};
+
+export function makeCutMap(skia,coveragePng,detailsPng,width,height,technique,{viewBox,cells}={}) {
  const format={width,height,colorType:skia.ColorType.RGBA_8888,
   alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB};
  function read(png) {
@@ -323,15 +411,29 @@ export function makeCutMap(skia,coveragePng,detailsPng,width,height,technique) {
   }
  }
  const distance=innerDistance(coverage,width,height);
+ const pockets=cells?.length?hiveEdges(cells,viewBox,width,height):[];
  for(let i=0;i<coverage.length;i++){
   const offset=i*4;
   const t=Math.min(1,Math.max(0,(distance[i]-.40)/4.8));
   const profile=t*t*(3-2*t);
   const tone=(.2126*detail[offset]+.7152*detail[offset+1]+.0722*detail[offset+2])/255;
   const normalizedDepth=profile*(.78+.20*(1-tone))+.14*coverage[i]/255*(1-profile);
+  let heightValue=normalizedDepth, finishValue=4*t*(1-t);
+  if(technique==="b1"){
+   heightValue=0;
+   // The parallel trace in the original artwork represents the heat fringe.
+   // Its lighter source tone controls dose only, without painting that color.
+   finishValue=(.28+.72*smoothUnit((.91-tone)/.45))*(.78+.22*smoothUnit(distance[i]-1.));
+  }else if(technique==="g"){
+   const d=coverage[i]?hiveDistance(pockets,i%width+.5,Math.floor(i/width)+.5,distance[i]):0;
+   heightValue=.19*smoothUnit((d-.30)/1.65)+.81*smoothUnit((d-1.)/4.2);
+   finishValue=smoothUnit((d-2.7)/1.8)*(1-smoothUnit((d-5.2)/2.25));
+  }else if(technique==="e1"){
+   heightValue=Math.min(1,distance[i]/8);
+  }
   rgba[offset]=coverage[i];
-  rgba[offset+1]=Math.round(255*(technique==="e1"?Math.min(1,distance[i]/8):normalizedDepth));
-  rgba[offset+2]=Math.round(255*4*t*(1-t));
+  rgba[offset+1]=Math.round(255*heightValue);
+  rgba[offset+2]=Math.round(255*finishValue);
   rgba[offset+3]=255;
  }
  const image=skia.MakeImage(format,rgba,width*4);

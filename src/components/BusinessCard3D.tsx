@@ -1,11 +1,12 @@
 import {JCARD_FLIP_GLARE} from "../theme/jobeen";
 import {jcardCommon, jcardFlipShadow} from "../theme/jcard";
-import {JCARD_PAPER_DEPTH,JCARD_PAPER_PERSPECTIVE,paperEdgeProjection,type JCardPaperMaterial} from "../theme/jcard-paper-depth";
+import {JCARD_PAPER_DEPTH,JCARD_PAPER_PERSPECTIVE,paperEdgeProjection,perforationView,type JCardPaperMaterial} from "../theme/jcard-paper-depth";
+import {JCARD_PERFORATION_CLEAR} from "../theme/jcard-material-finish";
 import {createContext, useCallback, useEffect, useRef, type ReactNode} from "react";
 import {Platform, StyleSheet,View} from "react-native";
 import Svg,{Path,Circle} from "react-native-svg";
 import {Gesture, GestureDetector} from "react-native-gesture-handler";
-import Animated, {cancelAnimation, interpolate, runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming} from "react-native-reanimated";
+import Animated, {cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming,type SharedValue} from "react-native-reanimated";
 import {LinearGradient} from "expo-linear-gradient";
 import {Image} from "expo-image";
 import * as Haptics from "expo-haptics";
@@ -38,6 +39,29 @@ const SPRING={damping:22,stiffness:155,mass:0.9,overshootClamping:true};
 const DRAG_DISTANCE=230;
 function lightImpact(){
   if(Platform.OS!=="web")void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{});
+}
+
+function PerforatedBacking({source,paper,width,height,depth,top,radius,angle,previewAngle}:{
+  source:number;paper:JCardPaperMaterial;width:number;height:number;depth:number;top:number;radius:number;
+  angle:SharedValue<number>;previewAngle:SharedValue<number>;
+}){
+  const projection=useDerivedValue(()=>perforationView(angle.value+previewAngle.value,width,depth));
+  const exitStyle=useAnimatedStyle(()=>({transform:[{translateX:projection.value.exitOffset}]}));
+  const boreStyle=useAnimatedStyle(()=>({
+    backgroundColor:interpolateColor(projection.value.occlusion,[0,1],[JCARD_PERFORATION_CLEAR,paper.edge]),
+  }));
+  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants"
+    style={[styles.paperRest,{height:height+depth,top,borderRadius:radius,boxShadow:paper.shadow}]}>
+    <View style={[StyleSheet.absoluteFill,{borderRadius:radius,overflow:"hidden"}]}>
+      <Animated.View style={[{height},boreStyle]}>
+        <Animated.View style={[StyleSheet.absoluteFill,exitStyle]}>
+          <Image source={source} testID="jcard-perforated-backing" accessible={false} style={StyleSheet.absoluteFill}
+            contentFit="fill" cachePolicy="memory-disk" transition={0}/>
+        </Animated.View>
+      </Animated.View>
+      <View style={{height:depth,backgroundColor:paper.edge}}/>
+    </View>
+  </View>;
 }
 
 export function BusinessCard3D({front,back,height,enabled=true,initialSide="personal",side,onSideChange,shadowColor=jcardCommon.cardShadowColor,ghostPreview=false,topInset=0,frontPortrait,backPortrait,frontPaper,backPaper,frontBackplate,backBackplate,cardWidth=0,faceRadius}:BusinessCardProps){
@@ -169,15 +193,11 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
   function restingBackplate(paper:JCardPaperMaterial,source?:number){
     const depth=paper.depth??JCARD_PAPER_DEPTH;
     const radius=faceRadius??paper.radius??30;
+    if(source)return <PerforatedBacking source={source} paper={paper} width={cardWidth} height={height}
+      depth={depth} top={topInset} radius={radius} angle={angle} previewAngle={previewAngle}/>;
     return <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants"
-      style={[styles.paperRest,{height:source?height+depth:height,top:source?topInset:topInset+depth,
-        borderRadius:radius,backgroundColor:source?undefined:paper.edge,boxShadow:paper.shadow},paperRestStyle]}>
-      {source&&<View style={[StyleSheet.absoluteFill,{borderRadius:radius,overflow:"hidden"}]}>
-        <Image source={source} testID="jcard-perforated-backing" accessible={false} style={{width:"100%",height}}
-          contentFit="fill" cachePolicy="memory-disk" transition={0}/>
-        <View style={{height:depth,backgroundColor:paper.edge}}/>
-      </View>}
-    </Animated.View>;
+      style={[styles.paperRest,{height,top:topInset+depth,borderRadius:radius,
+        backgroundColor:paper.edge,boxShadow:paper.shadow},paperRestStyle]}/>;
   }
   return <CardFlipInteractionContext.Provider value={markInteractive}><GestureDetector gesture={gesture}>
     <Animated.View onStartShouldSetResponderCapture={()=>{interactiveTouch.current=false;return false;}} style={[styles.shell,{height:totalHeight,borderRadius:faceRadius??30},outerStyle]}>
