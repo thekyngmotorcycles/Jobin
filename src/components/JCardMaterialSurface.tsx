@@ -1,4 +1,5 @@
-import {memo,useEffect,useState} from "react";
+import {createContext,memo,useContext,useEffect,useState} from "react";
+import {Asset} from "expo-asset";
 import {PixelRatio,Platform,StyleSheet,View} from "react-native";
 import {Image,type ImageRef,type ImageProps} from "expo-image";
 import {JCARD_PERFORATION_CLEAR,jcardMaterialFinishes,type JCardRenderedMaterial} from "../theme/jcard-material-finish";
@@ -10,6 +11,13 @@ import {materialPresentation} from "../lib/jcard-material-cache";
 import {prepareMaterialTexture,readMaterialTexture,scheduleMaterialIdle} from "../lib/jcard-material-images";
 
 const warmWebMaterials=new Set<number>();
+
+// Temporary, local-only diagnostics for the full-size Appearance preview.
+export type MaterialLoadObservation={
+ id:string;engraving:string;side:JCardEngravingSide;layer:"overlay"|"perforation"|"base";
+ asset:string;hash:string;size:string;cache:string;route:string;urlMatch:string;
+};
+export const MaterialDiagnosticsContext=createContext<((observation:MaterialLoadObservation)=>void)|null>(null);
 
 type SurfaceProps={id:JCardRenderedMaterial;width:number;height:number;detail?:boolean;active?:boolean;priority?:ImageProps["priority"];engraving?:JCardEngraving;side?:JCardEngravingSide};
 function Surface({id,width,height,detail=false,active=true,priority="normal",engraving="none",side="personal"}:SurfaceProps){
@@ -33,6 +41,17 @@ function Surface({id,width,height,detail=false,active=true,priority="normal",eng
   return scheduleMaterialIdle(()=>setWebDetail(true));
  },[id,variant,detailAsset,full,active,nativeTexture,webDetail,detailFailed]);
  const fullSource=nativeTexture??(full&&webDetail?detailAsset:undefined);
+ const observe=useContext(MaterialDiagnosticsContext);
+ const report=(assetId:number,layer:MaterialLoadObservation["layer"],route:string):ImageProps["onLoad"]=>{
+  if(!observe||!detail||!active||Platform.OS!=="android")return undefined;
+  return event=>{
+   const asset=Asset.fromModule(assetId);
+   const url=event.source.url;
+   const urlMatch=!url?"no informado":url===asset.uri||url===asset.localUri?"coincide con URI resuelta":"URI distinta o referencia decodificada";
+   observe({id,engraving,side,layer,asset:asset.name,hash:asset.hash??"no informado",
+    size:`${event.source.width} × ${event.source.height} px`,cache:event.cacheType??"no informado",route,urlMatch});
+  };
+ };
  if(perforation){
   // Alpha from the preview and detail must not be composited twice along a bore.
   const detailSource=detailFailed?undefined:fullSource;
@@ -40,6 +59,7 @@ function Surface({id,width,height,detail=false,active=true,priority="normal",eng
     style={{width,height,backgroundColor:JCARD_PERFORATION_CLEAR,overflow:"hidden"}}>
     <Image source={detailSource??previewAsset} testID="jcard-engraving-e1" contentFit="fill" cachePolicy="memory-disk"
       priority={priority} transition={0} accessible={false} style={StyleSheet.absoluteFill}
+      onLoad={report(detailSource?detailAsset:previewAsset,"perforation",detailSource?(nativeTexture?"ImageRef decodificada":"detalle"):"vista previa")}
       onDisplay={()=>{if(detailSource&&Platform.OS==="web")warmWebMaterials.add(detailAsset);}}
       onError={()=>{if(detailSource)setDetailFailed(true);}}/>
   </View>;
@@ -49,6 +69,7 @@ function Surface({id,width,height,detail=false,active=true,priority="normal",eng
   {fullSource&&<Image source={fullSource} contentFit="fill" cachePolicy="memory-disk" transition={0}
    onDisplay={()=>{if(Platform.OS==="web")warmWebMaterials.add(detailAsset);setDetailDisplayed(true);}} onError={()=>setDetailDisplayed(false)} accessible={false} style={StyleSheet.absoluteFill}/>}
   {overlay&&<Image key={overlay} testID={"jcard-engraving-"+engraving} source={overlay} contentFit="contain" cachePolicy="memory-disk"
+   onLoad={report(overlay,"overlay","recurso WebP")}
    priority={priority} transition={0} accessible={false} style={StyleSheet.absoluteFill}/>}
  </View>;
 }
