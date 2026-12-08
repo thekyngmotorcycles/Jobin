@@ -1,5 +1,7 @@
-import {useRef,useState,type ReactNode} from "react";
-import {ActivityIndicator,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
+import {useCallback,useRef,useState,type ReactNode} from "react";
+import * as Updates from "expo-updates";
+import {MaterialDiagnosticsContext,type MaterialLoadObservation} from "./JCardMaterialSurface";
+import {ActivityIndicator,Modal,Platform,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Ionicons} from "@expo/vector-icons";
 import {useTheme} from "../state/ThemeProvider";
@@ -58,6 +60,27 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
  const insets=useSafeAreaInsets();
  const optionsScroll=useRef<ScrollView>(null);
  const [tab,setTab]=useState<typeof tabs[number]["id"]>("material");
+ const observations=useRef(new Map<string,MaterialLoadObservation>());
+ const [diagnostic,setDiagnostic]=useState<string|null>(null);
+ const record=useCallback((value:MaterialLoadObservation)=>{
+  observations.current.set(`${value.id}:${value.engraving}:${value.side}`,value);
+ },[]);
+ const showDiagnostics=()=>{
+  const value=observations.current.get(`${selection.id}:${selection.engraving}:${side}`);
+  setDiagnostic([
+   "Diagnóstico óptico #258 / d1",
+   "OTA: "+(Updates.updateId??"no informada"),
+   "Canal: "+(Updates.channel??"no informado"),
+   "Runtime: "+(Updates.runtimeVersion??"no informado"),
+   "Binario incorporado: "+(Updates.isEmbeddedLaunch?"sí":"no"),
+   "Arranque de emergencia: "+(Updates.isEmergencyLaunch?"sí":"no"),
+   "Material: "+selection.id,"Grabado: "+selection.engraving,"Cara: "+side,
+   ...(value?["Última carga observada de esta selección","Capa: "+value.layer,"Recurso esperado: "+value.asset,
+    "Hash esperado: "+value.hash,"Resolución informada: "+value.size,"Caché expo-image: "+value.cache,
+    "Ruta: "+value.route,"URI: "+value.urlMatch]:["Sin evento de carga observado para esta selección."]),
+   "El hash identifica el recurso esperado, no verifica los bytes decodificados. Caché none no descarta una ImageRef precargada."
+  ].join("\n"));
+ };
  const geometry=jcardSurfaceSize({screenWidth:width,fontScale,theme,profile:true,horizontalInset:inset});
  const fixed=height-insets.top-insets.bottom-geometry.height>=340&&fontScale<=1.4;
  const {id,engraving}=selection;
@@ -78,7 +101,7 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
   {active&&<Ionicons name="checkmark" size={18} color={colors.ink}/>}
  </View>;
  const top=<View testID="jcard-appearance-top" style={{paddingTop:8,paddingBottom:8,gap:8}}>
-  {ready?preview:<View style={{height:geometry.height,justifyContent:"center",alignItems:"center",paddingHorizontal:inset,gap:8}}>{
+  {ready?<MaterialDiagnosticsContext.Provider value={Platform.OS==="android"?record:null}>{preview}</MaterialDiagnosticsContext.Provider>:<View style={{height:geometry.height,justifyContent:"center",alignItems:"center",paddingHorizontal:inset,gap:8}}>{
    error?<><Text style={{textAlign:"center",color:colors.ink}}>{error}</Text>
     <Pressable accessibilityRole="button" onPress={onRetry} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink}}>Reintentar</Text></Pressable></>:<ActivityIndicator color={colors.ink}/>
   }</View>}
@@ -88,6 +111,16 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
   </View>
  </View>;
  return <View testID="jcard-appearance-editor" style={{flex:1,backgroundColor:colors.paper}}>
+  <Modal visible={diagnostic!==null} transparent animationType="none" onRequestClose={()=>setDiagnostic(null)}>
+   <View style={{flex:1,justifyContent:"center",padding:16,backgroundColor:"rgba(0,0,0,0.55)"}}>
+    <View style={{maxHeight:"85%",backgroundColor:colors.paper,borderRadius:18,padding:16,gap:12}}>
+     <ScrollView><Text selectable testID="jcard-optical-diagnostic-report" style={{color:colors.ink,fontSize:12,lineHeight:18}}>{diagnostic}</Text></ScrollView>
+     <Pressable accessibilityRole="button" onPress={()=>setDiagnostic(null)} style={{minHeight:48,alignItems:"center",justifyContent:"center"}}>
+      <Text style={{color:colors.ink,fontWeight:"600"}}>Cerrar</Text>
+     </Pressable>
+    </View>
+   </View>
+  </Modal>
   {fixed&&top}
   <ScrollView ref={optionsScroll} testID="jcard-appearance-options" style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:16}}>
    {!fixed&&top}
@@ -135,6 +168,10 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
        disabled={blocked} onPress={()=>changeBackground(finish.background)}>{choice(finish.label,id===finish.background)}</Pressable>)}
     </>}
     {tab==="engraving"&&<>
+     {Platform.OS==="android"&&<Pressable accessibilityRole="button" testID="jcard-optical-diagnostic-open"
+      onPress={showDiagnostics} style={{minHeight:48,justifyContent:"center",alignItems:"center"}}>
+      <Text style={{color:colors.ink,fontSize:12}}>Diagnóstico de grabado (temporal)</Text>
+     </Pressable>}
      {supportsEngraving?<View accessibilityRole="radiogroup" accessibilityLabel="Grabados" style={{flexDirection:"row",flexWrap:"wrap",gap}}>
       {JCARD_ENGRAVINGS.map(item=><Pressable key={item.id} accessibilityRole="radio" aria-checked={engraving===item.id}
        accessibilityLabel={item.name} disabled={blocked} onPress={()=>onSelect({...selection,engraving:item.id})} style={{width:cell,gap:4,alignItems:"center"}}>
