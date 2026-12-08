@@ -1,5 +1,11 @@
 # Jobin — registro central de desarrollo
 
+## Diagnóstico Android del Material Engine — 2026-12-08
+
+PR #258 integrado en `aded6056`, CI 47946923595 y OTA Android grupo `fa4386d4-c647-4759-9292-5bc3178c0ecf` confirmados. La revisión física no muestra una mejora visual convincente. Los WebP nuevos de B1, G y E1 constan en el registro de exportación Android, pero no se ha confirmado el updateId ejecutado ni el origen de la imagen en el teléfono.
+
+Candidato temporal `fix/jcard-android-optical-diagnostics`: Apariencia → Grabado → Diagnóstico de grabado. Muestra updateId, runtime, canal, arranque incorporado/de emergencia y la última carga observada de la selección, con capa, nombre y hash esperado del recurso, dimensiones informadas, caché y ruta de carga. Solo observa la vista previa grande y activa de Android; no miniaturas, no datos de usuario, no telemetría ni persistencia. No verifica los bytes decodificados ni modifica el renderizado, el presupuesto de caché o los recursos. Retirar después de identificar la causa. Pendientes CI, autorización de integración y prueba física.
+
 ## Material Engine — corrección óptica de B1, G y E1 (2026-12-07)
 
 Candidato en `fix/jcard-engraving-optical-depth` sobre `development` `7ff4e98`. Las capturas Android del propietario motivaron la corrección. B1 simplificaba la respuesta a un teñido uniforme suavizado. G tomaba profundidad del tono del SVG y fundía las paredes de los polígonos que se tocaban. E1 ya tenía alfa real, pero mostraba un labio estrecho sobre el fondo claro y la salida giraba pegada a la entrada.
