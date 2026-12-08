@@ -13,8 +13,14 @@
       "fix/google-pkce-empty-authority": false
     }
   },
-  "buildCommand": "npm run export:web",
+  "buildCommand": "npm run export:web && node scripts/stage-jcard-skia-web.mjs",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/jcard-optics/skia-2.2.12.wasm",
+      "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!_expo/|assets/|api/|.*\\.).*)",

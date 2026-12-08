@@ -94,6 +94,7 @@ const metals=Object.keys(jcardMaterialFinishes).filter(id=>Object.hasOwn(conduct
 const metalsOnly=Boolean(selected)||process.argv.includes("--metals-only");
 const surfacesOnly=process.argv.includes("--surfaces-only");
 const engravingsOnly=process.argv.includes("--engravings-only");
+const liveMasksOnly=process.argv.includes("--live-masks");
 if(surfacesOnly&&engravingsOnly)throw Error("Select at most one asset family");
 const renderer=makePbrRenderer(skia);
 
@@ -216,9 +217,16 @@ function renderEngravings(){
   const directory=new URL("../assets/jcard/engravings/",import.meta.url);
   for(const key of new Set(Object.values(groups))){
    const technique=key.split("-")[0];
+   if(liveMasksOnly&&!["b1","g","e1"].includes(technique))continue;
    const map=makeCutMap(skia,readFileSync(join(work,key+"-coverage.png")),
     readFileSync(join(work,key+"-details.png")),width,height,technique,{viewBox,cells:hiveCells[key]});
    try{
+    if(liveMasksOnly){
+     const target=new URL("../assets/jcard/optics/",import.meta.url);
+     mkdirSync(target,{recursive:true});
+     writeFileSync(new URL(key+".png",target),map.image.encodeToBytes(skia.ImageFormat.PNG));
+     continue;
+    }
     for(const id of metals){
      if(technique==="e1")renderPerforation(id,key,map,width,height,directory);
      // Retain the original binding as the legacy surface overlay. E1 cards
@@ -230,12 +238,12 @@ function renderEngravings(){
     }
    }finally{map.image.delete();}
   }
-  if(!selected&&groups["e1-personal"])writePerforationBindings(metals,groups);
-  if(!selected&&!engraving)writeEngravingBindings(metals,groups);
+  if(!liveMasksOnly&&!selected&&groups["e1-personal"])writePerforationBindings(metals,groups);
+  if(!liveMasksOnly&&!selected&&!engraving)writeEngravingBindings(metals,groups);
  }finally{rmSync(work,{recursive:true,force:true});}
 }
 try{
- if(!engravingsOnly)renderSurfaces();
+ if(!engravingsOnly&&!liveMasksOnly)renderSurfaces();
  if(!surfacesOnly)renderEngravings();
 }finally{
  renderer.delete();

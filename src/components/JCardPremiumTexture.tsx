@@ -1,3 +1,4 @@
+import type {JCardOpticalViewport} from "../lib/jcard-optical-motion";
 import type {JCardEngraving,JCardEngravingSide} from "../theme/jcard-engraving";
 import {isRenderedMaterial} from "../theme/jcard-material-finish";
 import {JCardMaterialSurface} from "./JCardMaterialSurface";
@@ -30,7 +31,7 @@ function PaperSurface({id,width,height,base,grainOpacity=1}:{id:keyof typeof PAP
  </View>;
 }
 /** Visual preview only. Does not grant membership or change the saved JCard. */
-function PremiumTexture({id,width=160,height=210,detail=false,active=true,priority,engraving,side}:{id:JCardPremiumBackgroundId;width?:number;height?:number;detail?:boolean;active?:boolean;priority?:ImageProps["priority"];engraving?:JCardEngraving;side?:JCardEngravingSide}){
+function PremiumTexture({id,width=160,height=210,detail=false,active=true,priority,engraving,side,opticalViewport}:{id:JCardPremiumBackgroundId;width?:number;height?:number;detail?:boolean;active?:boolean;priority?:ImageProps["priority"];engraving?:JCardEngraving;side?:JCardEngravingSide;opticalViewport?:JCardOpticalViewport}){
  const t=getPremiumBackground(id);
  const uid=useId().replace(/[^a-zA-Z0-9]/g,"");
  const paths=useMemo(()=>!t||isRenderedMaterial(id)||t.pattern==="paper"||t.pattern==="solid"||t.pattern.startsWith("finish-")?[]:Array.from({length:13},(_,i)=>{
@@ -53,7 +54,7 @@ function PremiumTexture({id,width=160,height=210,detail=false,active=true,priori
  if(id==="original")return null;
  if(id==="paper-light"||id==="paper-dark")return <PaperSurface id={id} width={width} height={height} base={t.base}/>;
  if(id==="paper-sand"||id==="paper-slate")return <PaperSurface id="paper-light" width={width} height={height} base={t.base} grainOpacity={0.13}/>;
- if(isRenderedMaterial(id))return <JCardMaterialSurface key={id} id={id} width={width} height={height} detail={detail} active={active} priority={priority} engraving={engraving} side={side}/>;
+ if(isRenderedMaterial(id))return <JCardMaterialSurface key={id} id={id} width={width} height={height} detail={detail} active={active} priority={priority} engraving={engraving} side={side} opticalViewport={opticalViewport}/>;
  // Preserve the selected pigment. Native gradient respects alpha, unlike the SVG
  // stop-color alpha path that appeared as an opaque white overlay on Android.
  if(t.pattern==="solid")return <View pointerEvents="none" style={{width,height,backgroundColor:t.base,overflow:"hidden"}}><NativeGradient colors={t.ink===JCARD_PREMIUM_QR_COLORS.paper?JCARD_CLASSIC_RELIEF.dark:JCARD_CLASSIC_RELIEF.light} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/></View>;

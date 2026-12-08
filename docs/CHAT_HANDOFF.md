@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## Material Engine — piloto Skia híbrido (2026-12-08)
+
+Rama `feat/jcard-native-skia-pilot` sobre `aded6056` (#258). El #259 permanece aparte. RuntimeEffect comparte el SkSL y los mapas del generador y renderiza únicamente B1, G y E1 en tarjetas principales compatibles. La alternativa conserva los WebP. El autolinking resuelve Skia 2.2.12 y la comparación de entradas nativas coincide con Lote B. La descarga del APK y la comprobación de GPU en Android físico están pendientes. Consultar [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) para resultados, comparativas y límites. Esperar autorización antes de integrar o publicar.
+
 ## Material Engine — corrección óptica (2026-12-07)
 
 Candidato `fix/jcard-engraving-optical-depth` desde `7ff4e98`. Las capturas Android del #257 mostraron un marcado demasiado uniforme, cavidades poco legibles y perforaciones cuyo espesor no se apreciaba. La corrección mantiene los SVG y el Material Engine. B1 trabaja la respuesta del óxido, G calcula la geometría y la visibilidad de cada cavidad y E1 registra entrada y salida con paralaje durante el giro. Las capturas reales de Jobin en el multivisor, las mediciones y sus límites quedan en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Esperar la aprobación visual y la autorización de integración y OTA antes de publicar.

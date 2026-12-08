@@ -1,4 +1,4 @@
-import {memo,useEffect,useState} from "react";
+import {memo,useContext,useEffect,useState} from "react";
 import {PixelRatio,Platform,StyleSheet,View} from "react-native";
 import {Image,type ImageRef,type ImageProps} from "expo-image";
 import {JCARD_PERFORATION_CLEAR,jcardMaterialFinishes,type JCardRenderedMaterial} from "../theme/jcard-material-finish";
@@ -8,10 +8,14 @@ import {materialSources} from "../theme/jcard-material-assets";
 import {perforationSources} from "../theme/jcard-perforation-assets";
 import {materialPresentation} from "../lib/jcard-material-cache";
 import {prepareMaterialTexture,readMaterialTexture,scheduleMaterialIdle} from "../lib/jcard-material-images";
+import {JCardOpticalAngle,type JCardOpticalViewport} from "../lib/jcard-optical-motion";
+import {canUseJCardSkia} from "../lib/jcard-skia-platform";
+import {opticalMask} from "../theme/jcard-optical-masks";
+import {JCardOpticalSurface} from "./JCardOpticalSurface";
 
 const warmWebMaterials=new Set<number>();
 
-type SurfaceProps={id:JCardRenderedMaterial;width:number;height:number;detail?:boolean;active?:boolean;priority?:ImageProps["priority"];engraving?:JCardEngraving;side?:JCardEngravingSide};
+type SurfaceProps={id:JCardRenderedMaterial;width:number;height:number;detail?:boolean;active?:boolean;priority?:ImageProps["priority"];engraving?:JCardEngraving;side?:JCardEngravingSide;opticalViewport?:JCardOpticalViewport};
 function Surface({id,width,height,detail=false,active=true,priority="normal",engraving="none",side="personal"}:SurfaceProps){
  const {base}=jcardMaterialFinishes[id];
  const sources=materialSources[id];
@@ -53,7 +57,13 @@ function Surface({id,width,height,detail=false,active=true,priority="normal",eng
  </View>;
 }
 export const JCardMaterialSurface=memo(function MaterialSurface(props:SurfaceProps){
- const {id,engraving,side="personal"}=props;
+ const {id,engraving,side="personal",opticalViewport,width,height}=props;
+ const angle=useContext(JCardOpticalAngle);
  const variant=perforationSources(id,engraving,side)?.full;
- return <Surface key={variant??id} {...props}/>;
+ const mask=opticalViewport&&angle?opticalMask(id,engraving,side):undefined;
+ const fallback=<Surface key={variant??id} {...props}/>;
+ if(!opticalViewport||!angle||!mask||!canUseJCardSkia())return fallback;
+ return <JCardOpticalSurface key={id+":"+engraving+":"+side} id={id} width={width} height={height}
+  base={materialSources[id].full} mask={mask.asset} technique={mask.technique} side={side}
+  viewport={opticalViewport} angle={angle} fallback={fallback}/>;
 });
