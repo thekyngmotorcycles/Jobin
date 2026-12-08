@@ -1,5 +1,31 @@
 # Jobin — registro central de desarrollo
 
+## Material Engine — piloto Skia híbrido (2026-12-08)
+
+Candidato `feat/jcard-native-skia-pilot` desde `development` `aded6056` (#258). El #259 de diagnóstico permanece abierto y fuera de la rama.
+
+**Compatibilidad comprobada.** EAS registró el build Android preview `41e50738-6514-4fd5-8b90-2a3a1f744829` como finalizado. La OTA de #258 `fa4386d4-c647-4759-9292-5bc3178c0ecf` publicó con runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d`. El autolinking Android del candidato resuelve `com.shopify.reactnative.skia.RNSkiaPackage` 2.2.12. Los archivos comparados por la puerta de OTA coinciden con los del Lote B. La descarga del APK se bloqueó en el dominio de artefactos de Expo. El registro del build y el autolinking acreditan compatibilidad de configuración. Queda pendiente confirmar el módulo y el backend gráfico en el binario instalado. [Build](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46352957523) · [CI y OTA de #258](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47946923595)
+
+**Motor.** Un único SkSL conserva las propiedades de los seis conductores y la geometría aprobada. El prerender de referencia sigue usando la cuadratura completa. RuntimeEffect reutiliza la base cepillada y cinco mapas compartidos de 864 × 544 (90 714 B en total). La evaluación a resolución real se concentra en los píxeles del grabado. B1 modifica oxidación y rugosidad sin relieve. G evalúa altura, normales, fondos y oclusión de cada cavidad. E1 conserva alfa y combina la pared iluminada con el respaldo desplazado por el giro existente. En movimiento el shader aproxima las fuentes del estudio con seis muestras principales y una de relleno.
+
+**Costo y respaldo.** Solo la cara visible de la tarjeta principal puede tener un Canvas. La ruta usa el giro existente en pasos de 2° y suspende el render de Skia fuera de vista o en segundo plano. Conserva la composición de la última pose mientras la tarjeta sigue inmóvil. Expo Image, Skia y la cola conservan el mismo límite de 10 MiB para recursos decodificados retenidos. Wallet y miniaturas usan WebP. Android comprueba el módulo, compila el efecto y verifica la asignación de superficie. Web activa el mismo efecto con CanvasKit y WebGL2. Sin WebGL2, módulo, efecto o textura usable, queda visible WebP.
+
+**Validación visual.** Chromium con el multivisor y componentes reales a DPR 2. Ambas caras y ambos temas en los tres tamaños. Los seis metales se compararon también en el tamaño de iPhone 17. Las capturas con Skia ejercitan el shader sobre SwiftShader para observar su resultado incluso sin GPU Android. En los agujeros superiores de E1 se encontraron 592 píxeles del color exacto del fondo verde de frente, 98 durante el arrastre y 593 en el reverso. [Jelly 2](validation/jcard-hybrid-optics/jelly.webp) · [Galaxy S22](validation/jcard-hybrid-optics/galaxy.webp) · [iPhone 17](validation/jcard-hybrid-optics/iphone.webp) · [Ampliaciones](validation/jcard-hybrid-optics/ampliaciones.webp) · [E1 y giro](validation/jcard-hybrid-optics/e1-fondo-y-giro.webp) · [Metales claro](validation/jcard-hybrid-optics/metales-light.webp) · [Metales oscuro](validation/jcard-hybrid-optics/metales-dark.webp)
+
+| JCard de cobre G, Chromium con SwiftShader | WebP #258 | Skia híbrido |
+| --- | ---: | ---: |
+| Mediana hasta presentar el efecto en frío | 580 ms | 2 025 ms |
+| Mediana al reabrir la escena | 440 ms | 2 437 ms |
+| Transferencia fría de óptica | 43 788 B | 8 724 678 B |
+| Mediana de heap JavaScript por CDP | 23,50 MiB | 20,65 MiB |
+| Memoria lineal inicial de CanvasKit | 0 MiB | 128 MiB |
+| Intervalo de fotograma durante el giro, mediana | 33,3 ms | 191,7 ms |
+| Intervalo en el tamaño Jelly 2, mediana | 16,8 ms | 166,7 ms |
+
+Son seis casos por motor, uno por tamaño y tema. Se excluyó el intervalo que precede al primer fotograma del arrastre. Chromium volvió a transferir el WASM al forzar la recarga de la escena en esta prueba local. Durante la navegación de una misma página el inicializador se reutiliza. El WASM se sirve desde el mismo origen, con URL versionada y caché inmutable en Vercel. Este costo de WASM es exclusivo de web. El piloto vuelve a WebP si detecta SwiftShader, llvmpipe u otro WebGL por software identificado. La prueba con WebGL desactivado comprobó que E1 sigue abriendo los agujeros y que el navegador no descarga CanvasKit. [Mediciones](validation/jcard-hybrid-optics/mediciones.json)
+
+Pendientes 60 FPS sostenidos, verificación en la APK instalada y memoria gráfica real en Android, en especial Jelly 2. El piloto requiere autorización para integrar o publicar.
+
 ## Material Engine — corrección óptica de B1, G y E1 (2026-12-07)
 
 Candidato en `fix/jcard-engraving-optical-depth` sobre `development` `7ff4e98`. Las capturas Android del propietario motivaron la corrección. B1 simplificaba la respuesta a un teñido uniforme suavizado. G tomaba profundidad del tono del SVG y fundía las paredes de los polígonos que se tocaban. E1 ya tenía alfa real, pero mostraba un labio estrecho sobre el fondo claro y la salida giraba pegada a la entrada.

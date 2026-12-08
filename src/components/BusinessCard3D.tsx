@@ -1,6 +1,7 @@
 import {JCARD_FLIP_GLARE} from "../theme/jobeen";
 import {jcardCommon, jcardFlipShadow} from "../theme/jcard";
 import {JCARD_PAPER_DEPTH,JCARD_PAPER_PERSPECTIVE,paperEdgeProjection,perforationView,type JCardPaperMaterial} from "../theme/jcard-paper-depth";
+import {JCardOpticalAngle} from "../lib/jcard-optical-motion";
 import {JCARD_PERFORATION_CLEAR} from "../theme/jcard-material-finish";
 import {createContext, useCallback, useEffect, useRef, type ReactNode} from "react";
 import {Platform, StyleSheet,View} from "react-native";
@@ -73,6 +74,7 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
   const lastGestureSide=useRef<"personal"|"business"|null>(null);
   const markInteractive=useCallback(()=>{interactiveTouch.current=true;},[]);
   const angle=useSharedValue(initialSide==="business"?180:0);
+  const opticalAngle=useDerivedValue(()=>angle.value+previewAngle.value);
   const lift=useSharedValue(1);
   const panStart=useSharedValue(0);
   const moving=useSharedValue(false);
@@ -199,7 +201,7 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
       style={[styles.paperRest,{height,top:topInset+depth,borderRadius:radius,
         backgroundColor:paper.edge,boxShadow:paper.shadow},paperRestStyle]}/>;
   }
-  return <CardFlipInteractionContext.Provider value={markInteractive}><GestureDetector gesture={gesture}>
+  return <JCardOpticalAngle.Provider value={opticalAngle}><CardFlipInteractionContext.Provider value={markInteractive}><GestureDetector gesture={gesture}>
     <Animated.View onStartShouldSetResponderCapture={()=>{interactiveTouch.current=false;return false;}} style={[styles.shell,{height:totalHeight,borderRadius:faceRadius??30},outerStyle]}>
       <Animated.View pointerEvents={side==="personal"?"auto":"none"} accessibilityElementsHidden={side!=="personal"} importantForAccessibility={side==="personal"?"auto":"no-hide-descendants"} style={[styles.face,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor,borderRadius:faceRadius??30},frontPaper&&styles.portraitFace,frontStyle]}>
         {frontPaper&&restingBackplate(frontPaper,frontBackplate)}
@@ -224,7 +226,7 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
        </Svg>
       </Animated.View>}
     </Animated.View>
-  </GestureDetector></CardFlipInteractionContext.Provider>;
+  </GestureDetector></CardFlipInteractionContext.Provider></JCardOpticalAngle.Provider>;
 }
 
 const styles=StyleSheet.create({
