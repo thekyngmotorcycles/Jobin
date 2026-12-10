@@ -29,10 +29,10 @@ export function SettingsDrawerSurface({side,children}:{side:"left"|"right";child
 }
 
 /** Shared drawer group: intrinsic rows, never distribute surplus viewport height. */
-export function SettingsDrawerSection({title,children}:{title:string;children:ReactNode}){
+export function SettingsDrawerSection({title,children}:{title?:string;children:ReactNode}){
  const {theme,colors}=useTheme();const chrome=menuChrome(theme,colors);
  return <View style={{gap:2}}>
-  <Text accessibilityRole="header" style={{color:chrome.text,fontWeight:"700",fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}}>{title}</Text>
+  {!!title&&<Text accessibilityRole="header" style={{color:chrome.text,fontWeight:"700",fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}}>{title}</Text>}
   {children}
  </View>;
 }

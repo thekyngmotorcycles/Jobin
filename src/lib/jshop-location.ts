@@ -6,9 +6,9 @@ import type {MessageScope} from "./message-session";
 import type {JShopPlace} from "./jshop-location-core";
 import {isJShopRadius} from "./jshop-geo";
 
-// Buyer coordinates and history remain in memory for the current authenticated
+// Buyer coordinates remain in memory for the current authenticated
 // session. Legacy plaintext keys are not read, migrated, overwritten or deleted.
-const memory=createBusinessSessionMemory<{selected:JShopPlace|null;recent:JShopPlace[]}>();
+const memory=createBusinessSessionMemory<JShopPlace>();
 let observed:string|null=null;
 supabase?.auth.onAuthStateChange((event,session)=>{
  let next:string|null=null;
@@ -32,19 +32,12 @@ async function confirm(owner:string,scope:MessageScope){
 }
 export async function readJShopLocation(owner:string,scope:MessageScope):Promise<JShopPlace|null>{
  await confirm(owner,scope);
- const selected=memory.read(scope)?.selected;
+ const selected=memory.read(scope);
  return selected?{...selected}:null;
-}
-export async function readRecentJShopLocations(owner:string,scope:MessageScope):Promise<JShopPlace[]>{
- await confirm(owner,scope);
- return (memory.read(scope)?.recent??[]).map(p=>({...p}));
 }
 export async function saveJShopLocation(owner:string,place:JShopPlace|null,scope:MessageScope):Promise<void>{
  await confirm(owner,scope);
- const prior=memory.read(scope)?.recent??[];
- if(!place){memory.write(scope,{selected:null,recent:prior});return;}
+ if(!place){memory.clear();return;}
  if(!validPlace(place))throw Error("La ubicación seleccionada no es válida.");
- const selected={...place,radiusMiles:place.radiusMiles??10};
- const recent=[selected,...prior.filter(x=>x.city.toLocaleLowerCase()!==place.city.toLocaleLowerCase())].slice(0,6);
- memory.write(scope,{selected,recent});
+ memory.write(scope,{...place,radiusMiles:place.radiusMiles??10});
 }

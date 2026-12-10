@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## JShop 04B (#275, 2026-12-10)
+
+Candidato `feat/jshop-275` sobre #273 `274e9143876e6ffd2ae5ea951234da124ec6a59e`. Incluye portada con dos vistas, menú compartido, filtros monetarios explícitos, selector de zona, mapa de anuncios publicados e historial separado por sesión. La configuración conserva los ajustes de venta. Consultar [el registro de desarrollo](DEVELOPMENT_STATUS.md) para el límite de resultados, precisión de marcadores y el contrato pendiente de Todo el país. Esperar autorización del propietario antes de integrar o publicar. La revisión física sigue pendiente.
+
 ## STREAM-UI — corrección preparación Live tras capturas (2026-12-09)
 
 #271 integrado 4ddf545a y OTA 48469141070 confirmada; #272 integrado 109c88e3. Propietario indica que Live es confusa; aprueba opción 3 híbrida compacta. Candidato feat/live-preparation-hybrid-compact: visor único y selectores, reglas/estado/Highlights en sheets, Estudio en cabecera, antigua entrada emisor comparte preparación. Preserva preflight, RPC, sesión, permisos, consentimiento y restricciones. CI, revisión física y merge/OTA pendientes. Pausar JShop hasta cerrar corrección; continuar solo diferencias visuales.
