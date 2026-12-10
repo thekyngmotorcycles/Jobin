@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## JShop — refinamiento visual B (aprobado 2026-12-10)
+
+Propietario confirma que la portada JShop #276 es visualmente pesada frente a Perfil y aprueba B. Reutilizar ProfileTypographyScope/useRoyalHiveTypography y profileActionSurface existentes, sin alterar la escala global. Portada: título peso 600, buscador adaptable, acciones peso 600 y superficie redondeada, cuatro controles sin recuadro (icono 20 dp), selección visible y objetivo táctil 48 dp; separación 10 dp, estado vacío discreto sin CTA Crear anuncio duplicado. Conservar Reintentar, Limpiar filtros y Cambiar zona según estado; sin cambio de permisos, catálogo, filtros, mapa, historial, virtualización, shimmer ni navegación. Alcance visual de portada y sus componentes compartidos dentro del scope; otros consumidores mantienen escala anterior. Base #276 4dac4239, CI 48488849801 success. Candidato sin SQL, SDK, APK, merge ni producción. Validación física y CI del candidato pendientes.
+
 ## JShop 04B (#275, 2026-12-10)
 
 Candidato `feat/jshop-275` sobre #273 `274e9143876e6ffd2ae5ea951234da124ec6a59e`. Incluye portada con dos vistas, menú compartido, filtros monetarios explícitos, selector de zona, mapa de anuncios publicados e historial separado por sesión. La configuración conserva los ajustes de venta. Consultar [el registro de desarrollo](DEVELOPMENT_STATUS.md) para el límite de resultados, precisión de marcadores y el contrato pendiente de Todo el país. Esperar autorización del propietario antes de integrar o publicar. La revisión física sigue pendiente.
