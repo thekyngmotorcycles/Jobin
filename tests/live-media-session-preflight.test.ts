@@ -14,37 +14,35 @@ test("Live preflight rejects invalid title, unlisted profession, unapproved empl
  assert.equal(liveVisibility("interview","public"),"private");
  assert.equal(liveVisibility("work","public"),"public");
 });
-test("Live form keeps existing server authorization and private studio capabilities",()=>{
+test("Unified Live setup keeps one request, verified scope and private studio",()=>{
  const page=readFileSync("src/app/live.tsx","utf8");
  const fields=readFileSync("src/components/WorkRulesFields.tsx","utf8");
  const media=readFileSync("src/components/MyWorkMedia.tsx","utf8");
- assert.ok(page.includes("useWorkDraft(true)"));
- assert.ok(page.includes("safetyScope:safety.scope,optionsScope:draft.options.scope"));
- assert.ok(page.includes("if(!readiness.ready||action.busy)return"));
- assert.ok(page.includes('disabled={!readiness.ready}'));
- assert.ok(page.includes('await safetyMutation("jobin_request_work_live",payload,scope)'));
- assert.ok(page.includes('visibility:selectedVisibility,consent:draft.consent'));
- assert.ok(fields.includes("disabled={live&&(!e.approved||!e.representative)}"));
- assert.ok(media.includes("await loadStudioLink(m.id,scope);await check();await Linking.openURL(url)"));
- assert.ok(media.includes('safetyMutation("jobin_end_work_live",{media:m.id},scope)'));
- const preparation=page.slice(page.indexOf("function LivePreparation"),page.indexOf("function LiveStudio"));
- const studio=page.slice(page.indexOf("function LiveStudio"),page.indexOf("export default function Live"));
- assert.ok(preparation.includes('view:"studio",from:"prepare"'));
- assert.ok(!preparation.includes("<MyWorkMedia"));
- assert.ok(studio.includes('<MyWorkMedia kind="live" studio/>'));
- assert.ok(media.includes('if(managementScope||studio)'));
- assert.ok(media.includes('useScopedProfessionalAction(resource.reload,resource.scope)'));
- assert.ok(!page.includes("CameraView"));
+ assert.match(page,/useProfessionalData\(loadWorkOptions,false,true\)/);
+ assert.match(page,/safetyScope:safety.scope,optionsScope:options.scope/);
+ assert.match(page,/if\(!readiness.ready\|\|action.busy\)return/);
+ assert.match(page,/disabled=\{!readiness.ready\}/);
+ assert.equal(page.match(/safetyMutation\("jobin_request_work_live",payload,origin\)/g)?.length,1);
+ assert.match(page,/visibility:selectedVisibility,consent/);
+ assert.match(page,/await check\(\)/);
+ assert.match(page,/disabled=\{!e.approved\|\|!e.representative\}/);
+ assert.match(fields,/disabled=\{live&&\(!e.approved\|\|!e.representative\)\}/);
+ assert.match(page,/<WorkRulesText live\/>/);
+ assert.match(page,/useState\(false\)/);
+ assert.match(page,/view:"studio",from:"prepare"/);
+ assert.match(page,/<MyWorkMedia kind="live" studio\/>/);
+ assert.match(media,/await loadStudioLink\(m.id,scope\);await check\(\);await Linking.openURL\(url\)/);
+ assert.match(media,/safetyMutation\("jobin_end_work_live",\{media:m.id\},scope\)/);
+ assert.match(media,/useScopedProfessionalAction\(resource.reload,resource.scope\)/);
+ assert.doesNotMatch(page,/CameraView|startRecording|publishTrack/);
 });
-
-test("emitter preview is not a second publication path and cannot acquire a camera without verified scope",()=>{
+test("Compact preview is gated by the same verified scopes and has no second transmit action",()=>{
  const page=readFileSync("src/app/live.tsx","utf8");
- const emitter=page.slice(page.indexOf("function LiveEmitter"),page.indexOf("function LivePreparation"));
- assert.match(emitter,/safety.data&&!safety.error&&!safety.loading/);
- assert.match(emitter,/!safety.data.mediaBlocked&&!safety.data.accountBlocked&&!safety.data.permanent\?safety.scope:null/);
- assert.doesNotMatch(emitter,/safetyMutation|requestLive|jobin_request_work_live/);
  const camera=readFileSync("src/components/LiveDevicePreview.tsx","utf8");
- assert.equal(camera.match(/if\(!scope\|\|!focused\|\|!foreground\|\|pending.current\|\|Platform.OS==="web"\)return;/g)?.length,2);
+ assert.match(page,/const matched=sameScope\(safety.scope,options.scope\)/);
+ assert.match(page,/const deviceScope=verified&&!blocked\?scope:null/);
+ assert.match(page,/scope=\{deviceScope\} presentation="compact" obscured=\{sheet!==null\}/);
+ assert.equal(camera.match(/if\(!scope\|\|!focused\|\|!foreground\|\|obscured\|\|pending.current\|\|Platform.OS==="web"\)return;/g)?.length,2);
  assert.match(camera,/await assertMessageScope\(origin\)/);
- assert.match(camera,/title="Transmitir" disabled/);
+ assert.match(camera,/!compact&&<><Button title="Transmitir" disabled/);
 });

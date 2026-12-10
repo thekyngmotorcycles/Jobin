@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## STREAM-UI — corrección preparación Live tras capturas (2026-12-09)
+
+#271 integrado 4ddf545a y OTA 48469141070 confirmada; #272 integrado 109c88e3. Propietario indica que Live es confusa; aprueba opción 3 híbrida compacta. Candidato feat/live-preparation-hybrid-compact: visor único y selectores, reglas/estado/Highlights en sheets, Estudio en cabecera, antigua entrada emisor comparte preparación. Preserva preflight, RPC, sesión, permisos, consentimiento y restricciones. CI, revisión física y merge/OTA pendientes. Pausar JShop hasta cerrar corrección; continuar solo diferencias visuales.
+
 ## MEDIA-UI — cierre de accesos (2026-12-09)
 
 #269 integrado 4983be9b, OTA CI 48467533262 confirmada; #270 integrado 871a7005. Propietario aprueba acceso Highlights desde Live finalizado. Candidato feat/media-ui-highlight-links reutiliza MyWorkMedia y panel-module Highlights: registro propio ended/live, ID y sesión revalidados al entrar, editor visual existente sin medios/candidatos. No almacenar replay ni activar motor. CI/merge/OTA y revisión física pendientes. Siguiente JShop 04B (solo diferencias de UI y enlaces), luego Academy.
