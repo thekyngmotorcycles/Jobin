@@ -14,13 +14,14 @@ type ListingRow={
 };
 function client(){return requireSupabase();}
 function publicImage(path:string){return client().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
-async function hydrate(rows:ListingRow[],scope:MessageScope):Promise<JShopListing[]>{
+async function hydrate(rows:ListingRow[],scope:MessageScope,signal?:AbortSignal):Promise<JShopListing[]>{
  await assertMessageScope(scope);
  if(!rows.length)return [];
  const db=client();const sellers=[...new Set(rows.map(row=>row.seller_id))];
+ const profilesQuery=db.from("profiles").select("id,display_name").in("id",sellers);
+ const handlesQuery=db.from("jcard_profiles").select("profile_id,handle").in("profile_id",sellers);
  const [profileRows,handles]=await Promise.all([
-  db.from("profiles").select("id,display_name").in("id",sellers),
-  db.from("jcard_profiles").select("profile_id,handle").in("profile_id",sellers)
+  signal?profilesQuery.abortSignal(signal):profilesQuery,signal?handlesQuery.abortSignal(signal):handlesQuery
  ]);
  await assertMessageScope(scope);
  if(profileRows.error)throw profileRows.error;
@@ -45,23 +46,24 @@ async function confirm(ownerId:string,expectedScope:MessageScope){
 function ownedPhotoPath(owner:string,path:string){
  return typeof path==="string"&&path.startsWith(owner+"/")&&path.length>owner.length+1&&path.length<=260&&!path.includes("..")&&/^[a-zA-Z0-9_./-]+$/.test(path);
 }
-export async function loadJShopListings(expectedScope:MessageScope):Promise<JShopListing[]>{
+export const JSHOP_CATALOG_LIMIT=150;
+export async function loadJShopListings(expectedScope:MessageScope,signal?:AbortSignal):Promise<JShopListing[]>{
  const scope=await captureMessageScope(expectedScope);
- const {data,error}=await client().from("jshop_listings" as never).select(selection).eq("status","published").order("created_at",{ascending:false}).limit(150);
+ const query=client().from("jshop_listings" as never).select(selection).eq("status","published").order("created_at",{ascending:false}).limit(JSHOP_CATALOG_LIMIT);
+ const {data,error}=await (signal?query.abortSignal(signal):query);
  if(error)throw error;
- await assertMessageScope(scope);
- return hydrate((data??[]) as unknown as ListingRow[],scope);
+ return hydrate((data??[]) as unknown as ListingRow[],scope,signal);
 }
 /** Query actual physical distance in Postgres under the listing RLS. */
-export async function loadJShopListingsNear(place:JShopPlace,expectedScope:MessageScope):Promise<JShopListing[]>{
+export async function loadJShopListingsNear(place:JShopPlace,expectedScope:MessageScope,signal?:AbortSignal):Promise<JShopListing[]>{
  const scope=await captureMessageScope(expectedScope),radius=place.radiusMiles??10;
- const {data,error}=await client().rpc("jshop_listings_within_area" as never,
-  {p_lat:place.lat,p_lon:place.lon,p_radius_miles:radius,p_limit:150} as never);
+ const query=client().rpc("jshop_listings_within_area" as never,
+  {p_lat:place.lat,p_lon:place.lon,p_radius_miles:radius,p_limit:JSHOP_CATALOG_LIMIT} as never);
+ const {data,error}=await (signal?query.abortSignal(signal):query);
  if(error)throw error;
- await assertMessageScope(scope);
  const rows=(data??[]) as unknown as ListingRow[];
- return hydrate(rows.filter(row=>row.location_lat!==null&&row.location_lon!==null&&
-  insideJShopRadius({lat:place.lat,lon:place.lon},{lat:row.location_lat,lon:row.location_lon},radius)),scope);
+ return hydrate(rows.filter(row=>row.status==="published"&&row.location_lat!==null&&row.location_lon!==null&&
+  insideJShopRadius({lat:place.lat,lon:place.lon},{lat:row.location_lat,lon:row.location_lon},radius)),scope,signal);
 }
 export async function loadMyJShopListings(ownerId:string,expectedScope:MessageScope):Promise<JShopListing[]>{
  const scope=await confirm(ownerId,expectedScope);
@@ -81,9 +83,10 @@ export async function loadJShopListing(id:string,expectedScope:MessageScope):Pro
  if(data&&(data as unknown as ListingRow).id!==id)throw Error("No se pudo verificar el anuncio.");
  return data?(await hydrate([data as unknown as ListingRow],scope))[0]:null;
 }
-export async function loadJShopFavoriteIds(ownerId:string,expectedScope:MessageScope):Promise<string[]>{
+export async function loadJShopFavoriteIds(ownerId:string,expectedScope:MessageScope,signal?:AbortSignal):Promise<string[]>{
  const scope=await confirm(ownerId,expectedScope);
- const {data,error}=await client().from("jshop_favorites" as never).select("listing_id,user_id").eq("user_id",ownerId).limit(500);
+ const query=client().from("jshop_favorites" as never).select("listing_id,user_id").eq("user_id",ownerId).limit(500);
+ const {data,error}=await (signal?query.abortSignal(signal):query);
  if(error)throw error;
  await assertMessageScope(scope);
  const rows=(data??[]) as unknown as {listing_id:string;user_id:string}[];
@@ -92,12 +95,20 @@ export async function loadJShopFavoriteIds(ownerId:string,expectedScope:MessageS
 }
 export async function loadFavoriteJShopListings(ownerId:string,expectedScope:MessageScope):Promise<JShopListing[]>{
  const scope=await confirm(ownerId,expectedScope),ids=await loadJShopFavoriteIds(ownerId,scope);
+ return loadJShopListingsByIds(ids,scope,true);
+}
+export async function loadJShopListingsByIds(ids:readonly string[],scope:MessageScope,publishedOnly=false,signal?:AbortSignal):Promise<JShopListing[]>{
  if(!ids.length)return [];
  await assertMessageScope(scope);
- const {data,error}=await client().from("jshop_listings" as never).select(selection).in("id",ids).eq("status","published");
+ const query=client().from("jshop_listings" as never).select(selection).in("id",ids);
+ if(publishedOnly)query.eq("status","published");
+ const {data,error}=await (signal?query.abortSignal(signal):query);
  if(error)throw error;
- await assertMessageScope(scope);
- return hydrate((data??[]) as unknown as ListingRow[],scope);
+ const order=new Map(ids.map((id,index)=>[id,index]));
+ const rows=((data??[]) as unknown as ListingRow[])
+  .filter(row=>order.has(row.id)&&(row.status==="published"||(!publishedOnly&&row.seller_id===scope.owner)));
+ if(!publishedOnly)rows.sort((a,b)=>order.get(a.id)!-order.get(b.id)!);
+ return hydrate(rows,scope,signal);
 }
 export async function setJShopFavorite(ownerId:string,listingId:string,saved:boolean,expectedScope:MessageScope){
  const scope=await confirm(ownerId,expectedScope),db=client();

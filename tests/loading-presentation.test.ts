@@ -11,8 +11,11 @@ test("JShop uses one shared responsive shimmer and never renders an empty catalo
  assert.ok(skeleton.includes("Math.min(4"));
  assert.ok(cards.includes("jshopItemGeometry(width)"));
  assert.ok(skeleton.includes("jshopItemGeometry(width)"));
- assert.ok(shop.includes("loading?<JShopListingSkeleton/>:error?null:<JShopEmpty"));
+ assert.ok(shop.includes("loading?<JShopListingSkeleton grid={grid} count={grid?4:3}/>:error?"));
  assert.ok(!shop.includes("ActivityIndicator"));
+ assert.ok(shop.includes("if(!focused)return"));
+ assert.ok(shop.includes("jshopCatalogueRows(items,grid)"));
+ assert.ok(skeleton.includes("jshopCatalogueRows(Array.from"));
  assert.ok(source("src/app/jshop/favorites.tsx").includes("loading?<JShopListingSkeleton/>"));
  assert.ok(source("src/app/jshop/mine.tsx").includes("loading?<JShopListingSkeleton withFavorite={false}/>"));
  assert.ok(!skeleton.includes("fetch("));
