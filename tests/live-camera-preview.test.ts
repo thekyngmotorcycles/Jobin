@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {URL} from "node:url";
 import {canShowLivePreview} from "../src/lib/live-preview.ts";
 const scope={owner:"a",session:"s"};
 const input={focused:true,foreground:true,requested:true,cameraGranted:true,verified:scope,current:scope};
