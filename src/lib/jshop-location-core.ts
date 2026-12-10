@@ -1,3 +1,5 @@
+import type {JShopRadiusMiles} from "./jshop-geo";
+
 /** Slippy-map (Web Mercator) coordinates for the JShop location picker. */
 export type MapPoint={lat:number;lon:number};
 export const WEB_MERCATOR_LAT=85.05112878;
@@ -24,5 +26,4 @@ export function tileSource(x:number,y:number,zoom:number){
 export function normalizeCityName(input:string){
  return input.trim().replace(/\s+/g," ").slice(0,90);
 }
-import type {JShopRadiusMiles} from "./jshop-geo";
 export type JShopPlace={label:string;city:string;lat:number;lon:number;zoom:number;radiusMiles?:JShopRadiusMiles};

@@ -1,5 +1,5 @@
 import {useIsFocused} from "@react-navigation/native";
-import {router,Stack,useFocusEffect} from "expo-router";
+import {router,Stack} from "expo-router";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {FlatList,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
@@ -24,7 +24,8 @@ export default function JShopRecentlyViewed(){
   request.current?.abort();scopeRef.current=null;setItems([]);setLoading(true);setFailed(false);
  },[]);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current,clear),[clear]);
- useFocusEffect(useCallback(()=>{
+ useEffect(()=>{
+  if(!focused)return;
   const controller=new AbortController();request.current=controller;
   setLoading(true);setFailed(false);
   void(async()=>{
@@ -39,7 +40,7 @@ export default function JShopRecentlyViewed(){
    finally{if(!controller.signal.aborted)setLoading(false);}
   })();
   return clear;
- },[attempt,clear]));
+ },[attempt,clear,focused]);
 
  async function open(id:string){
   const scope=scopeRef.current;if(!scope)return;

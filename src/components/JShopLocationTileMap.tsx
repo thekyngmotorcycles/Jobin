@@ -4,7 +4,7 @@ import {Image,Linking,PanResponder,Platform,Pressable,Text,View} from "react-nat
 import type {LayoutChangeEvent} from "react-native";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
-import {pointToTile,moveMapPoint,tileSource,type MapPoint} from "../lib/jshop-location-core";
+import {pointToTile,moveMapPoint,tileSource} from "../lib/jshop-location-core";
 import {mapboxAccessToken,mapboxConfigured} from "../lib/mapbox-config";
 import {jshopMapPixel} from "../lib/jshop-product-map";
 import {JShopProductMarker,type JShopLocationMapProps} from "./JShopProductMarker";

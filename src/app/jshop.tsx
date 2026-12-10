@@ -1,9 +1,10 @@
 import {Ionicons} from "@expo/vector-icons";
 import {useIsFocused} from "@react-navigation/native";
-import {router,useFocusEffect} from "expo-router";
+import {router} from "expo-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {FlatList,Modal,Pressable,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
+import {useAuthSessionKey} from "../components/AuthGate";
 import {JShopButton,JShopEmpty,JShopIconButton,JShopItemCard,JShopTitle} from "../components/JShopUI";
 import {JShopFiltersSheet} from "../components/JShopFiltersSheet";
 import {JShopListingSkeleton} from "../components/JShopListingSkeleton";
@@ -36,6 +37,8 @@ const menu=[
 export default function JShop(){
  const {theme}=useTheme(),t=jobeenTokens(theme);
  const {width}=useWindowDimensions(),{contentBottom}=useTabClearance(),focused=useIsFocused();
+ const authSession=useAuthSessionKey();
+ const browseScope=useRef<MessageScope|null>(null);
  const [browse,setBrowse]=useState(DEFAULT_JSHOP_BROWSE),browseRef=useRef(DEFAULT_JSHOP_BROWSE);
  const [filtersOpen,setFiltersOpen]=useState(false),[menuOpen,setMenuOpen]=useState(false);
  const [catalogue,setCatalogue]=useState<JShopListing[]>([]),[area,setArea]=useState<JShopPlace|null>(null);
@@ -47,20 +50,23 @@ export default function JShop(){
  const list=useRef<FlatList<JShopListing[]>>(null),restoreOffset=useRef<number|null>(null),height=useRef(0);
  const clear=useCallback(()=>{
   request.current?.abort();scopeRef.current=null;
-  browseRef.current=DEFAULT_JSHOP_BROWSE;setBrowse(DEFAULT_JSHOP_BROWSE);
   setCatalogue([]);setFavorites([]);setArea(null);setOwner("");setLoading(true);setFavoritesReady(false);
   setFiltersOpen(false);setMenuOpen(false);
  },[]);
- useEffect(()=>watchAttachmentScope(()=>scopeRef.current,clear),[clear]);
+ useEffect(()=>watchAttachmentScope(()=>scopeRef.current??browseScope.current,()=>{
+  browseScope.current=null;browseRef.current=DEFAULT_JSHOP_BROWSE;restoreOffset.current=null;
+  setBrowse(DEFAULT_JSHOP_BROWSE);clear();
+ }),[clear]);
 
- useFocusEffect(useCallback(()=>{
+ useEffect(()=>{
+  if(!focused)return;
   const controller=new AbortController();request.current=controller;
   const valid=()=>!controller.signal.aborted;
   setLoading(true);setError("");setFavoriteError("");
   void(async()=>{try{
    const scope=await captureMessageScope();
    if(!valid())return;
-   scopeRef.current=scope;
+   scopeRef.current=scope;browseScope.current=scope;
    const prior=readJShopBrowse(scope);
    browseRef.current=prior;setBrowse(prior);restoreOffset.current=prior.offset;
    setOwner(scope.owner);
@@ -75,9 +81,10 @@ export default function JShop(){
   }catch(e){if(valid())setError(e instanceof Error?e.message:"No se pudo cargar JShop.");}
   finally{if(valid())setLoading(false);}})();
   return clear;
- },[clear,reload]));
+ },[clear,focused,reload]);
 
- const filters=browse.filters,grid=browse.view==="grid";
+ const visibleBrowse=browseScope.current?.session===authSession?browse:DEFAULT_JSHOP_BROWSE;
+ const filters=visibleBrowse.filters,grid=visibleBrowse.view==="grid";
  const items=useMemo(()=>filterJShopListings(catalogue,filters),[catalogue,filters]);
  const rows=useMemo(()=>jshopCatalogueRows(items,grid),[grid,items]);
  const filterCount=Number(filters.category!=="Todo")+Number(filters.condition!=="Todas")+Number(!!filters.currency)
