@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## MEDIA-UI — cierre de accesos (2026-12-09)
+
+#269 integrado 4983be9b, OTA CI 48467533262 confirmada; #270 integrado 871a7005. Propietario aprueba acceso Highlights desde Live finalizado. Candidato feat/media-ui-highlight-links reutiliza MyWorkMedia y panel-module Highlights: registro propio ended/live, ID y sesión revalidados al entrar, editor visual existente sin medios/candidatos. No almacenar replay ni activar motor. CI/merge/OTA y revisión física pendientes. Siguiente JShop 04B (solo diferencias de UI y enlaces), luego Academy.
+
 ## MEDIA-UI — editor compartido (2026-12-09)
 
 STREAM-UI #267 integrado c88bb846, OTA CI 48463749938 confirmada, #268 integrado. Propietario aprueba completar editor Flash/Highlights; candidato feat/media-ui-shared-flash-editor. Mantener FlashComposer y sus borradores privados, reutilizar MediaEditorSurface con timeline real (FlashProgress), pasos editor/detalles, herramientas pendientes, panel Highlights sin candidato autorizado. No fingir clips ni publicación; Codex integra procesamiento y fuentes autorizadas posteriormente. Validar CI y revisión visual, solicitar merge separado. Siguiente: accesos visuales de Highlights desde gestión Live, solo reutilizando Panel, y JShop 04B antes de Academy.
