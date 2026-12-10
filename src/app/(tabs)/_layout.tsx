@@ -42,7 +42,7 @@ export default function TabLayout(){
  const nav=(name:string,title:string,icon:React.ComponentProps<typeof Ionicons>["name"])=> <Pressable key={name} accessibilityRole="link" onPress={()=>name==="/(tabs)/videos"?openVideos():router.push(name as never)} style={{flexDirection:"row",alignItems:"center",gap:13,paddingVertical:14,paddingHorizontal:16,borderRadius:12,backgroundColor:pathname===name?colors.line:colors.transparent}}><Ionicons name={icon} size={22} color={colors.ink}/><Text style={{fontSize:15,color:colors.ink,fontWeight:pathname===name?"700":"500"}}>{title}</Text></Pressable>;
  const renderBar=(props:BottomTabBarProps)=>{
   const route=props.state.routes[props.state.index];
-  const active=(pathname==="/streams"||pathname.endsWith("/streams")?"videos":route?.name) as BottomItem["id"]|undefined;
+  const active=(pathname==="/streams"||pathname.endsWith("/streams")||pathname==="/academy"||pathname.endsWith("/academy")?"videos":route?.name) as BottomItem["id"]|undefined;
   return <SharedBottomNavigation active={active??null} onSelect={item=>{
    const target=props.state.routes.find(r=>r.name===item.id);if(!target)return;
    const event=props.navigation.emit({type:"tabPress",target:target.key,canPreventDefault:true});
@@ -65,6 +65,7 @@ export default function TabLayout(){
  }}>
   <Tabs.Screen name="create" options={{href:null}}/>
   <Tabs.Screen name="streams" options={{href:null}}/>
+  <Tabs.Screen name="academy" options={{href:null,lazy:true}}/>
   {routes.map(route=><Tabs.Screen key={route.name} name={route.name} listeners={route.name==="videos"?{tabPress:event=>{event.preventDefault();openVideos();}}:undefined} options={{
    title:route.title,tabBarAccessibilityLabel:route.title,tabBarButtonTestID:"tab-"+route.name,
 
