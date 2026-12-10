@@ -4,6 +4,7 @@ import {useState} from "react";
 import {Alert,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
+import {MediaEditorSurface} from "../components/MediaEditorSurface";
 import {loadWorkspace} from "../lib/professional-api";
 import {allowedPanelModule,panelPreview,PANEL_PERIODS,PANEL_PERIOD_LABELS,panelPostsInPeriod,panelPostTotals,type PanelPeriod} from "../lib/panel-workspace";
 import {captureMessageScope,assertMessageScope} from "../lib/message-session";
@@ -72,6 +73,18 @@ function ContentManager({statistics,owner,session}:{statistics:boolean;owner:str
   {kind==="posts"?<PostManager statistics={false} owner={owner} session={session}/>:<MyWorkMedia key={kind} kind={kind} managementScope={{owner,session}}/>}
  </>;
 }
+function HighlightsEditorEntry(){
+ const {s}=useUi();const [open,setOpen]=useState(false);
+ return <View style={{gap:16}}>
+  <View style={s.panel}>
+   <Text accessibilityRole="header" style={s.h3}>Highlights</Text>
+   <Text style={s.muted}>En preparación. Los candidatos privados estarán disponibles al integrar la generación de clips.</Text>
+   <Button secondary title={open?"Cerrar editor":"Ver editor de Highlights"} onPress={()=>setOpen(value=>!value)}/>
+  </View>
+  {open&&<MediaEditorSurface mode="highlight"/>}
+  <Text style={s.muted}>Clips de hasta tres minutos. Los candidatos automáticos no guardados caducarán a los siete días. No se archivarán Lives completos.</Text>
+ </View>;
+}
 export default function PanelModule(){
  const {module:id}=useLocalSearchParams<{module?:string}>();
  const {s,colors}=useUi();
@@ -83,9 +96,8 @@ export default function PanelModule(){
  const scope=workspace.scope;
  return <PageFrame kind="management">
   <Stack.Screen options={{title:item.title}}/>
-  {item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:!item.ready?<View style={s.panel}>
+  {item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>:!item.ready?<View style={s.panel}>
    <Text style={s.muted}>En preparación</Text>
-   {item.id==="highlights"&&<Text style={s.text}>Los candidatos serán privados, editables y se podrán publicar como Flash. Los borradores automáticos no guardados caducarán a los 7 días. No se archivarán Lives completos.</Text>}
    {panelPreview[item.id]?.map(label=><View key={label} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}>
     <Ionicons name="lock-closed-outline" color={colors.muted} size={18}/>
     <Text style={[s.text,{flex:1,color:colors.muted}]}>{label}</Text>

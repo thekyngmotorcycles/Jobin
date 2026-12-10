@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## MEDIA-UI — editor compartido (2026-12-09)
+
+STREAM-UI #267 integrado c88bb846, OTA CI 48463749938 confirmada, #268 integrado. Propietario aprueba completar editor Flash/Highlights; candidato feat/media-ui-shared-flash-editor. Mantener FlashComposer y sus borradores privados, reutilizar MediaEditorSurface con timeline real (FlashProgress), pasos editor/detalles, herramientas pendientes, panel Highlights sin candidato autorizado. No fingir clips ni publicación; Codex integra procesamiento y fuentes autorizadas posteriormente. Validar CI y revisión visual, solicitar merge separado. Siguiente: accesos visuales de Highlights desde gestión Live, solo reutilizando Panel, y JShop 04B antes de Academy.
+
 ## STREAM-UI — visor autorizado (2026-12-09)
 
 #265 integrado be63110b y OTA confirmada 48458523505; #266 visor integrado. Propietario aprueba continuidad del espectador sin rediseño. Candidato feat/stream-ui-authorized-viewer: compartir canvas existente entre sala demo y Live real autorizado, ruta work-media intacta con lease y permisos; perfil /jcard y enlace público revalidado, hojas pendientes para chat/regalos, sin fingir elegibilidad de presupuestos ni seguimiento. Videos conservan reproductor original. Ver registro; CI, aprobación merge y validación física pendientes. Tras STREAM-UI avanzar MEDIA-UI/Highlights/Flash según Master Plan, sin activar motor ni repetir diseños.

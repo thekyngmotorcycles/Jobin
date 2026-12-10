@@ -1,5 +1,9 @@
 # Jobeen — DESIGN_RULES.md
 
+## MEDIA-UI — editor compartido Flash/Highlights (aprobado 2026-12-09)
+
+Video primero, línea temporal basada en duración real, cuatro acciones inferiores Recortar/Texto/Audio/Portada, Siguiente a detalles y guardar borrador. Usar componentes Royal Hive, 48 dp, composición proporcional y visor local único bajo demanda. Herramientas sin motor presentan estado En preparación, sin fotogramas ficticios ni exportación. Highlights sin candidato autorizado no adquiere medios ni reutiliza borrador Flash. Publicación voluntaria solo tras contrato real; conservar política Highlights y no guardar replay completo.
+
 ## STREAM-UI — opción híbrida del emisor (aprobada 2026-12-09)
 
 Vista previa amplia, controles inferiores accesibles de cámara, giro, permiso de micrófono y opciones; panel de comentarios, conexión y moderación plegable, sin superponer información crítica al video. Respetar Royal Hive, métricas de 48 dp, tipografía semántica, safe areas y anchos compactos; no introducir paleta nueva. Reutilizar el visor local y su ciclo de vida, sin recursos multimedia automáticos ni chat/estado de red ficticios. Emisión deshabilitada hasta integración técnica real. Mantener preparación, catálogo y gestión existentes; PERF obligatorio.
