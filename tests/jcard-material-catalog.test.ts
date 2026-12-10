@@ -249,7 +249,7 @@ test("Pilot perforations open both the conductor and the backing at the approved
   for(const {id} of JCARD_BACKGROUND_GROUPS[2].items)for(const [tier,width,height] of [
    ["full",864,544],["preview",288,181],["backing",432,272],
   ] as const){
-   const file=`assets/jcard/engravings/${id}-e1-${side}-p1-${tier}.webp`;
+   const file=`assets/jcard/engravings/${id}-e1-${side}-p2-${tier}.webp`;
    const image=skia.MakeImageFromEncoded(readFileSync(file));
    assert.ok(image,file);
    try{

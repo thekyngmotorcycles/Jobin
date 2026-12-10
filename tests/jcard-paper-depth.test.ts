@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
-import {JCARD_PAPER_DEPTH,jcardPhysicalMaterial,paperMaterial,paperEdgeProjection} from "../src/theme/jcard-paper-depth.ts";
+import {JCARD_PAPER_DEPTH,jcardPhysicalMaterial,paperMaterial,paperEdgeProjection,perforationView} from "../src/theme/jcard-paper-depth.ts";
 test("Legacy paper depth stays 2.5 dp and the current catalog uses the approved edge",()=>{
  assert.equal(JCARD_PAPER_DEPTH,2.5);
  assert.ok(paperMaterial("paper-light"));
@@ -40,7 +40,26 @@ test("Same face renderer preserves geometry, no inner paper border or moving pap
  assert.match(card,/cardWidth=\{surface.width\} frontPaper=.*backPaper=/);
  assert.match(flip,/paperEdgeProjection\(combined,cardWidth,height,topInset,finish\?\.depth,faceRadius\?\?finish\?\.radius\)/);
  assert.match(flip,/\(combined<90\?frontPaper:backPaper\)\?0:/);
- assert.match(flip,/top:source\?topInset:topInset\+depth/);
+ assert.match(flip,/depth=\{depth\} top=\{topInset\}/);
+ assert.match(flip,/height,top:topInset\+depth/);
  assert.match(flip,/paperEdge&&cardWidth>0&&<Animated.View pointerEvents="none"/);
  assert.match(flip,/marginTop:topInset,shadowColor/);
+});
+
+test("A through bore opens face-on and the exit shifts with the physical depth during a flip",()=>{
+ for(const width of [296,332,370]){
+  const depth=4*width/370;
+  for(const angle of [0,180]){
+   const view=perforationView(angle,width,depth);
+   assert.equal(Math.abs(view.exitOffset),0);
+   assert.equal(view.occlusion,0);
+  }
+  assert.ok(Math.abs(perforationView(45,width,depth).exitOffset+depth)<1e-9);
+  assert.ok(Math.abs(perforationView(135,width,depth).exitOffset-depth)<1e-9);
+  for(const angle of [70,89.99,90,90.01,110]){
+   const view=perforationView(angle,width,depth);
+   assert.ok(Math.abs(view.exitOffset)<=5.2*width/370+1e-9);
+   assert.equal(view.occlusion,1,"adjacent bores cannot bleed through at grazing angles");
+  }
+ }
 });

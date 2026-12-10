@@ -1,5 +1,76 @@
 # Jobin — registro central de desarrollo
 
+## PERF — protocolo transversal e interfaces primero (2026-12-09)
+
+Propietario aprueba incorporar las reglas faltantes, preservando P1–P4.3, mejoras HOME-ESTABILIDAD, políticas de Wallet/JCards y seguridad por sesión. Base development 3e4b7e88 (#260), CI push 48131734618 satisfactorio. Candidato documental: AGENTS.md §0.6 (PERF-01–15), DESIGN_RULES.md y CHAT_HANDOFF.md; objetivos de arranque 2–3 s, navegación visual ≤300 ms y 60 FPS son metas por validar, no resultados actuales. Carga por demanda, prioridad visible, ciclo de vida, recursos y medición proporcional se exigen a los nuevos bloques. No hay cambios de runtime, caché, SDK, SQL, infraestructura ni gasto; no corresponde OTA o APK. Pendiente CI del candidato y aprobación separada de merge. No repetir auditorías anteriores.
+
+Decisión de producto: pausar el refinamiento de materiales/grabados JCard y Blender/Higgsfield; conservar trabajo existente sin integraciones adicionales de óptica. ChatGPT diseña páginas, botones, rutas y estados locales; Codex desarrolla funciones complejas y motores después de las interfaces, con comprobación mínima de viabilidad previa por bloque. Retomar STREAM-UI del Master Plan §10, conservar preparación existente y luego MEDIA-UI, JShop, Academy, Quote, Assist/Team, Money y revisión visual final. No simular funciones no disponibles. La validación física del piloto Skia sigue pendiente, no reabrirlo ahora.
+
+## Material Engine — piloto Skia híbrido (2026-12-08)
+
+Candidato `feat/jcard-native-skia-pilot` desde `development` `aded6056` (#258). El #259 de diagnóstico permanece abierto y fuera de la rama.
+
+**Compatibilidad comprobada.** EAS registró el build Android preview `41e50738-6514-4fd5-8b90-2a3a1f744829` como finalizado. La OTA de #258 `fa4386d4-c647-4759-9292-5bc3178c0ecf` publicó con runtime `c2369c876ebc3a9a8edf3710fc19615653b3689d`. El autolinking Android del candidato resuelve `com.shopify.reactnative.skia.RNSkiaPackage` 2.2.12. Los archivos comparados por la puerta de OTA coinciden con los del Lote B. La descarga del APK se bloqueó en el dominio de artefactos de Expo. El registro del build y el autolinking acreditan compatibilidad de configuración. Queda pendiente confirmar el módulo y el backend gráfico en el binario instalado. [Build](https://github.com/thekyngmotorcycles/Jobin/actions/runs/46352957523) · [CI y OTA de #258](https://github.com/thekyngmotorcycles/Jobin/actions/runs/47946923595)
+
+**Motor.** Un único SkSL conserva las propiedades de los seis conductores y la geometría aprobada. El prerender de referencia sigue usando la cuadratura completa. RuntimeEffect reutiliza la base cepillada y cinco mapas compartidos de 864 × 544 (90 714 B en total). La evaluación a resolución real se concentra en los píxeles del grabado. B1 modifica oxidación y rugosidad sin relieve. G evalúa altura, normales, fondos y oclusión de cada cavidad. E1 conserva alfa y combina la pared iluminada con el respaldo desplazado por el giro existente. En movimiento el shader aproxima las fuentes del estudio con seis muestras principales y una de relleno.
+
+**Costo y respaldo.** Solo la cara visible de la tarjeta principal puede tener un Canvas. La ruta usa el giro existente en pasos de 2° y suspende el render de Skia fuera de vista o en segundo plano. Conserva la composición de la última pose mientras la tarjeta sigue inmóvil. Expo Image, Skia y la cola conservan el mismo límite de 10 MiB para recursos decodificados retenidos. Wallet y miniaturas usan WebP. Android comprueba el módulo, compila el efecto y verifica la asignación de superficie. Web activa el mismo efecto con CanvasKit y WebGL2. Sin WebGL2, módulo, efecto o textura usable, queda visible WebP.
+
+**Validación visual.** Chromium con el multivisor y componentes reales a DPR 2. Ambas caras y ambos temas en los tres tamaños. Los seis metales se compararon también en el tamaño de iPhone 17. Las capturas con Skia ejercitan el shader sobre SwiftShader para observar su resultado incluso sin GPU Android. En los agujeros superiores de E1 se encontraron 592 píxeles del color exacto del fondo verde de frente, 98 durante el arrastre y 593 en el reverso. [Jelly 2](validation/jcard-hybrid-optics/jelly.webp) · [Galaxy S22](validation/jcard-hybrid-optics/galaxy.webp) · [iPhone 17](validation/jcard-hybrid-optics/iphone.webp) · [Ampliaciones](validation/jcard-hybrid-optics/ampliaciones.webp) · [E1 y giro](validation/jcard-hybrid-optics/e1-fondo-y-giro.webp) · [Metales claro](validation/jcard-hybrid-optics/metales-light.webp) · [Metales oscuro](validation/jcard-hybrid-optics/metales-dark.webp)
+
+| JCard de cobre G, Chromium con SwiftShader | WebP #258 | Skia híbrido |
+| --- | ---: | ---: |
+| Mediana hasta presentar el efecto en frío | 580 ms | 2 025 ms |
+| Mediana al reabrir la escena | 440 ms | 2 437 ms |
+| Transferencia fría de óptica | 43 788 B | 8 724 678 B |
+| Mediana de heap JavaScript por CDP | 23,50 MiB | 20,65 MiB |
+| Memoria lineal inicial de CanvasKit | 0 MiB | 128 MiB |
+| Intervalo de fotograma durante el giro, mediana | 33,3 ms | 191,7 ms |
+| Intervalo en el tamaño Jelly 2, mediana | 16,8 ms | 166,7 ms |
+
+Son seis casos por motor, uno por tamaño y tema. Se excluyó el intervalo que precede al primer fotograma del arrastre. Chromium volvió a transferir el WASM al forzar la recarga de la escena en esta prueba local. Durante la navegación de una misma página el inicializador se reutiliza. El WASM se sirve desde el mismo origen, con URL versionada y caché inmutable en Vercel. Este costo de WASM es exclusivo de web. El piloto vuelve a WebP si detecta SwiftShader, llvmpipe u otro WebGL por software identificado. La prueba con WebGL desactivado comprobó que E1 sigue abriendo los agujeros y que el navegador no descarga CanvasKit. [Mediciones](validation/jcard-hybrid-optics/mediciones.json)
+
+Pendientes 60 FPS sostenidos, verificación en la APK instalada y memoria gráfica real en Android, en especial Jelly 2. El piloto requiere autorización para integrar o publicar.
+
+## STREAM-UI — estudio del emisor: navegación y gestión (2026-12-09)
+
+Candidato sobre development 3e4b7e88. Propietario ordena continuar interfaces sin repetir diseños aprobados ni perfeccionar JCards. PR #115 ya integrado: se conserva íntegro su formulario, permisos intencionales, cámara local, preflight/RPC y Highlights en preparación. La ruta protegida existente /live distingue preparación y view=studio; el acceso «Volver al Live» existente conserva destino, el botón «Mis transmisiones · Estudio» enlaza desde preparación y la acción de retorno conserva borrador al volver por esa navegación. El estudio monta únicamente la gestión MyWorkMedia existente, no cámara ni consultas del formulario; presenta carga/error y acceso privado/finalización según datos y sesión reales. El motor nativo, chat de emisor, calidad de red, micrófono activo y moderación operativa quedan para Codex; no se simula emisión. No nuevos SDK, SQL, APK, servicios ni gastos. Aplicar PERF #261, integrado en development 9f65362e. Pruebas existentes y regresión de separación añadida; CI y revisión visual pendientes, merge requiere autorización. Siguiente: completar controles visuales pendientes del emisor cuando se apruebe composición específica, reutilizando los contratos actuales; no rediseñar catálogo/espectador aprobado.
+
+CI 48450263356: database correcto; validate detenido antes de compilar por cobertura incremental del área media. Se añade regresión específica de estados, acceso privado condicionado y comprobación de sesión antes de abrir el estudio en tests/panel-media-management.test.ts. Se mantiene la prueba de separación anterior, sin modificar el gate ni el código funcional. Nuevo CI pendiente.
+
+CI 48450662759: cobertura media superada; typecheck falló por URL global en dos pruebas nuevas, corregidas con node:url. CI 48452036387: lint y typecheck superados, database correcto; única regresión en live-media-session-preflight por expectativa de montaje anterior. Se comprueba ahora la navegación y montaje de MyWorkMedia en estudio separado, conservando todas las aserciones de autorización y añadiendo comprobación de ámbito. No se cambia código funcional ni gate. Nuevo CI pendiente.
+
+CI 48452663195 completado satisfactoriamente; propietario autoriza integrar #261 y #262 y publicar Android OTA compatible, Vercel y visor privado, sin APK. Reconciliación documental para preservar ambos registros; CI del SHA final pendiente.
+
+## Material Engine — corrección óptica de B1, G y E1 (2026-12-07)
+
+Candidato en `fix/jcard-engraving-optical-depth` sobre `development` `7ff4e98`. Las capturas Android del propietario motivaron la corrección. B1 simplificaba la respuesta a un teñido uniforme suavizado. G tomaba profundidad del tono del SVG y fundía las paredes de los polígonos que se tocaban. E1 ya tenía alfa real, pero mostraba un labio estrecho sobre el fondo claro y la salida giraba pegada a la entrada.
+
+- B1 usa dosis del láser para cambiar la rugosidad anisotrópica y la absorción del óxido dentro del trazado. El campo de altura permanece plano y el borde de baja energía retiene cepillado.
+- G deriva la altura de cada polígono aprobado. El fondo sólido conserva una textura de mecanizado propia. Las normales, los reflejos rasantes y las muestras de visibilidad respecto a las fuentes del estudio y a las paredes determinan las diferencias de luz.
+- E1 usa el mismo espesor en el prerender y el giro existente. El avellanado deja el centro abierto y la salida se desplaza durante el giro. Cerca del canto se cierra ópticamente la abertura para evitar que aparezca por error la perforación contigua. El cliente muestra una sola resolución de la cara perforada a la vez.
+
+La geometría del catálogo queda separada de la respuesta óptica del conductor. Esto permite reutilizar la geometría con un material distinto cuando se apruebe su óptica. Este candidato activa la corrección en los seis metales existentes. Los archivos de los otros siete grabados, la composición de 370:232 y el límite nativo de 10 MiB se conservan. Android usa la misma textura WebP y el decodificador de `expo-image` admite ARGB8888. La evidencia Android disponible corresponde al #257. Los resultados del candidato corresponden a Chromium a DPR 2 con el iframe y las medidas del multivisor, perfiles ficticios y los componentes reales.
+
+[Jelly 2](validation/jcard-optical-correction/jelly.webp) · [Galaxy S22](validation/jcard-optical-correction/galaxy.webp) · [iPhone 17](validation/jcard-optical-correction/iphone.webp) · [Metales en tema claro](validation/jcard-optical-correction/metales-light.webp) · [Metales en tema oscuro](validation/jcard-optical-correction/metales-dark.webp) · [Ampliaciones](validation/jcard-optical-correction/ampliaciones.webp) · [Fondo y giro E1](validation/jcard-optical-correction/e1-fondo-y-giro.webp)
+
+En la misma ventana de píxeles de los agujeros superiores de E1, el candidato mostró 551 píxeles del color exacto del fondo verde de frente, 232 durante el arrastre a 29° y 591 al llegar al reverso. El #257 mostró 718, 812 y 759. La reducción durante el giro corresponde al solapamiento de la entrada y la salida. No se usa renderizado 3D continuo.
+
+| Página web con tres JCards de cobre | PR #257 | Candidato |
+| --- | ---: | ---: |
+| Mediana de carga fría | 735 ms | 754 ms |
+| Mediana al recargar | 374 ms | 338 ms |
+| Transferencia fría de gráficos | 102 738 B | 104 492 B |
+| Aciertos de caché al recargar | 54/54 | 54/54 |
+| RGBA estimado máximo de las imágenes presentes | 5,89 MiB | 5,89 MiB |
+| Mediana del heap JavaScript según CDP | 20,28 MiB | 20,00 MiB |
+| Intervalo mediano al desplazar | 16,7 ms | 16,7 ms |
+| Intervalos por encima de 25 ms | 0/270 | 0/270 |
+
+Misma prueba local en el marco del multivisor para ambas revisiones, en tres tamaños y ambos temas. Los tiempos se miden hasta la decodificación y dos fotogramas. El conteo de caché incluye las nueve entradas gráficas de cada recarga. La estimación de RGBA cubre las imágenes distintas presentes en el DOM y no mide la memoria nativa ni la GPU. [Datos de las doce mediciones](validation/jcard-optical-correction/mediciones.json)
+
+Pendiente de aprobación visual y revisión del candidato en Android real. Integración y OTA requieren autorización del propietario.
+
 ## Material Engine — piloto de grabados físicos (2026-12-07)
 
 PENDIENTE DE INTEGRACIÓN. Rama `feat/jcard-physical-engraving-pilot` desde `development` `5bd3464` (#255). B1 cambia la respuesta óptica con un marcado láser superficial. G usa un fondo sólido, un bisel calculado sobre la silueta aprobada y oclusión local. E1 usa una cara perforada y un respaldo perforado registrados al mismo origen. La pared interior se prerenderiza desde una vista de referencia. El canto inferior conserva su espesor. Los SVG, las letras, las dimensiones y los otros siete grabados conservan su implementación.

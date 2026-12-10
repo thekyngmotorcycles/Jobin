@@ -57,6 +57,7 @@ def main():
     catalog = ET.parse(CATALOG).getroot()
     unique = {}
     groups = {}
+    hive_cells = {}
     for shape in catalog.findall(tag("g")):
         key = shape.attrib["id"]
         if args.engraving and key.rsplit("-", 1)[0] != args.engraving:
@@ -64,11 +65,21 @@ def main():
         signature = b"".join(ET.tostring(child) for child in shape)
         canonical = unique.setdefault(signature, shape)
         groups[key] = canonical.attrib["id"]
+        if key.startswith("g-") and canonical is shape:
+            hive_cells[key] = [
+                [list(map(float, point.split(","))) for point in cell.attrib["points"].split()]
+                for cell in shape.findall(tag("polygon"))
+                if cell.get("fill") == "url(#hiveEtch)"
+            ]
     if not groups:
         parser.error("Unknown engraving")
     with ThreadPoolExecutor(max_workers=4) as workers:
         list(workers.map(rasterize, ((args.directory, catalog, shape) for shape in unique.values())))
-    (args.directory / "masks.json").write_text(json.dumps({"groups": groups, "width": WIDTH, "height": HEIGHT}))
+    (args.directory / "masks.json").write_text(json.dumps({
+        "groups": groups, "width": WIDTH, "height": HEIGHT,
+        "viewBox": list(map(float, catalog.attrib["viewBox"].split())),
+        "hiveCells": hive_cells,
+    }))
 
 
 if __name__ == "__main__":
