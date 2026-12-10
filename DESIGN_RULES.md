@@ -1,5 +1,9 @@
 # Jobeen — DESIGN_RULES.md
 
+## JShop — refinamiento visual B (aprobado 2026-12-10)
+
+Propietario confirma que la portada JShop #276 es visualmente pesada frente a Perfil y aprueba B. Reutilizar ProfileTypographyScope/useRoyalHiveTypography y profileActionSurface existentes, sin alterar la escala global. Portada: título peso 600, buscador adaptable, acciones peso 600 y superficie redondeada, cuatro controles sin recuadro (icono 20 dp), selección visible y objetivo táctil 48 dp; separación 10 dp, estado vacío discreto sin CTA Crear anuncio duplicado. Conservar Reintentar, Limpiar filtros y Cambiar zona según estado; sin cambio de permisos, catálogo, filtros, mapa, historial, virtualización, shimmer ni navegación. Alcance visual de portada y sus componentes compartidos dentro del scope; otros consumidores mantienen escala anterior. Base #276 4dac4239, CI 48488849801 success. Candidato sin SQL, SDK, APK, merge ni producción. Validación física y CI del candidato pendientes.
+
 ## STREAM-UI — Live preparación compacta, opción 3 (aprobada 2026-12-09)
 
 Sustituye la separación visual anterior entre preparación y vista previa del emisor: Transmitir abre visor local compacto, controles Cámara/Girar/Micro, título, filas Profesión/Actividad/Visibilidad/Representación/Highlights, consentimiento explícito y acción primaria fija. Estudio en encabezado separado. Selectores y reglamento en sheets bajo demanda, sin listas de botones enormes ni texto redundante; estados reales, no emisión simulada. Preseleccionar únicamente profesión confirmada por opciones autorizadas, conservar reglas completas y validación servidor. 48 dp, Royal Hive, safe areas, visor suspendido al cubrirse, PERF. Mantener enlaces de administración y Highlights y políticas de publicación vigentes.

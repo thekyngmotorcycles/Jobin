@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## JShop — refinamiento visual B (aprobado 2026-12-10)
+
+Propietario confirma que la portada JShop #276 es visualmente pesada frente a Perfil y aprueba B. Reutilizar ProfileTypographyScope/useRoyalHiveTypography y profileActionSurface existentes, sin alterar la escala global. Portada: título peso 600, buscador adaptable, acciones peso 600 y superficie redondeada, cuatro controles sin recuadro (icono 20 dp), selección visible y objetivo táctil 48 dp; separación 10 dp, estado vacío discreto sin CTA Crear anuncio duplicado. Conservar Reintentar, Limpiar filtros y Cambiar zona según estado; sin cambio de permisos, catálogo, filtros, mapa, historial, virtualización, shimmer ni navegación. Alcance visual de portada y sus componentes compartidos dentro del scope; otros consumidores mantienen escala anterior. Base #276 4dac4239, CI 48488849801 success. Candidato sin SQL, SDK, APK, merge ni producción. Validación física y CI del candidato pendientes.
+
 ## JShop 04B — catálogo, ubicación, mapa e historial (#275, 2026-12-10)
 
 Base `development` `274e9143876e6ffd2ae5ea951234da124ec6a59e` (#273). Candidato único `feat/jshop-275`. La portada usa la navegación fija, el cajón compartido y un catálogo virtualizado con cuadrícula predeterminada de dos columnas, lista y esqueleto de la misma geometría. Busca por artículo o vendedor. Consulta, filtros, disposición y posición de lectura quedan vinculados a la sesión. La categoría vive en Filtros. Las operaciones sobre precios requieren una moneda explícita.
