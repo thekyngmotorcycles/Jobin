@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {router,useLocalSearchParams} from "expo-router";
+import {router,Stack,useLocalSearchParams} from "expo-router";
 import {Text,TextInput,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {WorkRulesFields,useWorkDraft} from "../components/WorkRulesFields";
@@ -9,10 +9,9 @@ import {loadSafety,safetyMutation} from "../lib/safety-api";
 import {livePreflight,liveVisibility,type LiveVisibility} from "../lib/live-preflight";
 import {useScopedProfessionalAction,useProfessionalData} from "../state/useProfessionalData";
 
-export default function Live(){
+function LivePreparation(){
  const {s,colors}=useUi();const [visibility,setVisibility]=useState<LiveVisibility>("public");const [title,setTitle]=useState("");
  const draft=useWorkDraft(true);
- const {view}=useLocalSearchParams<{view?:string}>();
  const safety=useProfessionalData(loadSafety,false,true);const action=useScopedProfessionalAction(safety.reload,safety.scope);
  const interview=draft.activity==="interview";
  const selectedVisibility=liveVisibility(draft.activity,visibility);
@@ -32,7 +31,6 @@ export default function Live(){
  }
  return <PageFrame kind="form">
   {!!action.notice&&<Notice text={action.notice} onClose={()=>action.setNotice("")}/>}
-  {view==="studio"&&<MyWorkMedia kind="live"/>}
   <View style={{gap:12}}>
    <Text accessibilityRole="header" style={s.h3}>Preparar transmisión</Text>
    {safety.loading?<PageState kind="loading" message="Comprobando disponibilidad…"/>:
@@ -56,6 +54,28 @@ export default function Live(){
    <Button title="Solicitar Live supervisado" busy={action.busy} busyLabel="Preparando…" disabled={!readiness.ready} onPress={requestLive}/>
    <Button variant="tertiary" title="Leer borrador de Términos" onPress={()=>router.push("/terms")}/>
   </View>
-  {view!=="studio"&&<MyWorkMedia kind="live"/>}
+  <Button secondary title="Mis transmisiones · Estudio" onPress={()=>router.push({pathname:"/live",params:{view:"studio",from:"prepare"}})}/>
  </PageFrame>;
+}
+
+/** The native broadcast engine is not available yet. Keep actual studio access
+ * and session-checked management in the shared existing component. */
+function LiveStudio({fromPreparation}:{fromPreparation:boolean}){
+ const {s}=useUi();
+ return <PageFrame kind="management">
+  <View style={s.panel}>
+   <Text accessibilityRole="header" style={s.h3}>Estudio de transmisión</Text>
+   <PageState kind="info" message="Los controles de emisión en la aplicación están en preparación. Puedes administrar tus solicitudes y abrir el estudio privado cuando esté disponible."/>
+   <Button secondary title="Preparar transmisión" onPress={()=>{if(fromPreparation&&router.canGoBack())router.back();else router.replace("/live");}}/>
+  </View>
+  <MyWorkMedia kind="live" studio/>
+ </PageFrame>;
+}
+export default function Live(){
+ const {view,from}=useLocalSearchParams<{view?:string;from?:string}>();
+ const studio=view==="studio";
+ return <>
+  <Stack.Screen options={{title:studio?"Estudio":"Live"}}/>
+  {studio?<LiveStudio fromPreparation={from==="prepare"}/>:<LivePreparation/>}
+ </>;
 }
