@@ -1,13 +1,5 @@
 # Jobin — registro central de desarrollo
 
-## STREAM-UI — estudio del emisor: navegación y gestión (2026-12-09)
-
-Candidato sobre development 3e4b7e88. Propietario ordena continuar interfaces sin repetir diseños aprobados ni perfeccionar JCards. PR #115 ya integrado: se conserva íntegro su formulario, permisos intencionales, cámara local, preflight/RPC y Highlights en preparación. La ruta protegida existente /live distingue preparación y view=studio; el acceso «Volver al Live» existente conserva destino, el botón «Mis transmisiones · Estudio» enlaza desde preparación y la acción de retorno conserva borrador al volver por esa navegación. El estudio monta únicamente la gestión MyWorkMedia existente, no cámara ni consultas del formulario; presenta carga/error y acceso privado/finalización según datos y sesión reales. El motor nativo, chat de emisor, calidad de red, micrófono activo y moderación operativa quedan para Codex; no se simula emisión. No nuevos SDK, SQL, APK, servicios ni gastos. Aplicar PERF candidato #261 sin integrarlo en esta rama. Pruebas existentes y regresión de separación añadida; CI y revisión visual pendientes, merge requiere autorización. Siguiente: completar controles visuales pendientes del emisor cuando se apruebe composición específica, reutilizando los contratos actuales; no rediseñar catálogo/espectador aprobado.
-
-CI 48450263356: database correcto; validate detenido antes de compilar por cobertura incremental del área media. Se añade regresión específica de estados, acceso privado condicionado y comprobación de sesión antes de abrir el estudio en tests/panel-media-management.test.ts. Se mantiene la prueba de separación anterior, sin modificar el gate ni el código funcional. Nuevo CI pendiente.
-
-CI 48450662759: cobertura media superada; typecheck falló por URL global en dos pruebas nuevas, corregidas con node:url. CI 48452036387: lint y typecheck superados, database correcto; única regresión en live-media-session-preflight por expectativa de montaje anterior. Se comprueba ahora la navegación y montaje de MyWorkMedia en estudio separado, conservando todas las aserciones de autorización y añadiendo comprobación de ámbito. No se cambia código funcional ni gate. Nuevo CI pendiente.
-
 ## Material Engine — piloto Skia híbrido (2026-12-08)
 
 Candidato `feat/jcard-native-skia-pilot` desde `development` `aded6056` (#258). El #259 de diagnóstico permanece abierto y fuera de la rama.
@@ -33,6 +25,16 @@ Candidato `feat/jcard-native-skia-pilot` desde `development` `aded6056` (#258). 
 Son seis casos por motor, uno por tamaño y tema. Se excluyó el intervalo que precede al primer fotograma del arrastre. Chromium volvió a transferir el WASM al forzar la recarga de la escena en esta prueba local. Durante la navegación de una misma página el inicializador se reutiliza. El WASM se sirve desde el mismo origen, con URL versionada y caché inmutable en Vercel. Este costo de WASM es exclusivo de web. El piloto vuelve a WebP si detecta SwiftShader, llvmpipe u otro WebGL por software identificado. La prueba con WebGL desactivado comprobó que E1 sigue abriendo los agujeros y que el navegador no descarga CanvasKit. [Mediciones](validation/jcard-hybrid-optics/mediciones.json)
 
 Pendientes 60 FPS sostenidos, verificación en la APK instalada y memoria gráfica real en Android, en especial Jelly 2. El piloto requiere autorización para integrar o publicar.
+
+## STREAM-UI — estudio del emisor: navegación y gestión (2026-12-09)
+
+Candidato sobre development 3e4b7e88. Propietario ordena continuar interfaces sin repetir diseños aprobados ni perfeccionar JCards. PR #115 ya integrado: se conserva íntegro su formulario, permisos intencionales, cámara local, preflight/RPC y Highlights en preparación. La ruta protegida existente /live distingue preparación y view=studio; el acceso «Volver al Live» existente conserva destino, el botón «Mis transmisiones · Estudio» enlaza desde preparación y la acción de retorno conserva borrador al volver por esa navegación. El estudio monta únicamente la gestión MyWorkMedia existente, no cámara ni consultas del formulario; presenta carga/error y acceso privado/finalización según datos y sesión reales. El motor nativo, chat de emisor, calidad de red, micrófono activo y moderación operativa quedan para Codex; no se simula emisión. No nuevos SDK, SQL, APK, servicios ni gastos. Aplicar PERF #261, integrado en development 9f65362e. Pruebas existentes y regresión de separación añadida; CI y revisión visual pendientes, merge requiere autorización. Siguiente: completar controles visuales pendientes del emisor cuando se apruebe composición específica, reutilizando los contratos actuales; no rediseñar catálogo/espectador aprobado.
+
+CI 48450263356: database correcto; validate detenido antes de compilar por cobertura incremental del área media. Se añade regresión específica de estados, acceso privado condicionado y comprobación de sesión antes de abrir el estudio en tests/panel-media-management.test.ts. Se mantiene la prueba de separación anterior, sin modificar el gate ni el código funcional. Nuevo CI pendiente.
+
+CI 48450662759: cobertura media superada; typecheck falló por URL global en dos pruebas nuevas, corregidas con node:url. CI 48452036387: lint y typecheck superados, database correcto; única regresión en live-media-session-preflight por expectativa de montaje anterior. Se comprueba ahora la navegación y montaje de MyWorkMedia en estudio separado, conservando todas las aserciones de autorización y añadiendo comprobación de ámbito. No se cambia código funcional ni gate. Nuevo CI pendiente.
+
+CI 48452663195 completado satisfactoriamente; propietario autoriza integrar #261 y #262 y publicar Android OTA compatible, Vercel y visor privado, sin APK. Reconciliación documental para preservar ambos registros; CI del SHA final pendiente.
 
 ## Material Engine — corrección óptica de B1, G y E1 (2026-12-07)
 
