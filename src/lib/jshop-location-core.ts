@@ -24,10 +24,5 @@ export function tileSource(x:number,y:number,zoom:number){
 export function normalizeCityName(input:string){
  return input.trim().replace(/\s+/g," ").slice(0,90);
 }
-export function locationMatches(listingLocation:string,selectedLocation:string){
- const selected=normalizeCityName(selectedLocation).toLocaleLowerCase();
- const local=normalizeCityName(listingLocation).toLocaleLowerCase();
- return !selected||local.includes(selected);
-}
 import type {JShopRadiusMiles} from "./jshop-geo";
 export type JShopPlace={label:string;city:string;lat:number;lon:number;zoom:number;radiusMiles?:JShopRadiusMiles};

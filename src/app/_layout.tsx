@@ -32,7 +32,7 @@ function Navigation() {
  const pathname=usePathname();const {reset}=useScrollNavigation();
  const phase=useAuthNavigationPhase();
  useEffect(()=>reset(),[pathname,reset]);
- const isBrowserPage=pathname==="/jcard"||pathname==="/search"||pathname==="/notifications"||pathname.startsWith("/post/")||pathname.startsWith("/work-media/")||pathname.startsWith("/jshop/item/")||pathname==="/jshop/favorites";
+ const isBrowserPage=pathname==="/jcard"||pathname==="/search"||pathname==="/notifications"||pathname.startsWith("/post/")||pathname.startsWith("/work-media/")||pathname.startsWith("/jshop/item/")||pathname==="/jshop"||pathname==="/jshop/favorites"||pathname==="/jshop/map"||pathname==="/jshop/recent";
  return <><StatusBar style={theme==="dark"?"light":"dark"}/><Stack screenOptions={{headerStyle:{backgroundColor:shellBackground},headerTintColor:colors.ink,headerTitleStyle:{fontSize:JOBEEN_TYPE.navigationTitle,fontWeight:"600"},contentStyle:{backgroundColor:shellBackground}}}>
  <Stack.Screen name="index" options={{headerShown:false}}/>
  <Stack.Protected guard={phase==="checking"}>
@@ -47,7 +47,7 @@ function Navigation() {
  <Stack.Screen name="story/[id]" options={{headerShown:false}}/>
  <Stack.Screen name="message" options={{headerShown:false}}/>
   <Stack.Screen name="message-requests" options={{title:"Solicitudes de mensajes"}}/>
- <Stack.Screen name="jshop" options={{title:"JShop"}}/>
+ <Stack.Screen name="jshop" options={{headerShown:false}}/>
  <Stack.Screen name="jshop/publish" options={{title:"Nuevo anuncio"}}/>
  <Stack.Screen name="jshop/location" options={{headerShown:false,presentation:"transparentModal",animation:"slide_from_bottom"}}/>
  <Stack.Screen name="jshop/sale-location" options={{headerShown:false,presentation:"transparentModal",animation:"slide_from_bottom"}}/>
@@ -55,6 +55,8 @@ function Navigation() {
  <Stack.Screen name="jshop/settings" options={{title:"Configuración de JShop"}}/>
  <Stack.Screen name="jshop/guide" options={{title:"Guía para publicar"}}/>
  <Stack.Screen name="jshop/favorites" options={{title:"Guardados"}}/>
+ <Stack.Screen name="jshop/map" options={{headerShown:false}}/>
+ <Stack.Screen name="jshop/recent" options={{headerShown:false}}/>
  <Stack.Screen name="jshop/report" options={{title:"Denunciar artículo"}}/>
  <Stack.Screen name="jshop/item/[id]" options={{title:"Detalle del artículo"}}/>
  <Stack.Screen name="notifications" options={{title:"Notificaciones"}}/>

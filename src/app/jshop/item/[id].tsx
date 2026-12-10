@@ -1,4 +1,5 @@
 import {previewSecuredPhoto,watchAttachmentScope} from "../../../lib/private-attachment-android";
+import {useIsFocused} from "@react-navigation/native";
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect,useLocalSearchParams} from "expo-router";
 import * as Linking from "expo-linking";
@@ -10,6 +11,7 @@ import {JobeenShareSheet} from "../../../components/JCardShareSheet";
 import {deleteJShopDraft,readJShopDrafts} from "../../../lib/jshop-local";
 import {deleteJShopListing,loadJShopFavoriteIds,loadJShopListing,setJShopFavorite,setJShopListingStatus} from "../../../lib/jshop-api";
 import {formatJShopPrice,type JShopDraft,type JShopListing} from "../../../lib/jshop-model";
+import {recordJShopView} from "../../../lib/jshop-session";
 import {startJShopConversation} from "../../../lib/jshop-messaging";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../../../lib/message-session";
 import {useTheme} from "../../../state/ThemeProvider";
@@ -17,6 +19,7 @@ import {jobeenTokens} from "../../../theme/jobeen";
 
 export default function JShopItemDetail(){
  const {id}=useLocalSearchParams<{id:string}>();
+ const focused=useIsFocused();
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const scopeRef=useRef<MessageScope|null>(null);
  const [viewer,setViewer]=useState("");
@@ -59,6 +62,12 @@ export default function JShopItemDetail(){
  },[id]));
  const listing=item&&!('ownerId' in item)?item:null;
  const draft=item&&'ownerId' in item?item:null;
+ const openedId=listing?.id;
+ useEffect(()=>{
+  const scope=scopeRef.current;
+  if(!focused||!scope||loading||!openedId||openedId!==id)return;
+  try{recordJShopView(scope,openedId);}catch{/* The session closed while leaving the detail. */}
+ },[focused,id,loading,openedId]);
  const owner=!!listing&&viewer===listing.sellerId;
  const operation=useRef(false);
  async function changeStatus(status:"published"|"paused"|"sold"){
