@@ -1,5 +1,9 @@
 # Jobeen — DESIGN_RULES.md
 
+## STREAM-UI — Live preparación compacta, opción 3 (aprobada 2026-12-09)
+
+Sustituye la separación visual anterior entre preparación y vista previa del emisor: Transmitir abre visor local compacto, controles Cámara/Girar/Micro, título, filas Profesión/Actividad/Visibilidad/Representación/Highlights, consentimiento explícito y acción primaria fija. Estudio en encabezado separado. Selectores y reglamento en sheets bajo demanda, sin listas de botones enormes ni texto redundante; estados reales, no emisión simulada. Preseleccionar únicamente profesión confirmada por opciones autorizadas, conservar reglas completas y validación servidor. 48 dp, Royal Hive, safe areas, visor suspendido al cubrirse, PERF. Mantener enlaces de administración y Highlights y políticas de publicación vigentes.
+
 ## MEDIA-UI — editor compartido Flash/Highlights (aprobado 2026-12-09)
 
 Video primero, línea temporal basada en duración real, cuatro acciones inferiores Recortar/Texto/Audio/Portada, Siguiente a detalles y guardar borrador. Usar componentes Royal Hive, 48 dp, composición proporcional y visor local único bajo demanda. Herramientas sin motor presentan estado En preparación, sin fotogramas ficticios ni exportación. Highlights sin candidato autorizado no adquiere medios ni reutiliza borrador Flash. Publicación voluntaria solo tras contrato real; conservar política Highlights y no guardar replay completo.
