@@ -27,6 +27,12 @@ test("Live form keeps existing server authorization and private studio capabilit
  assert.ok(fields.includes("disabled={live&&(!e.approved||!e.representative)}"));
  assert.ok(media.includes("await loadStudioLink(m.id,scope);await check();await Linking.openURL(url)"));
  assert.ok(media.includes('safetyMutation("jobin_end_work_live",{media:m.id},scope)'));
- assert.ok(page.includes('<MyWorkMedia kind="live"/>'));
+ const preparation=page.slice(page.indexOf("function LivePreparation"),page.indexOf("function LiveStudio"));
+ const studio=page.slice(page.indexOf("function LiveStudio"),page.indexOf("export default function Live"));
+ assert.ok(preparation.includes('view:"studio",from:"prepare"'));
+ assert.ok(!preparation.includes("<MyWorkMedia"));
+ assert.ok(studio.includes('<MyWorkMedia kind="live" studio/>'));
+ assert.ok(media.includes('if(managementScope||studio)'));
+ assert.ok(media.includes('useScopedProfessionalAction(resource.reload,resource.scope)'));
  assert.ok(!page.includes("CameraView"));
 });

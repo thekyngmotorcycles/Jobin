@@ -1,5 +1,9 @@
 # Jobeen — DESIGN_RULES.md
 
+## Rendimiento de interfaces — PERF (2026-12-09)
+
+Aplicar AGENTS.md §0.6 a cada página, menú y botón nuevo: priorizar primera respuesta visual y contenido visible, reutilizar componentes y esqueletos, cargar contenido secundario bajo demanda, virtualizar colecciones largas, usar miniaturas apropiadas y detener efectos decorativos fuera de vista. Mantener rutas reales, estados de carga/vacío/error, temas Royal Hive, accesibilidad y comportamiento en Jelly 2 y otros anchos. No montar cámaras, mapas, reproductores ni motores gráficos al abrir menús o pantallas no relacionadas. No simular funciones pendientes. Comprobar regresiones del bloque y registrar límites de las pruebas; no reabrir JCards/materiales ni páginas ya aprobadas sin evidencia nueva. Ver objetivos y criterios de medición en AGENTS.md §0.6 (no duplicarlos aquí).
+
 ## Menús laterales y cierre de sesión (2026-12-06)
 
 Inicio y Mi perfil colocan el panel dentro del área segura del teléfono. Las esquinas exteriores redondeadas forman parte de la superficie desplazable. Si todas las opciones caben, el menú queda quieto. Si hay desbordamiento, las esquinas acompañan al contenido y el desplazamiento se recorta en el límite del área segura.

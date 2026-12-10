@@ -1,5 +1,17 @@
 # Jobin — continuidad de OTA compatible
 
+## Continuidad prioritaria — rendimiento e interfaces (2026-12-09)
+
+Orden del propietario: pausar refinamiento visual de JCards y laboratorio Blender/Higgsfield. ChatGPT se limita a interfaces, botones, enlaces, navegación y estados locales; Codex realiza la implementación técnica avanzada después. Aplicar AGENTS.md §0.6 y DESIGN_RULES.md en cada bloque; preservar optimizaciones ya realizadas y no repetir auditorías. Consultar el registro PERF de DEVELOPMENT_STATUS.md para alcance y aprobación. Siguiente bloque STREAM-UI de Master Plan §10, reutilizando la preparación Live existente, sin activar proveedor ni crear APK. Los candidatos de materiales y sus pruebas pendientes quedan conservados, no son la prioridad. El protocolo es documental y su integración requiere aprobación separada.
+
+## Material Engine — piloto Skia híbrido (2026-12-08)
+
+Rama `feat/jcard-native-skia-pilot` sobre `aded6056` (#258). El #259 permanece aparte. RuntimeEffect comparte el SkSL y los mapas del generador y renderiza únicamente B1, G y E1 en tarjetas principales compatibles. La alternativa conserva los WebP. El autolinking resuelve Skia 2.2.12 y la comparación de entradas nativas coincide con Lote B. La descarga del APK y la comprobación de GPU en Android físico están pendientes. Consultar [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) para resultados, comparativas y límites. Esperar autorización antes de integrar o publicar.
+
+## Material Engine — corrección óptica (2026-12-07)
+
+Candidato `fix/jcard-engraving-optical-depth` desde `7ff4e98`. Las capturas Android del #257 mostraron un marcado demasiado uniforme, cavidades poco legibles y perforaciones cuyo espesor no se apreciaba. La corrección mantiene los SVG y el Material Engine. B1 trabaja la respuesta del óxido, G calcula la geometría y la visibilidad de cada cavidad y E1 registra entrada y salida con paralaje durante el giro. Las capturas reales de Jobin en el multivisor, las mediciones y sus límites quedan en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Esperar la aprobación visual y la autorización de integración y OTA antes de publicar.
+
 ## Material Engine — piloto físico (2026-12-07)
 
 El piloto aprobado parte de `5bd3464` y afecta únicamente B1, G y E1. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) reúne comparativas, mediciones y límites. Esperar autorización expresa antes de integrar y validar en los teléfonos antes de ampliar técnicas.
