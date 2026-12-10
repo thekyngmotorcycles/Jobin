@@ -25,7 +25,7 @@ import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {jobeenTokens} from "../theme/jobeen";
 import {jobeenModalTokens} from "../theme/modals";
 import {useTabClearance} from "../theme/navigation";
-import {JOBEEN_TYPE} from "../theme/typography";
+import {ProfileTypographyScope,useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 
 const menu=[
  {title:"Vistos recientemente",icon:"time-outline",route:"/jshop/recent"},
@@ -34,7 +34,9 @@ const menu=[
  {title:"Guía y seguridad",icon:"document-text-outline",route:"/jshop/guide"},
 ] as const;
 
-export default function JShop(){
+export default function JShop(){return <ProfileTypographyScope><JShopScreen/></ProfileTypographyScope>;}
+function JShopScreen(){
+ const {type,lineHeight}=useRoyalHiveTypography();
  const {theme}=useTheme(),t=jobeenTokens(theme);
  const {width}=useWindowDimensions(),{contentBottom}=useTabClearance(),focused=useIsFocused();
  const authSession=useAuthSessionKey();
@@ -123,31 +125,31 @@ export default function JShop(){
   finally{if(favoriteBusy.current===scope)favoriteBusy.current=null;}
  },[favoritesReady,savedIds]);
  const openItem=useCallback((id:string)=>router.push({pathname:"/jshop/item/[id]",params:{id}}),[]);
- const header=<View style={{gap:14,paddingBottom:12}}>
+ const header=<View style={{gap:10,paddingBottom:10}}>
   <JShopTitle title="JShop" right={<View style={{flexDirection:"row",gap:2}}>
    <CompactNavigationSurface group/>
    <JShopIconButton navigationChrome icon="heart-outline" label="Mis guardados" onPress={()=>router.push("/jshop/favorites")}/>
    <JShopIconButton navigationChrome icon="ellipsis-horizontal" label="Menú JShop" onPress={()=>setMenuOpen(true)}/>
   </View>}/>
-  <View style={{minHeight:JOBEEN_CONTROL.inputHeight,borderRadius:JOBEEN_CONTROL.inputRadius,backgroundColor:t.surface,borderWidth:1,borderColor:t.outline,paddingLeft:13,flexDirection:"row",alignItems:"center",gap:8}}>
+  <View style={{minHeight:JOBEEN_CONTROL.inputHeight,borderRadius:JOBEEN_CONTROL.inputRadius,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,paddingLeft:13,flexDirection:"row",alignItems:"center",gap:8}}>
    <Ionicons name="search-outline" color={t.ink2} size={20}/>
    <TextInput accessibilityLabel="Buscar artículos o vendedores" autoCapitalize="none" returnKeyType="search"
     placeholder="Buscar artículos o vendedores" placeholderTextColor={t.ink2} value={filters.query}
     onChangeText={query=>update({filters:{...filters,query}})}
-    style={{flex:1,minWidth:0,color:t.ink,fontSize:JOBEEN_TYPE.input,minHeight:JOBEEN_CONTROL.inputHeight}}/>
+    style={{flex:1,minWidth:0,color:t.ink,fontSize:type.input,lineHeight:lineHeight.input,minHeight:JOBEEN_CONTROL.inputHeight}}/>
    {!!filters.query&&<JShopIconButton navigationChrome icon="close-circle" label="Borrar búsqueda" onPress={()=>update({filters:{...filters,query:""}})}/>}
   </View>
   <View style={{flexDirection:"row",gap:10}}>
    <JShopButton title="Vender" compact grow icon="add-circle-outline" onPress={()=>router.push("/jshop/publish")}/>
    <JShopButton title="Mis anuncios" compact grow secondary onPress={()=>router.push("/jshop/mine")}/>
   </View>
-  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"stretch",gap:4}}>
-   <JShopIconButton icon="location-outline" caption="Ubicación" label={area?"Ubicación de búsqueda: "+area.city:"Elegir ubicación de búsqueda"} selected={!!area} onPress={()=>router.push("/jshop/location")}/>
-   <JShopIconButton icon="options-outline" caption={filterCount?"Filtros ("+filterCount+")":"Filtros"} label={filterCount?"Filtros activos: "+filterCount:"Filtros"} selected={filterCount>0} onPress={()=>setFiltersOpen(true)}/>
-   <JShopIconButton icon="map-outline" caption="Mapa" label="Mapa de artículos" onPress={()=>router.push("/jshop/map")}/>
-   <JShopIconButton icon={grid?"list-outline":"grid-outline"} label={grid?"Ver en lista":"Ver en cuadrícula"} onPress={()=>update({view:grid?"list":"grid"})}/>
+  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"stretch",gap:4,borderBottomWidth:1,borderBottomColor:t.line,paddingBottom:4}}>
+   <JShopIconButton toolbar icon="location-outline" caption="Ubicación" label={area?"Ubicación de búsqueda: "+area.city:"Elegir ubicación de búsqueda"} selected={!!area} onPress={()=>router.push("/jshop/location")}/>
+   <JShopIconButton toolbar icon="options-outline" caption={filterCount?"Filtros ("+filterCount+")":"Filtros"} label={filterCount?"Filtros activos: "+filterCount:"Filtros"} selected={filterCount>0} onPress={()=>setFiltersOpen(true)}/>
+   <JShopIconButton toolbar icon="map-outline" caption="Mapa" label="Mapa de artículos" onPress={()=>router.push("/jshop/map")}/>
+   <JShopIconButton toolbar icon={grid?"list-outline":"grid-outline"} label={grid?"Ver en lista":"Ver en cuadrícula"} onPress={()=>update({view:grid?"list":"grid"})}/>
   </View>
-  {!!(area||filters.category!=="Todo")&&<Text style={{color:t.ink2,fontSize:JOBEEN_TYPE.secondary}}>
+  {!!(area||filters.category!=="Todo")&&<Text style={{color:t.ink2,fontSize:type.secondary}}>
    {[area&&area.city,filters.category!=="Todo"&&filters.category].filter(Boolean).join(" · ")}
   </Text>}
   {catalogue.length>=JSHOP_CATALOG_LIMIT&&<Text style={{color:t.ink2}}>Búsqueda en los últimos {JSHOP_CATALOG_LIMIT} anuncios cargados.</Text>}
@@ -180,9 +182,9 @@ export default function JShop(){
    </View>}
    ListEmptyComponent={loading?<JShopListingSkeleton grid={grid} count={grid?4:3}/>:error?
     <JShopEmpty icon="cloud-offline-outline" title="No se pudo cargar JShop" description={error} action={{title:"Reintentar",onPress:()=>setReload(v=>v+1)}}/>:
-    <JShopEmpty icon={filters.query||filterCount||area?"search-outline":"bag-handle-outline"} title="No hay artículos para mostrar"
+    <JShopEmpty icon={filters.query||filterCount||area?"search-outline":"bag-handle-outline"} title={filters.query||filterCount||area?"No hay artículos para mostrar":"No hay artículos disponibles"}
      description={filters.query||filterCount?"Prueba otra búsqueda o modifica los filtros.":area?"Prueba otra zona o amplía el radio.":"Los artículos publicados aparecerán aquí."}
-     action={filters.query||filterCount?{title:"Limpiar filtros",onPress:()=>update({filters:DEFAULT_JSHOP_FILTERS})}:area?{title:"Cambiar zona",onPress:()=>router.push("/jshop/location")}:{title:"Crear anuncio",onPress:()=>router.push("/jshop/publish")}}/>}/>
+     action={filters.query||filterCount?{title:"Limpiar filtros",onPress:()=>update({filters:DEFAULT_JSHOP_FILTERS})}:area?{title:"Cambiar zona",onPress:()=>router.push("/jshop/location")}:undefined}/>}/>
   {filtersOpen&&<JShopFiltersSheet filters={filters} onClose={()=>setFiltersOpen(false)} onApply={value=>{update({filters:value});setFiltersOpen(false);}}/>}
   {menuOpen&&<Modal transparent visible presentationStyle="overFullScreen" animationType="fade" onRequestClose={()=>setMenuOpen(false)}>
    <SettingsDrawerViewport>

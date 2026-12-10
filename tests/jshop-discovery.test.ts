@@ -74,3 +74,22 @@ test("Grid defaults to two columns and the list keeps the same catalogue items",
  assert.match(signedIn,/<Stack.Screen name="jshop\/map"/);
  assert.match(signedIn,/<Stack.Screen name="jshop\/recent"/);
 });
+
+
+test("Approved JShop B reuses profile typography, unframed toolbar and a nonduplicated empty state",()=>{
+ const home=readFileSync("src/app/jshop.tsx","utf8");
+ const ui=readFileSync("src/components/JShopUI.tsx","utf8");
+ assert.ok(home.includes("<ProfileTypographyScope><JShopScreen/>"));
+ assert.ok(home.includes("fontSize:type.input"));
+ assert.equal((home.match(/<JShopIconButton toolbar /g)??[]).length,4);
+ assert.ok(ui.includes("borderWidth:navigationChrome||toolbar?0:1"));
+ assert.ok(ui.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
+ assert.ok(ui.includes("profileActionSurface("));
+ assert.ok(ui.includes("fontWeight:adaptive?\"600\":\"800\""));
+ assert.ok(ui.includes("borderWidth:adaptive?0:1"));
+ assert.ok(home.includes("No hay artículos disponibles"));
+ assert.doesNotMatch(home,/title:"Crear anuncio"/);
+ assert.ok(home.includes('title:"Limpiar filtros"'));
+ assert.ok(home.includes('title:"Cambiar zona"'));
+ assert.ok(home.includes('title:"Reintentar"'));
+});

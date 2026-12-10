@@ -5,8 +5,8 @@ import {Image,Pressable,Text,View,useWindowDimensions} from "react-native";
 import {PageFrame} from "./ui";
 import {jshopItemGeometry} from "./JShopListingSkeleton";
 import {useTheme} from "../state/ThemeProvider";
-import {JOBEEN_TYPE,JOBEEN_LINE_HEIGHT} from "../theme/typography";
-import {JOBEEN_CONTROL} from "../theme/control-metrics";
+import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
+import {JOBEEN_CONTROL,profileActionSurface} from "../theme/control-metrics";
 import {jobeenTokens} from "../theme/jobeen";
 import {formatJShopPrice,type JShopDraft,type JShopListing} from "../lib/jshop-model";
 
@@ -14,22 +14,25 @@ type Icon=ComponentProps<typeof Ionicons>["name"];
 export function JShopButton({title,onPress,icon,secondary=false,disabled=false,compact=false,grow=false}:{
  title:string;onPress:()=>void;icon?:Icon;secondary?:boolean;disabled?:boolean;compact?:boolean;grow?:boolean;
 }){
- const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {theme,colors}=useTheme();const t=jobeenTokens(theme);
+ const {type,lineHeight,adaptive}=useRoyalHiveTypography();
  return <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress}
-  style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:compact?13:18,paddingVertical:10,flex:grow?1:undefined,minWidth:grow?0:undefined,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderRadius:JOBEEN_CONTROL.buttonRadius,
-   borderWidth:secondary?1:0,borderColor:t.outline,backgroundColor:secondary?t.surface:t.yellow,opacity:disabled?0.45:pressed?0.75:1})}>
-  {!!icon&&<Ionicons name={icon} size={19} color={secondary?t.ink:t.onYellow}/>}
-  <Text style={{color:secondary?t.ink:t.onYellow,fontSize:JOBEEN_TYPE.action,lineHeight:JOBEEN_LINE_HEIGHT.action,fontWeight:"700",flexShrink:1,textAlign:"center"}}>{title}</Text>
+  style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:compact?13:18,paddingVertical:adaptive?8:10,flex:grow?1:undefined,minWidth:grow?0:undefined,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderRadius:JOBEEN_CONTROL.buttonRadius,
+   borderWidth:adaptive?0:secondary?1:0,borderColor:t.outline,backgroundColor:adaptive?colors.transparent:secondary?t.surface:t.yellow,opacity:disabled?0.45:pressed?0.75:1})}>
+  {adaptive&&<View pointerEvents="none" style={profileActionSurface(secondary?t.surface:t.yellow,secondary?t.line:undefined)}/>}
+  {!!icon&&<Ionicons name={icon} size={adaptive?18:19} color={secondary?t.ink:t.onYellow}/>}
+  <Text style={{color:secondary?t.ink:t.onYellow,fontSize:type.action,lineHeight:lineHeight.action,fontWeight:adaptive?"600":"700",flexShrink:1,textAlign:"center"}}>{title}</Text>
  </Pressable>;
 }
-export function JShopIconButton({icon,label,caption,onPress,selected=false,disabled=false,navigationChrome=false}:{
- icon:Icon;label:string;caption?:string;onPress:()=>void;selected?:boolean;disabled?:boolean;navigationChrome?:boolean;
+export function JShopIconButton({icon,label,caption,onPress,selected=false,disabled=false,navigationChrome=false,toolbar=false}:{
+ icon:Icon;label:string;caption?:string;onPress:()=>void;selected?:boolean;disabled?:boolean;navigationChrome?:boolean;toolbar?:boolean;
 }){
  const {theme,colors}=useTheme();const t=jobeenTokens(theme);
+ const {type}=useRoyalHiveTypography();
  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected,disabled}} disabled={disabled} onPress={onPress}
-  style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,width:caption?undefined:JOBEEN_CONTROL.touchTarget,flex:caption?1:undefined,paddingVertical:caption?4:0,borderRadius:navigationChrome?24:JOBEEN_CONTROL.buttonRadius,borderWidth:navigationChrome?0:1,borderColor:t.outline,backgroundColor:selected?t.cream:navigationChrome?colors.transparent:t.surface,alignItems:"center",justifyContent:"center",opacity:disabled?0.42:pressed?0.7:1})}>
-  <Ionicons name={icon} size={JOBEEN_CONTROL.icon} color={t.ink}/>
-  {caption&&<Text style={{color:t.ink,fontSize:JOBEEN_TYPE.caption,textAlign:"center"}}>{caption}</Text>}
+  style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,width:caption?undefined:JOBEEN_CONTROL.touchTarget,flex:caption?1:undefined,paddingVertical:caption?4:0,borderRadius:navigationChrome?24:JOBEEN_CONTROL.buttonRadius,borderWidth:navigationChrome||toolbar?0:1,borderColor:t.outline,backgroundColor:selected?t.cream:navigationChrome||toolbar?colors.transparent:t.surface,alignItems:"center",justifyContent:"center",opacity:disabled?0.42:pressed?0.7:1})}>
+  <Ionicons name={icon} size={toolbar?JOBEEN_CONTROL.secondaryIcon:JOBEEN_CONTROL.icon} color={t.ink}/>
+  {caption&&<Text style={{color:t.ink,fontSize:type.caption,textAlign:"center"}}>{caption}</Text>}
  </Pressable>;
 }
 export function JShopPage({children}:{children:ReactNode}){
@@ -39,10 +42,11 @@ export function JShopTitle({title,subtitle,right}:{
  title:string;subtitle?:string;right?:ReactNode;
 }){
  const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {type,lineHeight,adaptive}=useRoyalHiveTypography();
  return <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}>
   <View style={{flex:1,gap:3}}>
-   <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.pageTitle,fontWeight:"800",letterSpacing:-0.5,color:t.ink}}>{title}</Text>
-   {!!subtitle&&<Text style={{fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body,color:t.ink2}}>{subtitle}</Text>}
+   <Text accessibilityRole="header" style={{fontSize:type.pageTitle,lineHeight:lineHeight.pageTitle,fontWeight:adaptive?"600":"800",letterSpacing:-0.5,color:t.ink}}>{title}</Text>
+   {!!subtitle&&<Text style={{fontSize:type.body,lineHeight:lineHeight.body,color:t.ink2}}>{subtitle}</Text>}
   </View>
   {right}
  </View>;
@@ -59,6 +63,7 @@ export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,s
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const draft="ownerId" in item;
  const {width}=useWindowDimensions();
+ const {type,lineHeight,adaptive}=useRoyalHiveTypography();
  const {imageSize,gap,minHeight,padding}=jshopItemGeometry(width);
  return <Pressable accessibilityRole="button" accessibilityLabel={"Ver "+item.title} onPress={()=>onOpen(item.id)}
   style={({pressed})=>({width:"100%",minHeight,flexGrow:grid?1:undefined,borderRadius:JOBEEN_CONTROL.cardRadius,padding,backgroundColor:t.surface,
@@ -72,8 +77,8 @@ export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,s
    </View>:null}
   </View>
   <View style={{flex:1,minWidth:0,gap:6}}>
-   <Text numberOfLines={2} style={{color:t.ink,fontWeight:"700",fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body,minHeight:grid?2*JOBEEN_LINE_HEIGHT.body:undefined}}>{item.title}</Text>
-   <Text numberOfLines={1} style={{color:t.ink,fontSize:JOBEEN_TYPE.sectionTitle,fontWeight:"800"}}>{formatJShopPrice(item.price,item.currency)}</Text>
+   <Text numberOfLines={2} style={{color:t.ink,fontWeight:adaptive?"600":"700",fontSize:type.body,lineHeight:lineHeight.body,minHeight:grid?2*lineHeight.body:undefined}}>{item.title}</Text>
+   <Text numberOfLines={1} style={{color:t.ink,fontSize:type.sectionTitle,fontWeight:adaptive?"700":"800"}}>{formatJShopPrice(item.price,item.currency)}</Text>
    <Text numberOfLines={2} style={{color:t.ink2,fontSize:12}}>{item.condition}{item.location?" · "+item.location:""}</Text>
    {!draft&&<Text numberOfLines={1} style={{color:t.ink2,fontSize:12}}>{item.sellerName}</Text>}
   </View>
@@ -87,13 +92,14 @@ export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,s
 export function JShopEmpty({icon,title,description,action}:{
  icon:Icon;title:string;description?:string;action?:{title:string;onPress:()=>void};
 }){
- const {theme}=useTheme();const t=jobeenTokens(theme);
- return <View style={{borderWidth:1,borderColor:t.line,borderRadius:JOBEEN_CONTROL.cardRadius,backgroundColor:t.surface,paddingHorizontal:22,paddingVertical:34,alignItems:"center",gap:12}}>
-  <View style={{width:66,height:66,borderRadius:24,backgroundColor:t.cream,alignItems:"center",justifyContent:"center"}}>
-   <Ionicons name={icon} size={30} color={t.ink}/>
+ const {theme,colors}=useTheme();const t=jobeenTokens(theme);
+ const {type,lineHeight,adaptive}=useRoyalHiveTypography();
+ return <View style={{borderWidth:adaptive?0:1,borderColor:t.line,borderRadius:JOBEEN_CONTROL.cardRadius,backgroundColor:adaptive?colors.transparent:t.surface,paddingHorizontal:adaptive?12:22,paddingVertical:adaptive?20:34,alignItems:"center",gap:adaptive?8:12}}>
+  <View style={{width:adaptive?36:66,height:adaptive?36:66,borderRadius:24,backgroundColor:adaptive?colors.transparent:t.cream,alignItems:"center",justifyContent:"center"}}>
+   <Ionicons name={icon} size={adaptive?24:30} color={adaptive?t.ink2:t.ink}/>
   </View>
-  <Text style={{fontSize:17,fontWeight:"800",color:t.ink,textAlign:"center"}}>{title}</Text>
-  {!!description&&<Text style={{fontSize:13,lineHeight:20,color:t.ink2,textAlign:"center"}}>{description}</Text>}
+  <Text style={{fontSize:adaptive?type.body:17,fontWeight:adaptive?"500":"800",color:t.ink,textAlign:"center"}}>{title}</Text>
+  {!!description&&<Text style={{fontSize:adaptive?type.secondary:13,lineHeight:adaptive?lineHeight.secondary:20,color:t.ink2,textAlign:"center"}}>{description}</Text>}
   {action&&<View style={{marginTop:6}}><JShopButton title={action.title} onPress={action.onPress} icon="arrow-forward-outline"/></View>}
  </View>;
 }
