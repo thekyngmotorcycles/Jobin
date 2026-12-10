@@ -15,7 +15,7 @@ export function MyWorkMedia({kind,managementScope,studio=false}:{kind?:"live"|"v
  const items=scopeMatches?resource.data?.filter(m=>(!kind||m.kind===kind)&&(!managementScope||panelMediaMatches(m.status,filter))):undefined;
  if(managementScope||studio){
   if(resource.error)return <PageState kind="error" message={resource.error} actionLabel="Reintentar" onAction={resource.reload}/>;
-  if(resource.loading&&!items)return <PageState kind="loading" message="Comprobando tus transmisiones…"/>;
+  if(resource.loading&&!items)return <PageState kind="loading" message={studio?"Comprobando tus transmisiones…":undefined}/>;
   if(!scopeMatches||!resource.data)return <PageState kind="info" message="No se pudo verificar el contenido de tu cuenta." actionLabel="Reintentar" onAction={resource.reload}/>;
  }
  return <View style={s.panel}><Text accessibilityRole="header" style={s.h3}>{managementScope?(kind==="live"?"Lives":"Videos y Flashes"):(kind==="live"?"Mis transmisiones":kind==="video"?"Mis videos":"Mis videos y lives")}</Text>
