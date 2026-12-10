@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## STREAM-UI — estudio del emisor: navegación y gestión (2026-12-09)
+
+Candidato sobre development 3e4b7e88. Propietario ordena continuar interfaces sin repetir diseños aprobados ni perfeccionar JCards. PR #115 ya integrado: se conserva íntegro su formulario, permisos intencionales, cámara local, preflight/RPC y Highlights en preparación. La ruta protegida existente /live distingue preparación y view=studio; el acceso «Volver al Live» existente conserva destino, el botón «Mis transmisiones · Estudio» enlaza desde preparación y la acción de retorno conserva borrador al volver por esa navegación. El estudio monta únicamente la gestión MyWorkMedia existente, no cámara ni consultas del formulario; presenta carga/error y acceso privado/finalización según datos y sesión reales. El motor nativo, chat de emisor, calidad de red, micrófono activo y moderación operativa quedan para Codex; no se simula emisión. No nuevos SDK, SQL, APK, servicios ni gastos. Aplicar PERF candidato #261 sin integrarlo en esta rama. Pruebas existentes y regresión de separación añadida; CI y revisión visual pendientes, merge requiere autorización. Siguiente: completar controles visuales pendientes del emisor cuando se apruebe composición específica, reutilizando los contratos actuales; no rediseñar catálogo/espectador aprobado.
+
 ## Material Engine — piloto Skia híbrido (2026-12-08)
 
 Candidato `feat/jcard-native-skia-pilot` desde `development` `aded6056` (#258). El #259 de diagnóstico permanece abierto y fuera de la rama.
