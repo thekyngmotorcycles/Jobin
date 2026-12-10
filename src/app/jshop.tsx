@@ -47,9 +47,10 @@ export default function JShop(){
  const [favoritesReady,setFavoritesReady]=useState(false);
  const [reload,setReload]=useState(0);
  const scopeRef=useRef<MessageScope|null>(null),request=useRef<AbortController|null>(null),favoriteBusy=useRef<MessageScope|null>(null);
- const list=useRef<FlatList<JShopListing[]>>(null),restoreOffset=useRef<number|null>(null),height=useRef(0);
+ const list=useRef<FlatList<JShopListing[]>>(null),restoreOffset=useRef<number|null>(null);
+ const viewportHeight=useRef(0),contentHeight=useRef(0);
  const clear=useCallback(()=>{
-  request.current?.abort();scopeRef.current=null;
+  request.current?.abort();scopeRef.current=null;contentHeight.current=0;
   setCatalogue([]);setFavorites([]);setArea(null);setOwner("");setLoading(true);setFavoritesReady(false);
   setFiltersOpen(false);setMenuOpen(false);
  },[]);
@@ -90,6 +91,20 @@ export default function JShop(){
  const filterCount=Number(filters.category!=="Todo")+Number(filters.condition!=="Todas")+Number(!!filters.currency)
   +Number(!!filters.minPrice.trim()||!!filters.maxPrice.trim())+Number(filters.order!=="recent");
  const savedIds=useMemo(()=>new Set(favorites),[favorites]);
+ const restoreScroll=useCallback((finished=false)=>{
+  const target=restoreOffset.current;
+  if(loading||!scopeRef.current||target===null||!viewportHeight.current||!contentHeight.current)return;
+  const available=Math.max(0,contentHeight.current-viewportHeight.current);
+  // VirtualizedList initially estimates its content size. Moving to the available end
+  // lets it measure more rows before deciding that the saved offset needs clamping.
+  if(target<=available||finished)restoreOffset.current=null;
+  if(target>0)list.current?.scrollToOffset({offset:Math.min(target,available),animated:false});
+ },[loading]);
+ useEffect(()=>{
+  if(loading||restoreOffset.current===null)return;
+  const settle=setTimeout(()=>restoreScroll(true),400);
+  return()=>clearTimeout(settle);
+ },[loading,restoreScroll]);
 
  function update(next:Partial<JShopBrowseState>){
   const scope=scopeRef.current;if(!scope)return;
@@ -123,8 +138,8 @@ export default function JShop(){
    {!!filters.query&&<JShopIconButton navigationChrome icon="close-circle" label="Borrar búsqueda" onPress={()=>update({filters:{...filters,query:""}})}/>}
   </View>
   <View style={{flexDirection:"row",gap:10}}>
-   <View style={{flex:1}}><JShopButton title="Vender" compact icon="add-circle-outline" onPress={()=>router.push("/jshop/publish")}/></View>
-   <View style={{flex:1}}><JShopButton title="Mis anuncios" compact icon="albums-outline" secondary onPress={()=>router.push("/jshop/mine")}/></View>
+   <JShopButton title="Vender" compact grow icon="add-circle-outline" onPress={()=>router.push("/jshop/publish")}/>
+   <JShopButton title="Mis anuncios" compact grow secondary onPress={()=>router.push("/jshop/mine")}/>
   </View>
   <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"stretch",gap:4}}>
    <JShopIconButton icon="location-outline" caption="Ubicación" label={area?"Ubicación de búsqueda: "+area.city:"Elegir ubicación de búsqueda"} selected={!!area} onPress={()=>router.push("/jshop/location")}/>
@@ -142,13 +157,9 @@ export default function JShop(){
  if(!focused)return <View style={{flex:1,backgroundColor:t.bg}}/>;
  return <SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:t.bg}}>
   <FlatList ref={list} data={rows} keyExtractor={row=>row[0].id} ListHeaderComponent={header}
-   onLayout={event=>{height.current=event.nativeEvent.layout.height;}}
-   onContentSizeChange={(_,contentHeight)=>{
-    if(loading||restoreOffset.current===null||!height.current)return;
-    const offset=Math.min(restoreOffset.current,Math.max(0,contentHeight-height.current));
-    restoreOffset.current=null;
-    if(offset>0)list.current?.scrollToOffset({offset,animated:false});
-   }}
+   onLayout={event=>{viewportHeight.current=event.nativeEvent.layout.height;restoreScroll();}}
+   onContentSizeChange={(_,value)=>{contentHeight.current=value;restoreScroll();}}
+   onScrollBeginDrag={()=>{restoreOffset.current=null;}}
    onScroll={event=>{
     const scope=scopeRef.current;
     if(!scope||loading||restoreOffset.current!==null)return;

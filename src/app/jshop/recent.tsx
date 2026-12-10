@@ -49,8 +49,8 @@ export default function JShopRecentlyViewed(){
    if(scopeRef.current===scope)router.push({pathname:"/jshop/item/[id]",params:{id}});
   }catch{if(scopeRef.current===scope)clear();}
  }
- if(!focused)return <View style={{flex:1,backgroundColor:t.cream}}/>;
- return <SafeAreaView edges={["top"]} style={{flex:1,backgroundColor:t.cream}}>
+ if(!focused)return <View style={{flex:1,backgroundColor:t.bg}}/>;
+ return <SafeAreaView edges={["top"]} style={{flex:1,backgroundColor:t.bg}}>
   <Stack.Screen options={{headerShown:false}}/>
   <FlatList data={items} keyExtractor={item=>item.id}
    initialNumToRender={5} windowSize={5} contentContainerStyle={{paddingHorizontal:16,paddingBottom:contentBottom,gap:8}}

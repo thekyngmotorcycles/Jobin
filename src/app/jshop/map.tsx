@@ -88,8 +88,8 @@ export default function JShopMap(){
    setGroup(null);router.push({pathname:"/jshop/item/[id]",params:{id:itemId}});
   }catch{if(scopeRef.current===scope)clear();}
  }
- if(!focused)return <View style={{flex:1,backgroundColor:t.cream}}/>;
- return <SafeAreaView edges={["top"]} style={{flex:1,backgroundColor:t.cream,paddingHorizontal:16,paddingBottom:contentBottom}}>
+ if(!focused)return <View style={{flex:1,backgroundColor:t.bg}}/>;
+ return <SafeAreaView edges={["top"]} style={{flex:1,backgroundColor:t.bg,paddingHorizontal:16,paddingBottom:contentBottom}}>
   <Stack.Screen options={{headerShown:false}}/>
   <JShopTitle title="Mapa de artículos" right={<JShopIconButton navigationChrome icon="close-outline" label="Cerrar mapa" onPress={()=>router.back()}/>}/>
   {loadingZone?<ActivityIndicator accessibilityLabel="Cargando zona" color={t.ink}/>:zoneError?

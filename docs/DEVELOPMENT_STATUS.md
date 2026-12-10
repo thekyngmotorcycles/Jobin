@@ -8,6 +8,8 @@ El selector de compra reutiliza el guardado por sesión, la geocodificación y G
 
 Vistos recientemente guarda hasta 50 IDs en memoria de sesión y vuelve a consultar anuncios autorizados al abrirse. Configuración conserva ubicación de venta y moneda. Se retiraron las lecturas de borradores en portada, el segundo enlace a guardados, la fila `JShopCategories`, la ubicación duplicada en Filtros, el engranaje de Mis anuncios y los accesos repetidos de configuración. El panel de ubicación sustituyó el mapa de radio variable y retiró sus auxiliares sin consumidores.
 
+**Validación web.** Chromium a 280, 320, 360, 402 y 480 px, en ambos temas, con los componentes reales y respuestas de prueba locales. Se comprobaron dos columnas, cambio a lista, áreas táctiles, menú, estado vacío del historial, apertura de un anuncio y retorno con su consulta y desplazamiento de 520 px. Las capturas de catálogo incluyen los tamaños representativos de Jelly 2, Galaxy S22 e iPhone 17. [Comparativa de los tres anchos](validation/jshop-275/catalogo.webp)
+
 **Pendiente de autorización separada.** Todo el país requiere guardar un código de país verificable del geocodificador y disponer de una consulta pública por país con RLS y resultados acotados. Debe definirse cómo tratar anuncios sin país verificado antes de diseñar el cambio SQL. El selector actual ofrece Quitar zona de búsqueda para volver al catálogo general. La validación física y la integración se revisan con el propietario.
 
 ## STREAM-UI — preparación híbrida compacta, opción 3 (2026-12-09)

@@ -11,12 +11,12 @@ import {jobeenTokens} from "../theme/jobeen";
 import {formatJShopPrice,type JShopDraft,type JShopListing} from "../lib/jshop-model";
 
 type Icon=ComponentProps<typeof Ionicons>["name"];
-export function JShopButton({title,onPress,icon,secondary=false,disabled=false,compact=false}:{
- title:string;onPress:()=>void;icon?:Icon;secondary?:boolean;disabled?:boolean;compact?:boolean;
+export function JShopButton({title,onPress,icon,secondary=false,disabled=false,compact=false,grow=false}:{
+ title:string;onPress:()=>void;icon?:Icon;secondary?:boolean;disabled?:boolean;compact?:boolean;grow?:boolean;
 }){
  const {theme}=useTheme();const t=jobeenTokens(theme);
  return <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress}
-  style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:compact?13:18,paddingVertical:10,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderRadius:JOBEEN_CONTROL.buttonRadius,
+  style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:compact?13:18,paddingVertical:10,flex:grow?1:undefined,minWidth:grow?0:undefined,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderRadius:JOBEEN_CONTROL.buttonRadius,
    borderWidth:secondary?1:0,borderColor:t.outline,backgroundColor:secondary?t.surface:t.yellow,opacity:disabled?0.45:pressed?0.75:1})}>
   {!!icon&&<Ionicons name={icon} size={19} color={secondary?t.ink:t.onYellow}/>}
   <Text style={{color:secondary?t.ink:t.onYellow,fontSize:JOBEEN_TYPE.action,lineHeight:JOBEEN_LINE_HEIGHT.action,fontWeight:"700",flexShrink:1,textAlign:"center"}}>{title}</Text>
@@ -61,7 +61,7 @@ export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,s
  const {width}=useWindowDimensions();
  const {imageSize,gap,minHeight,padding}=jshopItemGeometry(width);
  return <Pressable accessibilityRole="button" accessibilityLabel={"Ver "+item.title} onPress={()=>onOpen(item.id)}
-  style={({pressed})=>({width:"100%",minHeight,borderRadius:JOBEEN_CONTROL.cardRadius,padding,backgroundColor:t.surface,
+  style={({pressed})=>({width:"100%",minHeight,flexGrow:grid?1:undefined,borderRadius:JOBEEN_CONTROL.cardRadius,padding,backgroundColor:t.surface,
    borderWidth:1,borderColor:t.line,flexDirection:grid?"column":"row",alignItems:grid?"stretch":"flex-start",gap,opacity:pressed?0.8:1})}>
   <View style={{width:grid?"100%":imageSize,flexShrink:0}}>
    <JShopPhoto uri={item.photos[0]} publicThumbnail={!draft&&item.status==="published"}/>
@@ -72,7 +72,7 @@ export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,s
    </View>:null}
   </View>
   <View style={{flex:1,minWidth:0,gap:6}}>
-   <Text numberOfLines={2} style={{color:t.ink,fontWeight:"700",fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body}}>{item.title}</Text>
+   <Text numberOfLines={2} style={{color:t.ink,fontWeight:"700",fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body,minHeight:grid?2*JOBEEN_LINE_HEIGHT.body:undefined}}>{item.title}</Text>
    <Text numberOfLines={1} style={{color:t.ink,fontSize:JOBEEN_TYPE.sectionTitle,fontWeight:"800"}}>{formatJShopPrice(item.price,item.currency)}</Text>
    <Text numberOfLines={2} style={{color:t.ink2,fontSize:12}}>{item.condition}{item.location?" · "+item.location:""}</Text>
    {!draft&&<Text numberOfLines={1} style={{color:t.ink2,fontSize:12}}>{item.sellerName}</Text>}

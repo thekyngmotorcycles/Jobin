@@ -81,7 +81,7 @@ export function JShopLocationMap({center,zoom,radiusMiles,showRadius=true,fluid=
   </View>}
   <View style={{display:minimal?"none":"flex",position:"absolute",right:9,top:9,gap:8}}>
    {([{label:"Acercar mapa",icon:"add",delta:1},{label:"Alejar mapa",icon:"remove",delta:-1}] as const).map(action=><Pressable
-    key={action.label} accessibilityRole="button" accessibilityLabel={action.label} onPress={()=>onZoom(Math.max(3,Math.min(15,zoom+action.delta)))}
+    key={action.label} accessibilityRole="button" accessibilityLabel={action.label} hitSlop={productPins?3:undefined} onPress={()=>onZoom(Math.max(3,Math.min(15,zoom+action.delta)))}
     style={({pressed})=>({width:43,height:43,alignItems:"center",justifyContent:"center",backgroundColor:t.surface,borderWidth:1,borderColor:t.line,borderRadius:13,opacity:pressed?0.7:1})}>
     <Ionicons name={action.icon} size={24} color={t.ink}/>
    </Pressable>)}

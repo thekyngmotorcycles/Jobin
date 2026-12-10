@@ -65,6 +65,8 @@ test("Grid defaults to two columns and the list keeps the same catalogue items",
  assert.deepEqual(routes,["/jshop/recent","/jshop/settings","/notifications","/jshop/guide"]);
  assert.match(home,/<FlatList/);
  assert.match(home,/scrollToOffset/);
+ assert.match(home,/target<=available\|\|finished/);
+ assert.match(home,/onContentSizeChange=.*restoreScroll/);
  assert.match(home,/request.current\?\.abort/);
  assert.doesNotMatch(home,/readJShopDrafts|JShopCategories|Artículos guardados/);
  const root=readFileSync("src/app/_layout.tsx","utf8");
