@@ -7,15 +7,15 @@ import {PANEL_MEDIA_FILTERS,PANEL_MEDIA_LABELS,panelMediaMatches,type PanelMedia
 import { loadMyMedia,loadStudioLink,safetyMutation } from "../lib/safety-api";
 import { useScopedProfessionalAction,useProfessionalData } from "../state/useProfessionalData";
 const labels:Record<string,string>={pending:"Pendiente de procesamiento/proveedor",processing:"Procesando",moderating:"En moderación",live:"En vivo",published:"Publicado",held:"En revisión",blocked:"Contenido bloqueado",ended:"Finalizado",failed:"Procesamiento fallido"};
-export function MyWorkMedia({kind,managementScope}:{kind?:"live"|"video";managementScope?:PanelScope}={}){
+export function MyWorkMedia({kind,managementScope,studio=false}:{kind?:"live"|"video";managementScope?:PanelScope;studio?:boolean}={}){
  const {s}=useUi();const resource=useProfessionalData(loadMyMedia,false,true);const focused=useIsFocused();const action=useScopedProfessionalAction(resource.reload,resource.scope);
  useEffect(()=>{if(!focused)return;const timer=setInterval(resource.reload,5000);return()=>clearInterval(timer);},[focused,resource.reload]);
  const [filter,setFilter]=useState<PanelMediaFilter>("all");
  const scopeMatches=!managementScope||(resource.scope?.owner===managementScope.owner&&resource.scope.session===managementScope.session);
  const items=scopeMatches?resource.data?.filter(m=>(!kind||m.kind===kind)&&(!managementScope||panelMediaMatches(m.status,filter))):undefined;
- if(managementScope){
+ if(managementScope||studio){
   if(resource.error)return <PageState kind="error" message={resource.error} actionLabel="Reintentar" onAction={resource.reload}/>;
-  if(resource.loading&&!items)return <PageState kind="loading"/>;
+  if(resource.loading&&!items)return <PageState kind="loading" message={studio?"Comprobando tus transmisiones…":undefined}/>;
   if(!scopeMatches||!resource.data)return <PageState kind="info" message="No se pudo verificar el contenido de tu cuenta." actionLabel="Reintentar" onAction={resource.reload}/>;
  }
  return <View style={s.panel}><Text accessibilityRole="header" style={s.h3}>{managementScope?(kind==="live"?"Lives":"Videos y Flashes"):(kind==="live"?"Mis transmisiones":kind==="video"?"Mis videos":"Mis videos y lives")}</Text>
