@@ -32,3 +32,25 @@ test("Panel opens the single Academy library only after workspace authorization 
  assert.ok(screen.includes("accessibilityState={{disabled:true}}"));
  assert.doesNotMatch(screen,/fetch\(|supabase|VideoView|createPlayer|setInterval|AsyncStorage|payment/);
 });
+
+test("Academy preference rejects a revoked session before reading or writing media navigation data",async()=>{
+ const a={owner:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",session:"a"};
+ let active="a",reads=0,writes=0;
+ const pref=createVideoSectionPreference({getItem:async()=>{reads++;return "academy";},setItem:async()=>{writes++;}},async scope=>{
+  if(scope.session!==active)throw Error("La sesión cambió.");
+ });
+ active="b";
+ await assert.rejects(pref.read(a),/sesión cambió/);
+ await assert.rejects(pref.write(a,"academy"),/sesión cambió/);
+ assert.equal(reads,0);assert.equal(writes,0);
+ active="a";
+ assert.equal(await pref.read(a),"academy");
+ await pref.write(a,"academy");
+ assert.equal(reads,1);assert.equal(writes,1);
+});
+test("Academy feed shortcut navigates without starting media or exposing private library records",()=>{
+ const bar=read("src/components/FeedTopBar.tsx"),screen=read("src/app/(tabs)/academy.tsx");
+ assert.match(bar,/label="Abrir JAcademy"[^\n]*router.navigate\(\{pathname:"\/\(tabs\)\/academy",params:\{view:"explore"\}\}\)/);
+ assert.ok(screen.indexOf("if(!focused||!session)")<screen.indexOf("<AcademyScreen key={session}"));
+ assert.doesNotMatch(screen,/loadWorkspace|loadMyMedia|loadOwnedPosts|requireSupabase|useProfessionalData|VideoView|useVideoPlayer/);
+});
