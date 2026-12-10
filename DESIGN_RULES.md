@@ -1,5 +1,9 @@
 # Jobeen — DESIGN_RULES.md
 
+## STREAM-UI — opción híbrida del emisor (aprobada 2026-12-09)
+
+Vista previa amplia, controles inferiores accesibles de cámara, giro, permiso de micrófono y opciones; panel de comentarios, conexión y moderación plegable, sin superponer información crítica al video. Respetar Royal Hive, métricas de 48 dp, tipografía semántica, safe areas y anchos compactos; no introducir paleta nueva. Reutilizar el visor local y su ciclo de vida, sin recursos multimedia automáticos ni chat/estado de red ficticios. Emisión deshabilitada hasta integración técnica real. Mantener preparación, catálogo y gestión existentes; PERF obligatorio.
+
 ## Rendimiento de interfaces — PERF (2026-12-09)
 
 Aplicar AGENTS.md §0.6 a cada página, menú y botón nuevo: priorizar primera respuesta visual y contenido visible, reutilizar componentes y esqueletos, cargar contenido secundario bajo demanda, virtualizar colecciones largas, usar miniaturas apropiadas y detener efectos decorativos fuera de vista. Mantener rutas reales, estados de carga/vacío/error, temas Royal Hive, accesibilidad y comportamiento en Jelly 2 y otros anchos. No montar cámaras, mapas, reproductores ni motores gráficos al abrir menús o pantallas no relacionadas. No simular funciones pendientes. Comprobar regresiones del bloque y registrar límites de las pruebas; no reabrir JCards/materiales ni páginas ya aprobadas sin evidencia nueva. Ver objetivos y criterios de medición en AGENTS.md §0.6 (no duplicarlos aquí).

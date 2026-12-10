@@ -9,6 +9,17 @@ import {loadSafety,safetyMutation} from "../lib/safety-api";
 import {livePreflight,liveVisibility,type LiveVisibility} from "../lib/live-preflight";
 import {useScopedProfessionalAction,useProfessionalData} from "../state/useProfessionalData";
 
+/** Local emitter interface: publication remains exclusively behind the existing preflight. */
+function LiveEmitter({fromStudio}:{fromStudio:boolean}){
+ const safety=useProfessionalData(loadSafety,false,true);
+ const scope=safety.data&&!safety.error&&!safety.loading&&!safety.data.mediaBlocked&&!safety.data.accountBlocked&&!safety.data.permanent?safety.scope:null;
+ const availability=safety.loading?"Comprobando disponibilidad…":safety.error||!safety.data?"No se pudo verificar la disponibilidad.":safety.data.mediaBlocked||safety.data.accountBlocked||safety.data.permanent?"Cuenta con restricción de publicación.":safety.data.providersReady?"Motor de emisión en preparación.":"Servicio de emisión no disponible.";
+ return <PageFrame kind="form">
+  <LiveDevicePreview key={scope?scope.owner+":"+scope.session:"unverified"} scope={scope} presentation="emitter" availability={availability}/>
+  {(safety.error||(!safety.loading&&!safety.data))&&<Button secondary title="Reintentar disponibilidad" onPress={safety.reload}/>}
+  <Button variant="tertiary" title="Volver al estudio" onPress={()=>{if(fromStudio&&router.canGoBack())router.back();else router.replace({pathname:"/live",params:{view:"studio"}});}}/>
+ </PageFrame>;
+}
 function LivePreparation(){
  const {s,colors}=useUi();const [visibility,setVisibility]=useState<LiveVisibility>("public");const [title,setTitle]=useState("");
  const draft=useWorkDraft(true);
@@ -64,8 +75,8 @@ function LiveStudio({fromPreparation}:{fromPreparation:boolean}){
  const {s}=useUi();
  return <PageFrame kind="management">
   <View style={s.panel}>
-   <Text accessibilityRole="header" style={s.h3}>Estudio de transmisión</Text>
-   <PageState kind="info" message="Los controles de emisión en la aplicación están en preparación. Puedes administrar tus solicitudes y abrir el estudio privado cuando esté disponible."/>
+   <Button title="Vista previa del emisor" onPress={()=>router.push({pathname:"/live",params:{view:"emitter",from:"studio"}})}/>
+   <Text style={s.muted}>Prueba los controles sin transmitir.</Text>
    <Button secondary title="Preparar transmisión" onPress={()=>{if(fromPreparation&&router.canGoBack())router.back();else router.replace("/live");}}/>
   </View>
   <MyWorkMedia kind="live" studio/>
@@ -75,7 +86,7 @@ export default function Live(){
  const {view,from}=useLocalSearchParams<{view?:string;from?:string}>();
  const studio=view==="studio";
  return <>
-  <Stack.Screen options={{title:studio?"Estudio":"Live"}}/>
-  {studio?<LiveStudio fromPreparation={from==="prepare"}/>:<LivePreparation/>}
+  <Stack.Screen options={{title:view==="emitter"?"Transmitir":studio?"Estudio":"Live"}}/>
+  {view==="emitter"?<LiveEmitter fromStudio={from==="studio"}/>:studio?<LiveStudio fromPreparation={from==="prepare"}/>:<LivePreparation/>}
  </>;
 }
