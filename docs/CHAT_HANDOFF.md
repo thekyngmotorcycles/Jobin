@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## STREAM-UI — visor autorizado (2026-12-09)
+
+#265 integrado be63110b y OTA confirmada 48458523505; #266 visor integrado. Propietario aprueba continuidad del espectador sin rediseño. Candidato feat/stream-ui-authorized-viewer: compartir canvas existente entre sala demo y Live real autorizado, ruta work-media intacta con lease y permisos; perfil /jcard y enlace público revalidado, hojas pendientes para chat/regalos, sin fingir elegibilidad de presupuestos ni seguimiento. Videos conservan reproductor original. Ver registro; CI, aprobación merge y validación física pendientes. Tras STREAM-UI avanzar MEDIA-UI/Highlights/Flash según Master Plan, sin activar motor ni repetir diseños.
+
 ## STREAM-UI — avance (2026-12-09)
 
 #261 y #262 integrados en e35640d0; OTA Android confirmada por CI 48453804099 y propietario comprueba ambas páginas en capturas. #264 corresponde a sincronización anterior. Propietario aprueba opción 3 híbrida del emisor: cámara amplia, comentarios y opciones plegables, controles inferiores compactos. Candidato feat/stream-ui-emitter-hybrid; consultar registro de desarrollo. Reutilizar preflight y permisos, no activar streaming, conservar rendimiento PERF y temas. No rediseñar ni reauditar bloques aprobados; validar candidato y pedir merge antes de OTA. Codex implementará motor, transporte, chat, calidad y moderación reales posteriormente.
