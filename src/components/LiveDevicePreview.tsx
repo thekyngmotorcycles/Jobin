@@ -8,10 +8,11 @@ import {Button,PageState,useUi} from "./ui";
 import {canShowLivePreview,emitterPreviewHeight,type PreviewScope} from "../lib/live-preview";
 import {captureMessageScope,assertMessageScope} from "../lib/message-session";
 import {requestJobinCameraAccess} from "../lib/native-camera";
+import {compactLivePreviewHeight} from "../lib/live-form-layout";
 import {supabase} from "../lib/supabase";
 
 /** A local viewfinder only: no recording, network, file writes or audio capture. */
-export function LiveDevicePreview({scope,presentation="preparation",availability="Motor de emisión en preparación."}:{scope:PreviewScope|null;presentation?:"preparation"|"emitter";availability?:string}){
+export function LiveDevicePreview({scope,presentation="preparation",availability="Motor de emisión en preparación.",obscured=false}:{scope:PreviewScope|null;presentation?:"preparation"|"emitter"|"compact";availability?:string;obscured?:boolean}){
  const {s,colors}=useUi();const focused=useIsFocused();const {width,height}=useWindowDimensions();
  const [expanded,setExpanded]=useState(false);
  const [foreground,setForeground]=useState(AppState.currentState==="active"||AppState.currentState===null);
@@ -38,9 +39,9 @@ export function LiveDevicePreview({scope,presentation="preparation",availability
   });
   return()=>{epoch.current++;sub.remove();auth?.data.subscription.unsubscribe();};
  },[scope?.owner,scope?.session,stop]);
- const show=Platform.OS!=="web"&&canShowLivePreview({focused,foreground,requested,cameraGranted:granted,verified,current:scope});
+ const show=!obscured&&Platform.OS!=="web"&&canShowLivePreview({focused,foreground,requested,cameraGranted:granted,verified,current:scope});
  async function open(){
-  if(!scope||!focused||!foreground||pending.current||Platform.OS==="web")return;
+  if(!scope||!focused||!foreground||obscured||pending.current||Platform.OS==="web")return;
   const revision=++epoch.current;pending.current=true;setBusy(true);setError("");setReady(false);
   try{
    const origin=await captureMessageScope(scope);
@@ -54,7 +55,7 @@ export function LiveDevicePreview({scope,presentation="preparation",availability
   finally{pending.current=false;setBusy(false);}
  }
  async function checkMicrophone(){
-  if(!scope||!focused||!foreground||pending.current||Platform.OS==="web")return;
+  if(!scope||!focused||!foreground||obscured||pending.current||Platform.OS==="web")return;
   const revision=++epoch.current;pending.current=true;setBusy(true);setError("");
   try{
    const origin=await captureMessageScope(scope);
@@ -66,8 +67,9 @@ export function LiveDevicePreview({scope,presentation="preparation",availability
   }catch(e){if(revision===epoch.current)setError(e instanceof Error?e.message:"No se pudo comprobar el micrófono.");}
   finally{pending.current=false;setBusy(false);}
  }
- if(presentation==="emitter"){
-  const unavailable=!scope||!focused||!foreground||busy||Platform.OS==="web";
+ if(presentation==="emitter"||presentation==="compact"){
+  const compact=presentation==="compact";
+  const unavailable=!scope||!focused||!foreground||obscured||busy||Platform.OS==="web";
   const controls:readonly {icon:ComponentProps<typeof Ionicons>["name"];label:string;accessibility:string;disabled:boolean;onPress:()=>void}[]=[
    {icon:show?"videocam":"videocam-outline",label:"Cámara",accessibility:show?"Cerrar vista previa de cámara":"Activar vista previa de cámara",disabled:unavailable,onPress:()=>{if(show)stop();else void open();}},
    {icon:"camera-reverse-outline",label:"Girar",accessibility:"Cambiar cámara",disabled:unavailable||!show,onPress:()=>{setReady(false);setFacing(value=>value==="back"?"front":"back");}},
@@ -75,7 +77,7 @@ export function LiveDevicePreview({scope,presentation="preparation",availability
    {icon:expanded?"chevron-down":"chatbubble-ellipses-outline",label:"Opciones",accessibility:expanded?"Plegar comentarios y opciones":"Mostrar comentarios y opciones",disabled:false,onPress:()=>setExpanded(value=>!value)},
   ];
   return <View style={{gap:JOBEEN_CONTROL.panelGap}}>
-   <View style={{height:emitterPreviewHeight(width,height),overflow:"hidden",borderRadius:JOBEEN_CONTROL.cardRadius,backgroundColor:colors.mediaDisc,justifyContent:"center"}}>
+   <View style={{height:compact?compactLivePreviewHeight(width,height):emitterPreviewHeight(width,height),overflow:"hidden",borderRadius:JOBEEN_CONTROL.cardRadius,backgroundColor:colors.mediaDisc,justifyContent:"center"}}>
     {show?<CameraView facing={facing} mode="picture" style={{flex:1}} onCameraReady={()=>setReady(true)}
      onMountError={()=>{stop();setError("No se pudo iniciar la cámara. Comprueba que no esté siendo utilizada.");}}/>:
      <View style={{alignItems:"center",gap:8,padding:16}}>
@@ -87,7 +89,7 @@ export function LiveDevicePreview({scope,presentation="preparation",availability
     </View>
     {show&&!ready&&<View pointerEvents="none" style={{position:"absolute",bottom:12,left:12,right:12}}><Text accessibilityLiveRegion="polite" style={[s.muted,{color:colors.mediaText,backgroundColor:colors.mediaCaption,padding:8}]}>Preparando cámara…</Text></View>}
    </View>
-   <View style={[s.panel,{padding:12,gap:8}]}>
+   <View style={compact?{gap:4}:[s.panel,{padding:12,gap:8}]}>
     {expanded&&<View style={{gap:8,paddingBottom:8,borderBottomWidth:1,borderBottomColor:colors.outline}}>
      <Text accessibilityRole="header" style={s.h3}>Comentarios</Text>
      <Text style={s.muted}>Disponibles durante una transmisión real.</Text>
@@ -97,7 +99,7 @@ export function LiveDevicePreview({scope,presentation="preparation",availability
      <Text style={s.muted}>Requiere servicio de supervisión activo.</Text>
     </View>}
     <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"stretch",gap:4}}>
-     {controls.map(control=><Pressable key={control.label} accessibilityRole="button" accessibilityLabel={control.accessibility}
+     {controls.filter(control=>!compact||control.label!=="Opciones").map(control=><Pressable key={control.label} accessibilityRole="button" accessibilityLabel={control.accessibility}
       accessibilityState={{disabled:control.disabled,...(control.label==="Opciones"?{expanded}:{})}} disabled={control.disabled} onPress={control.onPress}
       style={({pressed})=>({flexGrow:1,flexBasis:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,paddingVertical:8,paddingHorizontal:2,alignItems:"center",justifyContent:"center",gap:4,borderRadius:JOBEEN_CONTROL.buttonRadius,opacity:control.disabled?0.5:pressed?0.7:1})}>
       <Ionicons name={control.icon} size={JOBEEN_CONTROL.icon} color={colors.ink}/>
@@ -106,8 +108,8 @@ export function LiveDevicePreview({scope,presentation="preparation",availability
     </View>
     {microphone!==null&&<Text accessibilityLiveRegion="polite" style={s.muted}>{microphone?"Permiso de micrófono concedido. Sin captura de audio.":"Permiso de micrófono no concedido."}</Text>}
     {!!error&&<Text accessibilityRole="alert" style={s.text}>{error}</Text>}
-    <Button title="Transmitir" disabled onPress={()=>undefined}/>
-    <Text accessibilityLiveRegion="polite" style={[s.muted,{textAlign:"center"}]}>{availability}</Text>
+    {!compact&&<><Button title="Transmitir" disabled onPress={()=>undefined}/>
+    <Text accessibilityLiveRegion="polite" style={[s.muted,{textAlign:"center"}]}>{availability}</Text></>}
    </View>
   </View>;
  }
