@@ -49,7 +49,7 @@ function LivePreparation(){
  // Never fetch the larger workspace for a single registered profession.
  const multiple=!!scope&&!options.error&&!options.loading&&(options.data?.professions.length??0)>1;
  const workspace=useProfessionalData(loadWorkspace,false,true,multiple);
- const registered=sameScope(scope,workspace.scope)&&workspace.data?.card.id===scope?.owner&&!workspace.error&&!workspace.loading?workspace.data.professions:[];
+ const registered=scope&&workspace.data&&sameScope(scope,workspace.scope)&&workspace.data.card.id===scope.owner&&!workspace.error&&!workspace.loading?workspace.data.professions:[];
  const suggested=suggestedLiveProfession(options.data?.professions??[],registered);
  return <LiveForm key={scope?scope.owner+":"+scope.session:"unverified"} safety={safety} options={options} scope={scope} suggested={suggested}/>;
 }
