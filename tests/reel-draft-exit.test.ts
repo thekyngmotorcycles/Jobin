@@ -37,9 +37,14 @@ test("Media drafts and private playback preserve the initiating account and avoi
   assert.ok(editor.includes("await assertMessageScope(scope)"));
   assert.ok(editor.includes("scopeRef.current!==scope"));
   assert.ok(editor.includes("serializePrivateWrite("));
-  assert.ok(editor.includes("useCaching:false"));
   assert.ok(editor.includes("localVideo("));
  }
+ // Playback moved from FlashComposer to the shared editor; verify the real owner.
+ const shared=readFileSync("src/components/MediaEditorSurface.tsx","utf8");
+ assert.match(flash,/<MediaEditorSurface mode="flash" uri=\{uri\}/);
+ assert.match(shared,/useVideoPlayer\(\{uri,useCaching:false\}\)/);
+ assert.match(shared,/sourceReady&&focused&&foreground&&tool===null/);
+ assert.match(video,/useVideoPlayer\(\{uri:asset.uri,useCaching:false\}/);
  const transfer=readFileSync("src/lib/private-work-video.ts","utf8");
  assert.doesNotMatch(api,/uploadWorkVideo|jobin_submit_work_video|arrayBuffer\(/);
  assert.match(video,/createWorkVideoUpload\(asset,input,scope\)/);
