@@ -36,3 +36,15 @@ test("Live form keeps existing server authorization and private studio capabilit
  assert.ok(media.includes('useScopedProfessionalAction(resource.reload,resource.scope)'));
  assert.ok(!page.includes("CameraView"));
 });
+
+test("emitter preview is not a second publication path and cannot acquire a camera without verified scope",()=>{
+ const page=readFileSync("src/app/live.tsx","utf8");
+ const emitter=page.slice(page.indexOf("function LiveEmitter"),page.indexOf("function LivePreparation"));
+ assert.match(emitter,/safety.data&&!safety.error&&!safety.loading/);
+ assert.match(emitter,/!safety.data.mediaBlocked&&!safety.data.accountBlocked&&!safety.data.permanent\?safety.scope:null/);
+ assert.doesNotMatch(emitter,/safetyMutation|requestLive|jobin_request_work_live/);
+ const camera=readFileSync("src/components/LiveDevicePreview.tsx","utf8");
+ assert.equal(camera.match(/if\(!scope\|\|!focused\|\|!foreground\|\|pending.current\|\|Platform.OS==="web"\)return;/g)?.length,2);
+ assert.match(camera,/await assertMessageScope\(origin\)/);
+ assert.match(camera,/title="Transmitir" disabled/);
+});
