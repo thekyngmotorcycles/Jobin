@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## STREAM-UI — avance (2026-12-09)
+
+#261 y #262 integrados en e35640d0; OTA Android confirmada por CI 48453804099 y propietario comprueba ambas páginas en capturas. #264 corresponde a sincronización anterior. Propietario aprueba opción 3 híbrida del emisor: cámara amplia, comentarios y opciones plegables, controles inferiores compactos. Candidato feat/stream-ui-emitter-hybrid; consultar registro de desarrollo. Reutilizar preflight y permisos, no activar streaming, conservar rendimiento PERF y temas. No rediseñar ni reauditar bloques aprobados; validar candidato y pedir merge antes de OTA. Codex implementará motor, transporte, chat, calidad y moderación reales posteriormente.
+
 ## Continuidad prioritaria — rendimiento e interfaces (2026-12-09)
 
 Orden del propietario: pausar refinamiento visual de JCards y laboratorio Blender/Higgsfield. ChatGPT se limita a interfaces, botones, enlaces, navegación y estados locales; Codex realiza la implementación técnica avanzada después. Aplicar AGENTS.md §0.6 y DESIGN_RULES.md en cada bloque; preservar optimizaciones ya realizadas y no repetir auditorías. Consultar el registro PERF de DEVELOPMENT_STATUS.md para alcance y aprobación. Siguiente bloque STREAM-UI de Master Plan §10, reutilizando la preparación Live existente, sin activar proveedor ni crear APK. Los candidatos de materiales y sus pruebas pendientes quedan conservados, no son la prioridad. El protocolo es documental y su integración requiere aprobación separada.
