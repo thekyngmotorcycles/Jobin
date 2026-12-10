@@ -6,6 +6,8 @@ Candidato sobre development 3e4b7e88. Propietario ordena continuar interfaces si
 
 CI 48450263356: database correcto; validate detenido antes de compilar por cobertura incremental del área media. Se añade regresión específica de estados, acceso privado condicionado y comprobación de sesión antes de abrir el estudio en tests/panel-media-management.test.ts. Se mantiene la prueba de separación anterior, sin modificar el gate ni el código funcional. Nuevo CI pendiente.
 
+CI 48450662759: cobertura media superada; typecheck falló por URL global en dos pruebas nuevas, corregidas con node:url. CI 48452036387: lint y typecheck superados, database correcto; única regresión en live-media-session-preflight por expectativa de montaje anterior. Se comprueba ahora la navegación y montaje de MyWorkMedia en estudio separado, conservando todas las aserciones de autorización y añadiendo comprobación de ámbito. No se cambia código funcional ni gate. Nuevo CI pendiente.
+
 ## Material Engine — piloto Skia híbrido (2026-12-08)
 
 Candidato `feat/jcard-native-skia-pilot` desde `development` `aded6056` (#258). El #259 de diagnóstico permanece abierto y fuera de la rama.
