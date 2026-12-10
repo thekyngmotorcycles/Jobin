@@ -1,5 +1,11 @@
 # Jobin — registro central de desarrollo
 
+## PERF — protocolo transversal e interfaces primero (2026-12-09)
+
+Propietario aprueba incorporar las reglas faltantes, preservando P1–P4.3, mejoras HOME-ESTABILIDAD, políticas de Wallet/JCards y seguridad por sesión. Base development 3e4b7e88 (#260), CI push 48131734618 satisfactorio. Candidato documental: AGENTS.md §0.6 (PERF-01–15), DESIGN_RULES.md y CHAT_HANDOFF.md; objetivos de arranque 2–3 s, navegación visual ≤300 ms y 60 FPS son metas por validar, no resultados actuales. Carga por demanda, prioridad visible, ciclo de vida, recursos y medición proporcional se exigen a los nuevos bloques. No hay cambios de runtime, caché, SDK, SQL, infraestructura ni gasto; no corresponde OTA o APK. Pendiente CI del candidato y aprobación separada de merge. No repetir auditorías anteriores.
+
+Decisión de producto: pausar el refinamiento de materiales/grabados JCard y Blender/Higgsfield; conservar trabajo existente sin integraciones adicionales de óptica. ChatGPT diseña páginas, botones, rutas y estados locales; Codex desarrolla funciones complejas y motores después de las interfaces, con comprobación mínima de viabilidad previa por bloque. Retomar STREAM-UI del Master Plan §10, conservar preparación existente y luego MEDIA-UI, JShop, Academy, Quote, Assist/Team, Money y revisión visual final. No simular funciones no disponibles. La validación física del piloto Skia sigue pendiente, no reabrirlo ahora.
+
 ## Material Engine — piloto Skia híbrido (2026-12-08)
 
 Candidato `feat/jcard-native-skia-pilot` desde `development` `aded6056` (#258). El #259 de diagnóstico permanece abierto y fuera de la rama.
