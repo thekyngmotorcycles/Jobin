@@ -1,13 +1,16 @@
 import {Stack,router,useLocalSearchParams} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
-import {useState} from "react";
+import {useCallback,useState} from "react";
+import {useIsFocused} from "@react-navigation/native";
 import {Alert,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
 import {MediaEditorSurface} from "../components/MediaEditorSurface";
 import {loadWorkspace} from "../lib/professional-api";
+import {loadMyMedia} from "../lib/safety-api";
+import {highlightSourceId,ownedEndedLive} from "../lib/highlight-source";
 import {allowedPanelModule,panelPreview,PANEL_PERIODS,PANEL_PERIOD_LABELS,panelPostsInPeriod,panelPostTotals,type PanelPeriod} from "../lib/panel-workspace";
-import {captureMessageScope,assertMessageScope} from "../lib/message-session";
+import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {loadAllProfilePosts,deleteHomePost,type FeedPost} from "../lib/social-content";
 import {useProfessionalData,useScopedProfessionalAction} from "../state/useProfessionalData";
 
@@ -73,11 +76,12 @@ function ContentManager({statistics,owner,session}:{statistics:boolean;owner:str
   {kind==="posts"?<PostManager statistics={false} owner={owner} session={session}/>:<MyWorkMedia key={kind} kind={kind} managementScope={{owner,session}}/>}
  </>;
 }
-function HighlightsEditorEntry(){
- const {s}=useUi();const [open,setOpen]=useState(false);
+function HighlightsEditorEntry({sourceTitle}:{sourceTitle?:string}={}){
+ const {s}=useUi();const [open,setOpen]=useState(!!sourceTitle);
  return <View style={{gap:16}}>
   <View style={s.panel}>
-   <Text accessibilityRole="header" style={s.h3}>Highlights</Text>
+   <Text accessibilityRole="header" style={s.h3}>{sourceTitle??"Highlights"}</Text>
+   {!!sourceTitle&&<Text style={s.tag}>Finalizada</Text>}
    <Text style={s.muted}>En preparación. Los candidatos privados estarán disponibles al integrar la generación de clips.</Text>
    <Button secondary title={open?"Cerrar editor":"Ver editor de Highlights"} onPress={()=>setOpen(value=>!value)}/>
   </View>
@@ -85,8 +89,28 @@ function HighlightsEditorEntry(){
   <Text style={s.muted}>Clips de hasta tres minutos. Los candidatos automáticos no guardados caducarán a los siete días. No se archivarán Lives completos.</Text>
  </View>;
 }
+function LiveHighlightsSource({live,scope}:{live:unknown;scope:MessageScope}){
+ const focused=useIsFocused();
+ if(!focused)return null;
+ if(!highlightSourceId(live))return <PageState kind="info" message="Esta transmisión no está disponible." />;
+ return <VerifiedLiveHighlights key={scope.owner+":"+scope.session+":"+live} live={live} scope={scope}/>;
+}
+function VerifiedLiveHighlights({live,scope}:{live:string;scope:MessageScope}){
+ const {owner,session}=scope;
+ const loader=useCallback(async()=>{
+  const expected={owner,session};
+  const rows=await loadMyMedia(expected);
+  await assertMessageScope(expected);
+  return ownedEndedLive(rows,live,owner);
+ },[owner,session,live]);
+ const resource=useProfessionalData(loader,false,true);
+ if(resource.loading)return <PageState kind="loading" message="Comprobando transmisión…"/>;
+ if(resource.error)return <PageState kind="error" message={resource.error} actionLabel="Reintentar" onAction={resource.reload}/>;
+ if(resource.scope?.owner!==owner||resource.scope?.session!==session||!resource.data)return <PageState kind="info" message="Esta transmisión no está disponible." actionLabel="Volver a Highlights" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"highlights"}})}/>;
+ return <HighlightsEditorEntry sourceTitle={resource.data.title}/>;
+}
 export default function PanelModule(){
- const {module:id}=useLocalSearchParams<{module?:string}>();
+ const {module:id,live}=useLocalSearchParams<{module?:string;live?:string}>();
  const {s,colors}=useUi();
  const workspace=useProfessionalData(loadWorkspace,false,true);
  const item=allowedPanelModule(workspace.data,workspace.scope,id);
@@ -96,7 +120,7 @@ export default function PanelModule(){
  const scope=workspace.scope;
  return <PageFrame kind="management">
   <Stack.Screen options={{title:item.title}}/>
-  {item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>:!item.ready?<View style={s.panel}>
+  {item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
    <Text style={s.muted}>En preparación</Text>
    {panelPreview[item.id]?.map(label=><View key={label} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}>
     <Ionicons name="lock-closed-outline" color={colors.muted} size={18}/>

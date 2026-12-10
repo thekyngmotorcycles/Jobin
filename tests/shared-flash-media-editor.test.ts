@@ -23,7 +23,7 @@ test("Flash reuses its session-scoped drafts and shared editor, without publicat
  assert.doesNotMatch(flash,/createWorkVideoUpload|safetyMutation|publishFlash/);
  const panel=readFileSync("src/app/panel-module.tsx","utf8");
  assert.match(panel,/allowedPanelModule\(workspace.data,workspace.scope,id\)/);
- assert.match(panel,/item.id==="highlights"\?<HighlightsEditorEntry key=\{scope.owner\+":"\+scope.session\}/);
+ assert.match(panel,/item.id==="highlights"\?\(live!==undefined\?<LiveHighlightsSource live=\{live\} scope=\{scope\}\/>:<HighlightsEditorEntry key=\{scope.owner\+":"\+scope.session\}/);
  assert.match(panel,/open&&<MediaEditorSurface mode="highlight"\/>/);
  assert.doesNotMatch(panel,/privateMetadataStorage.read\("flash-draft"/);
 });
