@@ -14,11 +14,11 @@ type Icon=ComponentProps<typeof Ionicons>["name"];
 export function JShopButton({title,onPress,icon,secondary=false,disabled=false,compact=false,grow=false}:{
  title:string;onPress:()=>void;icon?:Icon;secondary?:boolean;disabled?:boolean;compact?:boolean;grow?:boolean;
 }){
- const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {theme,colors}=useTheme();const t=jobeenTokens(theme);
  const {type,lineHeight,adaptive}=useRoyalHiveTypography();
  return <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress}
   style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:compact?13:18,paddingVertical:adaptive?8:10,flex:grow?1:undefined,minWidth:grow?0:undefined,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderRadius:JOBEEN_CONTROL.buttonRadius,
-   borderWidth:adaptive?0:secondary?1:0,borderColor:t.outline,backgroundColor:adaptive?"transparent":secondary?t.surface:t.yellow,opacity:disabled?0.45:pressed?0.75:1})}>
+   borderWidth:adaptive?0:secondary?1:0,borderColor:t.outline,backgroundColor:adaptive?colors.transparent:secondary?t.surface:t.yellow,opacity:disabled?0.45:pressed?0.75:1})}>
   {adaptive&&<View pointerEvents="none" style={profileActionSurface(secondary?t.surface:t.yellow,secondary?t.line:undefined)}/>}
   {!!icon&&<Ionicons name={icon} size={adaptive?18:19} color={secondary?t.ink:t.onYellow}/>}
   <Text style={{color:secondary?t.ink:t.onYellow,fontSize:type.action,lineHeight:lineHeight.action,fontWeight:adaptive?"600":"700",flexShrink:1,textAlign:"center"}}>{title}</Text>
@@ -92,10 +92,10 @@ export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,s
 export function JShopEmpty({icon,title,description,action}:{
  icon:Icon;title:string;description?:string;action?:{title:string;onPress:()=>void};
 }){
- const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {theme,colors}=useTheme();const t=jobeenTokens(theme);
  const {type,lineHeight,adaptive}=useRoyalHiveTypography();
- return <View style={{borderWidth:adaptive?0:1,borderColor:t.line,borderRadius:JOBEEN_CONTROL.cardRadius,backgroundColor:adaptive?"transparent":t.surface,paddingHorizontal:adaptive?12:22,paddingVertical:adaptive?20:34,alignItems:"center",gap:adaptive?8:12}}>
-  <View style={{width:adaptive?36:66,height:adaptive?36:66,borderRadius:24,backgroundColor:adaptive?"transparent":t.cream,alignItems:"center",justifyContent:"center"}}>
+ return <View style={{borderWidth:adaptive?0:1,borderColor:t.line,borderRadius:JOBEEN_CONTROL.cardRadius,backgroundColor:adaptive?colors.transparent:t.surface,paddingHorizontal:adaptive?12:22,paddingVertical:adaptive?20:34,alignItems:"center",gap:adaptive?8:12}}>
+  <View style={{width:adaptive?36:66,height:adaptive?36:66,borderRadius:24,backgroundColor:adaptive?colors.transparent:t.cream,alignItems:"center",justifyContent:"center"}}>
    <Ionicons name={icon} size={adaptive?24:30} color={adaptive?t.ink2:t.ink}/>
   </View>
   <Text style={{fontSize:adaptive?type.body:17,fontWeight:adaptive?"500":"800",color:t.ink,textAlign:"center"}}>{title}</Text>
