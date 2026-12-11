@@ -13,6 +13,7 @@ import {HomePublishedPosts} from "../../components/HomePublishedPosts";
 import {HomeFeedFilters,type HomeFeedFilter} from "../../components/HomeFeedFilters";
 import { PhotoPostCard, VideoCard } from "../../components/PostCard";
 import { FEED_POSTS } from "../../lib/feed";
+import {videoDemoEnabled} from "../../lib/video-demo-runtime";
 import { PHOTO_POSTS, POSTERS } from "../../lib/home";
 import { useLocalSearchParams } from "expo-router";
 import {takePublishedPostForHome} from "../../lib/post-return";
@@ -38,9 +39,9 @@ export default function Home() {
     return()=>{active=false;setNewlyPublished("");};
   },[focused]);
   const cards = [
-    ...FEED_POSTS.slice(0, 2).map(p => ({ kind: "video" as const, key: p.postId, post: p })),
+    ...(videoDemoEnabled?FEED_POSTS.slice(0, 2):[]).map(p => ({ kind: "video" as const, key: p.postId, post: p })),
     ...PHOTO_POSTS.map(p => ({ kind: "photo" as const, key: p.id, post: p })),
-    ...FEED_POSTS.slice(2).map(p => ({ kind: "video" as const, key: p.postId, post: p })),
+    ...(videoDemoEnabled?FEED_POSTS.slice(2):[]).map(p => ({ kind: "video" as const, key: p.postId, post: p })),
   ];
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={s.screen} onLayout={event=>{const {width,height}=event.nativeEvent.layout;setViewport(previous=>previous.width===width&&previous.height===height?previous:{width,height});}}>

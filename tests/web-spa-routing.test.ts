@@ -5,7 +5,13 @@ test("Real web development build serves Expo SPA routes without intercepting ass
  const config=JSON.parse(readFileSync("vercel.json","utf8"));
  const app=JSON.parse(readFileSync("app.json","utf8"));
  assert.equal(app.expo.web.output,"single");
- assert.equal(config.buildCommand,"npm run export:web && node scripts/stage-jcard-skia-web.mjs");
+ assert.equal(config.buildCommand,"node scripts/export-jobin-web.mjs");
+ const exporter=readFileSync("scripts/export-jobin-web.mjs","utf8");
+ assert.ok(exporter.includes('["npm",["run","export:web"]]'));
+ assert.ok(exporter.includes('["node",["scripts/stage-jcard-skia-web.mjs"]]'));
+ assert.match(exporter,/VERCEL_ENV==="preview"/);
+ assert.match(exporter,/EXPO_PUBLIC_JOBIN_VIDEO_DEMO:flag/);
+ assert.match(exporter,/result\.error\|\|result\.status!==0/);
  assert.equal(config.outputDirectory,"dist");
  assert.equal(config.git.deploymentEnabled.development,true);
  const rule=config.rewrites[0];
