@@ -4,7 +4,7 @@ import {router,useLocalSearchParams} from "expo-router";
 import {ScrollView,Text,View} from "react-native";
 import {useAuthSessionKey} from "../../components/AuthGate";
 import {ProfileSegmentedSelector} from "../../components/ProfileSegmentedSelector";
-import {FeedTopBar,useVideoCatalogLayout} from "../../components/FeedTopBar";
+import {FeedTopBar,useVideoCatalogLayout,useVideoFormatDismiss} from "../../components/FeedTopBar";
 import {PageState} from "../../components/ui";
 import {useTheme} from "../../state/ThemeProvider";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../../theme/ProfileTypographyScope";
@@ -23,14 +23,14 @@ export default function Academy(){
 }
 function AcademyScreen(){
  const {theme}=useTheme(),t=jobeenTokens(theme),{type,lineHeight}=useRoyalHiveTypography(),{contentBottom}=useTabClearance();
- const layout=useVideoCatalogLayout();
+ const layout=useVideoCatalogLayout();const dismiss=useVideoFormatDismiss();
  const params=useLocalSearchParams<{view?:string;library?:string}>();
  const section:Section=params.view==="courses"?"courses":"explore";
  const tab:Library=params.library==="completed"?"completed":params.library==="certificates"?"certificates":"progress";
  const selectSection=(view:Section)=>router.setParams({view,library:"progress"});
  const selectLibrary=(library:Library)=>router.setParams({view:"courses",library});
  return <View style={{flex:1,backgroundColor:t.bg}}>
-  <ScrollView style={layout.scrollStyle} contentContainerStyle={{paddingHorizontal:layout.padding,paddingTop:8,paddingBottom:contentBottom+12,gap:10,width:"100%",maxWidth:720,alignSelf:"center"}} keyboardShouldPersistTaps="handled">
+  <ScrollView {...dismiss} style={layout.scrollStyle} contentContainerStyle={{paddingHorizontal:layout.padding,paddingTop:8,paddingBottom:contentBottom+12,gap:10,width:"100%",maxWidth:720,alignSelf:"center"}} keyboardShouldPersistTaps="handled">
    <Text accessibilityRole="header" style={{fontSize:type.pageTitle,lineHeight:lineHeight.pageTitle,fontWeight:"600",color:t.ink}}>JAcademy</Text>
    {section==="explore"?<View style={{gap:12}}>
     <View style={{alignItems:"center",paddingTop:12}}>
@@ -46,6 +46,6 @@ function AcademyScreen(){
      message={tab==="certificates"?"Los certificados de JAcademy serán distintos de las licencias y acreditaciones profesionales.":"El historial y progreso aparecerán cuando esté disponible el servicio de aprendizaje."}/>
    </View>}
   </ScrollView>
-  <FeedTopBar section="academy" onRailExpandedChange={layout.onRailExpandedChange} tab={section} onTab={selectSection}/>
+  <FeedTopBar section="academy" tab={section} onTab={selectSection}/>
  </View>;
 }

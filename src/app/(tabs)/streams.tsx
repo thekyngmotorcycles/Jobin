@@ -4,7 +4,7 @@ import { Pressable,ScrollView,Text,View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { StreamGrid } from "../../components/StreamGrid";
-import { FeedTopBar,useVideoCatalogLayout } from "../../components/FeedTopBar";
+import { FeedTopBar,useVideoCatalogLayout,useVideoFormatDismiss } from "../../components/FeedTopBar";
 import { useUi } from "../../components/ui";
 import { browseStreams } from "../../lib/streams";
 import {videoDemoEnabled} from "../../lib/video-demo-runtime";
@@ -17,11 +17,11 @@ import {JOBEEN_CONTROL} from "../../theme/control-metrics";
 
 export default function Live(){return <ProfileTypographyScope><LiveCatalog/></ProfileTypographyScope>;}
 function LiveCatalog(){
- const {s,colors}=useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const {contentBottom}=useTabClearance();const {city}=useApp();const layout=useVideoCatalogLayout();const {type,lineHeight}=useRoyalHiveTypography();
+ const {s,colors}=useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const {contentBottom}=useTabClearance();const {city}=useApp();const layout=useVideoCatalogLayout();const dismiss=useVideoFormatDismiss();const {type,lineHeight}=useRoyalHiveTypography();
  const [tab,setTab]=useState<FeedTab>("Local");
  const rooms=videoDemoEnabled?browseStreams(tab==="Local"?"Nearby":"Popular",city):[];
  return <View style={s.screen}>
-  <ScrollView style={layout.scrollStyle} contentContainerStyle={{paddingHorizontal:layout.padding,paddingTop:8,paddingBottom:contentBottom,gap:12,width:"100%",maxWidth:1080,alignSelf:"center"}} showsVerticalScrollIndicator={false}>
+  <ScrollView {...dismiss} style={layout.scrollStyle} contentContainerStyle={{paddingHorizontal:layout.padding,paddingTop:8,paddingBottom:contentBottom,gap:12,width:"100%",maxWidth:1080,alignSelf:"center"}} showsVerticalScrollIndicator={false}>
    <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:8}}>
     <Text accessibilityRole="header" style={{color:colors.ink,fontSize:type.pageTitle,lineHeight:lineHeight.pageTitle,fontWeight:"600",flexShrink:1}}>Transmisiones</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="Iniciar una transmisión de tu trabajo" onPress={()=>router.push("/live")}
@@ -38,6 +38,6 @@ function LiveCatalog(){
     {rooms.length===0&&<Text style={s.muted}>{videoDemoEnabled?"No hay transmisiones de ejemplo disponibles.":"No hay transmisiones activas disponibles."}</Text>}
    </View>
   </ScrollView>
-  <FeedTopBar section="streams" onRailExpandedChange={layout.onRailExpandedChange} tab={tab} onTab={setTab} onSearch={()=>router.push({pathname:"/search",params:{mode:"live"}})}/>
+  <FeedTopBar section="streams" tab={tab} onTab={setTab} onSearch={()=>router.push({pathname:"/search",params:{mode:"live"}})}/>
  </View>;
 }

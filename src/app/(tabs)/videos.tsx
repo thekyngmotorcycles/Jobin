@@ -5,7 +5,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { FeedVideo } from "../../components/FeedVideo";
-import { FeedTopBar,useVideoHeaderLayout } from "../../components/FeedTopBar";
+import { FeedTopBar,useVideoHeaderLayout,useVideoFormatDismiss } from "../../components/FeedTopBar";
 import { FEED_POSTS, visiblePosts, type FeedClip, type FeedTab } from "../../lib/feed";
 import { useSocial } from "../../state/SocialProvider";
 import {useVideoSectionNavigation} from "../../state/VideoSectionNavigation";
@@ -17,7 +17,7 @@ const PAGE = 6;
 export default function Videos() {
  
   const {colors,theme}=useTheme();const media=ROYAL_HIVE_PALETTE[theme].media;
-  const {homeFlash,returnToHome}=useVideoSectionNavigation();
+  const {homeFlash,returnToHome}=useVideoSectionNavigation();const dismiss=useVideoFormatDismiss();
   const { following } = useSocial();
   const focused = useIsFocused();
   const { post } = useLocalSearchParams<{ post?: string }>();
@@ -46,11 +46,11 @@ export default function Videos() {
   return (
     <View style={{ flex: 1, backgroundColor: media }}>
       {focused && <StatusBar translucent backgroundColor={colors.transparent} style="light" />}
-      <View style={{ flex: 1 }} onLayout={e => { const next=Math.max(1,Math.round(e.nativeEvent.layout.height)); setHeight(previous=>previous===next?previous:next); }}>
+      <View onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart} style={{ flex: 1 }} onLayout={e => { const next=Math.max(1,Math.round(e.nativeEvent.layout.height)); setHeight(previous=>previous===next?previous:next); }}>
         <Animated.FlatList<FeedClip> ListEmptyComponent={<View style={{height,justifyContent:"center",alignItems:"center",paddingHorizontal:40}}><Text accessibilityRole="header" style={{color:colors.mediaText,fontSize:15,fontWeight:"600",textAlign:"center"}}>No hay Flashes disponibles</Text><Text style={{color:colors.mediaMuted,fontSize:12,textAlign:"center",marginTop:8}}>Prueba otra categoría.</Text></View>} key={tab + Math.round(height) + (post || "")} data={clips} keyExtractor={clip => clip.id}
           scrollEnabled={scrubbingId===null} pagingEnabled snapToInterval={height} decelerationRate="fast" disableIntervalMomentum showsVerticalScrollIndicator={false}
           initialScrollIndex={clips.length && tab === "Para ti" ? target : undefined} onViewableItemsChanged={visible} viewabilityConfig={viewability}
-          onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16} onScrollBeginDrag={()=>setHeaderRevealed(false)}
+          onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16} onScrollBeginDrag={()=>{dismiss.onScrollBeginDrag();setHeaderRevealed(false);}}
           onEndReached={() => { if (base.length) setCount(current => current + PAGE); }} onEndReachedThreshold={1}
           initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
           renderItem={({ item, index }) => <FeedVideo clip={item} height={height} contextualHome={homeFlash} active={focused && active === index} onScrubbingChange={onScrubbingChange} />} />

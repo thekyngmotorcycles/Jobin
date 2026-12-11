@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {videoFormatOrder} from "../src/lib/video-section-preference.ts";
-import {VIDEO_NAVIGATION,videoNavigationGeometry,videoCatalogGeometry} from "../src/theme/video-navigation.ts";
+import {VIDEO_NAVIGATION,videoNavigationGeometry,videoCatalogGeometry,VIDEO_FORMAT_BUBBLE} from "../src/theme/video-navigation.ts";
 const read=(path:string)=>readFileSync(path,"utf8");
 test("Videos geometry preserves icon scale, aligned centers and non-overlapping hit areas at all reference widths",()=>{
  assert.equal(VIDEO_NAVIGATION.icon,20);assert.equal(VIDEO_NAVIGATION.touch,48);
@@ -21,21 +21,21 @@ test("all three video destinations share the fixed rail and only the selector sc
  for(const section of ["streams","videos","academy"]){
   const screen=read("src/app/(tabs)/"+section+".tsx");
   assert.ok(screen.includes('<FeedTopBar section="'+section+'"'));
-  if(section!=="videos"){assert.ok(screen.includes("useVideoCatalogLayout()"));assert.ok(screen.includes("style={layout.scrollStyle}"));assert.ok(screen.includes("onRailExpandedChange={layout.onRailExpandedChange}"));assert.doesNotMatch(screen,/marginLeft:inset.left\+nav.railWidth/);}
+  if(section!=="videos"){assert.ok(screen.includes("useVideoCatalogLayout()"));assert.ok(screen.includes("style={layout.scrollStyle}"));assert.ok(screen.includes("<ScrollView {...dismiss} style={layout.scrollStyle}"));assert.doesNotMatch(screen,/marginLeft:inset.left\+nav.railWidth/);}
  }
- assert.deepEqual(videoFormatOrder("videos",false),["videos","streams","academy"]);
- assert.deepEqual(videoFormatOrder("academy",false),["academy","streams","videos"]);
- assert.deepEqual(videoFormatOrder("academy",true),["streams","videos","academy"]);
+ assert.deepEqual(videoFormatOrder("videos"),["videos","streams","academy"]);
+ assert.deepEqual(videoFormatOrder("academy"),["academy","streams","videos"]);
+ assert.deepEqual(videoFormatOrder("streams"),["streams","videos","academy"]);
  assert.ok(bar.includes("top:touch*index"));
  assert.ok(bar.includes("top:g.centers[0]-touch/2"));
  assert.ok(bar.includes('name="search-outline" size={icon}'));
  assert.ok(bar.includes("horizontal showsHorizontalScrollIndicator={false}"));
- assert.doesNotMatch(bar,/TopNavigationFade|SatinNavigationSurface|adjustsFontSizeToFit/);
+ assert.doesNotMatch(bar,/TopNavigationFade|adjustsFontSizeToFit/);
  assert.ok(bar.includes('pointerEvents="box-none"'));
- assert.ok(bar.includes("expanded=formatsPinned||opened"));
- assert.ok(bar.includes("duration:reduceMotion?0:180"));
+ assert.ok(bar.includes("expanded=focused&&formatMenuSection===props.section"));
+ assert.ok(bar.includes("duration:reduceMotion?0:VIDEO_FORMAT_BUBBLE.duration"));
  assert.ok(bar.includes("importantForAccessibility={available?"));
- assert.ok(bar.includes("setFormatsPinned(!formatsPinned)"));
+ assert.doesNotMatch(bar,/formatsPinned|setFormatsPinned|pin-outline|chevron-down/);
  assert.ok(bar.includes("disabled={academy}"));
  assert.ok(read("src/app/(tabs)/videos.tsx").includes("active={focused && active === index}"));
  assert.doesNotMatch(bar,/fetch\(|useVideoPlayer|VideoView|AsyncStorage/);
@@ -52,13 +52,24 @@ test("Only Flash category row moves with native scroll; rail and bottom navigati
  assert.doesNotMatch(bar,/LinearGradient|RadialGradient|WORK_FILTERS|indicator/);
 });
 
-test("Live and Academy reclaim symmetric content width when collapsed while expanded rail has its own safe target area",()=>{
+test("Live and Academy keep symmetric content geometry independent of the format overlay",()=>{
  for(const width of [320,360,402,440])for(const fontScale of [1,2]){
-  const collapsed=videoCatalogGeometry(width,fontScale,0,0,false),expanded=videoCatalogGeometry(width,fontScale,0,0,true);
-  assert.equal(collapsed.left,collapsed.right);assert.equal(expanded.left-collapsed.left,56);assert.equal(expanded.right,collapsed.right);assert.equal(expanded.top,collapsed.top);
+  const collapsed=videoCatalogGeometry(width,fontScale,0,0);
+  assert.equal(collapsed.left,collapsed.right);assert.equal(collapsed.left,0);
   assert.ok((width-2*collapsed.padding-collapsed.gap)/2>=140);
  }
- const inset=videoCatalogGeometry(402,1,9,13,false);assert.equal(inset.left,9);assert.equal(inset.right,13);
- const bar=read("src/components/FeedTopBar.tsx");assert.match(bar,/formatsPinned\|\|railExpanded/);assert.match(bar,/onRailExpandedChange\?\.\(focused&&expanded\)/);
+ const inset=videoCatalogGeometry(402,1,9,13);assert.equal(inset.left,9);assert.equal(inset.right,13);
+ const bar=read("src/components/FeedTopBar.tsx");assert.doesNotMatch(bar,/onRailExpandedChange|railExpanded|formatsPinned/);
  const cards=read("src/components/StreamGrid.tsx");assert.match(cards,/LinearGradient/);assert.match(cards,/royalHiveTypography\(width,true\)/);assert.match(cards,/numberOfLines=\{3\}/);assert.match(cards,/numberOfLines=\{2\}/);assert.match(cards,/width>=1000\?4:width>=700\?3:2/);
+});
+
+test("Satin format bubble occupies three 48 dp cells, no arrow or pin, and outside touches keep their action",()=>{
+ assert.equal(VIDEO_FORMAT_BUBBLE.collapsedHeight,48);assert.equal(VIDEO_FORMAT_BUBBLE.expandedHeight,144);assert.equal(VIDEO_FORMAT_BUBBLE.radius,22);assert.equal(VIDEO_FORMAT_BUBBLE.duration,180);
+ const bar=read("src/components/FeedTopBar.tsx"),provider=read("src/state/VideoSectionNavigation.tsx");
+ assert.match(bar,/SatinNavigationSurface.*testID="video-format-bubble" bottomBar/);
+ assert.match(bar,/toggleFormatMenu\(section\)/);assert.match(bar,/closeFormats\(\);\s*if\(section==="academy"\)/);
+ assert.match(bar,/dismiss\(\);return false/);assert.match(bar,/closeFormats\(\);item\.select\(\)/);assert.match(bar,/closeFormats\(\);props\.onSearch\(\)/);
+ assert.match(provider,/useEffect\(\(\)=>\{closeFormats\(\);\},\[path,authKey,closeFormats\]\)/);
+ for(const section of ["streams","academy","videos"]){const screen=read("src/app/(tabs)/"+section+".tsx");assert.match(screen,/useVideoFormatDismiss\(\)/);assert.doesNotMatch(screen,/onRailExpandedChange|formatsPinned/);}
+ assert.match(read("src/app/(tabs)/videos.tsx"),/dismiss\.onScrollBeginDrag\(\);setHeaderRevealed\(false\)/);
 });
