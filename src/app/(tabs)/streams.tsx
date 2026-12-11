@@ -6,7 +6,9 @@ import { router } from "expo-router";
 import { StreamGrid } from "../../components/StreamGrid";
 import { FeedTopBar,useVideoCatalogLayout,useVideoFormatDismiss } from "../../components/FeedTopBar";
 import { useUi } from "../../components/ui";
-import { browseStreams } from "../../lib/streams";
+import {visibleStreams} from "../../lib/streams";
+import {emptyVideoFeedMessage} from "../../lib/video-search";
+import {useSocial} from "../../state/SocialProvider";
 import {videoDemoEnabled} from "../../lib/video-demo-runtime";
 import { type FeedTab } from "../../lib/feed";
 import { useApp } from "../../state/AppProvider";
@@ -17,9 +19,9 @@ import {JOBEEN_CONTROL} from "../../theme/control-metrics";
 
 export default function Live(){return <ProfileTypographyScope><LiveCatalog/></ProfileTypographyScope>;}
 function LiveCatalog(){
- const {s,colors}=useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const {contentBottom}=useTabClearance();const {city}=useApp();const layout=useVideoCatalogLayout();const dismiss=useVideoFormatDismiss();const {type,lineHeight}=useRoyalHiveTypography();
+ const {s,colors}=useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const {contentBottom}=useTabClearance();const {city}=useApp();const {following}=useSocial();const layout=useVideoCatalogLayout();const dismiss=useVideoFormatDismiss();const {type,lineHeight}=useRoyalHiveTypography();
  const [tab,setTab]=useState<FeedTab>("Local");
- const rooms=videoDemoEnabled?browseStreams(tab==="Local"?"Nearby":"Popular",city):[];
+ const rooms=videoDemoEnabled?visibleStreams(tab,following,city):[];
  return <View style={s.screen}>
   <View style={{flex:1}} onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart}>
   <ScrollView onScrollBeginDrag={dismiss.onScrollBeginDrag} style={layout.scrollStyle} contentContainerStyle={{paddingHorizontal:layout.padding,paddingTop:8,paddingBottom:contentBottom,gap:12,width:"100%",maxWidth:1080,alignSelf:"center"}} showsVerticalScrollIndicator={false}>
@@ -36,7 +38,7 @@ function LiveCatalog(){
    <View style={{gap:layout.gap}}>
     {videoDemoEnabled&&rooms.length>0&&<Text style={{color:colors.muted,fontSize:type.caption,lineHeight:lineHeight.caption}}>Vistas de ejemplo · No son transmisiones reales.</Text>}
     {rooms.length>0&&<StreamGrid rooms={rooms} gap={layout.gap}/>}
-    {rooms.length===0&&<Text style={s.muted}>{videoDemoEnabled?"No hay transmisiones de ejemplo disponibles.":"No hay transmisiones activas disponibles."}</Text>}
+    {rooms.length===0&&<Text style={s.muted}>{emptyVideoFeedMessage(tab,city,"transmisiones")}</Text>}
    </View>
   </ScrollView>
   </View>
