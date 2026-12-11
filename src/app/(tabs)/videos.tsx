@@ -8,6 +8,8 @@ import { FeedVideo } from "../../components/FeedVideo";
 import { FeedTopBar,useVideoHeaderLayout,useVideoFormatDismiss } from "../../components/FeedTopBar";
 import { FEED_POSTS, visiblePosts, type FeedClip, type FeedTab } from "../../lib/feed";
 import { useSocial } from "../../state/SocialProvider";
+import {useApp} from "../../state/AppProvider";
+import {emptyVideoFeedMessage} from "../../lib/video-search";
 import {useVideoSectionNavigation} from "../../state/VideoSectionNavigation";
 import {videoDemoEnabled} from "../../lib/video-demo-runtime";
 import {ROYAL_HIVE_PALETTE} from "../../theme/palettes";
@@ -18,7 +20,7 @@ export default function Videos() {
  
   const {colors,theme}=useTheme();const media=ROYAL_HIVE_PALETTE[theme].media;
   const {homeFlash,returnToHome}=useVideoSectionNavigation();const dismiss=useVideoFormatDismiss();
-  const { following } = useSocial();
+  const { following } = useSocial();const {city}=useApp();
   const focused = useIsFocused();
   const { post } = useLocalSearchParams<{ post?: string }>();
   const [tab, setTab] = useState<FeedTab>("Para ti");
@@ -27,7 +29,7 @@ export default function Videos() {
   const [height, setHeight] = useState(600);
   const [scrubbingId,setScrubbingId]=useState<string|null>(null);
   const onScrubbingChange=useCallback((id:string,dragging:boolean)=>setScrubbingId(current=>dragging?id:current===id?null:current),[]);
-  const base = useMemo(() => videoDemoEnabled?visiblePosts(tab, following):[], [tab, following]);
+  const base = useMemo(() => videoDemoEnabled?visiblePosts(tab, following,"",city):[], [tab, following,city]);
   const clips = useMemo<FeedClip[]>(() => base.length ? Array.from({ length: count }, (_, index) => ({ ...base[index % base.length], id: tab + "-" + index })) : [], [base,count,tab]);
   const target = post ? Math.max(0, FEED_POSTS.findIndex(p => p.postId === post)) : 0;
   const startIndex=tab==="Para ti"?target:0;
@@ -47,7 +49,7 @@ export default function Videos() {
     <View style={{ flex: 1, backgroundColor: media }}>
       {focused && <StatusBar translucent backgroundColor={colors.transparent} style="light" />}
       <View onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart} style={{ flex: 1 }} onLayout={e => { const next=Math.max(1,Math.round(e.nativeEvent.layout.height)); setHeight(previous=>previous===next?previous:next); }}>
-        <Animated.FlatList<FeedClip> ListEmptyComponent={<View style={{height,justifyContent:"center",alignItems:"center",paddingHorizontal:40}}><Text accessibilityRole="header" style={{color:colors.mediaText,fontSize:15,fontWeight:"600",textAlign:"center"}}>No hay Flashes disponibles</Text><Text style={{color:colors.mediaMuted,fontSize:12,textAlign:"center",marginTop:8}}>Prueba otra categoría.</Text></View>} key={tab + Math.round(height) + (post || "")} data={clips} keyExtractor={clip => clip.id}
+        <Animated.FlatList<FeedClip> ListEmptyComponent={<View style={{height,justifyContent:"center",alignItems:"center",paddingHorizontal:40}}><Text accessibilityRole="header" style={{color:colors.mediaText,fontSize:15,fontWeight:"600",textAlign:"center"}}>No hay Flashes disponibles</Text><Text style={{color:colors.mediaMuted,fontSize:12,textAlign:"center",marginTop:8}}>{emptyVideoFeedMessage(tab,city,"Flashes")}</Text></View>} key={tab + Math.round(height) + (post || "")} data={clips} keyExtractor={clip => clip.id}
           scrollEnabled={scrubbingId===null} pagingEnabled snapToInterval={height} decelerationRate="fast" disableIntervalMomentum showsVerticalScrollIndicator={false}
           initialScrollIndex={clips.length && tab === "Para ti" ? target : undefined} onViewableItemsChanged={visible} viewabilityConfig={viewability}
           onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16} onScrollBeginDrag={()=>{dismiss.onScrollBeginDrag();setHeaderRevealed(false);}}

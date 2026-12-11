@@ -36,7 +36,7 @@ test("all three video destinations share the fixed rail and only the selector sc
  assert.ok(bar.includes("duration:reduceMotion?0:VIDEO_FORMAT_BUBBLE.duration"));
  assert.ok(bar.includes("importantForAccessibility={available?"));
  assert.doesNotMatch(bar,/formatsPinned|setFormatsPinned|pin-outline|chevron-down/);
- assert.ok(bar.includes("disabled={academy}"));
+ assert.ok(bar.includes('accessibilityLabel="Buscar"'));assert.doesNotMatch(bar,/disabled=\{academy\}/);
  assert.ok(read("src/app/(tabs)/videos.tsx").includes("active={focused && active === index}"));
  assert.doesNotMatch(bar,/fetch\(|useVideoPlayer|VideoView|AsyncStorage/);
 });
