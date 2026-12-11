@@ -6,11 +6,10 @@ import {requireSupabase} from "../lib/supabase";
 import {sessionMarkerKey} from "../lib/session-lifetime";
 import {assertAccountOwner} from "../lib/account-scope";
 import {serializePrivateWrite} from "../lib/private-write-queue";
-import {createVideoSectionPreference,createVideoFormatPreference,videoFormatPinKey,videoSectionForPath,videoSectionKey,videoSectionRoute} from "../lib/video-section-preference";
+import {createVideoSectionPreference,videoSectionForPath,videoSectionKey,videoSectionRoute,type VideoSection} from "../lib/video-section-preference";
 import type {MessageScope} from "../lib/message-session";
 const preference=createVideoSectionPreference(AsyncStorage,async scope=>{await assertAccountOwner(scope.owner,scope.session);});
-const formatPreference=createVideoFormatPreference(AsyncStorage,async scope=>{await assertAccountOwner(scope.owner,scope.session);});
-const Context=createContext<{openVideos:()=>void;formatsPinned:boolean;setFormatsPinned:(value:boolean)=>void;openHomeFlash:(post:string)=>void;homeFlash:boolean;returnToHome:()=>void}>({openVideos:()=>{},formatsPinned:false,setFormatsPinned:()=>{},openHomeFlash:()=>{},homeFlash:false,returnToHome:()=>{}});
+const Context=createContext<{openVideos:()=>void;formatMenuSection:VideoSection|null;toggleFormatMenu:(section:VideoSection)=>void;closeFormats:()=>void;openHomeFlash:(post:string)=>void;homeFlash:boolean;returnToHome:()=>void}>({openVideos:()=>{},formatMenuSection:null,toggleFormatMenu:()=>{},closeFormats:()=>{},openHomeFlash:()=>{},homeFlash:false,returnToHome:()=>{}});
 export function useVideoSectionNavigation(){return useContext(Context);}
 /** AuthGate remounts this provider on session changes. Only the generic Videos
  * action consults preferences. Explicit links and switches always use their routes.
@@ -19,14 +18,19 @@ export function VideoSectionNavigationProvider({children}:{children:ReactNode}){
  const authKey=useAuthSessionKey(),path=usePathname();
  const active=useRef(false),currentPath=useRef(path),request=useRef(0);
  const queue=useRef<Promise<unknown>>(Promise.resolve());
- const [format,setFormat]=useState<{key:string;value:boolean}|null>(null);
+ // Temporary UI only: no account storage, no resurrection of the retired pin.
+ const [formatMenuSection,setFormatMenuSection]=useState<VideoSection|null>(null);
+ const closeFormats=useCallback(()=>setFormatMenuSection(null),[]);
+ const toggleFormatMenu=useCallback((section:VideoSection)=>{
+  if(videoSectionForPath(currentPath.current)!==section)return;
+  setFormatMenuSection(previous=>previous===section?null:section);
+ },[]);
+ useEffect(()=>{closeFormats();},[path,authKey,closeFormats]);
  const [homeOrigin,setHomeOrigin]=useState<string|null>(null);
  const homeFlash=!!authKey&&homeOrigin===authKey&&videoSectionForPath(path)==="videos";
  useEffect(()=>{if(videoSectionForPath(path)!=="videos")setHomeOrigin(null);},[path]);
  const openHomeFlash=useCallback((post:string)=>{if(!authKey||!active.current||!post||!(currentPath.current==="/"||currentPath.current==="/(tabs)"))return;request.current++;setHomeOrigin(authKey);router.navigate({pathname:"/(tabs)/videos",params:{post}});},[authKey]);
  const returnToHome=useCallback(()=>{if(!homeFlash)return;setHomeOrigin(null);router.navigate("/(tabs)");},[homeFlash]);
- const loadedFormat=useRef<string|null>(null),formatRevision=useRef(0),currentAuth=useRef(authKey);
- currentAuth.current=authKey;
  if(currentPath.current!==path){currentPath.current=path;request.current++;}
  useEffect(()=>{active.current=true;return()=>{active.current=false;request.current++;};},[]);
  const enqueue=useCallback((task:()=>Promise<void>)=>{
@@ -55,27 +59,8 @@ export function VideoSectionNavigationProvider({children}:{children:ReactNode}){
    });
   }).catch(()=>{});
  },[authKey,path,enqueue,boundScope]);
- useEffect(()=>{
-  if(!authKey||!videoSectionForPath(path)||loadedFormat.current===authKey)return;
-  loadedFormat.current=authKey;
-  const revision=formatRevision.current;
-  void enqueue(async()=>{
-   const scope=await boundScope();
-   const value=await serializePrivateWrite(videoFormatPinKey(scope.owner),()=>formatPreference.read(scope));
-   if(active.current&&currentAuth.current===authKey&&formatRevision.current===revision)setFormat({key:authKey,value});
-  }).catch(()=>{if(loadedFormat.current===authKey)loadedFormat.current=null;});
- },[authKey,path,enqueue,boundScope]);
- const setFormatsPinned=useCallback((value:boolean)=>{
-  if(!authKey||!active.current)return;
-  const revision=++formatRevision.current;
-  void enqueue(async()=>{
-   const scope=await boundScope();
-   await serializePrivateWrite(videoFormatPinKey(scope.owner),()=>formatPreference.write(scope,value));
-   if(active.current&&currentAuth.current===authKey&&revision===formatRevision.current)setFormat({key:authKey,value});
-  }).catch(()=>{});
- },[authKey,enqueue,boundScope]);
- const formatsPinned=!!authKey&&format?.key===authKey&&format.value;
  const openVideos=useCallback(()=>{
+  closeFormats();
   if(!authKey||videoSectionForPath(currentPath.current))return;
   const ticket=++request.current,from=currentPath.current;
   void enqueue(async()=>{
@@ -86,6 +71,6 @@ export function VideoSectionNavigationProvider({children}:{children:ReactNode}){
    if(section==="videos")router.navigate({pathname:videoSectionRoute(section),params:{post:""}});
    else router.navigate(videoSectionRoute(section));
   }).catch(()=>{});
- },[authKey,enqueue,boundScope]);
- return <Context.Provider value={{openVideos,formatsPinned,setFormatsPinned,openHomeFlash,homeFlash,returnToHome}}>{children}</Context.Provider>;
+ },[authKey,enqueue,boundScope,closeFormats]);
+ return <Context.Provider value={{openVideos,formatMenuSection,toggleFormatMenu,closeFormats,openHomeFlash,homeFlash,returnToHome}}>{children}</Context.Provider>;
 }
