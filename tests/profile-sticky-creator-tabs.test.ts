@@ -140,7 +140,8 @@ test("Only Home feed retracts navigation; all other pages keep bottom bar static
  assert.ok(fixed.includes('height:NAVIGATION_BOTTOM_HEIGHT+inset.bottom'));
  assert.ok(fixed.includes('{renderBar(props)}'));
  assert.ok(!/opacity:|transform:|progress\.interpolate|flashOffset/.test(fixed),"Fixed routes must not inherit native animations from the previous tab");
- assert.ok(tabLayout.includes('key="flash-navigation"'),"Immersive and fixed bars must not share a native animated host");
+ assert.ok(tabLayout.includes('key="home-navigation"'),"Home animation and fixed bars have separate hosts");
+ assert.doesNotMatch(tabLayout,/flash-navigation|flashExpanded|flashOffset/,"Flashes uses the same fixed bar");
  assert.ok(global.includes('<View pointerEvents="auto"'));
  assert.ok(!global.includes("useScrollNavigation"));
  for(const path of ["src/app/jshop.tsx","src/app/(tabs)/inbox.tsx","src/app/(tabs)/videos.tsx","src/app/search.tsx","src/app/(tabs)/profile.tsx","src/app/jcard.tsx"]){
