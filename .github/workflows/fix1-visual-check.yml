@@ -1,0 +1,40 @@
+name: FIX 1 isolated visual validation
+on:
+  push:
+    branches: [test/fix1-visual-287]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify exact product tree against candidate
+        run: |
+          git diff --exit-code 6e86bf170eb369772a8a5052e526772b0310b71b HEAD -- src assets app.json app.config.js package.json package-lock.json eas.json vercel.json
+      - run: npm ci --no-audit --no-fund
+      - name: Export development web (isolated fixture)
+        env:
+          EXPO_PUBLIC_JOBIN_VIDEO_DEMO: "1"
+        run: npm run export:web && node scripts/stage-jcard-skia-web.mjs
+      - name: Install browser in temporary directory only
+        run: |
+          npm install --prefix "$RUNNER_TEMP/jobin-visual" playwright@1.56.1 --no-audit --no-fund
+          "$RUNNER_TEMP/jobin-visual/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Validate actual exported app, no real account or network access
+        env:
+          VISUAL_PLAYWRIGHT: ${{ runner.temp }}/jobin-visual/node_modules/playwright/index.mjs
+        run: node scripts/fix1-visual-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fix1-visual-evidence
+          path: visual-evidence/
