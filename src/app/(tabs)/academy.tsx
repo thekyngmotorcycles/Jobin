@@ -37,7 +37,7 @@ function AcademyScreen(){
     <View style={{alignItems:"center",paddingTop:12}}>
      <Ionicons name="school-outline" size={28} color={t.ink2}/>
     </View>
-    <PageState kind="info" title="Catálogo en preparación" message="La búsqueda y los cursos estarán disponibles cuando se habilite el servicio de formación."/>
+    <PageState kind="info" title="Catálogo en preparación" message="Puedes utilizar el buscador. Los cursos aparecerán cuando se habilite el catálogo de formación."/>
    </View>:<View style={{gap:10}}>
     <ProfileSegmentedSelector options={library} value={tab} onSelect={selectLibrary} label="Mis cursos" testID="academy-library"/>
     <View style={{alignItems:"center",paddingTop:12}}>
@@ -48,6 +48,6 @@ function AcademyScreen(){
    </View>}
   </ScrollView>
   </View>
-  <FeedTopBar section="academy" tab={section} onTab={selectSection}/>
+  <FeedTopBar section="academy" tab={section} onTab={selectSection} onSearch={()=>router.push({pathname:"/search",params:{mode:"academy"}})}/>
  </View>;
 }

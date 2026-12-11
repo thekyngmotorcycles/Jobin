@@ -15,7 +15,7 @@ import {SatinNavigationSurface} from "./NavigationFade";
 
 type FeedProps={section:"streams"|"videos";tab:FeedTab;onTab:(tab:FeedTab)=>void;onSearch:()=>void;headerOffset?:Animated.AnimatedInterpolation<number>;headerHidden?:boolean;onRevealHeader?:()=>void;onReturnHome?:()=>void};
 type AcademyTab="explore"|"courses";
-type AcademyProps={section:"academy";tab:AcademyTab;onTab:(tab:AcademyTab)=>void};
+type AcademyProps={section:"academy";tab:AcademyTab;onTab:(tab:AcademyTab)=>void;onSearch:()=>void};
 type Props=FeedProps|AcademyProps;
 const labels={streams:"Abrir En vivo",videos:"Abrir Flashes",academy:"Abrir JAcademy"} as const;
 export function useVideoHeaderLayout(){
@@ -46,7 +46,7 @@ export function FeedTopBar(props:Props){
  const dismiss=useVideoFormatDismiss();
  const expansion=useRef(new Animated.Value(0)).current;
  const scroll=useRef<ScrollView>(null);
- const immersive=props.section==="videos",academy=props.section==="academy";
+ const immersive=props.section==="videos";
  const expanded=focused&&formatMenuSection===props.section;
  const hidden=immersive&&!!props.headerHidden;
  const offset=immersive?props.headerOffset:undefined;
@@ -89,8 +89,8 @@ export function FeedTopBar(props:Props){
       </Pressable>;
      })}
     </ScrollView>
-    <Pressable accessibilityRole="button" accessibilityLabel={academy?"Buscar cursos, en preparación":"Buscar"} accessibilityState={{disabled:academy}}
-     disabled={academy} onPress={props.section==="academy"?undefined:()=>{closeFormats();props.onSearch();}} style={({pressed})=>({width:touch,height:touch,alignItems:"center",justifyContent:"center",opacity:academy?0.55:pressed?0.75:1})}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Buscar"
+     onPress={()=>{closeFormats();props.onSearch();}} style={({pressed})=>({width:touch,height:touch,alignItems:"center",justifyContent:"center",opacity:pressed?0.75:1})}>
      <Ionicons name="search-outline" size={icon} color={textColor} style={shadow}/>
     </Pressable>
    </Animated.View>

@@ -17,7 +17,7 @@ test("Flashes, Lives and Academy share the fixed vertical rail and scrollable ca
  assert.ok(header.includes("<JobeenFlashIcon"));
  assert.ok(header.includes('<Ionicons name="search-outline" size={icon}'));
  assert.ok(header.includes("width:touch,height:touch"));
- assert.ok(header.includes("disabled={academy}"));
+ assert.ok(header.includes('accessibilityLabel="Buscar"'));assert.doesNotMatch(header,/disabled=\{academy\}/);
  assert.ok(load("src/app/(tabs)/academy.tsx").includes('<FeedTopBar section="academy"'));
  assert.doesNotMatch(videos,/WorkFilter|changeCategory/);
  assert.doesNotMatch(lives,/WorkFilter|matchesFilter/);
@@ -43,7 +43,7 @@ test("Search remains one common route with contextual Streams preset",()=>{
  assert.ok(home.includes('router.push("/search")'));
  assert.ok(videos.includes('params:{mode:"flash"}'));
  assert.ok(lives.includes('params:{mode:"live"}'));
- assert.ok(search.includes('mode==="live"?"Streams":mode==="flash"?"Flashes":"Todo"'));
+ assert.ok(search.includes("searchKindForMode(mode)"));assert.ok(load("src/app/(tabs)/academy.tsx").includes('params:{mode:"academy"}'));
  assert.ok(search.includes("readRecentSearches"));
  assert.ok(search.includes("suggestionsForQuery(recent,query)"));
  assert.ok(search.includes("centerFilter(option,true)"));
