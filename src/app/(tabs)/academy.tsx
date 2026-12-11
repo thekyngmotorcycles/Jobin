@@ -30,7 +30,8 @@ function AcademyScreen(){
  const selectSection=(view:Section)=>router.setParams({view,library:"progress"});
  const selectLibrary=(library:Library)=>router.setParams({view:"courses",library});
  return <View style={{flex:1,backgroundColor:t.bg}}>
-  <ScrollView {...dismiss} style={layout.scrollStyle} contentContainerStyle={{paddingHorizontal:layout.padding,paddingTop:8,paddingBottom:contentBottom+12,gap:10,width:"100%",maxWidth:720,alignSelf:"center"}} keyboardShouldPersistTaps="handled">
+  <View style={{flex:1}} onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart}>
+  <ScrollView onScrollBeginDrag={dismiss.onScrollBeginDrag} style={layout.scrollStyle} contentContainerStyle={{paddingHorizontal:layout.padding,paddingTop:8,paddingBottom:contentBottom+12,gap:10,width:"100%",maxWidth:720,alignSelf:"center"}} keyboardShouldPersistTaps="handled">
    <Text accessibilityRole="header" style={{fontSize:type.pageTitle,lineHeight:lineHeight.pageTitle,fontWeight:"600",color:t.ink}}>JAcademy</Text>
    {section==="explore"?<View style={{gap:12}}>
     <View style={{alignItems:"center",paddingTop:12}}>
@@ -46,6 +47,7 @@ function AcademyScreen(){
      message={tab==="certificates"?"Los certificados de JAcademy serán distintos de las licencias y acreditaciones profesionales.":"El historial y progreso aparecerán cuando esté disponible el servicio de aprendizaje."}/>
    </View>}
   </ScrollView>
+  </View>
   <FeedTopBar section="academy" tab={section} onTab={selectSection}/>
  </View>;
 }

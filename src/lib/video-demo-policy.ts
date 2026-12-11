@@ -5,7 +5,7 @@ export function videoDemoAllowed(dev:boolean,platform:string,channel:string|null
 }
 export function demoWebFlag(environment:string|undefined,branch:string|undefined):"0"|"1"{
  if(environment!=="preview")return "0";
- return branch==="development"||branch==="test/web-device-viewer"||branch==="fix/video-demo-playback"||!!branch?.startsWith("sync/viewer-video-fix1")?"1":"0";
+ return branch==="development"||branch==="test/web-device-viewer"||branch==="fix/video-demo-playback"||branch==="fix/video-catalog-layout"||branch==="sync/viewer-video-fix1"||branch==="sync/viewer-video-fix2"?"1":"0";
 }
 /** Ready, error, duration limit and loading remain distinct; a missing source is never a playing clip. */
 export function demoPlaybackState(status:string,duration:number){

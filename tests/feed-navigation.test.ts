@@ -54,7 +54,7 @@ test("Search remains one common route with contextual Streams preset",()=>{
 
 test("Live and Flashes use direct category tabs and media-safe transparent text",()=>{
  const header=load("src/components/FeedTopBar.tsx");
- assert.ok(header.includes("onPress={item.select}"));
+ assert.ok(header.includes("onPress={()=>{closeFormats();item.select();}}"));
  assert.ok(header.includes("backgroundColor:immersive?colors.transparent:colors.paper"));
  assert.ok(header.includes("textShadowColor:colors.mediaShadow"));
  assert.doesNotMatch(header,/Modal|LinearGradient|RadialGradient|chevron-up/);
@@ -94,7 +94,7 @@ test("Generic Videos entry remembers a section while direct Flash and Live links
  assert.ok(header.includes('else if(section==="streams")router.navigate("/(tabs)/streams")'));
  assert.ok(header.includes('else router.navigate({pathname:"/(tabs)/videos",params:{post:""}})'));
  assert.ok(header.includes("if(section===props.section)"));
- assert.ok(header.includes("setOpened(false);"));
+ assert.ok(header.includes("closeFormats();"));
  assert.ok(load("src/app/(tabs)/videos.tsx").includes('<FeedTopBar section="videos"'));
  assert.ok(load("src/app/(tabs)/streams.tsx").includes('<FeedTopBar section="streams"'));
  assert.ok(load("src/app/(tabs)/videos.tsx").includes('useLocalSearchParams<{ post?: string }>()'));

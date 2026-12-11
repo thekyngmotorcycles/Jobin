@@ -21,7 +21,7 @@ test("all three video destinations share the fixed rail and only the selector sc
  for(const section of ["streams","videos","academy"]){
   const screen=read("src/app/(tabs)/"+section+".tsx");
   assert.ok(screen.includes('<FeedTopBar section="'+section+'"'));
-  if(section!=="videos"){assert.ok(screen.includes("useVideoCatalogLayout()"));assert.ok(screen.includes("style={layout.scrollStyle}"));assert.ok(screen.includes("<ScrollView {...dismiss} style={layout.scrollStyle}"));assert.doesNotMatch(screen,/marginLeft:inset.left\+nav.railWidth/);}
+  if(section!=="videos"){assert.ok(screen.includes("useVideoCatalogLayout()"));assert.ok(screen.includes("style={layout.scrollStyle}"));assert.ok(screen.includes("<ScrollView onScrollBeginDrag={dismiss.onScrollBeginDrag} style={layout.scrollStyle}"));assert.match(screen,/onStartShouldSetResponderCapture=\{dismiss\.onStartShouldSetResponderCapture\}/);assert.doesNotMatch(screen,/marginLeft:inset.left\+nav.railWidth/);}
  }
  assert.deepEqual(videoFormatOrder("videos"),["videos","streams","academy"]);
  assert.deepEqual(videoFormatOrder("academy"),["academy","streams","videos"]);
