@@ -4,6 +4,7 @@ import { useWindowDimensions } from "react-native";
 import { DraggableAssistant } from "../../components/DraggableAssistant";
 import { useTabClearance } from "../../theme/navigation";
 import {useScrollNavigation} from "../../state/ScrollNavigation";
+import {useVideoSectionNavigation} from "../../state/VideoSectionNavigation";
 import { PublishedWorkMedia } from "../../components/PublishedWorkMedia";
 import { ScrollView, View,Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,12 +14,13 @@ import {HomeFeedFilters,type HomeFeedFilter} from "../../components/HomeFeedFilt
 import { PhotoPostCard, VideoCard } from "../../components/PostCard";
 import { FEED_POSTS } from "../../lib/feed";
 import { PHOTO_POSTS, POSTERS } from "../../lib/home";
-import { router,useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import {takePublishedPostForHome} from "../../lib/post-return";
 import {captureMessageScope,assertMessageScope} from "../../lib/message-session";
 import { useUi } from "../../components/ui";
 
 export default function Home() {
+  const {openHomeFlash}=useVideoSectionNavigation();
   const [filter,setFilter]=useState<HomeFeedFilter>("all");
   const {published}=useLocalSearchParams<{published?:string}>();
   const [newlyPublished,setNewlyPublished]=useState("");
@@ -53,7 +55,7 @@ export default function Home() {
             {card.kind === "video" ? (
               <VideoCard id={card.post.postId} poster={POSTERS[card.post.postId]} author={card.post.author} handle={card.post.handle}
                 avatar={card.post.avatar} caption={card.post.caption} likes={card.post.likes} comments={card.post.comments} shares={card.post.shares}
-                onOpen={() => router.navigate({ pathname: "/videos", params: { post: card.post.postId } })} />
+                onOpen={() => openHomeFlash(card.post.postId)} />
             ) : (
               <PhotoPostCard post={card.post} />
             )}

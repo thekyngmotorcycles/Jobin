@@ -13,7 +13,7 @@ import {ROYAL_HIVE_PALETTE} from "../theme/palettes";
 import {VIDEO_NAVIGATION,videoNavigationGeometry} from "../theme/video-navigation";
 import {Ionicons} from "@expo/vector-icons";
 
-type FeedProps={section:"streams"|"videos";tab:FeedTab;onTab:(tab:FeedTab)=>void;onSearch:()=>void;headerOffset?:Animated.AnimatedInterpolation<number>;headerHidden?:boolean;onRevealHeader?:()=>void};
+type FeedProps={section:"streams"|"videos";tab:FeedTab;onTab:(tab:FeedTab)=>void;onSearch:()=>void;headerOffset?:Animated.AnimatedInterpolation<number>;headerHidden?:boolean;onRevealHeader?:()=>void;onReturnHome?:()=>void};
 type AcademyTab="explore"|"courses";
 type AcademyProps={section:"academy";tab:AcademyTab;onTab:(tab:AcademyTab)=>void};
 type Props=FeedProps|AcademyProps;
@@ -58,7 +58,7 @@ export function FeedTopBar(props:Props){
   setOpened(false);
   if(section==="academy")router.navigate("/(tabs)/academy");
   else if(section==="streams")router.navigate("/(tabs)/streams");
-  else router.navigate("/(tabs)/videos");
+  else router.navigate({pathname:"/(tabs)/videos",params:{post:""}});
  }
  return <View pointerEvents="box-none" style={{position:"absolute",top:insets.top+margin,left:insets.left,right:insets.right,height:g.railHeight+touch,zIndex:20}}>
   <View pointerEvents={hidden?"none":"box-none"} accessibilityElementsHidden={hidden} importantForAccessibility={hidden?"no-hide-descendants":"auto"} style={{height:g.rowHeight,overflow:"hidden"}}>
@@ -80,6 +80,7 @@ export function FeedTopBar(props:Props){
     </Pressable>
    </Animated.View>
   </View>
+  {immersive&&props.onReturnHome&&<Pressable accessibilityRole="button" accessibilityLabel="Volver a Casa" onPress={props.onReturnHome} style={{position:"absolute",left:g.railWidth,top:g.rowHeight,width:touch,height:touch,justifyContent:"center",alignItems:"center"}}><Ionicons name="arrow-back" size={icon} color={textColor} style={shadow}/></Pressable>}
   <Animated.View pointerEvents="box-none" style={{position:"absolute",left:margin,top:g.centers[0]-touch/2,width:touch,height:expansion.interpolate({inputRange:[0,1],outputRange:[touch,touch*4]}),overflow:"hidden"}}>
    {destinations.map((section,index)=>{
     const selected=props.section===section,available=index===0||expanded;

@@ -8,12 +8,14 @@ import { FeedVideo } from "../../components/FeedVideo";
 import { FeedTopBar,useVideoHeaderLayout } from "../../components/FeedTopBar";
 import { FEED_POSTS, visiblePosts, type FeedClip, type FeedTab } from "../../lib/feed";
 import { useSocial } from "../../state/SocialProvider";
+import {useVideoSectionNavigation} from "../../state/VideoSectionNavigation";
 
 const PAGE = 6;
 
 export default function Videos() {
  
   const {colors}=useTheme();
+  const {homeFlash,returnToHome}=useVideoSectionNavigation();
   const { following } = useSocial();
   const focused = useIsFocused();
   const { post } = useLocalSearchParams<{ post?: string }>();
@@ -49,9 +51,9 @@ export default function Videos() {
           onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16} onScrollBeginDrag={()=>setHeaderRevealed(false)}
           onEndReached={() => { if (base.length) setCount(current => current + PAGE); }} onEndReachedThreshold={1}
           initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
-          renderItem={({ item, index }) => <FeedVideo clip={item} height={height} active={focused && active === index} onScrubbingChange={onScrubbingChange} />} />
+          renderItem={({ item, index }) => <FeedVideo clip={item} height={height} contextualHome={homeFlash} active={focused && active === index} onScrubbingChange={onScrubbingChange} />} />
       </View>
-      {focused&&<FeedTopBar section="videos" tab={tab} onTab={changeTab} headerOffset={headerRevealed?undefined:headerOffset} headerHidden={!headerRevealed&&headerHidden} onRevealHeader={()=>setHeaderRevealed(true)} onSearch={() => router.push({pathname:"/search",params:{mode:"flash"}})}/>}
+      {focused&&<FeedTopBar section="videos" tab={tab} onTab={changeTab} headerOffset={headerRevealed?undefined:headerOffset} headerHidden={!headerRevealed&&headerHidden} onRevealHeader={()=>setHeaderRevealed(true)} onReturnHome={homeFlash?returnToHome:undefined} onSearch={() => router.push({pathname:"/search",params:{mode:"flash"}})}/>}
     </View>
   );
 }
