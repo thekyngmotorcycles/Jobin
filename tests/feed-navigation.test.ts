@@ -92,7 +92,7 @@ test("Generic Videos entry remembers a section while direct Flash and Live links
  const header=load("src/components/FeedTopBar.tsx");
  assert.ok(header.includes('if(section==="academy")router.navigate("/(tabs)/academy")'));
  assert.ok(header.includes('else if(section==="streams")router.navigate("/(tabs)/streams")'));
- assert.ok(header.includes('else router.navigate("/(tabs)/videos")'));
+ assert.ok(header.includes('else router.navigate({pathname:"/(tabs)/videos",params:{post:""}})'));
  assert.ok(header.includes("if(section===props.section)"));
  assert.ok(header.includes("setOpened(false);"));
  assert.ok(load("src/app/(tabs)/videos.tsx").includes('<FeedTopBar section="videos"'));
