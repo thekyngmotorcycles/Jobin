@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {videoFormatOrder} from "../src/lib/video-section-preference.ts";
-import {VIDEO_NAVIGATION,videoNavigationGeometry} from "../src/theme/video-navigation.ts";
+import {VIDEO_NAVIGATION,videoNavigationGeometry,videoCatalogGeometry} from "../src/theme/video-navigation.ts";
 const read=(path:string)=>readFileSync(path,"utf8");
 test("Videos geometry preserves icon scale, aligned centers and non-overlapping hit areas at all reference widths",()=>{
  assert.equal(VIDEO_NAVIGATION.icon,20);assert.equal(VIDEO_NAVIGATION.touch,48);
@@ -21,7 +21,7 @@ test("all three video destinations share the fixed rail and only the selector sc
  for(const section of ["streams","videos","academy"]){
   const screen=read("src/app/(tabs)/"+section+".tsx");
   assert.ok(screen.includes('<FeedTopBar section="'+section+'"'));
-  if(section!=="videos")assert.ok(screen.includes("marginLeft:inset.left+nav.railWidth"));
+  if(section!=="videos"){assert.ok(screen.includes("useVideoCatalogLayout()"));assert.ok(screen.includes("style={layout.scrollStyle}"));assert.ok(screen.includes("onRailExpandedChange={layout.onRailExpandedChange}"));assert.doesNotMatch(screen,/marginLeft:inset.left\+nav.railWidth/);}
  }
  assert.deepEqual(videoFormatOrder("videos",false),["videos","streams","academy"]);
  assert.deepEqual(videoFormatOrder("academy",false),["academy","streams","videos"]);
@@ -50,4 +50,15 @@ test("Only Flash category row moves with native scroll; rail and bottom navigati
  assert.ok(bar.includes("accessibilityElementsHidden={hidden}"));
  assert.ok(bar.includes("onRevealHeader?.()"));
  assert.doesNotMatch(bar,/LinearGradient|RadialGradient|WORK_FILTERS|indicator/);
+});
+
+test("Live and Academy reclaim symmetric content width when collapsed while expanded rail has its own safe target area",()=>{
+ for(const width of [320,360,402,440])for(const fontScale of [1,2]){
+  const collapsed=videoCatalogGeometry(width,fontScale,0,0,false),expanded=videoCatalogGeometry(width,fontScale,0,0,true);
+  assert.equal(collapsed.left,collapsed.right);assert.equal(expanded.left-collapsed.left,56);assert.equal(expanded.right,collapsed.right);assert.equal(expanded.top,collapsed.top);
+  assert.ok((width-2*collapsed.padding-collapsed.gap)/2>=140);
+ }
+ const inset=videoCatalogGeometry(402,1,9,13,false);assert.equal(inset.left,9);assert.equal(inset.right,13);
+ const bar=read("src/components/FeedTopBar.tsx");assert.match(bar,/formatsPinned\|\|railExpanded/);assert.match(bar,/onRailExpandedChange\?\.\(focused&&expanded\)/);
+ const cards=read("src/components/StreamGrid.tsx");assert.match(cards,/LinearGradient/);assert.match(cards,/royalHiveTypography\(width,true\)/);assert.match(cards,/numberOfLines=\{3\}/);assert.match(cards,/numberOfLines=\{2\}/);assert.match(cards,/width>=1000\?4:width>=700\?3:2/);
 });

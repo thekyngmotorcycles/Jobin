@@ -10,3 +10,11 @@ export function videoNavigationGeometry(width:number,fontScale=1,leftInset=0,rig
  const railWidth=margin+touch+gap;
  return {rowHeight,railWidth,selectorWidth:Math.max(0,width-leftInset-rightInset-2*railWidth),railHeight:rowHeight+2*touch,center:margin+touch/2,centers:[rowHeight/2,rowHeight/2+touch,rowHeight/2+2*touch],fontSize:type.segmented,lineHeight:lineHeight.segmented} as const;
 }
+
+/** A collapsed selector must never reserve an entire catalogue-side rail. A deliberately
+ * opened/pinned rail alone reserves its hit area so it cannot cover catalogue actions. */
+export function videoCatalogGeometry(width:number,fontScale=1,leftInset=0,rightInset=0,railExpanded=false){
+ const nav=videoNavigationGeometry(width,fontScale,leftInset,rightInset);
+ const padding=width<360?12:width<400?16:20;
+ return {top:VIDEO_NAVIGATION.margin+nav.rowHeight,left:leftInset+(railExpanded?nav.railWidth:0),right:rightInset,padding,gap:width<400?8:12} as const;
+}

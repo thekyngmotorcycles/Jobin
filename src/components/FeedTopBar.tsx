@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {router} from "expo-router";
 import {Animated,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
 import {useIsFocused} from "@react-navigation/native";
@@ -10,17 +10,26 @@ import {JobeenFlashIcon} from "./JobeenFlashIcon";
 import {useTheme} from "../state/ThemeProvider";
 import {useVideoSectionNavigation} from "../state/VideoSectionNavigation";
 import {ROYAL_HIVE_PALETTE} from "../theme/palettes";
-import {VIDEO_NAVIGATION,videoNavigationGeometry} from "../theme/video-navigation";
+import {VIDEO_NAVIGATION,videoNavigationGeometry,videoCatalogGeometry} from "../theme/video-navigation";
 import {Ionicons} from "@expo/vector-icons";
 
 type FeedProps={section:"streams"|"videos";tab:FeedTab;onTab:(tab:FeedTab)=>void;onSearch:()=>void;headerOffset?:Animated.AnimatedInterpolation<number>;headerHidden?:boolean;onRevealHeader?:()=>void;onReturnHome?:()=>void};
 type AcademyTab="explore"|"courses";
 type AcademyProps={section:"academy";tab:AcademyTab;onTab:(tab:AcademyTab)=>void};
-type Props=FeedProps|AcademyProps;
+type Props=(FeedProps|AcademyProps)&{onRailExpandedChange?:(expanded:boolean)=>void};
 const labels={streams:"Abrir En vivo",videos:"Abrir Flashes",academy:"Abrir JAcademy"} as const;
 export function useVideoHeaderLayout(){
  const {width,fontScale}=useWindowDimensions(),insets=useSafeAreaInsets();
  return videoNavigationGeometry(width,fontScale,insets.left,insets.right);
+}
+
+/** Catalogues reclaim the full viewport whenever the format rail is collapsed. */
+export function useVideoCatalogLayout(){
+ const {width,fontScale}=useWindowDimensions(),insets=useSafeAreaInsets();
+ const {formatsPinned}=useVideoSectionNavigation();
+ const [railExpanded,setRailExpanded]=useState(false);
+ const g=videoCatalogGeometry(width,fontScale,insets.left,insets.right,formatsPinned||railExpanded);
+ return {scrollStyle:{marginTop:insets.top+g.top,marginLeft:g.left,marginRight:g.right},padding:g.padding,gap:g.gap,onRailExpandedChange:setRailExpanded};
 }
 
 /** One format switcher for all three destinations. Only Flashes moves its horizontal header. */
@@ -33,6 +42,8 @@ export function FeedTopBar(props:Props){
  const scroll=useRef<ScrollView>(null);
  const immersive=props.section==="videos",academy=props.section==="academy";
  const expanded=formatsPinned||opened;
+ const onRailExpandedChange=props.onRailExpandedChange;
+ useLayoutEffect(()=>{onRailExpandedChange?.(focused&&expanded);},[onRailExpandedChange,focused,expanded]);
  const hidden=immersive&&!!props.headerHidden;
  const offset=immersive?props.headerOffset:undefined;
  const move=offset&&!reduceMotion?offset.interpolate({inputRange:[0,g.rowHeight],outputRange:[0,-g.rowHeight],extrapolate:"clamp"}):(hidden?-g.rowHeight:0);
