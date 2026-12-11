@@ -39,3 +39,14 @@ test("only local Flash source mounts one preview while focused and foreground, w
  assert.match(editor,/FLASH_EDITOR_TOOLS.map/);
  assert.doesNotMatch(editor,/generateThumbnails|recordAsync|upload|transcode|loadMyMedia|LIVE_STREAMS/);
 });
+
+test("Editor retains a visible timeline independently of the feed's on-demand progress",()=>{
+ const editor=readFileSync("src/components/MediaEditorSurface.tsx","utf8");
+ const controls=readFileSync("src/components/VideoPlaybackControls.tsx","utf8");
+ const feed=readFileSync("src/components/FeedVideo.tsx","utf8");
+ assert.match(editor,/clipId="editor-preview" active paused=\{false\} alwaysVisible/);
+ assert.match(controls,/shown=paused\|\|revealed\|\|alwaysVisible/);
+ assert.match(controls,/if\(alwaysVisible\)return/);
+ assert.match(feed,/paused=\{paused\}/);
+ assert.doesNotMatch(feed,/alwaysVisible/);
+});

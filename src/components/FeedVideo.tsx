@@ -1,42 +1,34 @@
 import { useFlashNavigationClearance } from "../theme/navigation";
 import { useEffect,useRef,useState } from "react";
-import { AccessibilityInfo,Animated,AppState,Pressable,ScrollView,Text,TextInput,View } from "react-native";
+import { AppState,Pressable,ScrollView,Text,TextInput,View,useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer,VideoView } from "expo-video";
 import { router } from "expo-router";
 import type { FeedClip } from "../lib/feed";
 import { bindPlaybackLifecycle } from "../lib/playback-lifecycle";
 import { formatCount } from "../lib/feed";
-import { professionals } from "../lib/data";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
+import {LinearGradient} from "expo-linear-gradient";
+import {FLASH_PLAYER,flashPlayerGeometry} from "../theme/flash-player";
+import {royalHiveTypography} from "../theme/typography";
+import {ROYAL_HIVE_PALETTE} from "../theme/palettes";
+import {opacity} from "../theme/color";
 import { useSocial } from "../state/SocialProvider";
 import { useApp } from "../state/AppProvider";
 import { useTheme } from "../state/ThemeProvider";
 import {JobeenShareSheet} from "./JCardShareSheet";
 import { Avatar,BottomSheet,IconButton,useOverlayStyles,type IconName } from "./social-ui";
 import { Button,useUi } from "./ui";
-import {FlashProgress,PlaybackGlyph,FLASH_PROGRESS_HEIGHT} from "./VideoPlaybackControls";
-function SoundLine({text,active}:{text:string;active:boolean}){
- const {colors}=useTheme();
- const x=useRef(new Animated.Value(0)).current;const [width,setWidth]=useState(0);const [textWidth,setTextWidth]=useState(0);const [reduce,setReduce]=useState(false);
- useEffect(()=>{void AccessibilityInfo.isReduceMotionEnabled().then(setReduce);const event=AccessibilityInfo.addEventListener("reduceMotionChanged",setReduce);return()=>event.remove();},[]);
- const moving=active&&textWidth>width&&width>0&&!reduce;
- useEffect(()=>{x.setValue(0);if(!moving)return;const loop=Animated.loop(Animated.sequence([Animated.delay(1000),Animated.timing(x,{toValue:-textWidth-28,duration:Math.max(6000,textWidth*35),useNativeDriver:true,isInteraction:false}),Animated.timing(x,{toValue:0,duration:0,useNativeDriver:true})]));loop.start();return()=>loop.stop();},[moving,textWidth,x]);
- return <View style={{flexDirection:"row",alignItems:"center",gap:7}}>
- <Ionicons name="musical-notes" size={14} color={colors.mediaText}/><View style={{flex:1,overflow:"hidden"}} onLayout={e=>setWidth(e.nativeEvent.layout.width)}>
- <Animated.View style={{flexDirection:"row",transform:[{translateX:x}]}}>
- <Text onLayout={e=>setTextWidth(e.nativeEvent.layout.width)} style={{flexShrink:0,color:colors.mediaText,fontSize:12,marginRight:28}}>{text}</Text>
- {moving&&<Text accessibilityElementsHidden style={{flexShrink:0,color:colors.mediaText,fontSize:12}}>{text}</Text>}
- </Animated.View></View></View>;
-}
+import {FlashProgress,PlaybackGlyph} from "./VideoPlaybackControls";
 function RailAction({icon,label,count,onPress,selected=false,color}:{icon:IconName;label:string;count?:number;onPress:()=>void;selected?:boolean;color?:string}){
  const {colors}=useTheme();const overlayStyles=useOverlayStyles();
- return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}} onPress={onPress} style={({pressed})=>({alignItems:"center",justifyContent:"center",minHeight:52,minWidth:48,borderRadius:24,backgroundColor:colors.transparent,opacity:pressed?0.65:1})}>
- <Ionicons name={icon} size={31} color={color??colors.mediaText} style={{textShadowColor:colors.mediaShadow,textShadowRadius:5,textShadowOffset:{width:0,height:1}}}/>
- {count!==undefined&&<Text style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:11,fontWeight:"700",marginTop:2}]}>{formatCount(count)}</Text>}
+ return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}} onPress={onPress} style={({pressed})=>({alignItems:"center",justifyContent:"center",minHeight:FLASH_PLAYER.touch,minWidth:FLASH_PLAYER.touch,borderRadius:24,backgroundColor:colors.transparent,opacity:pressed?0.65:1})}>
+ <Ionicons name={icon} size={FLASH_PLAYER.action} color={color??colors.mediaText} style={{textShadowColor:colors.mediaShadow,textShadowRadius:5,textShadowOffset:{width:0,height:1}}}/>
+ {count!==undefined&&<Text style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:11,fontWeight:"500",marginTop:1}]}>{formatCount(count)}</Text>}
  </Pressable>;
 }
-export function FeedVideo({active,height,clip,onScrubbingChange}:{active:boolean;height:number;clip:FeedClip;onScrubbingChange?:(id:string,dragging:boolean)=>void}){
- const {colors,theme}=useTheme();const overlayStyles=useOverlayStyles();const navClearance=useFlashNavigationClearance();const barHeight=navClearance+FLASH_PROGRESS_HEIGHT;const {s}=useUi();const {name}=useApp();const social=useSocial();
+export function FeedVideo({active,height,clip,contextualHome=false,onScrubbingChange}:{active:boolean;height:number;clip:FeedClip;contextualHome?:boolean;onScrubbingChange?:(id:string,dragging:boolean)=>void}){
+ const {colors,theme}=useTheme();const overlayStyles=useOverlayStyles();const navClearance=useFlashNavigationClearance();const insets=useSafeAreaInsets(),{width,fontScale}=useWindowDimensions();const typography=royalHiveTypography(width,true);const [infoHeight,setInfoHeight]=useState(96);const g=flashPlayerGeometry(height,navClearance,insets.top+60,infoHeight);const media=ROYAL_HIVE_PALETTE[theme].media;const {s}=useUi();const {name}=useApp();const social=useSocial();
  const [error,setError]=useState("");const [muted,setMuted]=useState(true);const [paused,setPaused]=useState(false);
  const [playFeedback,setPlayFeedback]=useState(false);const feedbackTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>{if(!active){setPlayFeedback(false);if(feedbackTimer.current)clearTimeout(feedbackTimer.current);}return()=>{if(feedbackTimer.current)clearTimeout(feedbackTimer.current);};},[active]);
@@ -47,20 +39,19 @@ export function FeedVideo({active,height,clip,onScrubbingChange}:{active:boolean
  useEffect(()=>{setDisclosureVisible(true);if(!active)return;const timer=setTimeout(()=>setDisclosureVisible(false),4500);return()=>clearTimeout(timer);},[active,clip.postId]);
  const disclosureLabels=[clip.disclosure?.creationMethod==="ai_generated"?"Generado con IA":clip.disclosure?.creationMethod==="ai_assisted"?"Editado con IA":null,clip.disclosure?.educationalDisclaimer?"Contenido educativo no verificado":null].filter((label):label is string=>!!label);
  const caption=clip.caption.trim().slice(0,200);
- const shortCaption=caption.split(/\s+/).slice(0,5).join(" ")+(caption.split(/\s+/).length>5?"…":"");const disc=useRef(new Animated.Value(0)).current;
+ 
  const player=useVideoPlayer(clip.video,p=>{p.loop=true;p.muted=true;});
  const liked=social.likedPosts.includes(clip.postId),following=social.following.includes(clip.creatorId),saved=social.savedPosts.includes(clip.postId);
- const comments=social.comments[clip.postId]||[];const score=professionals.find(p=>p.id===clip.creatorId)?.rating??4.5;const playing=active&&!paused&&!error&&!sheet;
+ const comments=social.comments[clip.postId]||[];const playing=active&&!paused&&!error&&!sheet;
  useEffect(()=>{const listener=player.addListener("statusChange",event=>{
-  if(event.status==="error")setError("Video unavailable. Swipe to the next clip.");
-  if(event.status==="readyToPlay"&&player.duration>180){player.pause();setError("This clip exceeds the 3-minute limit.");}
+  if(event.status==="error")setError("Video no disponible. Desliza al siguiente.");
+  if(event.status==="readyToPlay"&&player.duration>180){player.pause();setError("Este Flash supera el límite de tres minutos.");}
  });return()=>listener.remove();},[player]);
  useEffect(()=>bindPlaybackLifecycle(player,playing,AppState.currentState,listener=>{
  const subscription=AppState.addEventListener("change",listener);
  return()=>subscription.remove();
  }),[playing,player]);
  useEffect(()=>{player.muted=muted;},[player,muted]);
- useEffect(()=>{if(!playing)return;const animation=Animated.loop(Animated.timing(disc,{toValue:1,duration:8500,useNativeDriver:true,isInteraction:false}));animation.start();return()=>{animation.stop();disc.setValue(0);};},[playing,disc]);
  function share(){setShareError("");setShareOpen(true);}
  function sendComment(){if(!draft.trim())return;social.addComment(clip.postId,name||"You",draft);setDraft("");}
  return <View style={{height,width:"100%",backgroundColor:colors.paper,overflow:"hidden"}}>
@@ -68,43 +59,43 @@ export function FeedVideo({active,height,clip,onScrubbingChange}:{active:boolean
  <Pressable style={{position:"absolute",inset:0}} accessibilityRole="button" accessibilityLabel={paused?"Reproducir video":"Pausar video"} onPress={togglePlayback}>
  {active&&(paused||playFeedback)&&<View pointerEvents="none" style={{flex:1,justifyContent:"center",alignItems:"center"}}><PlaybackGlyph paused={paused}/></View>}
  </Pressable>
- <View pointerEvents="none" style={{position:"absolute",left:0,right:0,bottom:0,height:170+barHeight,backgroundColor:colors.mediaTint}}/>
- {disclosureLabels.length>0&&<View style={{position:"absolute",top:112,left:56,right:70,alignItems:"flex-start"}}>
+ <View pointerEvents="none" style={{position:"absolute",left:0,right:0,bottom:0,height:Math.min(height,navClearance+infoHeight+52)}}>
+  <LinearGradient colors={[opacity(media,0),opacity(media,.46)]} style={{flex:1}}/>
+ </View>
+ <Text pointerEvents="none" accessibilityLabel="Video e interacciones de ejemplo" style={[overlayStyles.shadowText,{position:"absolute",top:insets.top+(contextualHome?116:68),left:56,right:56,color:colors.mediaQuiet,fontSize:10,fontWeight:"500"}]}>DEMO · INTERACCIONES DE EJEMPLO</Text>
+ {disclosureLabels.length>0&&<View style={{position:"absolute",top:insets.top+(contextualHome?140:92),left:56,right:70,alignItems:"flex-start"}}>
   {disclosureVisible?<View pointerEvents="none" accessibilityLabel={disclosureLabels.join(". ")} style={{backgroundColor:colors.mediaNotice,borderRadius:12,paddingHorizontal:10,paddingVertical:5,maxWidth:"100%"}}><Text numberOfLines={2} style={{color:colors.mediaText,fontSize:11,fontWeight:"600"}}>{disclosureLabels.join("  ·  ")}</Text></View>
   :<Pressable accessibilityRole="button" accessibilityLabel="Ver avisos del video" onPress={()=>setDisclosureVisible(true)} style={{backgroundColor:colors.mediaNotice,borderRadius:12,paddingHorizontal:9,paddingVertical:5}}><Ionicons name="information-circle-outline" size={15} color={colors.mediaText}/></Pressable>}
  </View>}
- <View style={{position:"absolute",right:8,bottom:barHeight+12,alignItems:"center",gap:1,width:58}}>
- <Pressable accessibilityRole="button" accessibilityLabel={"Ver perfil de "+clip.author} onPress={()=>router.push({pathname:"/creator/[id]",params:{id:clip.creatorId}})} style={{alignItems:"center",marginBottom:2}}>
-  <Avatar uri={clip.avatar} name={clip.author} size={52}/>
-  <View style={{marginTop:-9,backgroundColor:colors.mediaControl,borderRadius:12,paddingHorizontal:6,paddingVertical:1}}><Text style={{fontSize:11,fontWeight:"800",color:colors.mediaText}}>★ {score.toFixed(1)}</Text></View>
+ <ScrollView nestedScrollEnabled scrollEnabled={g.railHeight<FLASH_PLAYER.touch*6} showsVerticalScrollIndicator={false} style={{position:"absolute",right:insets.right+FLASH_PLAYER.railMargin,top:g.railTop,height:g.railHeight,width:FLASH_PLAYER.railWidth}} contentContainerStyle={{alignItems:"center"}}>
+ <Pressable accessibilityRole="button" accessibilityLabel={"Ver perfil de "+clip.author} onPress={()=>router.push({pathname:"/creator/[id]",params:{id:clip.creatorId}})} style={{alignItems:"center",justifyContent:"center",width:48,height:48}}>
+  <Avatar uri={clip.avatar} name={clip.author} size={FLASH_PLAYER.avatar} framed={false}/>
  </Pressable>
- <RailAction icon={liked?"heart":"heart-outline"} label={liked?"Unlike video":"Like video"} count={clip.likes+(liked?1:0)} selected={liked} color={liked?colors.reaction:colors.mediaText} onPress={()=>social.toggleLike(clip.postId)}/>
- <RailAction icon="chatbubble-ellipses" label="Open comments" count={clip.comments+comments.length} onPress={()=>setSheet("comments")}/>
- <RailAction icon="arrow-redo" label="Share video" count={clip.shares+(social.shares[clip.postId]||0)} onPress={()=>void share()}/>
- <RailAction icon={saved?"bookmark":"bookmark-outline"} label={saved?"Unsave video":"Save video"} selected={saved} onPress={()=>social.toggleSave(clip.postId)}/>
- <Pressable accessibilityRole="button" accessibilityLabel={muted?"Unmute audio":"Mute audio"} onPress={()=>setMuted(!muted)} style={{marginTop:5}}>
- <Animated.View style={{width:40,height:40,borderRadius:20,borderWidth:7,borderColor:colors.mediaDiscLine,backgroundColor:colors.mediaDisc,alignItems:"center",justifyContent:"center",transform:[{rotate:disc.interpolate({inputRange:[0,1],outputRange:["0deg","360deg"]})}]}}><Ionicons name={muted?"volume-mute":"musical-note"} color={colors.mediaText} size={15}/></Animated.View>
+ <RailAction icon={liked?"heart":"heart-outline"} label={liked?"Quitar me gusta":"Me gusta"} count={clip.likes+(liked?1:0)} selected={liked} color={liked?colors.reaction:colors.mediaText} onPress={()=>social.toggleLike(clip.postId)}/>
+ <RailAction icon="chatbubble-ellipses-outline" label="Ver comentarios" count={clip.comments+comments.length} onPress={()=>setSheet("comments")}/>
+ <RailAction icon="arrow-redo-outline" label="Compartir video" count={clip.shares+(social.shares[clip.postId]||0)} onPress={()=>void share()}/>
+ <RailAction icon={saved?"bookmark":"bookmark-outline"} label={saved?"Quitar de guardados":"Guardar video"} selected={saved} onPress={()=>social.toggleSave(clip.postId)}/>
+ <Pressable accessibilityRole="button" accessibilityLabel={(muted?"Activar sonido: ":"Silenciar: ")+clip.audio} accessibilityState={{selected:!muted}} onPress={()=>setMuted(!muted)} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}>
+  <View style={{width:FLASH_PLAYER.audio,height:FLASH_PLAYER.audio,borderRadius:FLASH_PLAYER.audio/2,borderWidth:1,borderColor:colors.mediaDiscLine,backgroundColor:colors.mediaTint,alignItems:"center",justifyContent:"center"}}><Ionicons name={muted?"volume-mute-outline":"volume-high-outline"} color={colors.mediaText} size={16}/></View>
  </Pressable>
- </View>
- <View style={{position:"absolute",left:16,right:83,bottom:barHeight+14,gap:5,paddingVertical:5}}>
- {!!error&&<Text accessibilityLiveRegion="polite" style={{color:colors.mediaText,backgroundColor:colors.mediaNotice,padding:8,borderRadius:8}}>{error}</Text>}
- {!!shareError&&<Text accessibilityLiveRegion="polite" style={{color:colors.mediaText,backgroundColor:colors.mediaNotice,padding:8}}>{shareError}</Text>}
- <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
-  <Pressable accessibilityRole="button" accessibilityLabel={"Ver perfil de @"+clip.handle} onPress={()=>router.push({pathname:"/creator/[id]",params:{id:clip.creatorId}})} style={{flexShrink:1}}>
-   <Text numberOfLines={1} style={[overlayStyles.shadowText,{fontSize:16,fontWeight:"800",color:colors.mediaText}]}>@{clip.handle}</Text>
+ </ScrollView>
+ {!!error&&<View pointerEvents="none" style={{position:"absolute",left:56,right:64,top:"43%",alignItems:"center"}}><Text accessibilityLiveRegion="polite" style={{textAlign:"center",color:colors.mediaText,backgroundColor:colors.mediaNotice,padding:8,borderRadius:8}}>{error}</Text></View>}
+ {!!shareError&&<Text accessibilityLiveRegion="polite" style={{position:"absolute",left:12,right:64,bottom:g.progressBottom+48,color:colors.mediaText,backgroundColor:colors.mediaNotice,padding:8}}>{shareError}</Text>}
+ <View pointerEvents="box-none" onLayout={e=>{const next=Math.round(e.nativeEvent.layout.height);setInfoHeight(previous=>previous===next?previous:next);}} style={{position:"absolute",left:insets.left+FLASH_PLAYER.infoMargin,right:insets.right+FLASH_PLAYER.railMargin+FLASH_PLAYER.railWidth+8,bottom:g.infoBottom}}>
+ <View style={{flexDirection:"row",alignItems:"flex-end",gap:4,minHeight:48}}>
+  <Pressable accessibilityRole="button" accessibilityLabel={"Ver perfil de @"+clip.handle} onPress={()=>router.push({pathname:"/creator/[id]",params:{id:clip.creatorId}})} style={{flexShrink:1,minWidth:0,minHeight:48,justifyContent:"flex-end",paddingBottom:2}}>
+   <Text numberOfLines={1} style={[overlayStyles.shadowText,{fontSize:typography.type.body,fontWeight:"600",color:colors.mediaText}]}>@{clip.handle}</Text>
   </Pressable>
-  <Pressable accessibilityRole="button" accessibilityLabel={following?"Siguiendo a "+clip.handle:"Seguir a "+clip.handle} accessibilityState={{selected:following}} onPress={()=>social.toggleFollow(clip.creatorId)} style={{width:29,height:29,borderRadius:15,backgroundColor:colors.reaction,alignItems:"center",justifyContent:"center"}}>
-   <Ionicons name={following?"checkmark-done":"checkmark"} size={19} color={colors.qrPaper}/>
+  <Pressable accessibilityRole="button" accessibilityLabel={following?"Siguiendo a "+clip.handle:"Seguir a "+clip.handle} accessibilityState={{selected:following}} onPress={()=>social.toggleFollow(clip.creatorId)} style={{minWidth:48,minHeight:48,justifyContent:"flex-end",paddingBottom:3}}>
+   <Text numberOfLines={1} style={[overlayStyles.shadowText,{fontSize:typography.type.secondary,fontWeight:"500",color:following?colors.mediaMuted:colors.mediaText}]}>{following?"· Siguiendo":"· Seguir"}</Text>
   </Pressable>
  </View>
- {!!caption&&<Pressable accessibilityRole="button" accessibilityLabel={expanded?"Contraer descripción":"Expandir descripción"} onPress={()=>setExpanded(value=>!value)} style={{maxHeight:expanded?Math.max(55,height*.25):undefined}}>
-  {expanded?<ScrollView nestedScrollEnabled style={{maxHeight:Math.max(55,height*.25)}}><Text style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:13,lineHeight:19}]}>{caption}</Text></ScrollView>
-  :<Text numberOfLines={1} style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:13,lineHeight:19}]}>{shortCaption}</Text>}
+ {!!caption&&<Pressable accessibilityRole="button" accessibilityLabel={expanded?"Contraer descripción":"Expandir descripción"} onPress={()=>setExpanded(value=>!value)} style={{minHeight:Math.max(48,typography.lineHeight.caption*fontScale+4),justifyContent:"flex-start",paddingTop:2,maxHeight:expanded?Math.max(55,height*.25):undefined}}>
+  {expanded?<ScrollView nestedScrollEnabled style={{maxHeight:Math.max(55,height*.25)}}><Text style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:typography.type.caption,lineHeight:typography.lineHeight.caption}]}>{caption}</Text></ScrollView>
+  :<Text numberOfLines={1} style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:typography.type.caption,lineHeight:typography.lineHeight.caption}]}>{caption}</Text>}
  </Pressable>}
- <SoundLine text={clip.audio} active={playing}/>
- <Text style={{color:colors.mediaQuiet,fontSize:9,letterSpacing:1}}>DEMO · SAMPLE ENGAGEMENT</Text>
  </View>
- {active&&!error&&!sheet&&!shareOpen&&<FlashProgress player={player} clipId={clip.id} active={active} bottom={navClearance} onScrubbingChange={onScrubbingChange}/>}
+ {active&&!error&&!sheet&&!shareOpen&&<FlashProgress player={player} clipId={clip.id} active={active} paused={paused} bottom={g.progressBottom} right={insets.right+FLASH_PLAYER.railMargin+FLASH_PLAYER.railWidth+8} left={insets.left+FLASH_PLAYER.infoMargin} onScrubbingChange={onScrubbingChange}/>}
  <BottomSheet visible={sheet==="comments"} title={formatCount(clip.comments+comments.length)+" comments"} onClose={()=>setSheet(null)}>
  <Text style={s.muted}>Sample discussion · your comments stay in this demo session.</Text>
  <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:20,paddingVertical:20}}>
