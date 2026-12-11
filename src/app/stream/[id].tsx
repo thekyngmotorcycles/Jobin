@@ -11,6 +11,7 @@ import { Avatar,BottomSheet,IconButton } from "../../components/social-ui";
 import {LiveViewerFrame} from "../../components/LiveViewerFrame";
 import { Button,useUi } from "../../components/ui";
 import { LIVE_STREAMS } from "../../lib/streams";
+import {videoDemoAsset,videoDemoEnabled} from "../../lib/video-demo-runtime";
 import { bindPlaybackLifecycle } from "../../lib/playback-lifecycle";
 import { formatCount } from "../../lib/feed";
 import { useSocial } from "../../state/SocialProvider";
@@ -24,7 +25,7 @@ function Room({room}:{room:typeof LIVE_STREAMS[number]}){
  const {s,colors}=useUi();const {theme}=useTheme();const inset=useSafeAreaInsets();const focused=useIsFocused();const {name}=useApp();const social=useSocial();
  const [draft,setDraft]=useState("");const [gift,setGift]=useState(false);const [notice,setNotice]=useState("");const [muted,setMuted]=useState(true);
  const [hearts,setHearts]=useState<number[]>([]);const nextHeart=useRef(0);const chat=useRef<ScrollView>(null);
- const player=useVideoPlayer(room.video,p=>{p.loop=true;p.muted=true;});const [error,setError]=useState("");
+ const player=useVideoPlayer(videoDemoAsset,p=>{p.loop=true;p.muted=true;});const [error,setError]=useState("");
  const following=social.following.includes(room.hostId);const messages=social.roomMessages[room.id]||[];
  useEffect(()=>bindPlaybackLifecycle(player,focused,AppState.currentState,listener=>{
  const subscription=AppState.addEventListener("change",listener);
@@ -34,7 +35,7 @@ function Room({room}:{room:typeof LIVE_STREAMS[number]}){
  useEffect(()=>{const sub=player.addListener("statusChange",event=>{if(event.status==="error")setError("The preview video could not load.");});return()=>sub.remove();},[player]);
  function send(){if(!draft.trim())return;social.sendRoomMessage(room.id,name||"You",draft);setDraft("");setNotice("Your message is visible in this demo session only.");}
  function heart(){social.sendRoomHeart(room.id);const id=++nextHeart.current;setHearts(items=>[...items.slice(-7),id]);}
- async function share(){try{await Share.share({message:"Preview "+room.host+"'s work on Jobin. "+room.video});}catch{setNotice("Sharing is unavailable on this device.");}}
+ async function share(){try{await Share.share({message:"Vista previa de demostración de Jobin (solo desarrollo)."});}catch{setNotice("Sharing is unavailable on this device.");}}
  return <KeyboardAvoidingView style={{flex:1,backgroundColor:colors.paper}} behavior={Platform.OS==="ios"?"padding":undefined}>
  {focused&&<StatusBar style={theme==="dark"?"light":"dark"}/>}
  <LiveViewerFrame video={<VideoView player={player} style={{position:"absolute",inset:0}} contentFit="cover" nativeControls={false} surfaceType="textureView" pointerEvents="none"/>}>
@@ -67,6 +68,6 @@ function Room({room}:{room:typeof LIVE_STREAMS[number]}){
 }
 export default function StreamRoom(){
  const {id}=useLocalSearchParams<{id:string}>();const room=LIVE_STREAMS.find(item=>item.id===id);const {s}=useUi();
- if(!room)return <View style={[s.screen,{justifyContent:"center",padding:25,gap:20}]}><Text style={s.h2}>This room is unavailable.</Text><Button title="Browse live rooms" onPress={()=>router.replace("/streams")}/></View>;
+ if(!videoDemoEnabled||!room)return <View style={[s.screen,{justifyContent:"center",padding:25,gap:20}]}><Text style={s.h2}>This room is unavailable.</Text><Button title="Browse live rooms" onPress={()=>router.replace("/streams")}/></View>;
  return <Room room={room}/>;
 }

@@ -13,6 +13,7 @@ import {PublicProfileAvatar} from "../components/PublicProfileAvatar";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {Button,PageState,usePageLayout,useUi} from "../components/ui";
 import {visiblePosts} from "../lib/feed";
+import {videoDemoEnabled} from "../lib/video-demo-runtime";
 import {browseStreams} from "../lib/streams";
 import {interpretJobinSearch,matchJobinTerms} from "../lib/jobin-search";
 import {findAllAccounts,findProfessionals,findPeople,loadCatalog,loadSpecialtyCatalog,type ProfessionalSearchResult,type PersonSearchResult,type AllAccountSearchResult} from "../lib/professional-api";
@@ -70,8 +71,8 @@ export default function Search(){
  }
  const intent=interpretJobinSearch(query,["Miami","Miami Beach","Orlando","Fort Lauderdale","New York","Los Angeles","Chicago","Houston","Dallas","Tampa","Buenos Aires","Ciudad de México","Lima","Bogotá","Medellín","Santiago","Madrid","Barcelona"],catalog.data,specialtyCatalog.data??undefined);
  const words=intent.terms;
- const posts=visiblePosts("Para ti",[],query);
- const streams=browseStreams("Popular","Todas","").filter(room=>(!intent.city||room.city.toLowerCase()===intent.city.toLowerCase())&&matchJobinTerms([room.title,room.host,room.city,room.profession].join(" "),words));
+ const posts=videoDemoEnabled?visiblePosts("Para ti",[],query):[];
+ const streams=videoDemoEnabled?browseStreams("Popular","Todas","").filter(room=>(!intent.city||room.city.toLowerCase()===intent.city.toLowerCase())&&matchJobinTerms([room.title,room.host,room.city,room.profession].join(" "),words)):[];
  const effectiveKind=kind;
  const displayedResults=results.filter(person=>effectiveKind==="Empresas"?person.account_type==="company":person.account_type==="personal");
  function centerFilter(option:SearchKind,animated:boolean){
@@ -197,12 +198,14 @@ export default function Search(){
     </Pressable>)}
     {searched&&!loading&&!error&&(effectiveKind==="Todo"?allAccounts.length===0:effectiveKind==="Personas"?people.length===0:displayedResults.length===0)&&<PageState kind="empty" message="No encontramos perfiles que coincidan. Prueba otra ciudad o una especialidad más amplia."/>}
    </>:effectiveKind==="Flashes"?<>
-    <Text style={s.muted}>{query?"Resultados de Flashes":"Explorar Flashes"}</Text>
+    <Text style={s.muted}>{videoDemoEnabled?(query?"Resultados de Flashes de ejemplo":"Explorar Flashes de ejemplo"):"Flashes"}</Text>
+    {posts.length===0&&<PageState kind="empty" message="No se encontraron Flashes."/>}
     {posts.map(post=><Pressable key={post.postId} accessibilityRole="button" onPress={()=>router.replace({pathname:"/videos",params:{post:post.postId}})} style={{flexDirection:"row",gap:14,alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:colors.line}}>
      <Avatar uri={post.avatar} name={post.author}/><View style={{flex:1,gap:5}}><Text style={s.h3}>@{post.handle}</Text><Text style={s.muted} numberOfLines={2}>{post.caption}</Text></View>
     </Pressable>)}
    </>:<>
-    <Text style={s.muted}>{query?"Resultados de Streams de demostración":"Explorar Streams de demostración"}</Text>
+    <Text style={s.muted}>{videoDemoEnabled?(query?"Resultados de Streams de demostración":"Explorar Streams de demostración"):"Transmisiones"}</Text>
+    {streams.length===0&&<PageState kind="empty" message="No se encontraron transmisiones."/>}
     {streams.map(room=><Pressable key={room.id} accessibilityRole="button" onPress={()=>router.replace({pathname:"/stream/[id]",params:{id:room.id}})} style={{flexDirection:"row",gap:14,alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:colors.line}}>
      <Avatar uri={room.avatar} name={room.host}/><View style={{flex:1,gap:5}}><Text style={s.h3}>{room.title}</Text><Text style={s.muted}>{room.host} · {room.city} · Demo room</Text></View>
     </Pressable>)}
