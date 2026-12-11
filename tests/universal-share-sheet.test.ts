@@ -77,7 +77,9 @@ test("Video, JShop and CV sharing retain their original contextual data",()=>{
  const video=source("src/components/FeedVideo.tsx");
  const listing=source("src/app/jshop/item/[id].tsx");
  const cv=source("src/app/(tabs)/profile.tsx");
- assert.ok(video.includes("clip.video"));
+ assert.ok(video.includes('contentTitle="Compartir video"'));
+ assert.ok(video.includes('contentMessage={"Video de prueba de @"+clip.handle+" en Jobin (solo desarrollo)."}'));
+ assert.doesNotMatch(video,/link=\{|clip\.video|jobin:\/\/videos/,"A development-only synthetic clip must not advertise a public video link or QR");
  assert.ok(video.includes("onShared={()=>social.addShare(clip.postId)}"));
  assert.ok(listing.includes('formatJShopPrice(listing.price,listing.currency)'));
  assert.ok(listing.includes('Linking.createURL("/jshop/item/"+listing.id)'));
