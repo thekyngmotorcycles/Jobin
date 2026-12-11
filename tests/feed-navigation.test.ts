@@ -4,16 +4,22 @@ import {readFileSync} from "node:fs";
 
 const load=(path:string)=>readFileSync(path,"utf8");
 
-test("Flashes and Lives share the same compact one-row header and category menu",()=>{
+test("Flashes, Lives and Academy share the fixed vertical rail and scrollable category selector",()=>{
  const header=load("src/components/FeedTopBar.tsx");
  const videos=load("src/app/(tabs)/videos.tsx");
  const lives=load("src/app/(tabs)/streams.tsx");
  assert.ok(header.includes("numberOfLines={1}"));
- assert.ok(header.includes("minimumFontScale={0.8}"));
+ assert.doesNotMatch(header,/minimumFontScale|adjustsFontSizeToFit/);
+ assert.ok(header.includes("horizontal showsHorizontalScrollIndicator={false}"));
+ assert.ok(header.includes("fontSize:g.fontSize"));
+ assert.ok(header.includes('fontWeight:selected?"600":"500"'));
  assert.ok(header.includes("WORK_FILTERS.map"));
  assert.ok(header.includes("onCategory(filter)"));
  assert.ok(header.includes("<JobeenFlashIcon"));
- assert.ok(header.includes('<IconButton icon="search-outline" label="Buscar" size={25}'));
+ assert.ok(header.includes('<Ionicons name="search-outline" size={icon}'));
+ assert.ok(header.includes("width:touch,height:touch"));
+ assert.ok(header.includes("disabled={academy}"));
+ assert.ok(load("src/app/(tabs)/academy.tsx").includes('<FeedTopBar section="academy"'));
  assert.ok(videos.includes("category={category} onCategory={changeCategory}"));
  assert.ok(lives.includes("category={filter} onCategory={setFilter}"));
  assert.ok(!videos.includes("<WorkCategoryFilters"));
@@ -49,7 +55,7 @@ test("Search remains one common route with contextual Streams preset",()=>{
 
 test("Live and Flashes category menu uses Royal Hive and scrollable accessible rows",()=>{
  const header=load("src/components/FeedTopBar.tsx");
- assert.ok(header.includes("const modal=jobeenModalTokens(theme)"));
+ assert.ok(header.includes("modal=jobeenModalTokens(theme)"));
  assert.ok(header.includes("backgroundColor:modal.surface"));
  assert.ok(header.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
  assert.ok(header.includes("maxHeight:Math.max(0,height-insets.bottom-8-menuTop)"));
@@ -85,7 +91,12 @@ test("Generic Videos entry remembers a section while direct Flash and Live links
  assert.ok(provider.includes("request.current!==ticket||currentPath.current!==from"));
  assert.ok(provider.includes("sessionMarkerKey(session.user.id,session.access_token)!==authKey"));
  assert.ok(provider.includes("await assertAccountOwner(scope.owner,scope.session)"));
- assert.ok(load("src/app/(tabs)/videos.tsx").includes('onLeading={() => router.navigate("/(tabs)/streams")}'));
- assert.ok(load("src/app/(tabs)/streams.tsx").includes('onLeading={()=>router.navigate("/(tabs)/videos")}'));
+ const header=load("src/components/FeedTopBar.tsx");
+ assert.ok(header.includes('if(section==="academy")router.navigate("/(tabs)/academy")'));
+ assert.ok(header.includes('else if(section==="streams")router.navigate("/(tabs)/streams")'));
+ assert.ok(header.includes('else router.navigate("/(tabs)/videos")'));
+ assert.ok(header.includes("if(selected)return;setOpened(false);"));
+ assert.ok(load("src/app/(tabs)/videos.tsx").includes('<FeedTopBar section="videos"'));
+ assert.ok(load("src/app/(tabs)/streams.tsx").includes('<FeedTopBar section="streams"'));
  assert.ok(load("src/app/(tabs)/videos.tsx").includes('useLocalSearchParams<{ post?: string }>()'));
 });
