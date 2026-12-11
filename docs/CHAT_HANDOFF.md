@@ -1,5 +1,10 @@
 # Jobin — continuidad de OTA compatible
 
+## VIDEOS — navegación vertical compartida (opción 7 refinada, aprobada 2026-12-10)
+
+Base development #279 af055df1. Live, Flashes y JAcademy comparten FeedTopBar: iconos fijos verticales en ese orden, Live alineado con la fila de categorías; lupa fija a la derecha. Cuatro iconos 20 dp, objetivos 48 dp, centros verticales separados 48 dp, margen 4 dp, fila mínima 56 dp, indicador 2 dp; tipografía segmentada Royal Hive 12/13/14 sp, pesos 600/500, scroll horizontal sin auto-reducción y crecimiento por accesibilidad. Flashes superpone degradados transparentes de contraste sin cápsula, tema de medios y capa no interceptora; Live/JAcademy reservan columna fija de 56 dp y mantienen contenido de catálogo/estados. Academy conserva Explorar/Mis cursos y búsqueda deshabilitada hasta contrato real; no duplicar buscador ni filtros. Mantener navegación global, filtros contextuales, foco de reproducción, acceso de Panel, preferencia por cuenta, datos/roles y PERF. Sin SDK, SQL, APK ni producción. CI y comprobación visual/física pendientes; autorización de merge separada.
+
+
 ## ACADEMY-UI — opción 3 híbrida (aprobada 2026-12-10)
 
 Base development #277 2dd1bd65. Un único destino interno de Videos (sin sexta pestaña), acceso desde Lives/Flashes y retorno directo a ambos; última sección por cuenta mediante preferencia existente, Live inicial. Panel Mis cursos conserva autorización del workspace y abre la misma biblioteca. Explorar/Mis cursos y En curso/Completados/Certificados reutilizan ProfileSegmentedSelector, tipografía Perfil y estados reales En preparación. Buscar cursos visible pero deshabilitado hasta catálogo real; sin cursos, progreso, certificados, pagos, reproductor ni permisos de instructor ficticios. Detalle de curso, lecciones, reanudación y administración de instructor se conectarán cuando existan contratos de catálogo, inscripción, progreso, medios autorizados y elegibilidad; no crear rutas operativas o datos simulados. Barra inferior fija, 48 dp, foco/sesión, PERF. No nuevos SDK, SQL, APK ni producción. CI, revisión física y autorización de merge pendientes.

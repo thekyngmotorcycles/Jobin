@@ -7,7 +7,7 @@ test("Academy is an internal Videos destination, not a sixth bottom navigation i
  const tabs=read("src/app/(tabs)/_layout.tsx"),bar=read("src/components/FeedTopBar.tsx");
  assert.ok(tabs.includes('<Tabs.Screen name="academy" options={{href:null,lazy:true}}/>'));
  assert.match(tabs,/pathname==="\/academy"\|\|pathname.endsWith\("\/academy"\)\?"videos"/);
- assert.ok(bar.includes('label="Abrir JAcademy"'));
+ assert.ok(bar.includes('academy:"Abrir JAcademy"'));
  assert.equal(videoSectionForPath("/academy"),"academy");
  assert.equal(videoSectionForPath("/(tabs)/academy"),"academy");
  assert.equal(videoSectionRoute("academy"),"/(tabs)/academy");
@@ -29,7 +29,7 @@ test("Panel opens the single Academy library only after workspace authorization 
  assert.ok(screen.includes("ProfileSegmentedSelector"));
  assert.ok(screen.includes("if(!focused||!session)"));
  assert.ok(screen.includes("Catálogo en preparación"));
- assert.ok(screen.includes("accessibilityState={{disabled:true}}"));
+ assert.ok(read("src/components/FeedTopBar.tsx").includes("accessibilityState={{disabled:academy}}"));
  assert.doesNotMatch(screen,/fetch\(|supabase|VideoView|createPlayer|setInterval|AsyncStorage|payment/);
 });
 
@@ -50,7 +50,7 @@ test("Academy preference rejects a revoked session before reading or writing med
 });
 test("Academy feed shortcut navigates without starting media or exposing private library records",()=>{
  const bar=read("src/components/FeedTopBar.tsx"),screen=read("src/app/(tabs)/academy.tsx");
- assert.match(bar,/label="Abrir JAcademy"[^\n]*router.navigate\(\{pathname:"\/\(tabs\)\/academy",params:\{view:"explore"\}\}\)/);
+ assert.ok(bar.includes('if(section==="academy")router.navigate("/(tabs)/academy")'));
  assert.ok(screen.indexOf("if(!focused||!session)")<screen.indexOf("<AcademyScreen key={session}"));
  assert.doesNotMatch(screen,/loadWorkspace|loadMyMedia|loadOwnedPosts|requireSupabase|useProfessionalData|VideoView|useVideoPlayer/);
 });
