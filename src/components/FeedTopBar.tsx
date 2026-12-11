@@ -1,4 +1,5 @@
 import {useRef,useState} from "react";
+import {router} from "expo-router";
 import {Modal,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {FEED_TABS,type FeedTab} from "../lib/feed";
@@ -50,13 +51,13 @@ export function FeedTopBar({tab,onTab,onLeading,leading,onSearch,category,onCate
       <Text numberOfLines={1} style={{fontSize:9,fontWeight:"800",color:textColor,lineHeight:12}}>LIVE</Text>
     </View>:<JobeenFlashIcon size={27}/>}
    </Pressable>
-   <View style={{flex:1,flexDirection:"row",alignItems:"center",justifyContent:"space-around",minWidth:0}}>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flex:1,minWidth:0}} contentContainerStyle={{flexGrow:1,flexDirection:"row",alignItems:"center",justifyContent:"space-around"}}>
     {FEED_TABS.map(item=>{
      const selected=tab===item;
      return <Pressable key={item} ref={selected?activeRef:undefined} accessibilityRole="tab"
       accessibilityLabel={selected?item+", filtrar "+category:item} accessibilityState={{selected,expanded:selected&&opened}}
       onPress={()=>{if(selected)openMenu();else{setOpened(false);onTab(item);}}}
-      style={({pressed})=>({height:JOBEEN_CONTROL.touchTarget,minWidth:0,flexShrink:1,justifyContent:"center",alignItems:"center",
+      style={({pressed})=>({height:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,flexShrink:0,justifyContent:"center",alignItems:"center",
        paddingHorizontal:width<350?2:5,borderRadius:11,backgroundColor:selected?(theme==="light"?jt.cream:colors.line):colors.transparent,
        borderBottomWidth:selected?2:0,borderBottomColor:theme==="light"?jt.yellow:textColor,opacity:pressed?0.75:1})}>
       <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:selected?1:0,flexShrink:1}}>
@@ -68,7 +69,8 @@ export function FeedTopBar({tab,onTab,onLeading,leading,onSearch,category,onCate
       </View>
      </Pressable>;
     })}
-   </View>
+   </ScrollView>
+   <IconButton icon="school-outline" label="Abrir JAcademy" size={20} onPress={()=>router.navigate({pathname:"/(tabs)/academy",params:{view:"explore"}})}/>
    <IconButton icon="search-outline" label="Buscar" size={25} onPress={onSearch}/>
   </View>
   <Modal visible={opened} transparent animationType="fade" statusBarTranslucent onRequestClose={()=>setOpened(false)}>
