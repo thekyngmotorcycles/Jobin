@@ -4,7 +4,6 @@ import { FlatList, View, type ViewToken } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FeedVideo } from "../../components/FeedVideo";
 import { FeedTopBar } from "../../components/FeedTopBar";
 import {type WorkFilter} from "../../components/WorkCategoryFilters";
@@ -15,10 +14,9 @@ const PAGE = 6;
 
 export default function Videos() {
  
-  const {theme,colors}=useTheme();
+  const {colors}=useTheme();
   const { following } = useSocial();
   const focused = useIsFocused();
-  const inset = useSafeAreaInsets();
   const { post } = useLocalSearchParams<{ post?: string }>();
   const [tab, setTab] = useState<FeedTab>("Para ti");
   const [category,setCategory]=useState<WorkFilter>("Todo");
@@ -47,10 +45,7 @@ export default function Videos() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
-      {focused && <StatusBar translucent backgroundColor={colors.transparent} style={theme==="dark"?"light":"dark"} />}
-      <View style={{ position: "absolute", top: inset.top + 4, left: 8, right: 8, zIndex: 20 }}>
-        <FeedTopBar tab={tab} onTab={changeTab} category={category} onCategory={changeCategory} leading="live" onLeading={() => router.navigate("/(tabs)/streams")} onSearch={() => router.push({pathname:"/search",params:{mode:"flash"}})} />
-      </View>
+      {focused && <StatusBar translucent backgroundColor={colors.transparent} style="light" />}
       <View style={{ flex: 1 }} onLayout={e => { const next=Math.max(1,Math.round(e.nativeEvent.layout.height)); setHeight(previous=>previous===next?previous:next); }}>
         <FlatList key={tab + category + Math.round(height) + (post || "")} data={clips} keyExtractor={clip => clip.id}
           scrollEnabled={scrubbingId===null} pagingEnabled snapToInterval={height} decelerationRate="fast" disableIntervalMomentum showsVerticalScrollIndicator={false}
@@ -59,6 +54,7 @@ export default function Videos() {
           initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
           renderItem={({ item, index }) => <FeedVideo clip={item} height={height} active={focused && active === index} onScrubbingChange={onScrubbingChange} />} />
       </View>
+      {focused&&<FeedTopBar section="videos" tab={tab} onTab={changeTab} category={category} onCategory={changeCategory} onSearch={() => router.push({pathname:"/search",params:{mode:"flash"}})}/>}
     </View>
   );
 }

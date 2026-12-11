@@ -69,7 +69,7 @@ export function FeedVideo({active,height,clip,onScrubbingChange}:{active:boolean
  {active&&(paused||playFeedback)&&<View pointerEvents="none" style={{flex:1,justifyContent:"center",alignItems:"center"}}><PlaybackGlyph paused={paused}/></View>}
  </Pressable>
  <View pointerEvents="none" style={{position:"absolute",left:0,right:0,bottom:0,height:170+barHeight,backgroundColor:colors.mediaTint}}/>
- {disclosureLabels.length>0&&<View style={{position:"absolute",top:112,left:12,right:70,alignItems:"flex-start"}}>
+ {disclosureLabels.length>0&&<View style={{position:"absolute",top:112,left:56,right:70,alignItems:"flex-start"}}>
   {disclosureVisible?<View pointerEvents="none" accessibilityLabel={disclosureLabels.join(". ")} style={{backgroundColor:colors.mediaNotice,borderRadius:12,paddingHorizontal:10,paddingVertical:5,maxWidth:"100%"}}><Text numberOfLines={2} style={{color:colors.mediaText,fontSize:11,fontWeight:"600"}}>{disclosureLabels.join("  ·  ")}</Text></View>
   :<Pressable accessibilityRole="button" accessibilityLabel="Ver avisos del video" onPress={()=>setDisclosureVisible(true)} style={{backgroundColor:colors.mediaNotice,borderRadius:12,paddingHorizontal:9,paddingVertical:5}}><Ionicons name="information-circle-outline" size={15} color={colors.mediaText}/></Pressable>}
  </View>}
