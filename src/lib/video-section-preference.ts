@@ -36,3 +36,28 @@ export function createVideoSectionPreference(storage:Storage,verify:Verify){
   }
  };
 }
+
+/** Only the explicit layout preference is stored, separately per account. */
+export function videoFormatPinKey(owner:string){return videoSectionKey(owner)+".format-pin";}
+export function createVideoFormatPreference(storage:Storage,verify:Verify){
+ return {
+  async read(scope:Scope):Promise<boolean>{
+   const key=videoFormatPinKey(scope.owner);
+   await verify(scope);
+   let raw:string|null=null;
+   try{raw=await storage.getItem(key);}catch{/* default after verifying the same scope */}
+   await verify(scope);
+   return raw==="pinned";
+  },
+  async write(scope:Scope,pinned:boolean){
+   const key=videoFormatPinKey(scope.owner);
+   await verify(scope);
+   await storage.setItem(key,pinned?"pinned":"collapsed");
+   await verify(scope);
+  }
+ };
+}
+export function videoFormatOrder(section:VideoSection,pinned:boolean):VideoSection[]{
+ const all:VideoSection[]=["streams","videos","academy"];
+ return pinned?all:[section,...all.filter(item=>item!==section)];
+}

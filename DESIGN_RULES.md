@@ -1,5 +1,10 @@
 # Jobeen — DESIGN_RULES.md
 
+## VIDEOS — bloque 2, selector C y menú superior (aprobado 2026-12-10)
+
+Base #283 1e1759b2. Selector C: formato actual visible, toque despliega otros formatos, selección recoge automáticamente; control fijar/desfijar conserva preferencia booleana local por cuenta y sesión verificada (sin sincronización cloud, sin historial). En fijado conserva orden Live/Flashes/JAcademy; objetivos 48 dp, iconos 20 dp, animación 180 ms con movimiento reducido. Categorías superiores solo color (blanco/gris sobre video, semántico en catálogo), sin línea ni filtro desplegable; quitar filtros secundarios obsoletos sin alterar buscador contextual ni estados reales de Academy. Flashes: fondo transparente, sombra fina, fila horizontal y lupa se deslizan con scroll nativo; selector permanece fijo, vuelve al retroceder o tocar formato actual. Live/Academy conservan margen reservado para no cubrir contenido. Bloque 1 intacto. Bloque 3 pendiente, sin editar reproductor ni navegación contextual de Casa. CI y revisión visual pendientes; sin APK, SQL, nuevas dependencias ni producción.
+
+
 ## VIDEOS — refinamiento final por bloques (aprobado 2026-12-10)
 
 Bloque 1 (base #281 bc23b27c): reducción A, transparencia B. Pastilla inferior global pintada 48 dp, margen 14 dp, radio 24 dp; gradiente satinado 72/68/72 % sin capa inferior acumulada. Centros, tamaños de los cinco iconos, objetivos 48 dp, fila lógica 52 dp y área segura conservados. Solo Casa oculta la navegación por scroll; Flashes utiliza la barra fija sin indicador ni estado de expansión manual. Teclado y escritorio conservan su tratamiento. No alterar superficies superiores ni del perfil. Sustituye la geometría visual anterior de 52 dp y la excepción inmersiva; las medidas lógicas de interacción siguen intactas.
