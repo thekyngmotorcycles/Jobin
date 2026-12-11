@@ -36,8 +36,9 @@ test("Flashes keeps scrubbing distinct from paging and the global navigation",()
  assert.match(videos,/scrollEnabled=\{scrubbingId===null\}/);
  assert.match(feed,/navClearance\+FLASH_PROGRESS_HEIGHT/);
  assert.match(feed,/bindPlaybackLifecycle/);
- assert.match(layout,/FLASH_NAV_HANDLE_HEIGHT/);
- assert.match(layout,/accessibilityState=\{\{expanded:flashExpanded\}\}/);
- assert.match(layout,/importantForAccessibility=\{flashExpanded\?"auto":"no-hide-descendants"\}/);
- assert.match(layout,/pathname==="\/videos"/);
+ assert.doesNotMatch(layout,/FLASH_NAV_HANDLE_HEIGHT|flashExpanded|flashOffset|flash-navigation/);
+ assert.match(layout,/key="fixed-navigation"/);
+ assert.match(layout,/desktop\|\|keyboardVisible\?null:homeFeed\?/);
+ const navigation=readFileSync("src/theme/navigation.ts","utf8");
+ assert.match(navigation,/useFlashNavigationClearance\(\)\{return useTabClearance\(\)\.barHeight;\}/);
 });

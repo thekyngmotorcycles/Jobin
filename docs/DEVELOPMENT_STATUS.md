@@ -1,5 +1,12 @@
 # Jobin — registro central de desarrollo
 
+## VIDEOS — refinamiento final por bloques (aprobado 2026-12-10)
+
+Bloque 1 (base #281 bc23b27c): reducción A, transparencia B. Pastilla inferior global pintada 48 dp, margen 14 dp, radio 24 dp; gradiente satinado 72/68/72 % sin capa inferior acumulada. Centros, tamaños de los cinco iconos, objetivos 48 dp, fila lógica 52 dp y área segura conservados. Solo Casa oculta la navegación por scroll; Flashes utiliza la barra fija sin indicador ni estado de expansión manual. Teclado y escritorio conservan su tratamiento. No alterar superficies superiores ni del perfil. Sustituye la geometría visual anterior de 52 dp y la excepción inmersiva; las medidas lógicas de interacción siguen intactas.
+
+Pendientes en orden, no implementar en este PR: bloque 2, selector C (auto-recogida y opción de fijar por cuenta), navegación superior sin subrayado ni desplegables de categoría redundantes, selección por color, desplazamiento suave a partir del segundo Flash y fondo transparente con sombra fina; bloque 3, reproductor opción 2 (avatar 36, iconos 24, audio 26 dp, sin estrellas/aro permanente, dos líneas, progreso bajo demanda al tocar o pausar, regreso contextual a Casa con barra fija). Mantener PERF, seguridad, accesibilidad, pruebas y autorización separada de integración. Sin SDK, SQL, APK ni producción.
+
+
 ## VIDEOS — navegación vertical compartida (opción 7 refinada, aprobada 2026-12-10)
 
 Base development #279 af055df1. Live, Flashes y JAcademy comparten FeedTopBar: iconos fijos verticales en ese orden, Live alineado con la fila de categorías; lupa fija a la derecha. Cuatro iconos 20 dp, objetivos 48 dp, centros verticales separados 48 dp, margen 4 dp, fila mínima 56 dp, indicador 2 dp; tipografía segmentada Royal Hive 12/13/14 sp, pesos 600/500, scroll horizontal sin auto-reducción y crecimiento por accesibilidad. Flashes superpone degradados transparentes de contraste sin cápsula, tema de medios y capa no interceptora; Live/JAcademy reservan columna fija de 56 dp y mantienen contenido de catálogo/estados. Academy conserva Explorar/Mis cursos y búsqueda deshabilitada hasta contrato real; no duplicar buscador ni filtros. Mantener navegación global, filtros contextuales, foco de reproducción, acceso de Panel, preferencia por cuenta, datos/roles y PERF. Sin SDK, SQL, APK ni producción. CI y comprobación visual/física pendientes; autorización de merge separada.
