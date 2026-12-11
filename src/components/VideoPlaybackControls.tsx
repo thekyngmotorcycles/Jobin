@@ -18,14 +18,14 @@ export function PlaybackGlyph({paused}:{paused:boolean}){
   </Svg>
  </Animated.View>;
 }
-export function FlashProgress({player,clipId,active,paused,bottom,left=12,right=12,onScrubbingChange}:{player:VideoPlayer;clipId:string;active:boolean;paused:boolean;bottom:number;left?:number;right?:number;onScrubbingChange?:(id:string,dragging:boolean)=>void}){
+export function FlashProgress({player,clipId,active,paused,alwaysVisible=false,bottom,left=12,right=12,onScrubbingChange}:{player:VideoPlayer;clipId:string;active:boolean;paused:boolean;alwaysVisible?:boolean;bottom:number;left?:number;right?:number;onScrubbingChange?:(id:string,dragging:boolean)=>void}){
  const {colors}=useTheme(),reduceMotion=useReducedMotion();
  const [width,setWidth]=useState(0),[duration,setDuration]=useState(0),[position,setPosition]=useState(0),[preview,setPreview]=useState<number|null>(null);
  const [revealed,setRevealed]=useState(false),dragging=useRef(false),startX=useRef(0),seekIntent=useRef(false),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
- const shown=paused||revealed;
- const fade=useRef(new Animated.Value(paused?1:0)).current;
+ const shown=paused||revealed||alwaysVisible;
+ const fade=useRef(new Animated.Value(paused||alwaysVisible?1:0)).current;
  function clearTimer(){if(timer.current){clearTimeout(timer.current);timer.current=null;}}
- function keepVisible(){clearTimer();setRevealed(true);if(!paused)timer.current=setTimeout(()=>{setRevealed(false);timer.current=null;},FLASH_PLAYER.seekHideMs);}
+ function keepVisible(){clearTimer();if(alwaysVisible)return;setRevealed(true);if(!paused)timer.current=setTimeout(()=>{setRevealed(false);timer.current=null;},FLASH_PLAYER.seekHideMs);}
  useEffect(()=>{const motion=Animated.timing(fade,{toValue:shown?1:0,duration:reduceMotion?0:150,useNativeDriver:true});motion.start();return()=>motion.stop();},[shown,fade,reduceMotion]);
  useEffect(()=>{if(!active)return;const read=()=>{const d=player.duration;setDuration(Number.isFinite(d)&&d>0?d:0);};read();const status=player.addListener("statusChange",read);
  const app=AppState.addEventListener("change",state=>{if(state!=="active"){clearTimer();dragging.current=false;seekIntent.current=false;setPreview(null);setRevealed(false);onScrubbingChange?.(clipId,false);}});
@@ -45,7 +45,7 @@ export function FlashProgress({player,clipId,active,paused,bottom,left=12,right=
   seekIntent.current=false;setPreview(null);onScrubbingChange?.(clipId,false);keepVisible();
  }
  function adjust(delta:number){if(!ready||AppState.currentState!=="active")return;const next=Math.min(duration,Math.max(0,player.currentTime+delta));try{player.currentTime=next;setPosition(next);keepVisible();}catch{/* Released video. */}}
- return <View pointerEvents={ready?"auto":"none"} style={{position:"absolute",left,right,bottom,height:FLASH_PROGRESS_HEIGHT,justifyContent:"flex-end",paddingBottom:4,zIndex:5}}
+ return <View pointerEvents={ready?"auto":"none"} style={{position:"absolute",left,right,bottom,height:FLASH_PROGRESS_HEIGHT,justifyContent:"flex-end",paddingBottom:alwaysVisible?8:4,zIndex:5}}
   onLayout={e=>setWidth(e.nativeEvent.layout.width)}
   accessible={ready} accessibilityRole="adjustable" accessibilityLabel="Posición de reproducción"
   accessibilityState={{disabled:!ready}} accessibilityValue={{min:0,max:Math.round(duration),now:Math.round(progress*duration),text:playbackTime(display)+" de "+playbackTime(duration)}}
@@ -56,10 +56,10 @@ export function FlashProgress({player,clipId,active,paused,bottom,left=12,right=
   onResponderMove={e=>{if(dragging.current&&(seekIntent.current||Math.abs(e.nativeEvent.locationX-startX.current)>4)){seekIntent.current=true;update(e);}}}
   onResponderRelease={e=>finish(e)} onResponderTerminate={()=>finish()} onResponderTerminationRequest={()=>false}>
   <Animated.View pointerEvents="none" accessible={false} style={{flex:1,justifyContent:"flex-end",gap:4,opacity:fade}}>
-   <View style={{flexDirection:"row",justifyContent:"space-between"}}><Text style={{color:colors.mediaText,fontSize:10,fontWeight:"500",fontVariant:["tabular-nums"],textShadowColor:colors.mediaShadow,textShadowRadius:3,textShadowOffset:{width:0,height:1}}}>{playbackTime(display)}</Text><Text style={{color:colors.mediaText,fontSize:10,fontWeight:"500",fontVariant:["tabular-nums"],textShadowColor:colors.mediaShadow,textShadowRadius:3,textShadowOffset:{width:0,height:1}}}>{playbackTime(duration)}</Text></View>
-   <View style={{height:3,borderRadius:2,backgroundColor:colors.mediaProgressTrackActive}}>
-    <View style={{height:"100%",width:`${progress*100}%`,borderRadius:2,backgroundColor:colors.mediaProgressActive}}/>
-    <View style={{position:"absolute",left:`${progress*100}%`,top:-2,marginLeft:-3.5,width:7,height:7,borderRadius:3.5,backgroundColor:colors.mediaProgressActive}}/>
+   {(!alwaysVisible||preview!==null)&&<View style={{flexDirection:"row",justifyContent:"space-between"}}><Text style={{color:colors.mediaText,fontSize:10,fontWeight:"500",fontVariant:["tabular-nums"],textShadowColor:colors.mediaShadow,textShadowRadius:3,textShadowOffset:{width:0,height:1}}}>{playbackTime(display)}</Text><Text style={{color:colors.mediaText,fontSize:10,fontWeight:"500",fontVariant:["tabular-nums"],textShadowColor:colors.mediaShadow,textShadowRadius:3,textShadowOffset:{width:0,height:1}}}>{playbackTime(duration)}</Text></View>}
+   <View style={{height:alwaysVisible&&preview!==null?5:3,borderRadius:2,backgroundColor:alwaysVisible&&preview===null?colors.mediaProgressTrack:colors.mediaProgressTrackActive}}>
+    <View style={{height:"100%",width:`${progress*100}%`,borderRadius:2,backgroundColor:alwaysVisible&&preview===null?colors.mediaProgress:colors.mediaProgressActive}}/>
+    {(!alwaysVisible||preview!==null)&&<View style={{position:"absolute",left:`${progress*100}%`,top:-2,marginLeft:-3.5,width:7,height:7,borderRadius:3.5,backgroundColor:colors.mediaProgressActive}}/>}
    </View>
   </Animated.View>
  </View>;
