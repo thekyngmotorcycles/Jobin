@@ -13,7 +13,7 @@
       "fix/google-pkce-empty-authority": false
     }
   },
-  "buildCommand": "npm run export:web && node scripts/stage-jcard-skia-web.mjs",
+  "buildCommand": "node scripts/export-jobin-web.mjs",
   "outputDirectory": "dist",
   "headers": [
     {

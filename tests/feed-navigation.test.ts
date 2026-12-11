@@ -64,8 +64,8 @@ test("immersive Flash progress does not compete with comments, creator and share
  const feed=load("src/components/FeedVideo.tsx");
  const controls=load("src/components/VideoPlaybackControls.tsx");
  const videos=load("src/app/(tabs)/videos.tsx");
- assert.ok(feed.includes('{active&&!error&&!sheet&&!shareOpen&&<FlashProgress player={player} clipId={clip.id} active={active}'));
- assert.ok(feed.includes('const playing=active&&!paused&&!error&&!sheet;'));
+ assert.ok(feed.includes('{active&&ready&&!sheet&&!shareOpen&&<FlashProgress player={player} clipId={clip.id} active={active}'));
+ assert.ok(feed.includes('const playing=active&&ready&&!paused&&!sheet&&!shareOpen;'));
  assert.ok(feed.includes('bindPlaybackLifecycle(player,playing,AppState.currentState'));
  assert.ok(feed.includes('social.addComment(clip.postId,name||"You",draft)'));
  assert.ok(feed.includes('social.toggleLike(clip.postId)'));
