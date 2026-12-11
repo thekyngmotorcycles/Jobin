@@ -16,7 +16,7 @@ export const ROYAL_HIVE_PALETTE={
  },
 } as const;
 export type RoyalHiveMode=keyof typeof ROYAL_HIVE_PALETTE;
-export const ROYAL_HIVE_BRAND={jcard:"#00072E",silver:"#C9CCD1",mediaGold:"#C8A95C"} as const;
+export const ROYAL_HIVE_BRAND={jcard:"#00072E",silver:"#C9CCD1",mediaGold:"#C8A95C",mediaTabMuted:"#B9C2CE"} as const;
 
 /** Shared semantic states from Master Plan v1.1. */
 export const ROYAL_HIVE_STATES={
@@ -54,7 +54,7 @@ function makeTheme(theme:ThemeName){
   scrim:p.scrim,shadow:opacity(neutral.black,.22),statusLive:states.live.background,statusInactive:p.muted,
   mediaProgress:opacity(ROYAL_HIVE_BRAND.mediaGold,.45),mediaProgressActive:ROYAL_HIVE_BRAND.mediaGold,
   mediaProgressTrack:opacity(mediaInk,.24),mediaProgressTrackActive:opacity(mediaInk,.52),mediaNavigationHandle:opacity(ROYAL_HIVE_BRAND.silver,.80),
-  mediaText:mediaInk,mediaSurface:opacity(media,.92),mediaSoftSurface:opacity(media,.72),
+  mediaText:mediaInk,mediaTabMuted:ROYAL_HIVE_BRAND.mediaTabMuted,mediaSurface:opacity(media,.92),mediaSoftSurface:opacity(media,.72),
   mediaControl:opacity(media,.94),mediaMuted:opacity(mediaInk,.90),mediaBorder:opacity(mediaInk,.32),
   mediaShadow:opacity(neutral.black,.65),mediaTint:opacity(media,.2),mediaChip:opacity(media,.94),
   mediaChat:opacity(media,.94),mediaNotice:opacity(media,.96),mediaCaption:opacity(media,.94),

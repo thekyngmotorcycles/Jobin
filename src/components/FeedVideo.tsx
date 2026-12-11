@@ -130,8 +130,8 @@ function FeedVideoSession({active,height,clip,contextualHome=false,onScrubbingCh
  <Button secondary title="View service" onPress={()=>{setSheet(null);router.push({pathname:"/services",params:{professional:clip.creatorId}});}}/><Text style={s.muted}>Demo creator profile</Text></View>
  </BottomSheet>
  <JobeenShareSheet visible={shareOpen} onClose={()=>setShareOpen(false)} theme={theme}
-  label={"@"+clip.handle+" · DEMO"} link={"jobin://videos?post="+encodeURIComponent(clip.postId)} contentTitle="Compartir demostración"
-  contentMessage={"Contenido de prueba de Jobin (solo desarrollo)."}
+  label={"@"+clip.handle+" · DEMO"} contentTitle="Compartir video"
+  contentMessage={"Video de prueba de @"+clip.handle+" en Jobin (solo desarrollo)."}
   onShared={()=>social.addShare(clip.postId)} onError={setShareError}/>
  </View>;
 }

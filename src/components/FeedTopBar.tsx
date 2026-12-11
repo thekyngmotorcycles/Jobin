@@ -36,7 +36,7 @@ export function FeedTopBar(props:Props){
  const hidden=immersive&&!!props.headerHidden;
  const offset=immersive?props.headerOffset:undefined;
  const move=offset&&!reduceMotion?offset.interpolate({inputRange:[0,g.rowHeight],outputRange:[0,-g.rowHeight],extrapolate:"clamp"}):(hidden?-g.rowHeight:0);
- const textColor=immersive?colors.mediaText:colors.navIcon,muted=immersive?"#B9C2CE":colors.muted;
+ const textColor=immersive?colors.mediaText:colors.navIcon,muted=immersive?colors.mediaTabMuted:colors.muted;
  const media=ROYAL_HIVE_PALETTE[theme].media;
  const {touch,margin,gap,icon}=VIDEO_NAVIGATION;
  const shadow=immersive?{textShadowColor:colors.mediaShadow,textShadowRadius:2,textShadowOffset:{width:0,height:1}}:undefined;

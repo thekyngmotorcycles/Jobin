@@ -3,7 +3,7 @@ import test from "node:test";
 import {readFileSync} from "node:fs";
 import {videoDemoAllowed,demoWebFlag,demoPlaybackState} from "../src/lib/video-demo-policy.ts";
 import {contrastRatio} from "../src/theme/color.ts";
-import {ROYAL_HIVE_PALETTE} from "../src/theme/palettes.ts";
+import {ROYAL_HIVE_PALETTE,themeTokens} from "../src/theme/palettes.ts";
 test("Video demo fixtures fail closed outside development and preview",()=>{
  assert.equal(videoDemoAllowed(false,"android","development",undefined),true);
  for(const channel of [null,undefined,"production","security-pilot","unknown"])assert.equal(videoDemoAllowed(false,"android",channel,"1"),false);
@@ -21,7 +21,7 @@ test("Playback state distinguishes loading, recoverable errors and duration limi
  assert.equal(demoPlaybackState("readyToPlay",181),"limit");
  for(const mode of ["light","dark"] as const){
   const bg=ROYAL_HIVE_PALETTE[mode].media;
-  assert.ok(contrastRatio("#FFFFFF",bg)>=4.5);assert.ok(contrastRatio("#B9C2CE",bg)>=4.5);
+  assert.ok(contrastRatio("#FFFFFF",bg)>=4.5);assert.ok(contrastRatio(themeTokens(mode).mediaTabMuted,bg)>=4.5);
  }
 });
 test("Local MP4 fixture is small, bundled, and no demo route exposes it outside development",()=>{
@@ -39,4 +39,11 @@ test("Local MP4 fixture is small, bundled, and no demo route exposes it outside 
  assert.match(feed,/onPress=\{onRetry\}/);
  assert.match(feed,/active&&ready&&!sheet&&!shareOpen&&<FlashProgress/);
  assert.match(read("src/app/(tabs)/videos.tsx"),/No hay Flashes disponibles/);
+});
+
+test("Demo sharing retains the contextual title and author but provides no public or external video link",()=>{
+ const feed=readFileSync("src/components/FeedVideo.tsx","utf8");
+ assert.match(feed,/contentTitle="Compartir video"/);
+ assert.match(feed,/Video de prueba de @.*clip\.handle.*solo desarrollo/);
+ assert.doesNotMatch(feed,/clip\.video|jobin:\/\/videos|link=\{/);
 });
