@@ -29,7 +29,7 @@ test("Panel opens the single Academy library only after workspace authorization 
  assert.ok(screen.includes("ProfileSegmentedSelector"));
  assert.ok(screen.includes("if(!focused||!session)"));
  assert.ok(screen.includes("Catálogo en preparación"));
- assert.ok(read("src/components/FeedTopBar.tsx").includes("accessibilityState={{disabled:academy}}"));
+ assert.ok(screen.includes('params:{mode:"academy"}'));assert.doesNotMatch(read("src/components/FeedTopBar.tsx"),/disabled=\{academy\}/);
  assert.doesNotMatch(screen,/fetch\(|supabase|VideoView|createPlayer|setInterval|AsyncStorage|payment/);
 });
 
