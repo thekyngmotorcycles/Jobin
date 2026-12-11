@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {playbackFraction,playbackTime,seekPosition} from "../src/lib/video-progress.ts";
 import {themeTokens} from "../src/theme/palettes.ts";
 import {rgba} from "../src/theme/color.ts";
-import {FLASH_PLAYER,flashPlayerGeometry} from "../src/theme/flash-player.ts";
+import {FLASH_PLAYER,flashPlayerGeometry,flashStatusGeometry} from "../src/theme/flash-player.ts";
 
 test("seek uses clip duration and clamps both boundaries, including invalid metadata",()=>{
  assert.equal(seekPosition(75,300,120),30);
@@ -68,4 +68,36 @@ test("Home contextual entry returns to the same tab without using an arbitrary b
  assert.match(provider,/setHomeOrigin\(null\);router.navigate\("\/\(tabs\)"\)/);
  assert.match(bar,/accessibilityLabel="Volver a Casa"/);
  assert.match(provider,/videoSectionForPath\(path\)!=="videos"\)setHomeOrigin\(null\)/);
+});
+
+test("Refined rail keeps six equal touch cells and scrolls within the available height at larger font scales",()=>{
+ for(const height of [320,569,780,874])for(const scale of [1,1.5,2.5]){
+  const nav=60,top=84,g=flashPlayerGeometry(height,nav,top,96,scale);
+  assert.ok(g.railCellHeight>=48);
+  assert.ok(g.railHeight<=g.railCellHeight*6);
+  assert.ok(g.railTop>=top&&g.railTop+g.railHeight<=height-nav);
+  assert.equal(g.infoBottom,nav+4);assert.equal(g.progressBottom,nav+4+96);
+  if(scale===1)assert.equal(g.railCellHeight,48);
+ }
+ const feed=readFileSync("src/components/FeedVideo.tsx","utf8");
+ assert.match(feed,/scrollEnabled=\{g.railHeight<g.railCellHeight\*FLASH_PLAYER.railCells\}/);
+ assert.match(feed,/size=\{FLASH_PLAYER.audio\} icon=\{muted\?"volume-mute-outline":"volume-high-outline"\}/);
+ assert.doesNotMatch(feed,/mediaDiscLine/);
+ assert.match(feed,/justifyContent:expanded\?"flex-start":"center"/);
+ assert.match(feed,/minHeight:Math.max\(48,typography.lineHeight.caption\*fontScale\+4\)/);
+ assert.match(feed,/DEMO · INTERACCIONES DE EJEMPLO/);
+});
+test("Loading and recoverable error use the safe video content area without reserving progress or hiding retry",()=>{
+ for(const height of [569,780,874])for(const inset of [0,24])for(const home of [false,true])for(const disclosure of [false,true]){
+  const nav=60+inset,info=96,g=flashStatusGeometry(height,nav,info,inset,home,disclosure);
+  assert.ok(g.top>=inset+92);
+  assert.equal(g.bottom,nav+4+info);assert.equal(g.top+g.height+g.bottom,height);
+  assert.ok(g.height>=150);
+ }
+ const feed=readFileSync("src/components/FeedVideo.tsx","utf8");
+ assert.match(feed,/top:statusLayout.top,bottom:statusLayout.bottom,alignItems:"center",justifyContent:"center"/);
+ assert.match(feed,/onPress=\{onRetry\}/);assert.match(feed,/mediaState==="loading"/);
+ assert.doesNotMatch(feed,/top:"37%"/);
+ assert.match(feed,/size=\{34\} framed=\{false\}/);
+ assert.match(feed,/accessibilityLabel="Escribir comentario"/);
 });

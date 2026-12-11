@@ -10,7 +10,7 @@ test("Video demo fixtures fail closed outside development and preview",()=>{
  assert.equal(videoDemoAllowed(false,"web",null,"1"),true);
  assert.equal(videoDemoAllowed(false,"web","development",undefined),false);
  assert.equal(videoDemoAllowed(true,"web",null,undefined),true);
- for(const branch of ["development","test/web-device-viewer","fix/video-demo-playback","fix/video-catalog-layout","sync/viewer-video-fix1","sync/viewer-video-fix2","fix/video-unified-search","sync/viewer-video-fix3"]){
+ for(const branch of ["development","test/web-device-viewer","fix/video-demo-playback","fix/video-catalog-layout","sync/viewer-video-fix1","sync/viewer-video-fix2","fix/video-unified-search","sync/viewer-video-fix3","fix/flash-player-refinement","sync/viewer-video-fix4"]){
   assert.equal(demoWebFlag("preview",branch),"1");assert.equal(demoWebFlag("production",branch),"0");
  }
  for(const branch of ["main","unknown",undefined])assert.equal(demoWebFlag("preview",branch),"0");
