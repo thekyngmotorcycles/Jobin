@@ -5,7 +5,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { FeedVideo } from "../../components/FeedVideo";
-import { FeedTopBar } from "../../components/FeedTopBar";
+import { FeedTopBar,useVideoHeaderLayout } from "../../components/FeedTopBar";
 import { FEED_POSTS, visiblePosts, type FeedClip, type FeedTab } from "../../lib/feed";
 import { useSocial } from "../../state/SocialProvider";
 
@@ -26,10 +26,11 @@ export default function Videos() {
   const base = useMemo(() => visiblePosts(tab, following), [tab, following]);
   const clips = useMemo<FeedClip[]>(() => base.length ? Array.from({ length: count }, (_, index) => ({ ...base[index % base.length], id: tab + "-" + index })) : [], [base,count,tab]);
   const target = post ? Math.max(0, FEED_POSTS.findIndex(p => p.postId === post)) : 0;
-  const scrollY=useRef(new Animated.Value(0)).current;
-  const [headerRevealed,setHeaderRevealed]=useState(false);
   const startIndex=tab==="Para ti"?target:0;
-  const headerOffset=useMemo(()=>Animated.diffClamp(Animated.subtract(scrollY,startIndex*height),0,56),[scrollY,startIndex,height]);
+  const scrollY=useRef(new Animated.Value(startIndex*height)).current;
+  const [headerRevealed,setHeaderRevealed]=useState(false);
+  const {rowHeight}=useVideoHeaderLayout();
+  const headerOffset=useMemo(()=>Animated.diffClamp(Animated.subtract(scrollY,startIndex*height),0,rowHeight).interpolate({inputRange:[0,rowHeight],outputRange:[0,rowHeight],extrapolate:"clamp"}),[scrollY,startIndex,height,rowHeight]);
   const [headerHidden,setHeaderHidden]=useState(false);
   const lastPage=useRef(startIndex);
   const visible = useRef(({ viewableItems }: { viewableItems: ViewToken<FeedClip>[] }) => {
