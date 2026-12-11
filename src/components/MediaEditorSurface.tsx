@@ -26,7 +26,7 @@ function EditorPlayback({uri,height}:{uri:string;height:number}){
   </View>
   {!!error&&<Text accessibilityRole="alert" style={s.text}>{error}</Text>}
   <View style={{height:FLASH_PROGRESS_HEIGHT,backgroundColor:colors.mediaDisc,borderRadius:JOBEEN_CONTROL.buttonRadius}}>
-   <FlashProgress player={player} clipId="editor-preview" active bottom={0}/>
+   <FlashProgress player={player} clipId="editor-preview" active paused={false} alwaysVisible bottom={0}/>
   </View>
   <Text style={s.muted}>{duration>0?"Duración del original: "+playbackTime(duration):"Consultando duración…"}</Text>
  </View>;
