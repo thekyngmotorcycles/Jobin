@@ -1,13 +1,12 @@
 import {useEffect,useState} from "react";
-import { Animated,Keyboard,Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Animated,Keyboard,Platform, View } from "react-native";
 import type {BottomTabBarProps} from "@react-navigation/bottom-tabs";
 import {SharedBottomNavigation,type BottomItem} from "../../components/SharedBottomNavigation";
 import {useVideoSectionNavigation} from "../../state/VideoSectionNavigation";
 import {useScrollNavigation} from "../../state/ScrollNavigation";
-import { router, usePathname } from "expo-router";
-import { JobinWordmark } from "../../components/JobinWordmark";
+import { usePathname } from "expo-router";
+import {DesktopShell,useDesktopMode} from "../../components/DesktopShell";
 import { Tabs } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../state/ThemeProvider";
 import { NAVIGATION_BOTTOM_HEIGHT } from "../../theme/navigation";
@@ -22,13 +21,12 @@ const routes=[
 export default function TabLayout(){
  const {colors}=useTheme();const inset=useSafeAreaInsets();
  const {progress,hidden}=useScrollNavigation();const {openVideos}=useVideoSectionNavigation();
- const {width}=useWindowDimensions();const desktop=Platform.OS==="web"&&width>=1100;const pathname=usePathname();
+ const desktop=useDesktopMode()!=="mobile";const pathname=usePathname();
  // Only Home retracts navigation on scroll. Flashes shares the fixed bar.
  const homeFeed=pathname==="/"||pathname==="/(tabs)";
  const [keyboardVisible,setKeyboardVisible]=useState(false);
  useEffect(()=>{const show=Keyboard.addListener("keyboardDidShow",()=>setKeyboardVisible(true));const hide=Keyboard.addListener("keyboardDidHide",()=>setKeyboardVisible(false));return()=>{show.remove();hide.remove();};},[]);
  const geometry=bottomNavigationGeometry(inset.bottom);
- const nav=(name:string,title:string,icon:React.ComponentProps<typeof Ionicons>["name"])=> <Pressable key={name} accessibilityRole="link" onPress={()=>name==="/(tabs)/videos"?openVideos():router.push(name as never)} style={{flexDirection:"row",alignItems:"center",gap:13,paddingVertical:14,paddingHorizontal:16,borderRadius:12,backgroundColor:pathname===name?colors.line:colors.transparent}}><Ionicons name={icon} size={22} color={colors.ink}/><Text style={{fontSize:15,color:colors.ink,fontWeight:pathname===name?"700":"500"}}>{title}</Text></Pressable>;
  const renderBar=(props:BottomTabBarProps)=>{
   const route=props.state.routes[props.state.index];
   const active=(pathname==="/streams"||pathname.endsWith("/streams")||pathname==="/academy"||pathname.endsWith("/academy")?"videos":route?.name) as BottomItem["id"]|undefined;
@@ -53,6 +51,6 @@ export default function TabLayout(){
 
   }}/>)}
  </Tabs>;
- if(!desktop)return tabs;
- return <View style={{flex:1,flexDirection:"row",backgroundColor:colors.paper}}><View style={{width:240,padding:18,borderRightWidth:1,borderColor:colors.line,gap:14}}><JobinWordmark width={150}/><View style={{marginTop:28}}>{nav("/(tabs)","Casa","home-outline")}{nav("/(tabs)/shop","JShop","storefront-outline")}{nav("/(tabs)/videos","Videos","play-circle-outline")}{nav("/(tabs)/inbox","Mensajes","mail-outline")}{nav("/(tabs)/profile","Mi JCard","person-outline")}</View></View><View style={{flex:1,minWidth:0,maxWidth:1050,alignSelf:"center"}}>{tabs}</View><View style={{width:260,padding:20,borderLeftWidth:1,borderColor:colors.line,gap:14}}><Text style={{fontSize:18,fontWeight:"700",color:colors.ink}}>Tu espacio profesional</Text><Text style={{fontSize:13,lineHeight:21,color:colors.muted}}>Explora profesionales, comparte tu trabajo y conecta con empresas.</Text>{nav("/(tabs)/profile","Ver mi JCard","id-card-outline")}{nav("/opportunities","Oportunidades","briefcase-outline")}{nav("/search","Buscar","search-outline")}<View style={{marginTop:20,borderTopWidth:1,borderColor:colors.line,paddingTop:18}}><Text style={{fontSize:12,color:colors.muted}}>Jobin Web · Versión de desarrollo</Text></View></View></View>;
+ if(Platform.OS!=="web")return tabs;
+ return <DesktopShell>{tabs}</DesktopShell>;
 }

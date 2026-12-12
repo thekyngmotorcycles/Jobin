@@ -82,7 +82,7 @@ test("Generic Videos entry remembers a section while direct Flash and Live links
  const nav=load("src/app/(tabs)/_layout.tsx"),persistent=load("src/components/PersistentBottomTabs.tsx"),provider=load("src/state/VideoSectionNavigation.tsx");
  assert.ok(nav.includes('initialRouteName="streams"'));
  assert.ok(nav.includes('tabPress:event=>{event.preventDefault();openVideos();}'));
- assert.ok(nav.includes('name==="/(tabs)/videos"?openVideos():router.push'));
+ assert.ok(load("src/components/DesktopShell.tsx").includes('item.id==="videos"?openVideos():router.navigate(item.path)'));
  assert.ok(persistent.includes('item.id==="videos"?openVideos():router.navigate(item.path)'));
  assert.ok(provider.includes("videoSectionForPath(path)"));
  assert.ok(provider.includes("preference.write(scope,section)"));
