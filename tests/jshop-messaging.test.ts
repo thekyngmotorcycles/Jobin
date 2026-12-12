@@ -23,11 +23,13 @@ test("JShop messages remain separated from ordinary direct messages",()=>{
  assert.ok(chat.includes("loadJShopConversation(conversation,scope)"));
 });
 
-test("Messaging shows tabs and purchase-sale filters with listing preview",()=>{
+test("Messaging shows personal/commercial tabs and purchase-sale filters with listing preview",()=>{
  const inbox=source("src/app/(tabs)/inbox.tsx");
  const chat=source("src/app/message.tsx");
- assert.ok(inbox.includes('label:"Chats"'));
+ assert.ok(inbox.includes('label:"Personal"'));
+ assert.ok(inbox.includes('label:"Comercial"'));
  assert.ok(inbox.includes('label:"JShop"'));
+ assert.ok(inbox.includes('label:"Servicios"'));
  assert.ok(inbox.includes('["Todo","Compras","Ventas"]'));
  assert.ok(inbox.includes("thread.lastMessage"));
  assert.ok(inbox.includes("thread.photoUrl"));
@@ -52,4 +54,14 @@ test("JShop threads are checked against the initiating session before use",()=>{
  assert.ok(api.includes("row.buyer_id!==owner||row.seller_id!==item.sellerId||row.listing_id!==item.id"));
  assert.ok(api.includes("await assertMessageScope(scope)"));
  assert.ok(item.includes("if(scopeRef.current!==scope)return;"));
+});
+
+test("Commercial services is an honest placeholder and all restores non-spam JShop",()=>{
+ const inbox=source("src/app/(tabs)/inbox.tsx");
+ assert.ok(inbox.includes('setCommercialFilter(next);setShopFilter("Todo")'));
+ assert.ok(inbox.includes('commercialFilter==="services"?<QuoteRequestsWorkspace context="inbox"/>'));
+ assert.ok(inbox.includes('commercialFilter==="jshop"&&<>'));
+ assert.ok(inbox.includes('shop.status==="fulfilled"&&spamFolders.status==="fulfilled"'));
+ assert.ok(!inbox.includes("CONVERSACIONES DE EJEMPLO"));
+ assert.ok(!inbox.includes("sendContactRequest("));
 });

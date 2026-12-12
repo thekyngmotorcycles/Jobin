@@ -40,7 +40,10 @@ test("Compact profile counts show Followers + Contacts with the third Following 
  assert.ok(counter.includes("myContacts(scope)"));
  assert.ok(counter.includes("replyContactRequest"));
  assert.ok(counter.includes("removeContactRequest"));
- assert.ok(counter.includes("fontSize:14"));
+ assert.ok(counter.includes("numberSize=14,labelSize=12"));
+ assert.ok(counter.includes("fontSize:numberSize")&&counter.includes("fontSize:labelSize"));
+ const card=source("src/components/JobinCard.tsx");
+ assert.ok(card.includes("numberSize={personal.count} labelSize={personal.countLabel}"));
 });
 test("Incoming contacts are actionable and count toward notification badge",()=>{
  const screen=source("src/app/notifications.tsx");
@@ -119,11 +122,12 @@ test("Connection counts request only displayed aggregates once per focus and cle
 
 test("About follows the JCard selection and respects both public faces",()=>{
  const shared=source("src/components/ProfileSharedSections.tsx"),owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx");
+ const selector=source("src/components/ProfileSegmentedSelector.tsx");
  assert.ok(shared.includes("export function ProfileAboutSelector"));
  assert.ok(shared.includes("if(!personalAvailable||!businessAvailable)return null"));
- assert.ok(shared.includes("if(reducedMotion||!width)"));
- assert.ok(shared.includes("accessibilityState={{selected:side===option}}"));
- assert.ok(shared.includes("useNativeDriver:true"));
+ assert.ok(shared.includes("<ProfileSegmentedSelector options={aboutOptions} value={side} onSelect={onSelect}"));
+ assert.ok(selector.includes("placed.current&&!reducedMotion?withTiming"));
+ assert.ok(selector.includes("accessibilityState={{selected}}"));
  assert.ok(owner.includes('mode==="cv"&&aboutSide==="personal"'));
  assert.ok(owner.includes("businessScope.current?.session===workspaceSession"));
  assert.ok(visitor.includes('activeCardSide==="personal"&&cardVisibility.personal_enabled'));
@@ -136,10 +140,11 @@ test("About follows the JCard selection and respects both public faces",()=>{
 });
 
 
-test("Business medals move to About on both profiles while legacy card previews keep their medal renderer",()=>{
+test("Business medals are presented in About and omitted from the card",()=>{
  const card=source("src/components/JobinCard.tsx"),shared=source("src/components/ProfileSharedSections.tsx"),owner=source("src/app/(tabs)/profile.tsx"),visitor=source("src/app/jcard.tsx"),cloud=source("src/lib/jcard-cloud.ts");
  assert.ok(card.includes("export function BusinessAwards"));
- assert.ok(card.includes("!awardsInAbout&&<BusinessAwards"));
+ assert.ok(!card.includes("<BusinessAwards"));
+ assert.ok(shared.includes("<BusinessAwards"));
  const ownCard=owner.match(/<JobinCard\b[^\n]*/)?.[0]??"";
  const visitorCard=visitor.match(/<JobinCard\b[^\n]*/)?.[0]??"";
  assert.match(ownCard,/\bawardsInAbout\s/);

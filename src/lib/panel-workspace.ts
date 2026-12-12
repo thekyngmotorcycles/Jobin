@@ -40,7 +40,6 @@ export const panelPreview:Partial<Record<PanelModuleId,readonly string[]>>={
  clients:["Expedientes de servicio","Solicitudes y presupuestos"],
  assistant:["Servicios y tarifas","Horarios y cobertura","Reglas de respuesta","Revisión humana"],
  highlights:["Candidatos pendientes de revisión","Highlights guardados","Publicados como Flash"],
- courses:["En curso","Completados","Certificados de cursos"],
  income:["Resumen de ingresos","Historial de movimientos"],
  gifts:["Regalos recibidos","Historial"],
  agreements:["Acuerdos de colaboración","Participación en ingresos"],

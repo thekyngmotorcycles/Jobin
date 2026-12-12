@@ -1,57 +1,59 @@
 import {JobinLoadingIndicator} from "../../components/JobinLoadingGears";
 import {Ionicons} from "@expo/vector-icons";
-import {router,useFocusEffect} from "expo-router";
-import {useCallback,useEffect,useState} from "react";
-import {Image,Pressable,ScrollView,Text,View} from "react-native";
+import {router,useFocusEffect,useLocalSearchParams} from "expo-router";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {Image,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {AccountAvatar} from "../../components/AccountAvatar";
-import {JobeenMessageIcon} from "../../components/JobeenMessageIcon";
+import {ProfileSegmentedSelector} from "../../components/ProfileSegmentedSelector";
 import {SocialHeader} from "../../components/SocialHeader";
-import {Button,useUi} from "../../components/ui";
+import {useUi} from "../../components/ui";
+import {QuoteRequestsWorkspace} from "../../components/QuoteRequestsWorkspace";
+import {JAssistInboxBar,JAssistInboxPreview} from "../../components/JAssistInboxPreview";
+import {assistChannelFilter} from "../../lib/jassist-preview";
 import {loadPublicCard} from "../../lib/professional-api";
 import {loadJShopInbox,jshopConversationPrice,type JShopInboxThread} from "../../lib/jshop-messaging";
 import {loadChatRequestPreviews,loadIncomingRequests,loadJShopSpamIds} from "../../lib/message-requests";
-import {EXTENSION_MONTHS} from "../../lib/rules";
 import {requireSupabase} from "../../lib/supabase";
 import {assertMessageScope,captureMessageScope} from "../../lib/message-session";
 import {useJobinNotices} from "../../state/NoticeProvider";
 import {useTabClearance} from "../../theme/navigation";
 import {jobeenTokens} from "../../theme/jobeen";
 import {useTheme} from "../../state/ThemeProvider";
+import {royalHiveTypography} from "../../theme/typography";
 
-type Thread=
- |{id:string;name:string;accountId:string;kind:"text";text:string}
- |{id:string;name:string;accountId:string;kind:"jobin_card";text:string}
- |{id:string;name:string;accountId:string;kind:"history";text:string}
- |{id:string;name:string;accountId:string;kind:"extension";text:string;months:(typeof EXTENSION_MONTHS)[number];status:"pending"|"accepted"|"rejected"};
-
-const EXAMPLES:Thread[]=[
- {id:"t1",name:"Refri-Air",accountId:"refri",kind:"text",text:"Hola Luis, ¿podemos hablar de un puesto de técnico?"},
- {id:"t2",name:"Refri-Air",accountId:"refri",kind:"history",text:"Solicitó tu historial profesional"},
- {id:"t3",name:"Ana Rivera",accountId:"ana",kind:"jobin_card",text:"Compartió su JCard contigo."},
- {id:"t4",name:"Ana Rivera",accountId:"ana",kind:"extension",text:"Solicita ampliar tu autorización de reseña.",months:3,status:"pending"},
-];
 type DirectThread={id:string;name:string;text:string;createdAt:string};
-type InboxTab="chats"|"jshop";
+type InboxTab="personal"|"commercial";
+type CommercialFilter="all"|"jshop"|"services";
+const inboxTabs=[{id:"personal",label:"Personal"},{id:"commercial",label:"Comercial"}] as const;
+const commercialFilters=[{id:"all",label:"Todo"},{id:"jshop",label:"JShop"},{id:"services",label:"Servicios"}] as const;
 type ShopFilter="Todo"|"Compras"|"Ventas"|"Spam";
 
 export default function Messages(){
+ const {assistPreview,assistPending}=useLocalSearchParams<{assistPreview?:string;assistPending?:string}>();
+ const previewChannel=assistChannelFilter(assistPreview);
+ const [assistFiltered,setAssistFiltered]=useState(false),[verified,setVerified]=useState(false);
  
  const {markInboxRead}=useJobinNotices();
  useEffect(()=>{markInboxRead();},[]);
- const {s,colors}=useUi(),{theme}=useTheme(),t=jobeenTokens(theme),{contentBottom}=useTabClearance();
- const [tab,setTab]=useState<InboxTab>("chats");
+ const {s}=useUi(),{theme}=useTheme(),t=jobeenTokens(theme),{contentBottom}=useTabClearance();
+ const {width}=useWindowDimensions(),typography=royalHiveTypography(width,true);
+ const scroll=useRef<ScrollView>(null);
+ const [tab,setTab]=useState<InboxTab>("personal");
+ const [commercialFilter,setCommercialFilter]=useState<CommercialFilter>("all");
  const [shopFilter,setShopFilter]=useState<ShopFilter>("Todo");
- const [threads,setThreads]=useState<Thread[]>(EXAMPLES);
  const [directThreads,setDirectThreads]=useState<DirectThread[]>([]);
  const [shopThreads,setShopThreads]=useState<JShopInboxThread[]>([]);
  const [requestCounts,setRequestCounts]=useState({pending:0,spam:0});
  const [shopSpamIds,setShopSpamIds]=useState<Set<string>>(new Set());
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ useEffect(()=>{if(previewChannel){setTab("commercial");setCommercialFilter(previewChannel);setShopFilter("Todo");setAssistFiltered(true);}},[previewChannel,assistPending]);
+ function closeAssistPreview(){setAssistFiltered(false);router.setParams({assistPreview:"",assistPending:""});}
+ const assistVisible=tab==="commercial"&&!!previewChannel&&verified&&!loading;
 
  useFocusEffect(useCallback(()=>{
-  let active=true;setLoading(true);setError("");setDirectThreads([]);setShopThreads([]);setRequestCounts({pending:0,spam:0});setShopSpamIds(new Set());
+  let active=true;setVerified(false);setLoading(true);setError("");setDirectThreads([]);setShopThreads([]);setRequestCounts({pending:0,spam:0});setShopSpamIds(new Set());
   void(async()=>{
    try{
     const db=requireSupabase(),scope=await captureMessageScope(),user={id:scope.owner};
@@ -84,8 +86,10 @@ export default function Messages(){
     ]);
     await assertMessageScope(scope);
     if(!active)return;
+    setVerified(true);
     if(direct.status==="fulfilled")setDirectThreads(direct.value);else setError("No se pudieron cargar los chats personales.");
-    if(shop.status==="fulfilled")setShopThreads(shop.value);else setError(prev=>[prev,"No se pudieron cargar los mensajes de JShop."].filter(Boolean).join(" "));
+    if(shop.status==="fulfilled"&&spamFolders.status==="fulfilled")setShopThreads(shop.value);
+    else setError(prev=>[prev,"No se pudieron cargar los mensajes de JShop de forma segura."].filter(Boolean).join(" "));
     if(incoming.status==="fulfilled")setRequestCounts({pending:incoming.value.filter(r=>r.status==="pending").length,spam:incoming.value.filter(r=>r.status==="spam"||r.status==="reported").length});
     else setError(prev=>[prev,"No se pudieron cargar las solicitudes."].filter(Boolean).join(" "));
     if(spamFolders.status==="fulfilled")setShopSpamIds(spamFolders.value);else setError(prev=>[prev,"No se pudo cargar Spam de JShop."].filter(Boolean).join(" "));
@@ -95,31 +99,34 @@ export default function Messages(){
   return()=>{active=false;};
  },[]));
 
- function decide(id:string,status:"accepted"|"rejected"){
-  setThreads(items=>items.map(thread=>thread.id===id&&thread.kind==="extension"?{...thread,status}:thread));
+ function selectTab(next:InboxTab){
+  if(next==="personal"&&previewChannel)closeAssistPreview();
+  setTab(next);scroll.current?.scrollTo({y:0,animated:false});
+ }
+ function selectCommercial(next:CommercialFilter){
+  setCommercialFilter(next);setShopFilter("Todo");
  }
  const visibleShopThreads=shopThreads.filter(thread=>shopFilter==="Spam"?shopSpamIds.has(thread.id):!shopSpamIds.has(thread.id)&&(shopFilter==="Todo"||thread.side===shopFilter));
- const tabBackground=(selected:boolean)=>selected?t.cream:t.surface;
  return <SafeAreaView edges={["top","left","right"]} style={s.screen}>
-  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:contentBottom,gap:10}} showsVerticalScrollIndicator={false}>
+  <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:contentBottom,gap:10}} showsVerticalScrollIndicator={false}>
    <SocialHeader />
    <View style={{paddingHorizontal:16,gap:14,marginTop:8}}>
-    <View accessibilityRole="tablist" style={{flexDirection:"row",gap:10}}>
-     {([{key:"chats",label:"Chats"},{key:"jshop",label:"JShop"}] as const).map(option=>{
-      const selected=tab===option.key;
-      return <Pressable key={option.key} accessibilityRole="tab" accessibilityState={{selected}}
-       accessibilityLabel={option.label} onPress={()=>setTab(option.key)}
-       style={({pressed})=>({flex:1,minHeight:53,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:10,
-        borderWidth:1,borderColor:selected?t.yellow:t.line,borderRadius:18,backgroundColor:tabBackground(selected),
-        opacity:pressed?0.75:1})}>
-       {option.key==="chats"?<JobeenMessageIcon size={22} color={t.ink} filled={false}/>:<Ionicons name="bag-handle-outline" size={22} color={t.ink}/>}
-       <Text numberOfLines={1} style={{fontSize:15,fontWeight:selected?"800":"600",color:t.ink}}>{option.label}</Text>
+    <ProfileSegmentedSelector<InboxTab> options={inboxTabs} value={tab} onSelect={selectTab} label="Bandejas de mensajes" testID="inbox-bandejas"/>
+    {tab==="commercial"&&<View accessibilityRole="tablist" accessibilityLabel="Tipo de conversación comercial" style={{flexDirection:"row",gap:4}}>
+     {commercialFilters.map(option=>{
+      const selected=commercialFilter===option.id;
+      return <Pressable key={option.id} accessibilityRole="tab" accessibilityState={{selected}} accessibilityLabel={option.label}
+       onPress={()=>selectCommercial(option.id)} style={({pressed})=>({flex:1,minWidth:48,minHeight:48,paddingHorizontal:4,
+        justifyContent:"center",alignItems:"center",opacity:pressed?0.75:1})}>
+       <Text style={{textAlign:"center",fontSize:typography.type.segmented,lineHeight:typography.lineHeight.segmented,
+        fontWeight:selected?"600":"500",color:selected?t.ink:t.ink2,textDecorationLine:selected?"underline":"none"}}>{option.label}</Text>
       </Pressable>;
      })}
-    </View>
-    {!!error&&<Text accessibilityLiveRegion="polite" style={{fontSize:12,color:t.ink2}}>{error}</Text>}
-    {loading&&<JobinLoadingIndicator size={26} label="Cargando conversaciones"/>}
-    {tab==="chats"?<View style={{gap:10}}>
+    </View>}
+    {assistVisible&&<JAssistInboxBar selected={assistFiltered} onSelect={()=>setAssistFiltered(v=>!v)} onClose={closeAssistPreview}/>}
+    {(tab!=="commercial"||commercialFilter!=="services")&&!!error&&<Text accessibilityLiveRegion="polite" style={{fontSize:12,color:t.ink2}}>{error}</Text>}
+    {(tab!=="commercial"||commercialFilter!=="services")&&loading&&<JobinLoadingIndicator size={26} label="Cargando conversaciones"/>}
+    {tab==="personal"?<View style={{gap:10}}>
      <Pressable accessibilityRole="button" accessibilityLabel={"Abrir solicitudes de mensajes, "+(requestCounts.pending+requestCounts.spam)+" pendientes"}
       onPress={()=>router.push("/message-requests")}
       style={({pressed})=>({minHeight:72,flexDirection:"row",alignItems:"center",gap:12,padding:13,borderRadius:18,
@@ -139,7 +146,7 @@ export default function Messages(){
      <Text accessibilityRole="header" style={{fontSize:17,fontWeight:"800",color:t.ink}}>Mensajes personales</Text>
      {!loading&&directThreads.length===0&&<View style={{backgroundColor:t.surface,padding:18,borderWidth:1,borderColor:t.line,borderRadius:18,gap:5}}>
       <Text style={{color:t.ink,fontWeight:"700"}}>Todavía no tienes conversaciones</Text>
-      <Text style={{color:t.ink2,fontSize:13}}>Los mensajes profesionales que recibas aparecerán aquí.</Text>
+      <Text style={{color:t.ink2,fontSize:13}}>Tus conversaciones directas aparecerán aquí.</Text>
      </View>}
      {directThreads.map(thread=><Pressable key={thread.id} accessibilityRole="button"
       accessibilityLabel={"Abrir conversación con "+thread.name}
@@ -153,30 +160,13 @@ export default function Messages(){
       </View>
       <Ionicons name="chevron-forward" size={18} color={t.ink2}/>
      </Pressable>)}
-     <Text style={{fontSize:12,fontWeight:"700",color:t.ink2,marginTop:14}}>CONVERSACIONES DE EJEMPLO</Text>
-     {threads.map(thread=><View key={thread.id} style={{flexDirection:"row",gap:12,padding:12,borderRadius:18,
-      backgroundColor:theme==="light"?t.surface:colors.card,borderWidth:1,borderColor:t.line}}>
-      <AccountAvatar accountId={thread.accountId} fallbackName={thread.name} size={44}/>
-      <View style={{flex:1,gap:6}}>
-       <Text style={{fontWeight:"800",fontSize:15,color:t.ink}}>{thread.name}</Text>
-       {thread.kind==="jobin_card"&&<Text style={s.tag}>JCARD</Text>}
-       {thread.kind==="history"&&<Text style={s.tag}>SOLICITUD DE HISTORIAL</Text>}
-       <Text style={s.muted}>{thread.text}</Text>
-       {thread.kind==="history"&&<Button title="Enviar" onPress={()=>router.navigate({pathname:"/profile",params:{view:"cv"}})}/>}
-       {thread.kind==="extension"&&(thread.status==="pending"?<View style={s.row}>
-        <Button title="Aceptar" onPress={()=>decide(thread.id,"accepted")}/>
-        <Button secondary title="Rechazar" onPress={()=>decide(thread.id,"rejected")}/>
-       </View>:<Text style={s.muted}>{thread.status==="accepted"?"Aceptada":"Rechazada"} · {thread.months} meses</Text>)}
-      </View>
-     </View>)}
-     <Text style={{fontSize:12,color:t.ink2,marginTop:6}}>Los mensajes de ejemplo no son conversaciones reales.</Text>
-    </View>:<View style={{gap:12}}>
-     <Text accessibilityRole="header" style={{fontSize:17,fontWeight:"800",color:t.ink}}>Mensajes de JShop</Text>
-     <View accessibilityRole="tablist" style={{flexDirection:"row",gap:7}}>
+    </View>:assistVisible&&assistFiltered&&previewChannel?<JAssistInboxPreview key={previewChannel+":"+assistPending} enabled={previewChannel} filter={commercialFilter} initialPending={assistPending==="1"}/>:commercialFilter==="services"?<QuoteRequestsWorkspace context="inbox"/>:<View style={{gap:12}}>
+     <Text accessibilityRole="header" style={{fontSize:typography.type.sectionTitle,fontWeight:"600",color:t.ink}}>{commercialFilter==="all"?"Conversaciones comerciales":"Mensajes de JShop"}</Text>
+     {commercialFilter==="jshop"&&<><View accessibilityRole="tablist" style={{flexDirection:"row",gap:7}}>
       {(["Todo","Compras","Ventas"] as const).map(filter=><Pressable key={filter} accessibilityRole="tab"
        accessibilityLabel={"Filtrar "+filter} accessibilityState={{selected:shopFilter===filter}}
        onPress={()=>setShopFilter(filter)}
-       style={({pressed})=>({flex:1,minHeight:42,alignItems:"center",justifyContent:"center",borderRadius:16,
+       style={({pressed})=>({flex:1,minHeight:48,alignItems:"center",justifyContent:"center",borderRadius:16,
         borderWidth:1,borderColor:shopFilter===filter?t.yellow:t.line,
         backgroundColor:shopFilter===filter?t.cream:t.surface,opacity:pressed?0.75:1})}>
        <Text style={{color:t.ink,fontSize:13,fontWeight:shopFilter===filter?"800":"500"}}>{filter}</Text>
@@ -184,15 +174,15 @@ export default function Messages(){
      </View>
      <Pressable accessibilityRole="button" accessibilityState={{selected:shopFilter==="Spam"}}
       onPress={()=>setShopFilter(shopFilter==="Spam"?"Todo":"Spam")}
-      style={({pressed})=>({alignSelf:"flex-start",minHeight:39,paddingHorizontal:12,gap:7,flexDirection:"row",alignItems:"center",borderRadius:14,
+      style={({pressed})=>({alignSelf:"flex-start",minHeight:48,paddingHorizontal:12,gap:7,flexDirection:"row",alignItems:"center",borderRadius:14,
        backgroundColor:shopFilter==="Spam"?t.cream:pressed?t.cream:t.surface,borderWidth:1,borderColor:shopFilter==="Spam"?t.yellow:t.line})}>
       <Ionicons name="shield-outline" size={18} color={t.ink}/>
       <Text style={{fontSize:12,fontWeight:"700",color:t.ink}}>Spam de JShop</Text>
       {shopSpamIds.size>0&&<Text style={{color:t.ink2,fontSize:12}}>{shopSpamIds.size}</Text>}
-     </Pressable>
+     </Pressable></>}
      {!loading&&visibleShopThreads.length===0&&<View style={{borderRadius:18,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,padding:20,gap:8,alignItems:"center"}}>
       <Ionicons name="chatbubbles-outline" size={31} color={t.ink2}/>
-      <Text style={{color:t.ink,fontWeight:"800",fontSize:15}}>No hay conversaciones de {shopFilter==="Todo"?"JShop":shopFilter==="Spam"?"spam":shopFilter.toLowerCase()}</Text>
+      <Text style={{color:t.ink,fontWeight:"800",fontSize:15}}>{commercialFilter==="all"?"No hay conversaciones comerciales":`No hay conversaciones de ${shopFilter==="Todo"?"JShop":shopFilter==="Spam"?"spam":shopFilter.toLowerCase()}`}</Text>
       <Text style={{color:t.ink2,textAlign:"center",lineHeight:20,fontSize:13}}>Al contactar a un vendedor o recibir preguntas sobre tus anuncios, verás aquí los mensajes vinculados a cada artículo.</Text>
      </View>}
      {visibleShopThreads.map(thread=><Pressable key={thread.id} accessibilityRole="button"
@@ -217,7 +207,7 @@ export default function Messages(){
         <Text numberOfLines={1} style={{fontWeight:"800",fontSize:13,color:t.ink}}>{jshopConversationPrice(thread)}</Text>
        </View>
        <View style={{borderRadius:12,backgroundColor:t.cream,paddingHorizontal:9,paddingVertical:6}}>
-        <Text style={{fontSize:11,fontWeight:"700",color:t.ink}}>{thread.side}</Text>
+        <Text style={{fontSize:11,fontWeight:"600",color:t.ink}}>{commercialFilter==="all"?"JShop · ":""}{thread.side}</Text>
        </View>
       </View>
      </Pressable>)}

@@ -39,7 +39,16 @@ function associatedData(ref:PrivateFileRef){
  // Canonical order, binds ciphertext to account, record, category and size.
  return JSON.stringify(["jobeen.private.file",ref.version,ref.owner,ref.id,ref.kind,ref.size]);
 }
-const failure=()=>Error("No se pudo completar la operación del archivo privado.");
+// Fixed diagnostic codes only; no underlying provider details.
+export type PrivateFileStage="PF-01"|"PF-02"|"PF-03"|"PF-04"|"PF-05"|"PF-06";
+export class PrivateFileOperationError extends Error {
+ readonly stage:PrivateFileStage;
+ constructor(stage:PrivateFileStage){
+  super("No se pudo completar la operación del archivo privado.");
+  this.name="PrivateFileOperationError";
+  this.stage=stage;
+ }
+}
 export function createPrivateFileVault(crypto:PrivateFileCrypto,files:PrivateCiphertextFiles,verify:(scope:MessageScope)=>Promise<unknown>){
  return {
   async save(scope:MessageScope,kind:PrivateFileKind,bytes:Uint8Array):Promise<PrivateFileRef>{
@@ -48,20 +57,27 @@ export function createPrivateFileVault(crypto:PrivateFileCrypto,files:PrivateCip
     throw Error("Archivo privado no admitido.");
    // Snapshot caller bytes before any await. Never erase the caller's original.
    const plain=new Uint8Array(bytes);
+   let stage:PrivateFileStage="PF-01";
    try{
     await verify(scope);
+    stage="PF-02";
     const id=await crypto.randomId();
     const ref:PrivateFileRef={version:1,owner:scope.owner,id,kind,size:plain.byteLength};
     validate(scope,ref);
+    stage="PF-01";
     await verify(scope);
+    stage="PF-03";
     const sealed=await crypto.seal(scope.owner,plain,associatedData(ref));
     if(!(sealed instanceof Uint8Array)||sealed.byteLength<=plain.byteLength||
       sealed.byteLength>plain.byteLength+1024)throw Error("Invalid sealed data");
+    stage="PF-01";
     await verify(scope);
+    stage="PF-04";
     await files.create({owner:scope.owner,id},sealed);
+    stage="PF-01";
     await verify(scope);
     return ref;
-   }catch{throw failure();}
+   }catch{throw new PrivateFileOperationError(stage);}
    finally{plain.fill(0);}
   },
   async read(scope:MessageScope,ref:PrivateFileRef):Promise<Uint8Array>{
@@ -69,18 +85,23 @@ export function createPrivateFileVault(crypto:PrivateFileCrypto,files:PrivateCip
    const target={...ref};
    validate(scope,target);
    let plain:Uint8Array|undefined,delivered=false;
+   let stage:PrivateFileStage="PF-01";
    try{
     await verify(scope);
+    stage="PF-05";
     const sealed=await files.read({owner:target.owner,id:target.id},target.size+1024);
     if(!(sealed instanceof Uint8Array)||sealed.byteLength<=target.size||sealed.byteLength>target.size+1024)
      throw Error("Invalid ciphertext length");
+    stage="PF-01";
     await verify(scope);
+    stage="PF-06";
     plain=await crypto.open(scope.owner,sealed,associatedData(target));
     if(!(plain instanceof Uint8Array)||plain.byteLength!==target.size)throw Error("Invalid plaintext length");
+    stage="PF-01";
     await verify(scope);
     delivered=true;
     return plain;
-   }catch{throw failure();}
+   }catch{throw new PrivateFileOperationError(stage);}
    finally{if(!delivered)plain?.fill(0);}
   }
  };

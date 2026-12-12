@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {CATEGORY_TEMPLATES,knownCategory,suggestedTemplates,catalogName,canDeleteModule,reorderModules,publishedPreview,type CatalogModule,type CatalogEntry} from "../src/lib/adaptive-catalog.ts";
+const codes="business agriculture arts automotive aviation beauty climate commerce construction sports design education railway hospitality hotels industry engineering logistics maintenance heavy_equipment maritime fashion motorcycles refrigeration health animals security legal technology transport".split(" ");
+test("All 30 official categories share templates, deduplicated across multiple professions",()=>{
+ assert.equal(Object.keys(CATEGORY_TEMPLATES).length,30);
+ assert.deepEqual(Object.keys(CATEGORY_TEMPLATES).sort(),codes.sort());
+ assert.equal(suggestedTemplates(["climate","refrigeration"]).length,suggestedTemplates(["climate"]).length);
+ assert.equal(suggestedTemplates(["security","__proto__","unknown"]).length,0);
+ assert.equal(knownCategory("__proto__"),false);
+ assert.ok(!suggestedTemplates(["legal","arts"]).some(t=>t.key==="materials"));
+ assert.ok(suggestedTemplates(["legal","arts"]).some(t=>t.key==="rights"));
+ assert.equal(catalogName("  Mi módulo  "),"Mi módulo");
+ assert.equal(catalogName(" "),null);
+});
+const entry:CatalogEntry={id:2,name:"Servicio",values:{description:"Descripción",price:"100",internal:"SECRETO",conditions:"INTERNO"},mode:"fixed",currency:"USD",visibility:"public",humanReview:true};
+const module:CatalogModule={id:1,name:"Servicios",fields:["description","price","internal","conditions"],entries:[entry],archived:false};
+test("Public projection never exposes internal fields, respects hidden fields and approval",()=>{
+ const preview=publishedPreview(module);
+ assert.equal(preview[0].price,"Pendiente de aprobación o consulta");
+ assert.doesNotMatch(JSON.stringify(preview),/SECRETO|INTERNO/);
+ assert.equal(publishedPreview({...module,entries:[{...entry,humanReview:false,showPublicPrice:true}]})[0].price,"USD 100");
+ assert.equal(publishedPreview({...module,entries:[{...entry,humanReview:false,showQuotePrice:true}]})[0].price,"Pendiente de aprobación o consulta");
+ assert.equal(publishedPreview({...module,entries:[{...entry,humanReview:true,showPublicPrice:true}]})[0].price,"Pendiente de aprobación o consulta");
+ assert.equal(publishedPreview({...module,fields:[]})[0].description,"");
+ assert.equal(publishedPreview({...module,archived:true}).length,0);
+ assert.equal(publishedPreview({...module,entries:[{...entry,visibility:"private"}]}).length,0);
+ assert.equal(canDeleteModule(module),false);
+ assert.equal(canDeleteModule({...module,entries:[]}),true);
+ const list=[module,{...module,id:3}];
+ assert.deepEqual(reorderModules(list,3,-1).map(m=>m.id),[3,1]);
+ assert.equal(reorderModules(list,1,-1),list);
+});
+test("One scoped catalog preview, single expanded module, no real publication",()=>{
+ const panel=readFileSync("src/app/panel-module.tsx","utf8"),src=readFileSync("src/components/AdaptiveCatalog.tsx","utf8");
+ assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('item.id==="quotes"?<QuoteWorkspace'));
+ assert.match(panel,/selected.id==="catalog"\|\|selected.id==="published"\?<AdaptiveCatalog/);
+ assert.match(src,/return focused\?<CatalogLoader/);
+ assert.match(src,/resource.scope\?\.owner!==scope.owner\|\|resource.scope.session!==scope.session/);
+ assert.match(src,/expanded===module.id&&<View/);
+ assert.match(src,/setExpanded\(old=>old===module.id\?null:module.id\)/);
+ assert.match(src,/canDeleteModule\(target\)/);
+ assert.match(src,/JobeenActionDialog/);
+ assert.doesNotMatch(src,/requireSupabase|AsyncStorage|\.insert\(|\.upsert\(|fetch\(/);
+});

@@ -1,96 +1,118 @@
-import {useRef,useState} from "react";
-import {Modal,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
+import {useCallback,useEffect,useRef} from "react";
+import {router} from "expo-router";
+import {Animated,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from "react-native";
+import {useIsFocused} from "@react-navigation/native";
+import {useReducedMotion} from "react-native-reanimated";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {FEED_TABS,type FeedTab} from "../lib/feed";
-import {WORK_FILTERS,type WorkFilter} from "./WorkCategoryFilters";
-import {TopNavigationFade} from "./TopNavigationFade";
+import {videoFormatOrder,type VideoSection} from "../lib/video-section-preference";
 import {JobeenFlashIcon} from "./JobeenFlashIcon";
-import {IconButton} from "./social-ui";
 import {useTheme} from "../state/ThemeProvider";
-import {JOBEEN_CONTROL} from "../theme/control-metrics";
-import {JOBEEN_TYPE,JOBEEN_LINE_HEIGHT} from "../theme/typography";
-import {jobeenModalTokens} from "../theme/modals";
-import {jobeenTokens} from "../theme/jobeen";
+import {useVideoSectionNavigation} from "../state/VideoSectionNavigation";
+import {VIDEO_NAVIGATION,videoNavigationGeometry,videoCatalogGeometry,VIDEO_FORMAT_BUBBLE} from "../theme/video-navigation";
 import {Ionicons} from "@expo/vector-icons";
+import {opacity} from "../theme/color";
 
-/** One shared, single-line top bar for Flashes and Lives. The selected tab owns the category menu. */
-export function FeedTopBar({tab,onTab,onLeading,leading,onSearch,category,onCategory}:{
- tab:FeedTab;onTab:(tab:FeedTab)=>void;onLeading:()=>void;leading:"live"|"videos";
- onSearch:()=>void;category:WorkFilter;onCategory:(category:WorkFilter)=>void;
-}){
- const {theme,colors}=useTheme();
- const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);
- const insets=useSafeAreaInsets();
- const {width,height}=useWindowDimensions();
- const [opened,setOpened]=useState(false);
- const [anchor,setAnchor]=useState({top:insets.top+56,left:12});
- const activeRef=useRef<View>(null);
- const menuWidth=Math.max(0,Math.min(236,width-insets.left-insets.right-24));
- const menuTop=Math.max(insets.top+4,Math.min(anchor.top,height-insets.bottom-56));
- const menuLeft=Math.max(insets.left+12,Math.min(anchor.left,width-insets.right-menuWidth-12));
- const labelSize=width<350?12:13;
- const textColor=colors.navIcon;
- function openMenu(){
-  if(opened){setOpened(false);return;}
-  activeRef.current?.measureInWindow((x,y,w,h)=>{
-   setAnchor({top:Math.max(insets.top+4,Math.min(y+h+6,height-insets.bottom-248)),
-    left:Math.max(12,Math.min(x+w/2-menuWidth/2,width-menuWidth-12))});
-   setOpened(true);
-  });
+type FeedProps={section:"streams"|"videos";tab:FeedTab;onTab:(tab:FeedTab)=>void;onSearch:()=>void;headerOffset?:Animated.AnimatedInterpolation<number>;headerHidden?:boolean;onRevealHeader?:()=>void;onReturnHome?:()=>void};
+type AcademyTab="explore"|"courses";
+type AcademyProps={section:"academy";tab:AcademyTab;onTab:(tab:AcademyTab)=>void;onSearch:()=>void};
+type Props=FeedProps|AcademyProps;
+const labels={streams:"Abrir En vivo",videos:"Abrir Flashes",academy:"Abrir JAcademy"} as const;
+export function useVideoHeaderLayout(){
+ const {width,fontScale}=useWindowDimensions(),insets=useSafeAreaInsets();
+ return videoNavigationGeometry(width,fontScale,insets.left,insets.right);
+}
+
+/** Catalogues keep identical geometry with the selector open or closed. */
+export function useVideoCatalogLayout(){
+ const {width,fontScale}=useWindowDimensions(),insets=useSafeAreaInsets();
+ const g=videoCatalogGeometry(width,fontScale,insets.left,insets.right);
+ return {scrollStyle:{marginTop:insets.top+g.top,marginLeft:g.left,marginRight:g.right},padding:g.padding,gap:g.gap};
+}
+/** Observe outside touches without taking the responder away from the intended target.
+ * The header and the page content are siblings, so bubble taps do not dismiss themselves. */
+export function useVideoFormatDismiss(){
+ const {closeFormats,formatMenuSection}=useVideoSectionNavigation();
+ const dismiss=useCallback(()=>{if(formatMenuSection!==null)closeFormats();},[formatMenuSection,closeFormats]);
+ const observe=useCallback(()=>{dismiss();return false;},[dismiss]);
+ return {onStartShouldSetResponderCapture:observe,onTouchStart:dismiss,onScrollBeginDrag:dismiss};
+}
+
+/** One format switcher for all three destinations. Only Flashes moves its horizontal header. */
+export function FeedTopBar(props:Props){
+ const {colors}=useTheme();
+ const insets=useSafeAreaInsets(),g=useVideoHeaderLayout(),focused=useIsFocused(),reduceMotion=useReducedMotion();
+ const {formatMenuSection,toggleFormatMenu,closeFormats}=useVideoSectionNavigation();
+ const dismiss=useVideoFormatDismiss();
+ const expansion=useRef(new Animated.Value(0)).current;
+ const scroll=useRef<ScrollView>(null);
+ const immersive=props.section==="videos";
+ const expanded=focused&&formatMenuSection===props.section;
+ const hidden=immersive&&!!props.headerHidden;
+ const offset=immersive?props.headerOffset:undefined;
+ const move=offset&&!reduceMotion?offset.interpolate({inputRange:[0,g.rowHeight],outputRange:[0,-g.rowHeight],extrapolate:"clamp"}):(hidden?-g.rowHeight:0);
+ const textColor=immersive?colors.mediaText:colors.navIcon,muted=immersive?colors.mediaTabMuted:colors.muted;
+ const bubbleInk=colors.navIcon;
+ const {touch,margin,gap,icon}=VIDEO_NAVIGATION;
+ const shadow=immersive?{textShadowColor:colors.mediaShadow,textShadowRadius:2,textShadowOffset:{width:0,height:1}}:undefined;
+ 
+ useEffect(()=>{
+  const motion=Animated.timing(expansion,{toValue:expanded?1:0,duration:reduceMotion?0:VIDEO_FORMAT_BUBBLE.duration,useNativeDriver:false});
+  motion.start();return()=>motion.stop();
+ },[expansion,expanded,reduceMotion]);
+ const tabs=props.section==="academy"?
+  ([{id:"explore",label:"Explorar",select:()=>props.onTab("explore")},{id:"courses",label:"Mis cursos",select:()=>props.onTab("courses")}]):
+  FEED_TABS.map(item=>({id:item,label:item==="Following"?"Siguiendo":item,select:()=>props.onTab(item)}));
+ const destinations=videoFormatOrder(props.section);
+ function choose(section:VideoSection){
+  if(section===props.section){
+   if(immersive)props.onRevealHeader?.();
+   toggleFormatMenu(section);
+   return;
+  }
+  closeFormats();
+  if(section==="academy")router.navigate("/(tabs)/academy");
+  else if(section==="streams")router.navigate("/(tabs)/streams");
+  else router.navigate({pathname:"/(tabs)/videos",params:{post:""}});
  }
- return <View style={{height:56,justifyContent:"center",backgroundColor:colors.transparent}}>
-  <TopNavigationFade/>
-  <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:4,gap:5}}>
-   <Pressable accessibilityRole="button" accessibilityLabel={leading==="live"?"Abrir Lives":"Volver a Flashes"} onPress={onLeading}
-    style={({pressed})=>({width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,flexShrink:0,alignItems:"center",justifyContent:"center",
-      backgroundColor:theme==="light"?jt.bar:jt.surface,borderRadius:13,borderWidth:1,borderColor:jt.line,
-      shadowColor:jt.ink,shadowOpacity:0.11,shadowOffset:{width:0,height:3},shadowRadius:5,elevation:3,
-      opacity:pressed?0.73:1})}>
-    {leading==="live"?<View style={{alignItems:"center",justifyContent:"center",gap:0}}>
-      <Ionicons name="radio-outline" size={19} color={textColor}/>
-      <Text numberOfLines={1} style={{fontSize:9,fontWeight:"800",color:textColor,lineHeight:12}}>LIVE</Text>
-    </View>:<JobeenFlashIcon size={27}/>}
-   </Pressable>
-   <View style={{flex:1,flexDirection:"row",alignItems:"center",justifyContent:"space-around",minWidth:0}}>
-    {FEED_TABS.map(item=>{
-     const selected=tab===item;
-     return <Pressable key={item} ref={selected?activeRef:undefined} accessibilityRole="tab"
-      accessibilityLabel={selected?item+", filtrar "+category:item} accessibilityState={{selected,expanded:selected&&opened}}
-      onPress={()=>{if(selected)openMenu();else{setOpened(false);onTab(item);}}}
-      style={({pressed})=>({height:JOBEEN_CONTROL.touchTarget,minWidth:0,flexShrink:1,justifyContent:"center",alignItems:"center",
-       paddingHorizontal:width<350?2:5,borderRadius:11,backgroundColor:selected?(theme==="light"?jt.cream:colors.line):colors.transparent,
-       borderBottomWidth:selected?2:0,borderBottomColor:theme==="light"?jt.yellow:textColor,opacity:pressed?0.75:1})}>
-      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:selected?1:0,flexShrink:1}}>
-       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-        style={{fontSize:labelSize,fontWeight:selected?"800":"500",color:selected?textColor:colors.muted,flexShrink:1}}>
-        {item==="Following"?"Siguiendo":item}
-       </Text>
-       {selected&&<Ionicons name={opened?"chevron-up":"chevron-down"} size={11} color={textColor}/>}
-      </View>
-     </Pressable>;
-    })}
-   </View>
-   <IconButton icon="search-outline" label="Buscar" size={25} onPress={onSearch}/>
+ return <View pointerEvents="box-none" style={{position:"absolute",top:insets.top+margin,left:insets.left,right:insets.right,height:g.railHeight+touch,zIndex:20}}>
+  <View onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart} pointerEvents={hidden?"none":"box-none"} accessibilityElementsHidden={hidden} importantForAccessibility={hidden?"no-hide-descendants":"auto"} style={{height:g.rowHeight,overflow:"hidden"}}>
+   <Animated.View pointerEvents="box-none" style={{height:g.rowHeight,flexDirection:"row",alignItems:"center",paddingHorizontal:margin,gap,backgroundColor:immersive?colors.transparent:colors.paper,transform:[{translateY:move}]}}>
+    <View pointerEvents="none" style={{width:touch,height:touch}}/>
+    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} onScrollBeginDrag={dismiss.onScrollBeginDrag} style={{flex:1,minWidth:0}} contentContainerStyle={{flexGrow:1,flexDirection:"row",alignItems:"center",justifyContent:"space-around"}}>
+     {tabs.map(item=>{
+      const selected=props.tab===item.id;
+      return <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{selected}}
+       onLayout={selected?e=>{const {x,width:w}=e.nativeEvent.layout;scroll.current?.scrollTo({x:Math.max(0,x+w/2-g.selectorWidth/2),animated:false});}:undefined}
+       onPress={()=>{closeFormats();item.select();}} style={({pressed})=>({height:g.rowHeight,minWidth:touch,flexShrink:0,justifyContent:"center",alignItems:"center",paddingHorizontal:4,opacity:pressed?0.75:1})}>
+       <Text numberOfLines={1} style={[{fontSize:g.fontSize,lineHeight:g.lineHeight,fontWeight:"600",color:selected?textColor:muted},shadow]}>{item.label}</Text>
+      </Pressable>;
+     })}
+    </ScrollView>
+    <Pressable accessibilityRole="button" accessibilityLabel="Buscar"
+     onPress={()=>{closeFormats();props.onSearch();}} style={({pressed})=>({width:touch,height:touch,alignItems:"center",justifyContent:"center",opacity:pressed?0.75:1})}>
+     <Ionicons name="search-outline" size={icon} color={textColor} style={shadow}/>
+    </Pressable>
+   </Animated.View>
   </View>
-  <Modal visible={opened} transparent animationType="fade" statusBarTranslucent onRequestClose={()=>setOpened(false)}>
-   <View style={{flex:1}}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Cerrar filtros" onPress={()=>setOpened(false)} style={{position:"absolute",top:0,bottom:0,left:0,right:0}}/>
-    <View accessibilityViewIsModal style={{position:"absolute",top:menuTop,left:menuLeft,width:menuWidth,maxHeight:Math.max(0,height-insets.bottom-8-menuTop),
-     backgroundColor:modal.surface,borderWidth:1,borderColor:modal.border,
-     borderRadius:modal.radius.popover,padding:6,shadowColor:jt.ink,shadowOpacity:0.16,shadowOffset:{width:0,height:5},
-     shadowRadius:12,elevation:8}}>
-     <ScrollView style={{flexShrink:1}} keyboardShouldPersistTaps="handled">
-     {WORK_FILTERS.map(filter=><Pressable key={filter} accessibilityRole="button" accessibilityState={{selected:category===filter}}
-      accessibilityLabel={"Filtrar "+tab+" por "+filter}
-      onPress={()=>{onCategory(filter);setOpened(false);}}
-      style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:12,paddingVertical:8,borderRadius:JOBEEN_CONTROL.buttonRadius,flexDirection:"row",alignItems:"center",
-       justifyContent:"space-between",backgroundColor:category===filter?jt.cream:pressed?jt.line:colors.transparent})}>
-      <Text style={{flex:1,fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body,fontWeight:category===filter?"700":"500",color:modal.text}}>{filter}</Text>
-      {category===filter&&<Ionicons name="checkmark" color={jt.ink} size={17}/>}
-     </Pressable>)}
-     </ScrollView>
-    </View>
-   </View>
-  </Modal>
+  {immersive&&props.onReturnHome&&<Pressable accessibilityRole="button" accessibilityLabel="Volver a Casa" onPress={()=>{closeFormats();props.onReturnHome?.();}} style={{position:"absolute",left:g.railWidth,top:g.rowHeight,width:touch,height:touch,justifyContent:"center",alignItems:"center"}}><Ionicons name="arrow-back" size={icon} color={textColor} style={shadow}/></Pressable>}
+  <Animated.View pointerEvents="box-none" style={{position:"absolute",left:margin,top:g.centers[0]-touch/2,width:touch,height:expansion.interpolate({inputRange:[0,1],outputRange:[VIDEO_FORMAT_BUBBLE.collapsedHeight,VIDEO_FORMAT_BUBBLE.expandedHeight]}),overflow:"hidden"}}>
+   {/* Paint the full animated layout with a native background, not a percentage-sized SVG.
+       The surface follows the parent height on every frame and never intercepts touches. */}
+   <View pointerEvents="none" accessible={false} testID="video-format-bubble" style={{
+    position:"absolute",left:VIDEO_FORMAT_BUBBLE.inset,right:VIDEO_FORMAT_BUBBLE.inset,
+    top:VIDEO_FORMAT_BUBBLE.inset,bottom:VIDEO_FORMAT_BUBBLE.inset,
+    borderRadius:VIDEO_FORMAT_BUBBLE.radius,backgroundColor:opacity(colors.paper,VIDEO_FORMAT_BUBBLE.opacity),
+    borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line
+   }}/>
+   {destinations.map((section,index)=>{
+    const selected=props.section===section,available=index===0||expanded;
+    return <Pressable key={section} pointerEvents={available?"auto":"none"} accessibilityElementsHidden={!available} importantForAccessibility={available?"auto":"no-hide-descendants"}
+     accessibilityRole="button" accessibilityLabel={selected?(expanded?"Recoger formatos":"Desplegar formatos: "+labels[section]):labels[section]} accessibilityState={{selected,expanded:selected?expanded:undefined}}
+     onPress={()=>choose(section)} style={({pressed})=>({position:"absolute",left:0,top:touch*index,width:touch,height:touch,alignItems:"center",justifyContent:"center",opacity:pressed?0.75:1})}>
+     {section==="videos"?<JobeenFlashIcon size={icon} color={bubbleInk} selected={selected} inverseColor={colors.paper}/>:<Ionicons name={section==="streams"?(selected?"radio":"radio-outline"):(selected?"school":"school-outline")} size={icon} color={bubbleInk}/>}
+    </Pressable>;
+   })}
+  </Animated.View>
  </View>;
 }

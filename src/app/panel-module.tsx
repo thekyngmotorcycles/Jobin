@@ -1,12 +1,28 @@
-import {Stack,router,useLocalSearchParams} from "expo-router";
+import {Redirect,Stack,router,useLocalSearchParams} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
-import {useState} from "react";
-import {Alert,Text,View} from "react-native";
+import {useCallback,useState} from "react";
+import {useIsFocused} from "@react-navigation/native";
+import {Alert,Platform,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
+import {SettingsMenuRow} from "../components/SettingsMenuRow";
+import {QuoteRequestsWorkspace} from "../components/QuoteRequestsWorkspace";
+import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
+import {SmartQuoteWorkspace} from "../components/SmartQuoteWorkspace";
+import {JAssistPanel} from "../components/JAssistPanel";
+import {JTeamWorkspace} from "../components/JTeamWorkspace";
+import {DesktopShell} from "../components/DesktopShell";
+import {DesktopPanelSidebar} from "../components/DesktopPanelSidebar";
+import {MoneyWorkspace} from "../components/MoneyWorkspace";
+import {isMoneyModule,moneyAccount} from "../lib/money-workspace";
+import {AdaptiveCatalog} from "../components/AdaptiveCatalog";
+import {QUOTE_MENU,quoteDestination,type QuoteDestinationId} from "../lib/quote-navigation";
+import {MediaEditorSurface} from "../components/MediaEditorSurface";
 import {loadWorkspace} from "../lib/professional-api";
-import {allowedPanelModule,panelPreview,PANEL_PERIODS,PANEL_PERIOD_LABELS,panelPostsInPeriod,panelPostTotals,type PanelPeriod} from "../lib/panel-workspace";
-import {captureMessageScope,assertMessageScope} from "../lib/message-session";
+import {loadMyMedia} from "../lib/safety-api";
+import {highlightSourceId,ownedEndedLive} from "../lib/highlight-source";
+import {panelAccess,allowedPanelModule,panelPreview,PANEL_PERIODS,PANEL_PERIOD_LABELS,panelPostsInPeriod,panelPostTotals,type PanelPeriod} from "../lib/panel-workspace";
+import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {loadAllProfilePosts,deleteHomePost,type FeedPost} from "../lib/social-content";
 import {useProfessionalData,useScopedProfessionalAction} from "../state/useProfessionalData";
 
@@ -72,24 +88,87 @@ function ContentManager({statistics,owner,session}:{statistics:boolean;owner:str
   {kind==="posts"?<PostManager statistics={false} owner={owner} session={session}/>:<MyWorkMedia key={kind} kind={kind} managementScope={{owner,session}}/>}
  </>;
 }
-export default function PanelModule(){
- const {module:id}=useLocalSearchParams<{module?:string}>();
+function HighlightsEditorEntry({sourceTitle}:{sourceTitle?:string}={}){
+ const {s}=useUi();const [open,setOpen]=useState(!!sourceTitle);
+ return <View style={{gap:16}}>
+  <View style={s.panel}>
+   <Text accessibilityRole="header" style={s.h3}>{sourceTitle??"Highlights"}</Text>
+   {!!sourceTitle&&<Text style={s.tag}>Finalizada</Text>}
+   <Text style={s.muted}>En preparación. Los candidatos privados estarán disponibles al integrar la generación de clips.</Text>
+   <Button secondary title={open?"Cerrar editor":"Ver editor de Highlights"} onPress={()=>setOpen(value=>!value)}/>
+  </View>
+  {open&&<MediaEditorSurface mode="highlight"/>}
+  <Text style={s.muted}>Clips de hasta tres minutos. Los candidatos automáticos no guardados caducarán a los siete días. No se archivarán Lives completos.</Text>
+ </View>;
+}
+function LiveHighlightsSource({live,scope}:{live:unknown;scope:MessageScope}){
+ const focused=useIsFocused();
+ if(!focused)return null;
+ if(!highlightSourceId(live))return <PageState kind="info" message="Esta transmisión no está disponible." />;
+ return <VerifiedLiveHighlights key={scope.owner+":"+scope.session+":"+live} live={live} scope={scope}/>;
+}
+function VerifiedLiveHighlights({live,scope}:{live:string;scope:MessageScope}){
+ const {owner,session}=scope;
+ const loader=useCallback(async()=>{
+  const expected={owner,session};
+  const rows=await loadMyMedia(expected);
+  await assertMessageScope(expected);
+  return ownedEndedLive(rows,live,owner);
+ },[owner,session,live]);
+ const resource=useProfessionalData(loader,false,true);
+ if(resource.loading)return <PageState kind="loading" message="Comprobando transmisión…"/>;
+ if(resource.error)return <PageState kind="error" message={resource.error} actionLabel="Reintentar" onAction={resource.reload}/>;
+ if(resource.scope?.owner!==owner||resource.scope?.session!==session||!resource.data)return <PageState kind="info" message="Esta transmisión no está disponible." actionLabel="Volver a Highlights" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"highlights"}})}/>;
+ return <HighlightsEditorEntry sourceTitle={resource.data.title}/>;
+}
+function QuoteWorkspace({destination,professionCodes,scope}:{destination:unknown;professionCodes:readonly string[];scope:MessageScope}){
  const {s,colors}=useUi();
- const workspace=useProfessionalData(loadWorkspace,false,true);
+ const selected=quoteDestination(destination);
+ function open(id:QuoteDestinationId){
+  router.push({pathname:"/panel-module",params:{module:"quotes",quote:id}});
+ }
+ if(destination!==undefined){
+  if(!selected)return <><Stack.Screen options={{title:"Presupuestos"}}/><PageState kind="info" message="Esta sección no está disponible." actionLabel="Volver a Presupuestos" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"quotes"}})}/></>;
+  return <>
+   <Stack.Screen options={{title:selected.title}}/>
+   {selected.id==="requests"?<QuoteRequestsWorkspace context="panel"/>:selected.id==="new"?<ManualQuoteEditor/>:selected.id==="ai"?<SmartQuoteWorkspace/>:selected.id==="catalog"||selected.id==="published"?<AdaptiveCatalog scope={scope} professionCodes={professionCodes} initialTab={selected.id==="published"?"published":"catalog"}/>:<View style={s.panel}>
+    <Ionicons name={selected.icon} size={26} color={colors.muted} style={{alignSelf:"center"}}/>
+    <PageState kind="info" title="En preparación" message={selected.description}/>
+   </View>}
+  </>;
+ }
+ return <>
+  <View style={s.panel}>
+   <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
+    <Ionicons name="lock-closed-outline" size={20} color={colors.muted}/>
+    <Text style={[s.muted,{flex:1}]}>Espacio privado de gestión de servicios y presupuestos.</Text>
+   </View>
+   {QUOTE_MENU.filter(entry=>entry.id!=="new").map(entry=><SettingsMenuRow key={entry.id} title={entry.title} icon={entry.icon} onPress={()=>open(entry.id)}/>)}
+  </View>
+  <Button title="Nuevo presupuesto" onPress={()=>open("new")}/>
+  <Text style={s.muted}>Herramientas en preparación. Todavía no se crean ni envían presupuestos.</Text>
+ </>;
+}
+export default function PanelModule(){
+ const {module:id,live,quote}=useLocalSearchParams<{module?:string;live?:string;quote?:string}>();
+ const {s,colors}=useUi();
+  const workspace=useProfessionalData(loadWorkspace,false,true);
+ const access=panelAccess(workspace.data,workspace.scope);
  const item=allowedPanelModule(workspace.data,workspace.scope,id);
  if(workspace.loading&&!item)return <PageFrame kind="management"><PageState kind="loading"/></PageFrame>;
  if(workspace.error)return <PageFrame kind="management"><PageState kind="error" message={workspace.error} actionLabel="Reintentar" onAction={workspace.reload}/></PageFrame>;
  if(!item||!workspace.scope)return <PageFrame kind="management"><PageState kind="info" message="Esta herramienta no está disponible para tu cuenta."/></PageFrame>;
  const scope=workspace.scope;
- return <PageFrame kind="management">
+ if(item.id==="courses")return <Redirect href={{pathname:"/(tabs)/academy",params:{view:"courses"}}}/>;
+ const content=<PageFrame kind="management">
   <Stack.Screen options={{title:item.title}}/>
-  {item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:!item.ready?<View style={s.panel}>
+  {item.id==="quotes"?<QuoteWorkspace key={scope.owner+":"+scope.session} destination={quote} professionCodes={workspace.data?.professions.map(p=>p.profession_code)??[]} scope={scope}/>:item.id==="team"?<JTeamWorkspace key={scope.owner+":"+scope.session} scope={scope} companyName={workspace.data?.card.name??"Empresa"}/>:item.id==="assistant"?<JAssistPanel key={scope.owner+":"+scope.session}/>:isMoneyModule(item.id)?<MoneyWorkspace key={scope.owner+":"+scope.session+":"+item.id} module={item.id} account={moneyAccount(workspace.data,scope)} onNavigate={module=>router.push({pathname:"/panel-module",params:{module}})}/>:item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
    <Text style={s.muted}>En preparación</Text>
-   {item.id==="highlights"&&<Text style={s.text}>Los candidatos serán privados, editables y se podrán publicar como Flash. Los borradores automáticos no guardados caducarán a los 7 días. No se archivarán Lives completos.</Text>}
    {panelPreview[item.id]?.map(label=><View key={label} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}>
     <Ionicons name="lock-closed-outline" color={colors.muted} size={18}/>
     <Text style={[s.text,{flex:1,color:colors.muted}]}>{label}</Text>
    </View>)}
   </View>:<PageState kind="info" message="Abre esta herramienta desde el Panel."/>}
  </PageFrame>;
+ return Platform.OS!=="web"||!access?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access} active={item.id}/>}>{content}</DesktopShell>;
 }

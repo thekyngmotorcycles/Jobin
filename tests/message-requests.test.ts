@@ -13,11 +13,13 @@ test("Unknown professionals must create one initial message request before direc
  assert.ok(api.includes('from("jobeen_message_requests"'));
  assert.ok(api.includes("Ya enviaste una solicitud"));
 });
-test("Inbox preserves JShop separation, personal Chats and request/Spam entries",()=>{
+test("Inbox preserves JShop separation, personal messages and request/Spam entries",()=>{
  const inbox=read("src/app/(tabs)/inbox.tsx");
  const requestPage=read("src/app/message-requests.tsx");
- assert.ok(inbox.includes('label:"Chats"'));
+ assert.ok(inbox.includes('label:"Personal"'));
+ assert.ok(inbox.includes('label:"Comercial"'));
  assert.ok(inbox.includes('label:"JShop"'));
+ assert.ok(inbox.includes('label:"Servicios"'));
  assert.ok(inbox.includes(">Solicitudes de mensajes</Text>"));
  assert.ok(inbox.includes('router.push("/message-requests")'));
  assert.ok(inbox.includes('Spam de JShop'));

@@ -1,28 +1,32 @@
+import Animated from "react-native-reanimated";
+import {useProfileSectionNavigation} from "../../state/useProfileSectionNavigation";
 import {consumePersonalPhotoChange} from "../../lib/personal-jcard-photo";
 import {jobeenModalTokens} from "../../theme/modals";
-import {JOBEEN_TYPE,JOBEEN_LINE_HEIGHT} from "../../theme/typography";
-import {JOBEEN_CONTROL} from "../../theme/control-metrics";
+import {ProfileTypographyScope,useRoyalHiveTypography} from "../../theme/ProfileTypographyScope";
+import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../../theme/control-metrics";
 import {jobeenTokens} from "../../theme/jobeen";
 import {useTheme} from "../../state/ThemeProvider";
-import {cvRequests,respondCV,revokeCV,type CVRequest} from "../../lib/cv-access";
+import {cvRequests,respondCV,revokeCV,identifyCVRequesters,cvStatusLabel,type IdentifiedCVRequest} from "../../lib/cv-access";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../../lib/message-session";
 import {identityVerified} from "../../lib/identity-status";
 import {pickBusinessGalleryPhoto,uploadBusinessPhoto} from "../../lib/business-media";
 import {assertAccountOwner} from "../../lib/account-scope";
-import {EMPTY_BUSINESS_CARD,readScopedBusinessCard,writeScopedBusinessCard,clearBusinessCardMemory} from "../../lib/business-card-cache";
+import {EMPTY_BUSINESS_CARD,readScopedBusinessCard,writeScopedBusinessCard,clearBusinessCardMemory,refreshScopedBusinessCard} from "../../lib/business-card-cache";
 import { employmentMonths,experienceLabel } from "../../lib/employment";
 import { loadCloudHistory,readCloudBusiness,writeCloudHistory,deleteCloudHistory,writeCloudBusiness,readBusinessRating } from "../../lib/jcard-cloud";
 import { useTabClearance } from "../../theme/navigation";
-import {opacity} from "../../theme/color";
 import {useRef} from "react";
 import type {ProfileContactsHandle} from "../../components/ProfileFollowCounts";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,type ProfileSection,type ProfileAboutSide} from "../../components/ProfileSharedSections";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,ProfilePersonalAvailability,type ProfileAboutSide} from "../../components/ProfileSharedSections";
 import {SavedJCardsGallery} from "../../components/SavedJCardsGallery";
-import {useReducedMotion} from "react-native-reanimated";
+import {warmWallet} from "../../lib/saved-jcards";
+import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
+import {ProfessionalHistoryGrid} from "../../components/ProfessionalHistoryGrid";
 import {ProfileOwnedPosts} from "../../components/ProfileOwnedPosts";
 import {SettingsDrawerHeader} from "../../components/SettingsDrawerHeader";
+import {SettingsDrawerSurface,SettingsDrawerViewport,SettingsDrawerSection} from "../../components/SettingsDrawerSurface";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
-import {NotificationBell} from "../../components/NotificationBell";
+import {ProfileCreatorCard} from "../../components/ProfileCreatorCard";
 import { ProfessionalTrustMark } from "../../components/ProfessionalTrustMark";
 import {JCardLoadState,JCardOfflineNotice,isJCardConnectivityError} from "../../components/JCardConnectionState";
 import { loadCatalog,loadWorkspace } from "../../lib/professional-api";
@@ -30,72 +34,50 @@ import {loadMyMedia} from "../../lib/safety-api";
 import {hasActiveOwnLive} from "../../lib/live-preflight";
 import { ProfessionPicker } from "../../components/ProfessionPicker";
 import { useProfessionalData } from "../../state/useProfessionalData";
+import {useOwnProfilePresentation} from "../../state/useOwnProfilePresentation";
+import {readOwnHistoryMemory,rememberOwnHistory} from "../../lib/own-profile-memory";
 import { useCallback,useEffect,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
-import { Animated, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { SafeAreaView,useSafeAreaInsets } from "react-native-safe-area-context";
-import { NAVIGATION_ROW_HEIGHT } from "../../theme/navigation";
-import Svg,{Defs,LinearGradient,Rect,Stop} from "react-native-svg";
 import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { BottomSheet } from "../../components/social-ui";
+import { Avatar,BottomSheet } from "../../components/social-ui";
 
-import {JobeenCreateMenu} from "../../components/JobeenCreateMenu";
 import { JobinCard } from "../../components/JobinCard";
-import {JobeenShareSheet} from "../../components/JCardShareSheet";
+import {JobeenShareSheet,JCardShareSheet} from "../../components/JCardShareSheet";
 
 import type { BusinessCardData, JCardSeal } from "../../lib/jcard";
 import { Button, Notice, PageState, useUi } from "../../components/ui";
 import { canDeleteApprovedEmployment, canSendHistory } from "../../lib/rules";
 import { DEMO_PROFILE, DEMO_REQUESTING_COMPANIES, type EmploymentEntry } from "../../lib/me";
 
-type Mode=ProfileSection;
-
 function validPhoneLabel(value:string):boolean{
  const label=value.trim();if(!label)return true;
  if(/^[^\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]{1,4}$/u.test(label))return true;
  return /^(?:[\p{Regional_Indicator}]{2}|[\p{Extended_Pictographic}](?:\uFE0F|[\p{Emoji_Modifier}])?(?:\u200D[\p{Extended_Pictographic}](?:\uFE0F|[\p{Emoji_Modifier}])?)*)$/u.test(label);
 }
-export default function Profile() {
-  const { s, colors } = useUi();const insets=useSafeAreaInsets();const fadeHeight=NAVIGATION_ROW_HEIGHT+100;const fadeCenter=(fadeHeight-NAVIGATION_ROW_HEIGHT/2)/fadeHeight;const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
-  const [mode,setMode]=useState<Mode>("grid");
+export default function Profile(){return <ProfileTypographyScope><ProfileScreen/></ProfileTypographyScope>;}
+function ProfileScreen(){
+ const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
+  const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
+  const {top:statusInset}=useSafeAreaInsets();
+  const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,scrollY,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(true,statusInset);
   const [aboutSide,setAboutSide]=useState<ProfileAboutSide>(card==="business"?"business":"personal");
-  const profileScroll=useRef<ScrollView|null>(null);
-  const profileScrollY=useRef(new Animated.Value(0)).current;
-  const [tabOffset,setTabOffset]=useState(0);
-  const [tabsPinned,setTabsPinned]=useState(false);
-  // The JCard moves at half the section sheet's speed, as in a layered creator profile.
-  const heroParallax=Animated.multiply(profileScrollY,0.5);
-   // Clamp the pull-down overscroll to avoid a visible JCard recoil on release.
-   const smoothHeroParallax=heroParallax.interpolate({inputRange:[0,320],outputRange:[0,320],extrapolate:"clamp"});
-  const retreatStart=Math.max(1,tabOffset-NAVIGATION_ROW_HEIGHT);
-  const retreatEnd=Math.max(retreatStart+1,tabOffset);
-  const topHeaderOffset=profileScrollY.interpolate({
-    inputRange:[0,retreatStart,retreatEnd],
-    outputRange:[0,0,-NAVIGATION_ROW_HEIGHT],
-    extrapolate:"clamp"
-  });
-  const topHeaderOpacity=profileScrollY.interpolate({
-    inputRange:[0,retreatStart,retreatEnd],
-    outputRange:[1,1,0],
-    extrapolate:"clamp"
-  });
-  const reducedMotion=useReducedMotion();
-  const selectSection=(next:Mode)=>{
-    setMode(next);
-    if(tabOffset>0)profileScroll.current?.scrollTo({y:tabOffset,animated:!reducedMotion});
-  };
+  const [walletDragging,setWalletDragging]=useState(false);
+  const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[profileScroll]);
   const [verifiedIdentity,setVerifiedIdentity]=useState(false);
   const [profileToolsOpen,setProfileToolsOpen]=useState(false);
+  const [profileShareOwner,setProfileShareOwner]=useState<string|null>(null);
   const contactsMenuRef=useRef<ProfileContactsHandle>(null);
   const [contactsRequested,setContactsRequested]=useState<string|null>(null);
   const openProfileMenu=()=>setProfileToolsOpen(true);
   const closeProfileMenu=()=>setProfileToolsOpen(false);
   const {width:screenWidth,height:screenHeight}=useWindowDimensions();
-  useEffect(()=>{if(view==="cv"||view==="grid"||view==="videos")setMode(view);},[view]);
+  useEffect(()=>{if(view==="cv"||view==="grid"||view==="videos")setMode(view);},[view,setMode]);
   const [cvShareOpen,setCvShareOpen]=useState(false);
   const cvScope=useRef<MessageScope|null>(null),cvRevision=useRef(0);
-  const [incomingCV,setIncomingCV]=useState<CVRequest[]>([]);
+  const [incomingCV,setIncomingCV]=useState<IdentifiedCVRequest[]>([]);
   async function refreshCV(expected?:MessageScope){
    const generation=++cvRevision.current;
    cvScope.current=null;setIncomingCV([]);
@@ -103,7 +85,7 @@ export default function Profile() {
     if(!ownerId||!workspaceSession)return;
     const scope=await captureMessageScope(expected??{owner:ownerId,session:workspaceSession});
     if(scope.owner!==ownerId)throw Error("La sesión cambió.");
-    const rows=await cvRequests(scope);
+    const rows=await identifyCVRequesters(await cvRequests(scope),scope);
     await assertMessageScope(scope);
     if(cvRevision.current===generation){cvScope.current=scope;setIncomingCV(rows.filter(r=>r.owner_id===scope.owner));}
    }catch(e){if(cvRevision.current===generation)setNotice(e instanceof Error?e.message:"No se pudieron cargar solicitudes.");}
@@ -127,6 +109,7 @@ export default function Profile() {
   const [businessCategoryQuery,setBusinessCategoryQuery]=useState("");
   const [business,setBusiness]=useState<BusinessCardData>(EMPTY_BUSINESS_CARD);
   const [businessOwner,setBusinessOwner]=useState("");
+  const [businessSession,setBusinessSession]=useState("");
   const businessScope=useRef<MessageScope|null>(null),businessRevision=useRef(0);
   const [businessDraft,setBusinessDraft]=useState({name:"",opened:"",closed:"",services:"",category:"",email:"",emailSecondary:"",phone:"",phoneSecondary:"",phoneLabel:"",phoneSecondaryLabel:"",location:""});
   // Business records are loaded only for the authenticated owner below; never import an unscoped legacy card.
@@ -135,7 +118,7 @@ export default function Profile() {
   const [businessImageBusy,setBusinessImageBusy]=useState(false);
   async function replaceBusinessImage(slot:"banner"|"avatar"){
    const scope=businessScope.current;
-   if(!scope||scope.owner!==businessOwner||scope.owner!==workspace.data?.card.id||businessImageBusy)return;
+   if(!scope||scope.owner!==businessOwner||scope.session!==businessSession||scope.owner!==workspace.data?.card.id||businessImageBusy)return;
    if(slot==="avatar"){router.push({pathname:"/personal-avatar-editor",params:{target:"business"}});return;}
    setBusinessImageBusy(true);
    try{
@@ -177,6 +160,7 @@ export default function Profile() {
   const workspace = useProfessionalData(loadWorkspace,true);
   const ownerId=workspace.data?.card.id;
   const workspaceSession=workspace.scope?.session;
+  const presentation=useOwnProfilePresentation(workspace.scope);
   useEffect(()=>setAboutSide(card==="business"?"business":"personal"),[card,ownerId,workspaceSession]);
   const media=useProfessionalData(loadMyMedia,false,true,!!ownerId&&!!workspaceSession);
   const currentLive=hasActiveOwnLive({ownerId,workspaceScope:workspace.scope,mediaScope:media.scope,error:!!media.error||media.loading,media:media.data});
@@ -198,7 +182,7 @@ export default function Profile() {
    let active=true;const generation=++historyRevision.current;
    const valid=()=>active&&historyRevision.current===generation;
    historyScope.current=null;historyFormScope.current=null;
-   setHistoryState(previous=>needsHistoryDetails&&previous&&previous.owner===ownerId&&previous.session===workspaceSession&&!previous.contactsAvailable?previous:null);
+   setHistoryState(previous=>previous&&previous.owner===ownerId&&previous.session===workspaceSession?previous:null);
    setHistoryError(false);setAddOpen(false);setEditingId(null);
    setHistoryLoading(!!ownerId&&!!workspaceSession);
    if(!ownerId||!workspaceSession)return()=>{active=false;};
@@ -206,9 +190,14 @@ export default function Profile() {
    const timeout=setTimeout(()=>{if(valid()){active=false;setHistoryError(true);setHistoryLoading(false);}},20_000);
    void(async()=>{
     try{
-     const scope=await captureMessageScope({owner,session:workspaceSession});
+     const expected={owner,session:workspaceSession};
+     const cached=await readOwnHistoryMemory(owner,expected);
+     if(!valid())return;
+     if(cached)setHistoryState(previous=>previous?.owner===owner&&previous.session===workspaceSession?previous:{...expected,...cached});
+     const scope=await captureMessageScope(expected);
      if(!valid())return;
      const result=await loadCloudHistory(owner,scope,needsHistoryDetails);
+     await rememberOwnHistory(owner,scope,result);
      if(!valid())return;
      historyScope.current=scope;setHistoryState({...scope,...result});
     }catch{if(valid())setHistoryError(true);}
@@ -216,13 +205,14 @@ export default function Profile() {
    })();
    return()=>{active=false;clearTimeout(timeout);historyRevision.current++;historyScope.current=null;historyFormScope.current=null;};
   },[ownerId,workspaceSession,historyRetry,needsHistoryDetails]));
-  useEffect(()=>{setHistoryState(null);setAddOpen(false);setEditingId(null);setCvShareOpen(false);setBusinessOpen(false);setBusinessRating({rating:null,count:0});setEmployerLink(null);setVerifiedIdentity(false);setIncomingCV([]);},[ownerId]);
+  useEffect(()=>{setProfileShareOwner(null);setHistoryState(null);setAddOpen(false);setEditingId(null);setCvShareOpen(false);setBusinessOpen(false);setBusinessRating({rating:null,count:0});setEmployerLink(null);setVerifiedIdentity(false);setIncomingCV([]);},[ownerId,workspaceSession]);
 
  useFocusEffect(useCallback(()=>{
   const owner=workspace.data?.card.id,generation=++businessRevision.current;
   let active=true;
   const valid=()=>active&&businessRevision.current===generation;
-  businessScope.current=null;setBusinessOwner("");setBusiness(EMPTY_BUSINESS_CARD);
+  // Do not blank an already authorized owner/session while refreshing on focus.
+   businessScope.current=null;
   if(!owner||!workspaceSession)return()=>{active=false;};
   void(async()=>{
    let scope:MessageScope|null=null;
@@ -232,20 +222,18 @@ export default function Profile() {
     if(consumePersonalPhotoChange(scope))void workspace.reload();
     const cached=await readScopedBusinessCard(owner,scope);
     if(!valid())return;
-    if(cached){setBusiness(cached);setBusinessOwner(owner);}
-    const row=await readCloudBusiness(owner,scope);
+    if(cached){businessScope.current=scope;setBusiness(cached);setBusinessOwner(owner);setBusinessSession(scope.session);}
+    const current=await refreshScopedBusinessCard(owner,scope);
     await assertMessageScope(scope);
     if(!valid())return;
-    const current={...EMPTY_BUSINESS_CARD,...(row??{})};
-    clearBusinessCardMemory();
-    if(row)await writeScopedBusinessCard(owner,current,scope);
-    if(!valid())return;
-    businessScope.current=scope;setBusiness(current);setBusinessOwner(owner);
+    businessScope.current=scope;setBusiness(current);setBusinessOwner(owner);setBusinessSession(scope.session);
    }catch{
     if(!valid())return;
     const cached=scope?await readScopedBusinessCard(owner,scope).catch(()=>null):null;
     if(valid()){
-     businessScope.current=null;setBusiness(cached??EMPTY_BUSINESS_CARD);setBusinessOwner(cached?owner:"");
+     businessScope.current=null;
+     if(cached&&scope){setBusiness(cached);setBusinessOwner(owner);setBusinessSession(scope.session);}
+     // Existing data is shown only if its owner AND session still match.
      setNotice("No se pudo sincronizar la JCard de negocio. Verifica tu conexión.");
     }
    }
@@ -327,6 +315,7 @@ export default function Profile() {
      await change(owner,scope);
      if(!valid())return;
      const result=await loadCloudHistory(owner,scope);
+     await rememberOwnHistory(owner,scope,result);
      if(!valid())return;
      setHistoryState({...scope,...result});
      historyFormScope.current=null;historyEntryId.current=null;
@@ -361,127 +350,118 @@ export default function Profile() {
     return {code:profession.profession_code,name:profession.label,icon:(matchedSeal?.icon??catalog?.icon??"briefcase-outline") as JCardSeal["icon"],months:experienceKnown?employmentMonths(matchingHistory):undefined,verified:matchedSeal?.verified??false};
   });
 
+  const heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory;
+  // Fallback prefetch when Home was skipped; warmWallet coalesces same-session requests.
+  useFocusEffect(useCallback(()=>{
+   if(!heroReady||!ownerId||!workspaceSession||mode==="jcards")return;
+   const scope={owner:ownerId,session:workspaceSession};
+   const timer=setTimeout(()=>{void warmWallet(ownerId,scope).catch(()=>{});},WALLET_PRELOAD_DELAY_MS);
+   return()=>clearTimeout(timer);
+  },[heroReady,ownerId,workspaceSession,mode]));
+  const heroError=presentation.error||(historyError?"No se pudo cargar la experiencia. Reintenta.":"");
+  const retryHero=()=>{workspace.reload();presentation.reload();retryHistory();};
+  const menuSessionVisible=!!ownerId&&workspace.scope?.owner===ownerId;
+  const menuHasOrganization=!!workspace.data?.organization,menuHasReviewer=!!workspace.data?.reviewer;
+  const menuHasManagement=menuHasOrganization||menuHasReviewer;
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={[s.screen,{backgroundColor:jt.bg}]}>
-      <Animated.View pointerEvents={tabsPinned?"none":"box-none"} style={{ position:"absolute",top:insets.top,left:0,right:0,zIndex:10,height:NAVIGATION_ROW_HEIGHT,flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8,transform:[{translateY:topHeaderOffset}],opacity:topHeaderOpacity }}>
-        <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,height:fadeHeight}}>
-          <Svg width="100%" height="100%" accessible={false}>
-            <Defs><LinearGradient id="profileTopFade" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0" stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0.92}/>
-              <Stop offset={1-fadeCenter} stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0.72}/>
-              <Stop offset={1-fadeCenter*.4} stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={.09}/>
-              <Stop offset="1" stopColor={theme==="light"?jt.bg:colors.paper} stopOpacity={0}/>
-            </LinearGradient>
-            <LinearGradient id="profileTopShade" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0" stopColor={jt.ink} stopOpacity={theme==="light"?.11:.08}/>
-              <Stop offset=".55" stopColor={jt.ink} stopOpacity={0}/>
-            </LinearGradient></Defs>
-            <Rect width="100%" height="100%" fill="url(#profileTopFade)"/>
-            <Rect width="100%" height="100%" fill="url(#profileTopShade)"/>
-          </Svg>
-        </View>
-        <View pointerEvents="none" style={{flex:1}}/>
-        <View pointerEvents="box-none" style={{flexDirection:"row",alignItems:"center",gap:2}}>
-          <JobeenCreateMenu/>
-          <NotificationBell/>
-          <Pressable accessibilityRole="button" accessibilityLabel="Opciones del perfil" accessibilityState={{expanded:profileToolsOpen}} onPress={()=>profileToolsOpen?closeProfileMenu():openProfileMenu()} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}><Ionicons name="ellipsis-horizontal" size={23} color={colors.ink}/></Pressable>
-        </View>
-      </Animated.View>
-      <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent={false}>
+    <SafeAreaView edges={{top:"off",left:"additive",right:"additive"}} style={[s.screen,{backgroundColor:jt.bg}]}>
+      <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent navigationBarTranslucent>
+        <SettingsDrawerViewport>
         <View style={{flex:1,flexDirection:"row"}}>
           <View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim}}/>
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar menú de perfil" onPress={closeProfileMenu} style={{flex:1}}/>
-          <View style={{width:Math.min(screenWidth*0.88,410)}}><SafeAreaView edges={["top","bottom"]}
-           style={{flex:1,backgroundColor:modal.surface,borderTopLeftRadius:modal.radius.dialog,borderBottomLeftRadius:modal.radius.dialog,overflow:"hidden"}}>
-            <ScrollView contentContainerStyle={{paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,paddingTop:16,paddingBottom:30,gap:2}}>
+          <View style={{width:Math.min(screenWidth*0.88,410)}}>
+            <SettingsDrawerSurface side="right">
               <SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>
-              {!!ownerId&&workspace.scope?.owner===ownerId&&<><Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"700",marginTop:8}}>JCard</Text>
-              <SettingsMenuRow title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/></>}
-              <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"700",marginTop:8}}>Mi actividad</Text>
-              {!!ownerId&&<SettingsMenuRow title="Mis contactos" icon="people-outline" variant="action" onPress={()=>{setContactsRequested(ownerId);closeProfileMenu();}}/>}
-              <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"700",marginTop:12}}>Desarrollo profesional</Text>
-              <SettingsMenuRow title="Certificados y sellos" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/certificates");}}/>
-              <SettingsMenuRow title="Oportunidades laborales" icon="briefcase-outline" onPress={()=>{closeProfileMenu();router.push("/opportunities");}}/>
-              <SettingsMenuRow title="Reseñas de empresas" icon="star-outline" onPress={()=>{closeProfileMenu();router.push("/reviews");}}/>
-              <SettingsMenuRow title="Mi zona profesional" icon="location-outline" onPress={()=>{closeProfileMenu();router.push("/map-presence");}}/>
-              {(!!workspace.data?.organization||!!workspace.data?.reviewer)&&<Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,color:modal.muted,fontWeight:"700",marginTop:12}}>Gestión profesional</Text>}
-              {!!workspace.data?.organization&&<SettingsMenuRow title="Mi empresa o institución" icon="business-outline" onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
-              {!!workspace.data?.reviewer&&<SettingsMenuRow title="Revisar acreditaciones" icon="shield-checkmark-outline" onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
-              {__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)" icon="eye-outline" onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
-            </ScrollView>
-          </SafeAreaView></View>
+              <View style={{gap:16}}>
+                {menuSessionVisible&&<SettingsDrawerSection title="JCard">
+                    <SettingsMenuRow title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/>
+                    <SettingsMenuRow title="Compartir perfil / Mi QR" icon="share-social-outline" onPress={()=>{closeProfileMenu();if(ownerId&&workspaceSession)setProfileShareOwner(ownerId+":"+workspaceSession);}}/>
+                  </SettingsDrawerSection>}
+                <SettingsDrawerSection title="Mi actividad">
+                    <SettingsMenuRow title="Notificaciones" icon="notifications-outline" onPress={()=>{closeProfileMenu();router.push("/notifications");}}/>
+                    {!!ownerId&&<SettingsMenuRow title="Mis contactos" icon="people-outline" variant="action" onPress={()=>{setContactsRequested(ownerId);closeProfileMenu();}}/>}
+                  </SettingsDrawerSection>
+                <SettingsDrawerSection title="Desarrollo profesional">
+                    <SettingsMenuRow title="Certificados y sellos" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/certificates");}}/>
+                    <SettingsMenuRow title="Oportunidades laborales" icon="briefcase-outline" onPress={()=>{closeProfileMenu();router.push("/opportunities");}}/>
+                    <SettingsMenuRow title="Reseñas de empresas" icon="star-outline" onPress={()=>{closeProfileMenu();router.push("/reviews");}}/>
+                    <SettingsMenuRow title="Mi zona profesional" icon="location-outline" onPress={()=>{closeProfileMenu();router.push("/map-presence");}}/>
+                  </SettingsDrawerSection>
+                {menuHasManagement&&<SettingsDrawerSection title="Gestión profesional">
+                    {menuHasOrganization&&<SettingsMenuRow title="Mi empresa o institución" icon="business-outline" onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
+                    {menuHasReviewer&&<SettingsMenuRow title="Revisar acreditaciones" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
+                  </SettingsDrawerSection>}
+                {__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)" icon="eye-outline" onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
+              </View>
+            </SettingsDrawerSurface>
+          </View>
         </View>
+        </SettingsDrawerViewport>
       </Modal>
 
-      <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={[1]} scrollEventThrottle={16}
+      <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={androidSticky?undefined:[1]} scrollEventThrottle={16} scrollEnabled={!walletDragging}
         style={{flex:1}}
         contentInsetAdjustmentBehavior="never"
-        onScroll={Animated.event([{nativeEvent:{contentOffset:{y:profileScrollY}}}],{
-          useNativeDriver:true,
-          listener:(event:NativeSyntheticEvent<NativeScrollEvent>)=>{
-            const pinned=tabOffset>0&&event.nativeEvent.contentOffset.y>=tabOffset-2;
-            setTabsPinned(previous=>previous===pinned?previous:pinned);
-          }
-        })}
+        overScrollMode="never" bounces={false} removeClippedSubviews={false}
+        onScroll={onProfileScroll} onScrollBeginDrag={onScrollBeginDrag}
         showsVerticalScrollIndicator={false}>
-        <Animated.View style={{paddingBottom:12,zIndex:0,transform:[{translateY:smoothHeroParallax}]}}>
+        <Animated.View onLayout={event=>setTabOffset(event.nativeEvent.layout.height)} style={[{paddingBottom:PROFILE_CONTROL_RHYTHM.heroBottom,marginBottom:-statusInset,zIndex:0},heroStyle]}>
         <ProfileIdentityHeader
-          card={workspace.data?.card ? <><JobinCard card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} profileCoverScope={workspace.scope} ownerQuickActions={{onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
+          card={workspace.data?.card&&heroReady&&presentation.current ? <><JobinCard ownAppearance={presentation.current.appearance} ownCover={presentation.current.cover} onOwnCoverChange={presentation.updateCover} card={{...workspace.data.card,identityVerified:verifiedIdentity,seals:uniqueSeals,rating:null,reviewCount:0,business:{...(businessOwner===workspace.data.card.id&&businessSession===workspaceSession?business:EMPTY_BUSINESS_CARD),rating:businessRating.rating,reviewCount:businessRating.count},years:primaryExperienceMonths===undefined?workspace.data.card.years:Math.floor(primaryExperienceMonths/12),primaryExperienceMonths,secondaryProfessions}} onEditBusiness={editBusiness} onEditBusinessMedia={replaceBusinessImage} onEditPersonalPhoto={changePersonalPhoto} initialSide={card==="business"?"business":"personal"} selectedSide={aboutSide} onActiveSideChange={setAboutSide} awardsInAbout profileInset={16} metalScrollY={profileScrollY} opticalScrollY={scrollY} profileCoverScope={workspace.scope} ownerQuickActions={{onMore:openProfileMenu,onPanel:()=>router.push("/panel"),onLive:()=>currentLive?router.push({pathname:"/live",params:{view:"studio"}}):router.push("/live"),liveLabel:currentLive?"Volver al Live":"En vivo"}} showOwnerActions ownerId={workspace.data.card.id} employerLink={employerLink?.owner===ownerId?employerLink:null}/>
             {!!workspace.error&&isJCardConnectivityError(workspace.error)&&<View style={{marginTop:12,paddingHorizontal:16}}>
               <JCardOfflineNotice retry={workspace.reload} cached/>
             </View>}
-           </> : <JCardLoadState loading={workspace.loading} error={workspace.error||"No se pudo recuperar la JCard. Vuelve a intentarlo."} retry={workspace.reload} profileInset={16}/>}
+           </> : <JCardLoadState loading={workspace.loading||(!heroError&&!!workspace.data?.card&&!heroReady)} error={heroError||workspace.error||"No se pudo recuperar la JCard. Vuelve a intentarlo."} retry={retryHero} profileInset={16}/>}
           actions={(notice||historyError&&ownerId)?<View style={{paddingHorizontal:16,gap:12}}>
            {!!notice&&<Notice text={notice} onClose={()=>setNotice("")}/>}
            {historyError&&ownerId&&<PageState kind="error" message="No se pudo recuperar el historial privado. Vuelve a intentarlo." actionLabel="Reintentar" onAction={retryHistory}/>}
           </View>:null}
           trust={workspace.data?.card?<ProfessionalTrustMark worker={workspace.data.card.id} inset={16}/>:null}
-          profileUserId={workspace.data?.card?.id} contactsMenuRef={contactsMenuRef} countsInCard expectedScope={workspace.scope}
+          profileUserId={heroReady?workspace.data?.card?.id:undefined} contactsMenuRef={contactsMenuRef} countsInCard expectedScope={workspace.scope} ownCounts={presentation.current?.counts} onOwnCountsChange={presentation.updateCounts}
         />
         </Animated.View>
-        <View onLayout={event=>setTabOffset(event.nativeEvent.layout.y)}
-          style={{zIndex:3,backgroundColor:jt.bg,borderTopLeftRadius:18,borderTopRightRadius:18}}>
-          <ProfileSectionTabs section={mode} onSelect={selectSection} pinned={tabsPinned} showPrivateJCards/>
-        </View>
-        <View style={{gap:16,paddingHorizontal:16,paddingTop:20,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
-        {mode==="jcards"&&ownerId&&<SavedJCardsGallery key={ownerId} owner={ownerId}/>}
-        {mode==="live"&&<View style={{gap:12,padding:14,borderWidth:1,borderColor:colors.line,borderRadius:14}}>
-          <Text style={s.h3}>Transmisiones en vivo</Text>
-          <Text style={s.muted}>Cuando este perfil transmita, aparecerá aquí la vista previa para entrar al directo.</Text>
-          <View style={{height:145,backgroundColor:colors.accent,borderRadius:12,justifyContent:"center",alignItems:"center",gap:8}}>
-            <Ionicons name="radio-outline" size={35} color={colors.muted}/>
-            <Text style={s.muted}>Sin transmisión activa verificada</Text>
-          </View>
-        </View>}
-        {mode === "cv" && <ProfileAboutSelector side={aboutSide} onSelect={setAboutSide}/>}
-        {mode==="cv"&&aboutSide==="business"&&ownerId&&<ProfileBusinessAbout business={businessOwner===ownerId&&businessScope.current?.owner===ownerId&&businessScope.current?.session===workspaceSession?business:undefined} target={ownerId} scope={businessScope.current?.owner===ownerId&&businessScope.current?.session===workspaceSession?businessScope.current:null} onEdit={editBusiness}/>}
+        <Animated.View collapsable={false} style={[{zIndex:androidSticky?10:3},androidSticky&&tabsStyle]}>
+          <ProfileSectionTopInset height={statusInset} pin={pin}/>
+          <ProfileSectionTabs section={mode} onSelect={selectSection} showPrivateJCards/>
+        </Animated.View>
+        <View style={{gap:PROFILE_CONTROL_RHYTHM.gap,paddingHorizontal:PROFILE_CONTROL_RHYTHM.horizontalInset,paddingTop:mode==="cv"?PROFILE_CONTROL_RHYTHM.aboutTop:PROFILE_CONTROL_RHYTHM.contentTop,paddingBottom:contentBottom,minHeight:screenHeight,backgroundColor:jt.bg,zIndex:2}}>
+        {mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} expectedSession={workspaceSession} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>}
+        {mode==="live"&&ownerId&&<ProfileCreatorCard kind="live" activeLive={currentLive}/>}
+         {mode==="videos"&&ownerId&&<ProfileCreatorCard kind="flash"/>}
+         {mode === "cv" && <ProfileAboutSelector side={aboutSide} onSelect={setAboutSide}/>}
+        {mode==="cv"&&aboutSide==="business"&&ownerId&&<ProfileBusinessAbout business={businessOwner===ownerId&&businessSession===workspaceSession?business:undefined} target={ownerId} scope={businessScope.current?.owner===ownerId&&businessScope.current?.session===workspaceSession?businessScope.current:null} onEdit={editBusiness}/>}
         {mode === "cv" && aboutSide==="personal" && (
-          <View style={{ gap: 14 }}>
+          <View style={{gap:PROFILE_CONTROL_RHYTHM.gap}}>
             {ownerId&&workspace.scope?.owner===ownerId&&<ProfilePersonalContact target={ownerId} scope={workspace.scope}/>}
-            {workspace.data?.card&&<ProfilePersonalLanguages languages={workspace.data.card.languages}/>}
-            <Text style={s.h2}>Historial profesional</Text>
+            {workspace.data?.card&&<ProfilePersonalAvailability key={ownerId+":"+workspaceSession} status={workspace.data.card.status}/>}
+            {workspace.data?.card&&<ProfilePersonalLanguages languages={workspace.data.card.languages} key={ownerId+":"+workspaceSession} own/>}
+            <Text accessibilityRole="header" style={s.h3}>Historial profesional</Text>
             {experienceKnown&&<Text style={s.muted}>Experiencia total registrada: {experienceLabel(employmentMonths(history))}.</Text>}
             {ownerId&&historyLoading&&!historyError&&<PageState kind="loading" message="Cargando historial profesional…"/>}
             {ownHistory&&!historyLoading&&!historyEditable&&<PageState kind="error" message="Los contactos privados y la edición del historial no están disponibles." actionLabel="Reintentar" onAction={retryHistory}/>}
             {ownHistory?.reviewPending&&<PageState kind="info" message="Parte de tu historial está en revisión de titularidad."/>}
             {experienceKnown&&history.length===0&&<Text style={s.muted}>Todavía no agregaste empleos.</Text>}
-            {history.map(entry => (
-              <View key={entry.id} style={[s.panel, { flexDirection: "row", gap: 12, alignItems: "center" }]}>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={s.h3}>{entry.company} ({entry.from}–{entry.to ?? "actual"})</Text>
-                  <Text style={s.muted}>{entry.role}</Text>
-                </View>
-                {historyEditable&&canDeleteApprovedEmployment(entry)&&<Pressable accessibilityRole="button" accessibilityLabel={"Editar empleo en "+entry.company} onPress={()=>openEmployment(entry)} style={{padding:8}}><Ionicons name="create-outline" size={22} color={colors.ink}/></Pressable>}
-                <View accessibilityLabel={entry.verifiedBy ? "Verificado por " + entry.verifiedBy : "No verificada"} style={{ alignItems: "center", gap: 2 }}>
-                  <Ionicons name={entry.verifiedBy ? "checkmark-circle" : "ellipse-outline"} size={22} color={colors.ink} />
-                  <Text style={[s.muted, { fontSize: 9 }]}>{entry.verifiedBy ? "Verificado" : "No verificada"}</Text>
-                </View>
+            <ProfessionalHistoryGrid key={ownerId+":"+workspaceSession} catalog={catalogProfessions}
+             rows={history.map(entry=>({id:entry.id,company:entry.company,role:entry.role,from:entry.from,to:entry.to,professions:entry.professions,verifiedBy:entry.verifiedBy,onEdit:historyEditable&&canDeleteApprovedEmployment(entry)?()=>openEmployment(entry):undefined}))}
+             onAdd={historyEditable?()=>openEmployment():undefined}/>
+            <View style={{gap:8}}>
+              <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
+               <Text style={s.h3}>Solicitudes de CV</Text>
+               <Pressable accessibilityRole="button" accessibilityLabel="Actualizar solicitudes de CV" onPress={()=>void refreshCV()} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="refresh-outline" size={23} color={jt.ink}/></Pressable>
               </View>
-            ))}
-            <View style={{gap:8}}><Button secondary title="Actualizar solicitudes de CV" onPress={()=>void refreshCV()}/>{incomingCV.filter(req=>req.owner_id===ownerId).map(req=><View key={req.id} style={{gap:6,padding:10,borderWidth:1,borderColor:colors.line,borderRadius:10}}><Text style={s.text}>Solicitud {req.requester_id.slice(0,8)} · {req.status}</Text>{req.status==="pending"&&<View style={s.row}><Button title="Autorizar" onPress={()=>void answerCV(req.id,true)}/><Button secondary title="Rechazar" onPress={()=>void answerCV(req.id,false)}/></View>}{req.status==="approved"&&<Button secondary title="Revocar acceso" onPress={()=>void cancelCV(req.id)}/>}</View>)}</View>
+              {incomingCV.filter(req=>req.owner_id===ownerId).map(req=><View key={req.id} style={{gap:12,padding:12,borderWidth:1,borderColor:jt.line,borderRadius:16,backgroundColor:jt.surface}}>
+               <View style={{flexDirection:"row",alignItems:"center",gap:10}}>
+                {req.requester?<Avatar uri={req.requester.avatar} name={req.requester.name} size={44} shape={req.requester.kind==="company"?"portrait":"circle"} framed={false}/>:<View style={{width:44,height:44,borderRadius:12,backgroundColor:jt.line,alignItems:"center",justifyContent:"center"}}><Ionicons name="person-outline" size={22} color={jt.ink}/></View>}
+                <View style={{flex:1,minWidth:0,gap:3}}><Text style={s.h3}>{req.requester?.name??"Solicitante no disponible"}</Text><Text style={s.muted}>Solicitó acceso a tu CV</Text><Text style={s.text}>{cvStatusLabel[req.status]}</Text></View>
+               </View>
+               {req.status==="pending"&&<View style={{flexDirection:"row",gap:8,flexWrap:"wrap"}}><Button title="Autorizar" onPress={()=>void answerCV(req.id,true)}/><Button secondary title="Rechazar" onPress={()=>void answerCV(req.id,false)}/></View>}
+               {req.status==="approved"&&<Button secondary title="Revocar acceso" onPress={()=>void cancelCV(req.id)}/>}
+              </View>)}
+              {!incomingCV.length&&<Text style={s.muted}>No hay solicitudes de CV.</Text>}
+             </View>
             <View style={s.row}>
               <Button secondary title="Compartir CV" disabled={!ownHistory} onPress={() => void shareCV()} />
-              {historyEditable&&<Button title="Agregar" onPress={() => openEmployment()} />}
             </View>
           </View>
         )}
@@ -497,7 +477,7 @@ export default function Profile() {
         <Text style={s.muted}>Si no tienes empresa, deja el nombre vacío y usa esta cara para presentarte profesionalmente.</Text>
         {(["name","category","opened","closed","email","emailSecondary","phone","phoneLabel","phoneSecondary","phoneSecondaryLabel","location","services"] as const).map(key=><View key={key} style={{gap:4}}>
          <Text style={s.muted}>{{name:"Nombre de empresa (opcional)",category:"Categoría profesional (opcional)",opened:"Año de apertura (opcional)",closed:"Año de cierre (opcional)",email:"Correo electrónico empresarial (opcional)",emailSecondary:"Correo electrónico secundario (opcional)",phone:"Teléfono empresarial (opcional)",phoneLabel:"Identificador teléfono 1 (opcional)",phoneSecondary:"Teléfono secundario (opcional)",phoneSecondaryLabel:"Identificador teléfono 2 (opcional)",location:"Dirección empresarial (opcional)",services:"Servicios (máximo 3, separados por comas) (opcional)"}[key]}</Text>
-         {key==="category"?<View style={{gap:6}}><Pressable accessibilityRole="button" accessibilityLabel="Elegir categoría empresarial" accessibilityState={{expanded:businessCategoryOpen}} onPress={()=>{Keyboard.dismiss();setBusinessCategoryOpen(v=>!v);}} style={{borderColor:colors.line,borderWidth:1,padding:12,borderRadius:10,flexDirection:"row",alignItems:"center",justifyContent:"space-between",minHeight:48}}><Text style={{color:businessDraft.category?colors.ink:colors.muted,flex:1}}>{professionCatalog.data?.categories.find(c=>c.code===businessDraft.category||c.label===businessDraft.category)?.label??(businessDraft.category||"Seleccionar categoría")}</Text><Ionicons name={businessCategoryOpen?"chevron-up":"chevron-down"} size={20} color={colors.muted}/></Pressable>{businessCategoryOpen&&<View style={{gap:6}}><TextInput accessibilityLabel="Buscar categoría empresarial" placeholder="Buscar sector o categoría…" placeholderTextColor={colors.muted} value={businessCategoryQuery} onChangeText={setBusinessCategoryQuery} style={{color:colors.ink,borderColor:colors.line,borderWidth:1,borderRadius:8,padding:10}}/><ScrollView nestedScrollEnabled style={{maxHeight:230,borderWidth:1,borderColor:colors.line,borderRadius:10}} keyboardShouldPersistTaps="handled">{!professionCatalog.data?<Text style={[s.muted,{padding:12}]}>Cargando categorías...</Text>:<><Pressable onPress={()=>{setBusinessDraft(d=>({...d,category:""}));setBusinessCategoryOpen(false);}} style={{padding:12}}><Text style={{color:colors.muted}}>Ninguna (opcional)</Text></Pressable>{["Climatización HVAC","Refrigeración"].filter(label=>!professionCatalog.data?.categories.some(c=>c.label===label)).map(label=><Pressable key={label} accessibilityRole="button" onPress={()=>{setBusinessDraft(d=>({...d,category:label}));setBusinessCategoryOpen(false);}} style={{padding:12,borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="grid-outline" size={17} color={colors.muted}/><Text style={{color:colors.ink}}>{label}</Text></Pressable>)} {professionCatalog.data.categories.filter(c=>c.label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(businessCategoryQuery.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim())).map(c=><Pressable key={c.code} accessibilityRole="button" accessibilityState={{selected:businessDraft.category===c.code||businessDraft.category===c.label}} onPress={()=>{setBusinessDraft(d=>({...d,category:c.code}));setBusinessCategoryOpen(false);}} style={{padding:12,borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="grid-outline" size={17} color={colors.muted}/><Text style={{color:colors.ink}}>{c.label}</Text></Pressable>)}</>}</ScrollView></View>}</View>:<TextInput accessibilityLabel={key} value={businessDraft[key]} maxLength={key==="name"?30:key==="services"?100:(key==="phoneLabel"||key==="phoneSecondaryLabel")?16:undefined} keyboardType={(key==="email"||key==="emailSecondary")?"email-address":(key==="phone"||key==="phoneSecondary")?"phone-pad":key==="opened"||key==="closed"?"number-pad":"default"} autoCapitalize={key==="email"||key==="emailSecondary"?"none":"sentences"} onChangeText={v=>setBusinessDraft(d=>({...d,[key]:v}))} placeholderTextColor={colors.muted} style={{color:colors.ink,borderColor:colors.line,borderWidth:1,padding:12,borderRadius:10}}/>}{key==="services"&&<Text style={[s.muted,{textAlign:"right"}]}>{businessDraft.services.length}/100</Text>}
+         {key==="category"?<View style={{gap:6}}><Pressable accessibilityRole="button" accessibilityLabel="Elegir categoría empresarial" accessibilityState={{expanded:businessCategoryOpen}} onPress={()=>{Keyboard.dismiss();setBusinessCategoryOpen(v=>!v);}} style={{borderColor:colors.line,borderWidth:1,padding:12,borderRadius:10,flexDirection:"row",alignItems:"center",justifyContent:"space-between",minHeight:48}}><Text style={{color:businessDraft.category?colors.ink:colors.muted,flex:1}}>{professionCatalog.data?.categories.find(c=>c.code===businessDraft.category||c.label===businessDraft.category)?.label??(businessDraft.category||"Seleccionar categoría")}</Text><Ionicons name={businessCategoryOpen?"chevron-up":"chevron-down"} size={20} color={colors.muted}/></Pressable>{businessCategoryOpen&&<View style={{gap:6}}><TextInput accessibilityLabel="Buscar categoría empresarial" placeholder="Buscar sector o categoría…" placeholderTextColor={colors.muted} value={businessCategoryQuery} onChangeText={setBusinessCategoryQuery} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,borderRadius:8,padding:10}}/><ScrollView nestedScrollEnabled style={{maxHeight:230,borderWidth:1,borderColor:colors.line,borderRadius:10}} keyboardShouldPersistTaps="handled">{!professionCatalog.data?<Text style={[s.muted,{padding:12}]}>Cargando categorías...</Text>:<><Pressable onPress={()=>{setBusinessDraft(d=>({...d,category:""}));setBusinessCategoryOpen(false);}} style={{padding:12}}><Text style={{color:colors.muted}}>Ninguna (opcional)</Text></Pressable>{["Climatización HVAC","Refrigeración"].filter(label=>!professionCatalog.data?.categories.some(c=>c.label===label)).map(label=><Pressable key={label} accessibilityRole="button" onPress={()=>{setBusinessDraft(d=>({...d,category:label}));setBusinessCategoryOpen(false);}} style={{padding:12,borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="grid-outline" size={17} color={colors.muted}/><Text style={{color:colors.ink}}>{label}</Text></Pressable>)} {professionCatalog.data.categories.filter(c=>c.label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(businessCategoryQuery.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim())).map(c=><Pressable key={c.code} accessibilityRole="button" accessibilityState={{selected:businessDraft.category===c.code||businessDraft.category===c.label}} onPress={()=>{setBusinessDraft(d=>({...d,category:c.code}));setBusinessCategoryOpen(false);}} style={{padding:12,borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="grid-outline" size={17} color={colors.muted}/><Text style={{color:colors.ink}}>{c.label}</Text></Pressable>)}</>}</ScrollView></View>}</View>:<TextInput accessibilityLabel={key} value={businessDraft[key]} maxLength={key==="name"?30:key==="services"?100:(key==="phoneLabel"||key==="phoneSecondaryLabel")?16:undefined} keyboardType={(key==="email"||key==="emailSecondary")?"email-address":(key==="phone"||key==="phoneSecondary")?"phone-pad":key==="opened"||key==="closed"?"number-pad":"default"} autoCapitalize={key==="email"||key==="emailSecondary"?"none":"sentences"} onChangeText={v=>setBusinessDraft(d=>({...d,[key]:v}))} placeholderTextColor={colors.muted} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:12,borderRadius:10}}/>}{key==="services"&&<Text style={[s.muted,{textAlign:"right"}]}>{businessDraft.services.length}/100</Text>}
         </View>)}
         <Text style={s.muted}>Los años deben tener cuatro dígitos, por ejemplo 2020. El año de cierre puede quedar vacío si el negocio sigue activo.</Text><Text style={s.muted}>El check de licencia comercial solo se activa después de verificar la documentación, no al editar estos datos.</Text>
         <Button secondary title="Editar apariencia" onPress={()=>{setBusinessOpen(false);router.push("/jcard-business-backgrounds");}}/>
@@ -520,7 +500,7 @@ export default function Profile() {
           <Button title="Cancelar" secondary disabled={historyBusy} onPress={()=>{setConfirmHistoryDelete(false);setFormError("");}}/>
         </View>:<View style={{ gap: 12, paddingVertical: 16 }}>
           <View style={{gap:6}}><Text style={s.muted}>Empresa</Text>
-           <TextInput accessibilityLabel="Empresa" placeholder="Empresa" placeholderTextColor={colors.muted} value={draft.company} onChangeText={v=>setDraft(d=>({...d,company:v}))} style={{color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
+           <TextInput accessibilityLabel="Empresa" placeholder="Empresa" placeholderTextColor={colors.muted} value={draft.company} onChangeText={v=>setDraft(d=>({...d,company:v}))} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
           </View>
           <View style={{gap:8}}>
            <Text style={s.muted}>Cargo / profesión ejercida</Text>
@@ -533,25 +513,26 @@ export default function Profile() {
           </View>
           {(["from","to"] as const).map(key=><View key={key} style={{gap:6}}>
            <Text style={s.muted}>{key==="from"?"Año de inicio":"Año de término (opcional)"}</Text>
-           <TextInput accessibilityLabel={key==="from"?"Año de inicio":"Año de término"} placeholder="AAAA" placeholderTextColor={colors.muted} value={draft[key]} onChangeText={v=>setDraft(d=>({...d,[key]:v}))} keyboardType="number-pad" style={{color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
+           <TextInput accessibilityLabel={key==="from"?"Año de inicio":"Año de término"} placeholder="AAAA" placeholderTextColor={colors.muted} value={draft[key]} onChangeText={v=>setDraft(d=>({...d,[key]:v}))} keyboardType="number-pad" style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
           </View>)}
           {!!formError&&<Text accessibilityRole="alert" style={{color:colors.reaction}}>{formError}</Text>}
-          <Text style={[s.h3,{fontSize:15}]}>Meses de trabajo</Text>
+          <Text style={s.h3}>Meses de trabajo</Text>
           <Text style={s.muted}>Selecciona el mes de inicio y de finalización.</Text>
           {(["fromMonth","toMonth"] as const).map(key=><View key={key} style={{gap:6}}>
            <Text style={s.muted}>{key==="fromMonth"?"Mes de inicio":"Mes de término"}</Text>
            <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>{["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"].map((month,index)=><Pressable key={month} accessibilityRole="button" accessibilityState={{selected:Number(draft[key])===index+1}} onPress={()=>setDraft(d=>({...d,[key]:String(index+1)}))} style={{minWidth:"22%",minHeight:42,borderWidth:1,borderColor:colors.line,borderRadius:10,alignItems:"center",justifyContent:"center",backgroundColor:Number(draft[key])===index+1?colors.ink:colors.card}}><Text style={{color:Number(draft[key])===index+1?colors.inverse:colors.ink,fontWeight:Number(draft[key])===index+1?"800":"400"}}>{Number(draft[key])===index+1?"✓ "+month:month}</Text></Pressable>)}</View>
           </View>)}
-          <Text style={[s.h3,{fontSize:15}]}>Contacto de la empresa (opcional)</Text>
+          <Text style={s.h3}>Contacto de la empresa (opcional)</Text>
           <Text style={s.muted}>Estos datos ayudan a identificar a tu empleador. No implican que la experiencia esté verificada.</Text>
           <Text style={s.muted}>Dirección de la empresa</Text>
-          <TextInput accessibilityLabel="Dirección de la empresa" placeholder="Calle, ciudad, estado" placeholderTextColor={colors.muted} value={draft.address} onChangeText={v=>setDraft(d=>({...d,address:v}))} style={{color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
+          <TextInput accessibilityLabel="Dirección de la empresa" placeholder="Calle, ciudad, estado" placeholderTextColor={colors.muted} value={draft.address} onChangeText={v=>setDraft(d=>({...d,address:v}))} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
           <Text style={s.muted}>Teléfono o correo de la empresa</Text>
-          <TextInput accessibilityLabel="Teléfono o correo de la empresa" placeholder="Teléfono o email de contacto" placeholderTextColor={colors.muted} value={draft.contact} onChangeText={v=>setDraft(d=>({...d,contact:v}))} autoCapitalize="none" style={{color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
+          <TextInput accessibilityLabel="Teléfono o correo de la empresa" placeholder="Teléfono o email de contacto" placeholderTextColor={colors.muted} value={draft.contact} onChangeText={v=>setDraft(d=>({...d,contact:v}))} autoCapitalize="none" style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
           <Button title="Guardar" busy={historyBusy} busyLabel="Guardando…" onPress={add}/>
           {!!editingId&&<Button title="Eliminar experiencia" variant="danger" disabled={historyBusy} onPress={()=>{setConfirmHistoryDelete(true);setFormError("");}}/>}
         </View>}
       </BottomSheet>
+      {workspace.data?.card&&ownerId&&workspace.scope?.owner===ownerId&&<JCardShareSheet key={ownerId+":"+workspaceSession} visible={profileShareOwner===ownerId+":"+workspaceSession} onClose={()=>setProfileShareOwner(null)} label={aboutSide==="business"?((businessOwner===ownerId&&businessScope.current?.session===workspaceSession?business.name?.trim():undefined)||workspace.data.card.name):workspace.data.card.name} link={workspace.data.card.profileUrl+(workspace.data.card.profileUrl.includes("?")?"&":"?")+"card="+aboutSide} side={aboutSide} theme={theme}/>}
       <JobeenShareSheet visible={cvShareOpen&&!!ownHistory} onClose={()=>setCvShareOpen(false)} label="Currículum"
        theme={theme} contentTitle="Compartir CV"
        contentMessage={["Historial profesional de Jobin",...history.map(e=>`${e.role} · ${e.company} · ${e.from}/${e.fromMonth??1} - ${e.to??"Actualidad"}/${e.toMonth??12}`)].join("\n")}

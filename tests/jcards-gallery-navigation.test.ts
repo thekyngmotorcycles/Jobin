@@ -12,15 +12,15 @@ test("Owner tabs are Acerca de, Todo, En vivo, Videos, JCards in that order",()=
  assert.ok(!tabs.includes('label:"Inicio"'));
  assert.ok(tabs.includes('label:"JCards"'));
  assert.ok(owner.includes("showPrivateJCards/>"));
- assert.ok(owner.includes('mode==="jcards"&&ownerId&&<SavedJCardsGallery key={ownerId} owner={ownerId}/>'));
+ assert.ok(owner.includes('mode==="jcards"&&ownerId&&workspaceSession&&<SavedJCardsGallery key={ownerId+":"+workspaceSession} owner={ownerId} expectedSession={workspaceSession} scrollY={profileScrollY} scrollTo={walletScrollTo} onDragging={setWalletDragging}/>'));
 });
 test("Saved JCards are private; visitor tabs do not expose owner gallery",()=>{
  assert.ok(tabs.includes('const visitorTabs=tabs.filter(tab=>tab.id!=="jcards")'));
  assert.ok(tabs.includes("showPrivateJCards=false"));
  assert.ok(!visitor.includes("showPrivateJCards"));
  assert.ok(!visitor.includes("SavedJCardsGallery"));
- assert.ok(owner.includes('useState<Mode>("grid")'));
- assert.ok(visitor.includes('useState<ProfileSection>("grid")'));
+ assert.ok(owner.includes('useProfileSectionNavigation('));
+ assert.ok(visitor.includes('useProfileSectionNavigation('));
 });
 test("Saved JCards are live references; only a genuinely empty collection shows an empty state",()=>{
  assert.ok(gallery.includes("Todavía no guardaste ninguna JCard"));
@@ -32,10 +32,9 @@ test("Saved JCards are live references; only a genuinely empty collection shows 
 });
 test("Preserve both already-approved parallax accordion interactions verbatim",()=>{
  for(const page of [owner,visitor]){
-  assert.ok(page.includes("Animated.multiply(profileScrollY,0.5)"));
+  assert.ok(page.includes("zIndex:0},heroStyle]"));
   assert.ok(page.includes("stickyHeaderIndices"));
-  assert.ok(page.includes("topHeaderOffset=profileScrollY.interpolate("));
-  assert.ok(page.includes("transform:[{translateY:smoothHeroParallax}]"));
-  assert.ok(page.includes("setTabsPinned"));
+  assert.equal(page.includes("function VisitorProfileChrome("),page===visitor,"Only visitor retains top navigation retreat");
+  assert.ok(page.includes("pin={pin}"));
  }
 });

@@ -7,7 +7,8 @@ test("My network is replaced by a notification bell and old links remain safe",(
  const profile=file("src/app/(tabs)/profile.tsx");
  const bell=file("src/components/NotificationBell.tsx");
  const old=file("src/app/my-network.tsx");
- assert.ok(profile.includes("<NotificationBell/>"));
+ assert.ok(file("src/components/SocialHeader.tsx").includes("<NotificationBell compact/>"));
+ assert.ok(profile.includes('title="Notificaciones"'));
  assert.ok(!profile.includes('router.push("/my-network")'));
  assert.ok(bell.includes('router.push("/notifications")'));
  assert.ok(bell.includes("countPendingProfileAlerts"));

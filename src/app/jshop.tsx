@@ -1,159 +1,205 @@
-import {JShopListingSkeleton} from "../components/JShopListingSkeleton";
-import {JOBEEN_TYPE} from "../theme/typography";
-import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {Ionicons} from "@expo/vector-icons";
-import {router,useFocusEffect} from "expo-router";
-import {useCallback,useRef,useState} from "react";
-import {Alert,Pressable,ScrollView,Text,TextInput,View} from "react-native";
+import {useIsFocused} from "@react-navigation/native";
+import {router} from "expo-router";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {FlatList,Modal,Pressable,Text,TextInput,View,useWindowDimensions} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
-import {BottomSheet} from "../components/social-ui";
-import {JShopButton,JShopCategories,JShopEmpty,JShopIconButton,JShopItemCard,JShopTitle} from "../components/JShopUI";
-import {readJShopDrafts} from "../lib/jshop-local";
-import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
-import {readJShopLocation,saveJShopLocation} from "../lib/jshop-location";
+import {useAuthSessionKey} from "../components/AuthGate";
+import {JShopButton,JShopEmpty,JShopIconButton,JShopItemCard,JShopTitle} from "../components/JShopUI";
+import {JShopFiltersSheet} from "../components/JShopFiltersSheet";
+import {JShopListingSkeleton} from "../components/JShopListingSkeleton";
+import {CompactNavigationSurface} from "../components/NavigationFade";
+import {SettingsDrawerHeader} from "../components/SettingsDrawerHeader";
+import {SettingsDrawerSection,SettingsDrawerSurface,SettingsDrawerViewport} from "../components/SettingsDrawerSurface";
+import {SettingsMenuRow} from "../components/SettingsMenuRow";
+import {readJShopLocation} from "../lib/jshop-location";
 import type {JShopPlace} from "../lib/jshop-location-core";
-import {loadJShopListings,loadJShopListingsNear,loadJShopFavoriteIds,setJShopFavorite} from "../lib/jshop-api";
-import {DEFAULT_JSHOP_FILTERS,filterJShopListings,parseJShopPrice,type JShopDraft,type JShopListing,type JShopFilters,type JShopOrder} from "../lib/jshop-model";
-import {useTabClearance} from "../theme/navigation";
+import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
+import {watchAttachmentScope} from "../lib/private-attachment-android";
+import {JSHOP_CATALOG_LIMIT,loadJShopListings,loadJShopListingsNear,loadJShopFavoriteIds,setJShopFavorite} from "../lib/jshop-api";
+import {DEFAULT_JSHOP_FILTERS,filterJShopListings,type JShopListing} from "../lib/jshop-model";
+import {DEFAULT_JSHOP_BROWSE,readJShopBrowse,saveJShopBrowse,type JShopBrowseState} from "../lib/jshop-session";
+import {jshopCatalogueRows} from "../lib/jshop-session-core";
 import {useTheme} from "../state/ThemeProvider";
+import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {jobeenTokens} from "../theme/jobeen";
+import {jobeenModalTokens} from "../theme/modals";
+import {useTabClearance} from "../theme/navigation";
+import {ProfileTypographyScope,useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 
-/** Live JShop catalogue and per-account drafts. */
-export default function JShop(){
- const {theme}=useTheme();const t=jobeenTokens(theme);const {contentBottom}=useTabClearance();
- const [query,setQuery]=useState("");
- const [category,setCategory]=useState<JShopFilters["category"]>("Todo");
- const [activeFilters,setActiveFilters]=useState<JShopFilters>(DEFAULT_JSHOP_FILTERS);
- const [pending,setPending]=useState<JShopFilters>(DEFAULT_JSHOP_FILTERS);
- const [filtersOpen,setFiltersOpen]=useState(false);
- const [drafts,setDrafts]=useState<JShopDraft[]>([]);
- const [remoteListings,setRemoteListings]=useState<JShopListing[]>([]);
- const [searchArea,setSearchArea]=useState<JShopPlace|null>(null);
- const [ownerId,setOwnerId]=useState("");
- const [favorites,setFavorites]=useState<string[]>([]);
- const [loading,setLoading]=useState(true);
- const [error,setError]=useState("");
- const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0),favoriteBusy=useRef(false);
- useFocusEffect(useCallback(()=>{
-  const generation=++revision.current;scopeRef.current=null;setLoading(true);setError("");setDrafts([]);setFavorites([]);setSearchArea(null);setOwnerId("");setRemoteListings([]);
+const menu=[
+ {title:"Vistos recientemente",icon:"time-outline",route:"/jshop/recent"},
+ {title:"Configuración de JShop",icon:"settings-outline",route:"/jshop/settings"},
+ {title:"Notificaciones",icon:"notifications-outline",route:"/notifications"},
+ {title:"Guía y seguridad",icon:"document-text-outline",route:"/jshop/guide"},
+] as const;
+
+export default function JShop(){return <ProfileTypographyScope><JShopScreen/></ProfileTypographyScope>;}
+function JShopScreen(){
+ const {type,lineHeight}=useRoyalHiveTypography();
+ const {theme}=useTheme(),t=jobeenTokens(theme);
+ const {width}=useWindowDimensions(),{contentBottom}=useTabClearance(),focused=useIsFocused();
+ const authSession=useAuthSessionKey();
+ const browseScope=useRef<MessageScope|null>(null);
+ const [browse,setBrowse]=useState(DEFAULT_JSHOP_BROWSE),browseRef=useRef(DEFAULT_JSHOP_BROWSE);
+ const [filtersOpen,setFiltersOpen]=useState(false),[menuOpen,setMenuOpen]=useState(false);
+ const [catalogue,setCatalogue]=useState<JShopListing[]>([]),[area,setArea]=useState<JShopPlace|null>(null);
+ const [owner,setOwner]=useState(""),[favorites,setFavorites]=useState<string[]>([]);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[favoriteError,setFavoriteError]=useState("");
+ const [favoritesReady,setFavoritesReady]=useState(false);
+ const [reload,setReload]=useState(0);
+ const scopeRef=useRef<MessageScope|null>(null),request=useRef<AbortController|null>(null),favoriteBusy=useRef<MessageScope|null>(null);
+ const list=useRef<FlatList<JShopListing[]>>(null),restoreOffset=useRef<number|null>(null);
+ const viewportHeight=useRef(0),contentHeight=useRef(0);
+ const clear=useCallback(()=>{
+  request.current?.abort();scopeRef.current=null;contentHeight.current=0;
+  setCatalogue([]);setFavorites([]);setArea(null);setOwner("");setLoading(true);setFavoritesReady(false);
+  setFiltersOpen(false);setMenuOpen(false);
+ },[]);
+ useEffect(()=>watchAttachmentScope(()=>scopeRef.current??browseScope.current,()=>{
+  browseScope.current=null;browseRef.current=DEFAULT_JSHOP_BROWSE;restoreOffset.current=null;
+  setBrowse(DEFAULT_JSHOP_BROWSE);clear();
+ }),[clear]);
+
+ useEffect(()=>{
+  if(!focused)return;
+  const controller=new AbortController();request.current=controller;
+  const valid=()=>!controller.signal.aborted;
+  setLoading(true);setError("");setFavoriteError("");
   void(async()=>{try{
-   const scope=await captureMessageScope(),userId=scope.owner;
-   const [savedDrafts,savedFavorites,selectedPlace]=await Promise.all([readJShopDrafts(userId,scope),loadJShopFavoriteIds(userId,scope),readJShopLocation(userId,scope)]);
-   await assertMessageScope(scope);if(revision.current!==generation)return;
-   const listed=selectedPlace?await loadJShopListingsNear(selectedPlace,scope):await loadJShopListings(scope);
-   await assertMessageScope(scope);if(revision.current!==generation)return;
-   scopeRef.current=scope;setRemoteListings(listed);setOwnerId(userId);setSearchArea(selectedPlace);setDrafts(savedDrafts);setFavorites(savedFavorites);setError("");
-   setActiveFilters(previous=>({...previous,location:""}));setPending(previous=>({...previous,location:""}));
-  }catch(e){if(revision.current===generation){setError(e instanceof Error?e.message:"No se pudo cargar JShop.");setRemoteListings([]);}}
-  finally{if(revision.current===generation)setLoading(false);}})();
-  return()=>{revision.current++;scopeRef.current=null;setDrafts([]);setFavorites([]);setSearchArea(null);setOwnerId("");setRemoteListings([]);};
- },[]));
- const listings=filterJShopListings(remoteListings,{...activeFilters,category,query});
- async function clearSearchArea(){
-  const scope=scopeRef.current;if(!scope||scope.owner!==ownerId)return;
-  const generation=++revision.current,valid=()=>scopeRef.current===scope&&revision.current===generation;
-  setLoading(true);setError("");
+   const scope=await captureMessageScope();
+   if(!valid())return;
+   scopeRef.current=scope;browseScope.current=scope;
+   const prior=readJShopBrowse(scope);
+   browseRef.current=prior;setBrowse(prior);restoreOffset.current=prior.offset;
+   setOwner(scope.owner);
+   void loadJShopFavoriteIds(scope.owner,scope,controller.signal).then(saved=>{
+    if(valid()){setFavorites(saved);setFavoritesReady(true);}
+   }).catch(()=>{if(valid())setFavoriteError("No se pudieron comprobar tus guardados.");});
+   const place=await readJShopLocation(scope.owner,scope);
+   if(!valid())return;
+   setArea(place);
+   const items=place?await loadJShopListingsNear(place,scope,controller.signal):await loadJShopListings(scope,controller.signal);
+   await assertMessageScope(scope);if(valid())setCatalogue(items);
+  }catch(e){if(valid())setError(e instanceof Error?e.message:"No se pudo cargar JShop.");}
+  finally{if(valid())setLoading(false);}})();
+  return clear;
+ },[clear,focused,reload]);
+
+ const visibleBrowse=browseScope.current?.session===authSession?browse:DEFAULT_JSHOP_BROWSE;
+ const filters=visibleBrowse.filters,grid=visibleBrowse.view==="grid";
+ const items=useMemo(()=>filterJShopListings(catalogue,filters),[catalogue,filters]);
+ const rows=useMemo(()=>jshopCatalogueRows(items,grid),[grid,items]);
+ const filterCount=Number(filters.category!=="Todo")+Number(filters.condition!=="Todas")+Number(!!filters.currency)
+  +Number(!!filters.minPrice.trim()||!!filters.maxPrice.trim())+Number(filters.order!=="recent");
+ const savedIds=useMemo(()=>new Set(favorites),[favorites]);
+ const restoreScroll=useCallback((finished=false)=>{
+  const target=restoreOffset.current;
+  if(loading||!scopeRef.current||target===null||!viewportHeight.current||!contentHeight.current)return;
+  const available=Math.max(0,contentHeight.current-viewportHeight.current);
+  // VirtualizedList initially estimates its content size. Moving to the available end
+  // lets it measure more rows before deciding that the saved offset needs clamping.
+  if(target<=available||finished)restoreOffset.current=null;
+  if(target>0)list.current?.scrollToOffset({offset:Math.min(target,available),animated:false});
+ },[loading]);
+ useEffect(()=>{
+  if(loading||restoreOffset.current===null)return;
+  const settle=setTimeout(()=>restoreScroll(true),400);
+  return()=>clearTimeout(settle);
+ },[loading,restoreScroll]);
+
+ function update(next:Partial<JShopBrowseState>){
+  const scope=scopeRef.current;if(!scope)return;
+  const state={...browseRef.current,...next,offset:0};
+  saveJShopBrowse(scope,state);
+  browseRef.current=state;setBrowse(state);restoreOffset.current=null;
+  list.current?.scrollToOffset({offset:0,animated:false});
+ }
+ const favorite=useCallback(async(id:string)=>{
+  const scope=scopeRef.current;if(!scope||favoriteBusy.current===scope||!favoritesReady)return;
+  favoriteBusy.current=scope;setFavoriteError("");
   try{
-   await saveJShopLocation(ownerId,null,scope);
-   await assertMessageScope(scope);if(!valid())return;
-   const fullCatalogue=await loadJShopListings(scope);await assertMessageScope(scope);
-   if(valid()){setRemoteListings(fullCatalogue);setSearchArea(null);}
-  }catch(e){if(valid())setError(e instanceof Error?e.message:"No se pudo restaurar el catálogo completo.");}
-  finally{if(valid())setLoading(false);}
- }
- async function toggleFavorite(id:string){
-  const scope=scopeRef.current,generation=revision.current;if(!scope||scope.owner!==ownerId||favoriteBusy.current)return;
-  const valid=()=>scopeRef.current===scope&&revision.current===generation,saved=favorites.includes(id);
-  favoriteBusy.current=true;
-  try{await captureMessageScope(scope);if(!valid())return;
-   await setJShopFavorite(ownerId,id,!saved,scope);await assertMessageScope(scope);
-   if(valid()){setFavorites(current=>saved?current.filter(x=>x!==id):[...current,id]);setError("");}
-  }catch(e){if(valid())setError(e instanceof Error?e.message:"No se pudo actualizar el favorito.");}
-  finally{favoriteBusy.current=false;}
- }
- const filterCount=Number(activeFilters.condition!=="Todas")+Number(!!searchArea)+Number(!!activeFilters.minPrice.trim())+Number(!!activeFilters.maxPrice.trim())+Number(activeFilters.order!=="recent");
- const openFilters=()=>{setPending({...activeFilters});setFiltersOpen(true);};
- const applyFilters=()=>{
-  const min=parseJShopPrice(pending.minPrice),max=parseJShopPrice(pending.maxPrice);
-  if((pending.minPrice.trim()&&min===null)||(pending.maxPrice.trim()&&max===null)){Alert.alert("Precio inválido","Introduce precios mayores que cero.");return;}
-  if(min!==null&&max!==null&&min>max){Alert.alert("Rango inválido","El precio mínimo debe ser menor que el máximo.");return;}
-  setActiveFilters(pending);setFiltersOpen(false);
- };
+   await setJShopFavorite(scope.owner,id,!savedIds.has(id),scope);
+   if(scopeRef.current===scope)setFavorites(current=>savedIds.has(id)?current.filter(item=>item!==id):[...current,id]);
+  }catch(e){if(scopeRef.current===scope)setFavoriteError(e instanceof Error?e.message:"No se pudo actualizar el favorito.");}
+  finally{if(favoriteBusy.current===scope)favoriteBusy.current=null;}
+ },[favoritesReady,savedIds]);
+ const openItem=useCallback((id:string)=>router.push({pathname:"/jshop/item/[id]",params:{id}}),[]);
+ const header=<View style={{gap:10,paddingBottom:10}}>
+  <JShopTitle title="JShop" right={<View style={{flexDirection:"row",gap:2}}>
+   <CompactNavigationSurface group/>
+   <JShopIconButton navigationChrome icon="heart-outline" label="Mis guardados" onPress={()=>router.push("/jshop/favorites")}/>
+   <JShopIconButton navigationChrome icon="ellipsis-horizontal" label="Menú JShop" onPress={()=>setMenuOpen(true)}/>
+  </View>}/>
+  <View style={{minHeight:JOBEEN_CONTROL.inputHeight,borderRadius:JOBEEN_CONTROL.inputRadius,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,paddingLeft:13,flexDirection:"row",alignItems:"center",gap:8}}>
+   <Ionicons name="search-outline" color={t.ink2} size={20}/>
+   <TextInput accessibilityLabel="Buscar artículos o vendedores" autoCapitalize="none" returnKeyType="search"
+    placeholder="Buscar artículos o vendedores" placeholderTextColor={t.ink2} value={filters.query}
+    onChangeText={query=>update({filters:{...filters,query}})}
+    style={{flex:1,minWidth:0,color:t.ink,fontSize:type.input,lineHeight:lineHeight.input,minHeight:JOBEEN_CONTROL.inputHeight}}/>
+   {!!filters.query&&<JShopIconButton navigationChrome icon="close-circle" label="Borrar búsqueda" onPress={()=>update({filters:{...filters,query:""}})}/>}
+  </View>
+  <View style={{flexDirection:"row",gap:10}}>
+   <JShopButton title="Vender" compact grow icon="add-circle-outline" onPress={()=>router.push("/jshop/publish")}/>
+   <JShopButton title="Mis anuncios" compact grow secondary onPress={()=>router.push("/jshop/mine")}/>
+  </View>
+  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"stretch",gap:4,borderBottomWidth:1,borderBottomColor:t.line,paddingBottom:4}}>
+   <JShopIconButton toolbar icon="location-outline" caption="Ubicación" label={area?"Ubicación de búsqueda: "+area.city:"Elegir ubicación de búsqueda"} selected={!!area} onPress={()=>router.push("/jshop/location")}/>
+   <JShopIconButton toolbar icon="options-outline" caption={filterCount?"Filtros ("+filterCount+")":"Filtros"} label={filterCount?"Filtros activos: "+filterCount:"Filtros"} selected={filterCount>0} onPress={()=>setFiltersOpen(true)}/>
+   <JShopIconButton toolbar icon="map-outline" caption="Mapa" label="Mapa de artículos" onPress={()=>router.push("/jshop/map")}/>
+   <JShopIconButton toolbar icon={grid?"list-outline":"grid-outline"} label={grid?"Ver en lista":"Ver en cuadrícula"} onPress={()=>update({view:grid?"list":"grid"})}/>
+  </View>
+  {!!(area||filters.category!=="Todo")&&<Text style={{color:t.ink2,fontSize:type.secondary}}>
+   {[area&&area.city,filters.category!=="Todo"&&filters.category].filter(Boolean).join(" · ")}
+  </Text>}
+  {catalogue.length>=JSHOP_CATALOG_LIMIT&&<Text style={{color:t.ink2}}>Búsqueda en los últimos {JSHOP_CATALOG_LIMIT} anuncios cargados.</Text>}
+  {!!favoriteError&&<Text accessibilityLiveRegion="polite" style={{color:t.ink2}}>{favoriteError}</Text>}
+ </View>;
+
+ if(!focused)return <View style={{flex:1,backgroundColor:t.bg}}/>;
  return <SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:t.bg}}>
-  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingTop:18,paddingBottom:contentBottom+20,gap:18,maxWidth:980,width:"100%",alignSelf:"center"}} showsVerticalScrollIndicator={false}>
-   <JShopTitle title="JShop" right={<View style={{flexDirection:"row",gap:7}}>
-    <JShopIconButton icon="heart-outline" label="Mis guardados" onPress={()=>router.push("/jshop/favorites")}/>
-    <JShopIconButton icon="location-outline" label="Elegir ubicación de búsqueda" selected={!!searchArea} onPress={()=>router.push("/jshop/location")}/>
-   </View>}/>
-   <View style={{flexDirection:"row",gap:9,alignItems:"center"}}>
-    <View style={{flex:1,minHeight:JOBEEN_CONTROL.inputHeight,borderRadius:JOBEEN_CONTROL.inputRadius,backgroundColor:t.surface,borderWidth:1,borderColor:t.outline,paddingHorizontal:13,flexDirection:"row",alignItems:"center",gap:9}}>
-     <Ionicons name="search-outline" color={t.ink2} size={20}/>
-     <TextInput accessibilityLabel="Buscar artículos o vendedores" autoCapitalize="none" returnKeyType="search" placeholder="Buscar artículos o vendedores" placeholderTextColor={t.ink2} value={query} onChangeText={setQuery} style={{flex:1,minWidth:0,color:t.ink,fontSize:JOBEEN_TYPE.input,minHeight:JOBEEN_CONTROL.inputHeight}}/>
-     {!!query&&<Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={()=>setQuery("")} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="close-circle" size={19} color={t.ink2}/></Pressable>}
-    </View>
-    <JShopIconButton icon="options-outline" label={"Filtros"+(filterCount?" ("+filterCount+")":"")} selected={filterCount>0} onPress={openFilters}/>
-   </View>
-   <JShopCategories value={category} onChange={setCategory}/>
-   <View style={{flexDirection:"row",gap:10}}>
-    <View style={{flex:1}}><JShopButton title="Vender" icon="add-circle-outline" onPress={()=>router.push("/jshop/publish")}/></View>
-    <View style={{flex:1}}><JShopButton title="Mis anuncios" icon="albums-outline" secondary onPress={()=>router.push("/jshop/mine")}/></View>
-   </View>
-   <View style={{gap:8}}>
-    <JShopTitle title="Explorar artículos" subtitle={searchArea?searchArea.city:filterCount?"Filtros activos: "+filterCount:"Explora por categoría, precio y ubicación"}/>
-    {listings.length>0?<View style={{gap:10}}>
-     {listings.map(item=><JShopItemCard key={item.id} item={item} onOpen={()=>router.push({pathname:"/jshop/item/[id]",params:{id:item.id}})} onFavorite={item.sellerId===ownerId?undefined:()=>void toggleFavorite(item.id)} saved={favorites.includes(item.id)}/>)}
-    </View>:loading?<JShopListingSkeleton/>:error?null:<JShopEmpty icon={query||category!=="Todo"||filterCount?"search-outline":"bag-handle-outline"}
-      title={searchArea?"No hay artículos en esta zona":query||category!=="Todo"||filterCount?"No hay artículos con estos filtros":"Todavía no hay artículos publicados"}
-      description={searchArea?"No encontramos anuncios cerca de "+searchArea.city+". Prueba moviendo el mapa o cambiando la zona.":query||category!=="Todo"||filterCount?"Prueba otra búsqueda o quita los filtros para explorar los anuncios publicados.":"Sé el primero en publicar un artículo. Los anuncios se mostrarán aquí cuando los vendedores los publiquen."}
-      action={query||category!=="Todo"||filterCount?{title:"Limpiar filtros",onPress:()=>{setQuery("");setCategory("Todo");setActiveFilters(DEFAULT_JSHOP_FILTERS);setPending(DEFAULT_JSHOP_FILTERS);void clearSearchArea();}} :{title:"Crear anuncio",onPress:()=>router.push("/jshop/publish")}}/>}
-   </View>
-   {!!drafts.length&&<View style={{gap:12}}>
-    <JShopTitle title="Continuar mis borradores" subtitle={drafts.length+" sin publicar"} right={<Pressable accessibilityRole="button" onPress={()=>router.push("/jshop/mine")}><Text style={{color:t.ink,fontWeight:"700"}}>Ver todos</Text></Pressable>}/>
-    <View style={{gap:10}}>
-     {drafts.slice(0,4).map(item=><JShopItemCard key={item.id} item={item} onOpen={()=>router.push({pathname:"/jshop/item/[id]",params:{id:item.id}})}/>)}
-    </View>
+  <FlatList ref={list} data={rows} keyExtractor={row=>row[0].id} ListHeaderComponent={header}
+   onLayout={event=>{viewportHeight.current=event.nativeEvent.layout.height;restoreScroll();}}
+   onContentSizeChange={(_,value)=>{contentHeight.current=value;restoreScroll();}}
+   onScrollBeginDrag={()=>{restoreOffset.current=null;}}
+   onScroll={event=>{
+    const scope=scopeRef.current;
+    if(!scope||loading||restoreOffset.current!==null)return;
+    const offset=Math.max(0,event.nativeEvent.contentOffset.y);
+    if(offset===browseRef.current.offset)return;
+    browseRef.current={...browseRef.current,offset};saveJShopBrowse(scope,browseRef.current);
+   }}
+   scrollEventThrottle={32} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+   initialNumToRender={6} maxToRenderPerBatch={6} windowSize={5}
+   contentContainerStyle={{paddingHorizontal:16,paddingTop:16,paddingBottom:contentBottom+20,maxWidth:980,width:"100%",alignSelf:"center"}}
+   ItemSeparatorComponent={()=> <View style={{height:10}}/>}
+   renderItem={({item:row})=><View style={{flexDirection:"row",gap:10}}>
+    {row.map(item=><View key={item.id} style={{flex:1,minWidth:0}}>
+     <JShopItemCard grid={grid} item={item} onOpen={openItem}
+      onFavorite={item.sellerId===owner||!favoritesReady?undefined:favorite} saved={savedIds.has(item.id)}/>
+    </View>)}
+    {grid&&row.length===1&&<View style={{flex:1}}/>}
    </View>}
-   {!!favorites.length&&<Pressable accessibilityRole="button" onPress={()=>router.push("/jshop/favorites")} style={{borderWidth:1,borderColor:t.line,borderRadius:18,padding:13,flexDirection:"row",alignItems:"center",gap:12,backgroundColor:t.surface}}>
-    <Ionicons name="heart-outline" size={21} color={t.ink}/><Text style={{flex:1,fontSize:13,color:t.ink}}>Artículos guardados: {favorites.length}</Text><Ionicons name="chevron-forward" color={t.ink2} size={18}/>
-   </Pressable>}
-   {!!error&&<Text accessibilityLiveRegion="polite" style={{fontSize:12,color:t.ink2}}>{error}</Text>}
-  </ScrollView>
-  <BottomSheet visible={filtersOpen} onClose={()=>setFiltersOpen(false)} title="Filtrar artículos">
-   <View style={{gap:18,paddingTop:8}}>
-    <Text style={{color:t.ink,fontWeight:"700"}}>Condición</Text>
-    <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
-     {(["Todas","Nuevo","Usado"] as const).map(option=><Pressable key={option} accessibilityRole="button" accessibilityState={{selected:pending.condition===option}} onPress={()=>setPending(x=>({...x,condition:option}))}
-      style={{minHeight:44,paddingHorizontal:15,justifyContent:"center",borderRadius:18,backgroundColor:pending.condition===option?t.ink:t.cream}}>
-      <Text style={{color:pending.condition===option?t.bg:t.ink,fontWeight:"700"}}>{option}</Text>
-     </Pressable>)}
+   ListEmptyComponent={loading?<JShopListingSkeleton grid={grid} count={grid?4:3}/>:error?
+    <JShopEmpty icon="cloud-offline-outline" title="No se pudo cargar JShop" description={error} action={{title:"Reintentar",onPress:()=>setReload(v=>v+1)}}/>:
+    <JShopEmpty icon={filters.query||filterCount||area?"search-outline":"bag-handle-outline"} title={filters.query||filterCount||area?"No hay artículos para mostrar":"No hay artículos disponibles"}
+     description={filters.query||filterCount?"Prueba otra búsqueda o modifica los filtros.":area?"Prueba otra zona o amplía el radio.":"Los artículos publicados aparecerán aquí."}
+     action={filters.query||filterCount?{title:"Limpiar filtros",onPress:()=>update({filters:DEFAULT_JSHOP_FILTERS})}:area?{title:"Cambiar zona",onPress:()=>router.push("/jshop/location")}:undefined}/>}/>
+  {filtersOpen&&<JShopFiltersSheet filters={filters} onClose={()=>setFiltersOpen(false)} onApply={value=>{update({filters:value});setFiltersOpen(false);}}/>}
+  {menuOpen&&<Modal transparent visible presentationStyle="overFullScreen" animationType="fade" onRequestClose={()=>setMenuOpen(false)}>
+   <SettingsDrawerViewport>
+    <View style={{flex:1,flexDirection:"row",backgroundColor:jobeenModalTokens(theme).scrim}}>
+     <Pressable accessibilityRole="button" accessibilityLabel="Cerrar menú tocando fuera" style={{flex:1}} onPress={()=>setMenuOpen(false)}/>
+     <View accessibilityViewIsModal style={{width:Math.min(width-32,360)}}>
+      <SettingsDrawerSurface side="right">
+       <SettingsDrawerHeader title="JShop" onClose={()=>setMenuOpen(false)}/>
+       <SettingsDrawerSection>
+        {menu.map(entry=><SettingsMenuRow key={entry.route} icon={entry.icon} title={entry.title} onPress={()=>{setMenuOpen(false);router.push(entry.route);}}/>)}
+       </SettingsDrawerSection>
+      </SettingsDrawerSurface>
+     </View>
     </View>
-    <View style={{gap:8}}>
-     <Text style={{color:t.ink,fontWeight:"700"}}>Ubicación de búsqueda</Text>
-     <Pressable accessibilityRole="button" accessibilityLabel="Elegir ubicación en el mapa" onPress={()=>{setFiltersOpen(false);router.push("/jshop/location");}}
-      style={{minHeight:49,borderWidth:1,borderColor:t.line,borderRadius:16,backgroundColor:t.surface,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:10}}>
-      <Ionicons name="location-outline" color={t.ink} size={21}/>
-      <Text numberOfLines={1} style={{color:t.ink,flex:1}}>{searchArea?searchArea.city:"Todas las ubicaciones"}</Text>
-      <Ionicons name="chevron-forward" color={t.ink2} size={18}/>
-     </Pressable>
-     {searchArea&&<Pressable accessibilityRole="button" onPress={()=>void clearSearchArea()}
-       style={{minHeight:42,justifyContent:"center"}}>
-      <Text style={{color:t.ink2,fontSize:13}}>Quitar zona de búsqueda</Text>
-     </Pressable>}
-    </View>
-    <Text style={{color:t.ink,fontWeight:"700"}}>Precio</Text>
-    <View style={{flexDirection:"row",gap:10}}>
-     {([{field:"minPrice",label:"Mínimo"},{field:"maxPrice",label:"Máximo"}] as const).map(input=><TextInput key={input.field} accessibilityLabel={"Precio "+input.label.toLowerCase()} keyboardType="decimal-pad" placeholder={input.label} placeholderTextColor={t.ink2} value={pending[input.field]} onChangeText={v=>setPending(x=>({...x,[input.field]:v}))}
-      style={{flex:1,minHeight:JOBEEN_CONTROL.inputHeight,borderWidth:1,borderColor:t.outline,borderRadius:JOBEEN_CONTROL.inputRadius,paddingHorizontal:12,color:t.ink,fontSize:JOBEEN_TYPE.input,backgroundColor:t.surface}}/>)}
-    </View>
-    <Text style={{color:t.ink,fontWeight:"700"}}>Ordenar por</Text>
-    {([{id:"recent",label:"Más recientes"},{id:"price_low",label:"Menor precio"},{id:"price_high",label:"Mayor precio"}] as const).map(order=><Pressable key={order.id} accessibilityRole="radio" accessibilityState={{checked:pending.order===order.id}} onPress={()=>setPending(x=>({...x,order:order.id as JShopOrder}))} style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:10}}>
-     <Ionicons name={pending.order===order.id?"radio-button-on":"radio-button-off"} size={22} color={t.ink}/><Text style={{color:t.ink}}>{order.label}</Text>
-    </Pressable>)}
-    <View style={{flexDirection:"row",gap:10,paddingTop:5}}>
-     <View style={{flex:1}}><JShopButton title="Limpiar" secondary onPress={()=>setPending(DEFAULT_JSHOP_FILTERS)}/></View>
-     <View style={{flex:1}}><JShopButton title="Aplicar" onPress={applyFilters}/></View>
-    </View>
-   </View>
-  </BottomSheet>
+   </SettingsDrawerViewport>
+  </Modal>}
  </SafeAreaView>;
 }

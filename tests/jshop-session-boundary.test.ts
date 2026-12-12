@@ -25,3 +25,16 @@ test("JShop views invalidate old results and report actions on navigation",()=>{
  assert.ok(detail.includes("setJShopListingStatus(viewer,listing.id,status,scope)"));
  assert.ok(detail.includes("setJShopFavorite(viewer,listing.id,!saved,scope)"));
 });
+
+test("Recently viewed ads only record a committed detail and revalidate the same session on read",()=>{
+ const detail=read("src/app/jshop/item/[id].tsx"),history=read("src/lib/jshop-session.ts"),recent=read("src/app/jshop/recent.tsx");
+ assert.match(detail,/const openedId=listing\?\.id/);
+ assert.match(detail,/if\(!focused\|\|!scope\|\|loading\|\|!openedId\|\|openedId!==id\)return/);
+ assert.match(detail,/recordJShopView\(scope,openedId\)/);
+ assert.match(history,/createBusinessSessionMemory<readonly string\[\]>/);
+ assert.match(history,/event==="SIGNED_OUT"\)clear\(\)/);
+ assert.match(history,/sessionExitFence\.subscribe\(\(\)=>\{if\(sessionExitFence\.current\(\)\)clear\(\)/);
+ assert.match(recent,/loadJShopListingsByIds\(ids,scope,false,controller\.signal\)/);
+ assert.match(recent,/await assertMessageScope\(scope\);\s*if\(!controller\.signal\.aborted&&scopeRef\.current===scope\)setItems/);
+ assert.doesNotMatch(history,/AsyncStorage|SecureStore|photos|locationLat/);
+});

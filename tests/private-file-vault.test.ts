@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID,randomBytes,createCipheriv,createDecipheriv} from "node:crypto";
-import {createPrivateFileVault,PRIVATE_FILE_MAX_BYTES,type PrivateFileCrypto,type PrivateCiphertextFiles} from "../src/lib/private-file-vault.ts";
+import {createPrivateFileVault,PRIVATE_FILE_MAX_BYTES,PrivateFileOperationError,type PrivateFileCrypto,type PrivateCiphertextFiles} from "../src/lib/private-file-vault.ts";
 const a={owner:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",session:"jobeen.session.started.v3.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.a"};
 const b={owner:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",session:"jobeen.session.started.v3.bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.b"};
 function fixture(){
@@ -77,4 +77,33 @@ test("Never return decrypted bytes when session changes during read",async()=>{
  f.crypto.open=async(...args)=>{transient=await old(...args);f.switchTo(b);return transient};
  await assert.rejects(v.read(a,ref));
  assert.deepEqual([...transient!],[0,0,0]);
+});
+
+test("private file failures report only a fixed phase, never provider details",async()=>{
+ const secret="provider-path-or-key-must-not-be-disclosed";
+ const fail=async()=>{throw Error(secret)};
+ const check=(stage:string)=>(e:unknown)=>{
+  assert.ok(e instanceof PrivateFileOperationError);
+  assert.equal(e.stage,stage);
+  assert.equal(e.message,"No se pudo completar la operación del archivo privado.");
+  assert.ok(!String(e).includes(secret));
+  assert.ok(!JSON.stringify(e).includes(secret));
+  return true;
+ };
+ const bytes=Uint8Array.of(1,2,3);
+ for(const stage of ["PF-01","PF-02","PF-03","PF-04"]){
+  const f=fixture();
+  if(stage==="PF-02")f.crypto.randomId=fail;
+  if(stage==="PF-03")f.crypto.seal=fail;
+  if(stage==="PF-04")f.files.create=fail;
+  const v=createPrivateFileVault(f.crypto,f.files,stage==="PF-01"?fail:f.verify);
+  await assert.rejects(v.save(a,"draft-photo",bytes),check(stage));
+  assert.equal(f.data.size,0);
+ }
+ for(const stage of ["PF-05","PF-06"]){
+  const f=fixture(),v=f.vault(),ref=await v.save(a,"draft-photo",bytes);
+  if(stage==="PF-05")f.files.read=fail;
+  if(stage==="PF-06")f.crypto.open=fail;
+  await assert.rejects(v.read(a,ref),check(stage));
+ }
 });

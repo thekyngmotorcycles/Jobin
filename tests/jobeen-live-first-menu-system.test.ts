@@ -40,17 +40,18 @@ test("Home settings, owned profile, and visitor profile reuse the same menu-row 
 
 test("Creator profile section strip has five text-only choices while global bottom icons remain",()=>{
  const sections=src("src/components/ProfileSharedSections.tsx");
+ const selector=src("src/components/ProfileSegmentedSelector.tsx");
  const global=src("src/components/JobinTabIcon.tsx");
  const layout=src("src/app/(tabs)/_layout.tsx");
  const chunk=sections.slice(sections.indexOf("const tabs=["),sections.indexOf("export type ProfileAboutSide"));
  const matches=chunk.match(/label:"(?:Todo|JCards|Videos|En vivo|Acerca de)"/g)??[];
  assert.equal(matches.length,5);
- assert.ok(chunk.includes("minWidth:compact?JOBEEN_CONTROL.touchTarget:54,flexGrow:1,flexShrink:0"));
- assert.ok(chunk.includes("<ScrollView horizontal")&&!chunk.includes("numberOfLines"),"Large text remains reachable by horizontal scrolling");
- assert.ok(chunk.includes("onLayout={event=>{tabLayouts.current[tab.id]"),"Keep scrolling to measured selected tab");
+ assert.ok(selector.includes("minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0"));
+ assert.match(selector,/<ScrollView[^>]* horizontal /,"Large text remains reachable by horizontal scrolling");
+ assert.ok(selector.includes("const {x,width}=event.nativeEvent.layout")&&selector.includes("scroller.current?.scrollTo"),"Keep scrolling to measured selected tab");
  assert.ok(!chunk.includes('name={tab.icon}'),"No decorative icons in five creator tabs");
  assert.ok(global.includes('JobeenMessageIcon'),"Global tab icon language stays unchanged");
- assert.ok(layout.includes("JobinTabIcon"),"Global bottom navigation is preserved");
+ assert.ok(layout.includes("SharedBottomNavigation")&&src("src/components/SharedBottomNavigation.tsx").includes("JobinTabIcon"),"Global bottom navigation is preserved");
 });
 
 test("Create menu retains four routes with growable controls and safe scroll",()=>{
@@ -80,7 +81,7 @@ test("Approved minimalist menus render titles only while keeping search metadata
  assert.ok(!account.includes("description={item.detail}"));
  assert.ok(!account.includes("{group.description}</Text>"));
  assert.ok(visitor.includes('description={confirm==="remove"?"La relación profesional se eliminará para ambos perfiles."'));
- assert.ok(account.includes('description={exitError||"¿Quieres salir de tu cuenta de Jobin?"}'));
+ assert.ok(home.includes('description={exitError||"¿Quieres salir de tu cuenta de Jobin?"}'));
  assert.ok(row.includes("minHeight:JOBEEN_CONTROL.touchTarget"));
  assert.ok(row.includes("borderRadius:JOBEEN_CONTROL.buttonRadius"));
  assert.ok(row.includes("backgroundColor:pressed?chrome.selected:colors.transparent"));
@@ -91,7 +92,7 @@ test("Approved minimalist menus render titles only while keeping search metadata
  assert.ok(visitor.includes("<ScrollView"));
  assert.ok(visitor.includes("await assertMessageScope(scope)"));
  assert.ok(visitor.includes("await removeContactRequest(contact.id,scope)"));
- assert.ok(account.includes("await endJobinSession(scope)"));
+ assert.ok(home.includes("await endJobinSession(scope)"));
 });
 
 test("Approved Home/Profile separation uses existing destinations and reserves unavailable functions",()=>{
@@ -109,10 +110,12 @@ test("Approved Home/Profile separation uses existing destinations and reserves u
  assert.ok(active.includes('route:"/menu/normas-politicas"'));
  assert.ok(menu.includes('router.push("/terms")')&&menu.includes('router.push("/safety")'));
  assert.ok(menu.includes('router.push("/professional")')&&menu.includes('router.push("/message-requests")'));
- assert.ok(home.includes('variant="action" tone="danger" icon="log-out-outline" title="Cerrar sesión"'));
- assert.ok(account.includes('confirmExit==="1"&&!consumedExitLink.current'));
- assert.ok(account.includes("exitScope.current=await captureMessageScope()"));
- assert.ok(account.includes("await endJobinSession(scope)"));
+ assert.match(home,/marginTop:"auto"[^]*?justifyContent:"center"[^]*?>Cerrar sesión<\/Text>/);
+ assert.ok(home.includes('<JobeenNoticeDialog embedded visible title="Cerrar sesión"'));
+ assert.ok(!home.includes("SETTINGS_LOGOUT_ROUTE")&&!catalog.includes("confirmExit"));
+ assert.ok(!account.includes("Cerrar sesión")&&!menu.includes("Cerrar sesión"));
+ assert.ok(home.includes("exitScope.current=await captureMessageScope()"));
+ assert.ok(home.includes("await endJobinSession(scope)"));
  assert.ok(owned.includes('title="Mi zona profesional"'));
  assert.ok(owned.includes('router.push("/map-presence")'));
  assert.ok(owned.includes('title="Mis contactos"'));
@@ -121,8 +124,8 @@ test("Approved Home/Profile separation uses existing destinations and reserves u
  assert.ok(counts.includes('openList("contacts")'));
  assert.ok(counts.includes("await myContacts(scope)"));
  assert.ok(counts.includes("await captureMessageScope(scope)"));
- assert.ok(owned.includes('!!workspace.data?.organization&&<SettingsMenuRow'));
- assert.ok(owned.includes('!!workspace.data?.reviewer&&<SettingsMenuRow'));
+ assert.ok(owned.includes('menuHasOrganization&&<SettingsMenuRow'));
+ assert.ok(owned.includes('menuHasReviewer&&<SettingsMenuRow'));
  assert.ok(!owned.includes('title="Guardados"')&&!owned.includes('title="Registro de actividad"'));
 });
 
@@ -139,4 +142,31 @@ test("Home and profile drawers center the title in the full window with equal si
  assert.ok(header.includes('accessibilityLabel="Cerrar menú" onPress={onClose}'));
  assert.ok(owned.includes('setContactsRequested(ownerId);closeProfileMenu();'));
  assert.ok(home.includes('onNavigate?.();onClose();'));
+});
+
+test("Drawers place their surfaces inside the safe viewport and scroll the rounded corners with the content",()=>{
+ const home=src("src/components/HomeSideMenu.tsx"),profile=src("src/app/(tabs)/profile.tsx"),surface=src("src/components/SettingsDrawerSurface.tsx");
+ for(const [drawer,side] of [[home,"left"],[profile,"right"]]){
+  assert.ok(drawer.includes("statusBarTranslucent navigationBarTranslucent"));
+  assert.ok(drawer.includes("<SettingsDrawerViewport>"));
+  assert.ok(drawer.includes(`<SettingsDrawerSurface side="${side}"`));
+ }
+ assert.ok(surface.includes('edges={["top","right","bottom","left"]}'));
+ assert.ok(surface.includes('bounces={false} overScrollMode="never"'));
+ assert.ok(surface.indexOf('testID="settings-drawer-scroll"')<surface.indexOf('testID="settings-drawer-surface"'));
+ assert.ok(surface.includes("contentContainerStyle={{flexGrow:1}}")&&surface.includes("backgroundColor:surface,...corners"));
+});
+
+test("Drawer rows and group headings retain intrinsic height across viewport sizes",()=>{
+ const profile=src("src/app/(tabs)/profile.tsx"),home=src("src/components/HomeSideMenu.tsx");
+ const row=src("src/components/SettingsMenuRow.tsx"),header=src("src/components/SettingsDrawerHeader.tsx"),surface=src("src/components/SettingsDrawerSurface.tsx");
+ const drawer=profile.slice(profile.indexOf('<SettingsDrawerSurface side="right"'),profile.indexOf("</SettingsDrawerSurface>"));
+ assert.ok(drawer.includes('<View style={{gap:16}}>'));
+ assert.ok(home.includes('<View style={{gap:16,marginBottom:8}}>'));
+ assert.ok(drawer.includes('<SettingsDrawerSection title="JCard">')&&home.includes('<SettingsDrawerSection key={group.title} title={group.title}>'));
+ assert.ok(!/flexGrow|fillHeight|labelBottomInset|titleTopInset/.test(drawer));
+ assert.ok(!/flexGrow|fillHeight|labelBottomInset/.test(row));
+ assert.ok(row.includes("minHeight:JOBEEN_CONTROL.touchTarget")&&row.includes("paddingVertical:10"));
+ assert.ok(row.includes("useRoyalHiveTypography(false)")&&header.includes("useRoyalHiveTypography(false)"));
+ assert.ok(surface.includes("paddingTop:16,paddingBottom:24")&&surface.includes('fontWeight:"700",fontSize:JOBEEN_TYPE.sectionTitle'));
 });

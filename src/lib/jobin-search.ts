@@ -42,3 +42,29 @@ export function matchJobinTerms(text:string,terms:string[]):boolean{
  const haystack=clean(text);
  return terms.every(term=>haystack.includes(term)||haystack.split(" ").some(word=>word.startsWith(term)));
 }
+
+const walletConcepts=[
+ ["zapato","zapatos","zapatilla","zapatillas","calzado","shoe","shoes","footwear","sneaker","sneakers"],
+ ["tienda","tiendas","store","stores","shop","shops"],
+ ["moto","motos","motocicleta","motocicletas","motorcycle","motorcycles"],
+ ["calefaccion","heating","hvac","climatizacion"],["electricista","electricistas","electrician","electricians"],
+ ["vendedor","vendedora","vendedores","seller","salesperson"],["indumentaria","ropa","clothing","apparel"],
+ ["taller","workshop"],["plomero","fontanero","plumber"],["empresa","empresas","negocio","negocios","business","company","companies"]
+];
+const walletStop=new Set(["de","del","la","el","las","los","en","un","una","the","of","a","and","y","para","busco","buscar","quiero","necesito"]);
+const walletWords=(s:string)=>clean(s).split(" ").filter(Boolean);
+const walletAliases=(word:string)=>walletConcepts.find(group=>group.includes(word))??[word];
+/** Local shared matching, with exact results ahead of synonyms and typo tolerance. */
+export function rankJobinLocalText(query:string,text:string):number{
+ const terms=walletWords(query).filter(t=>!walletStop.has(t)),words=walletWords(text);
+ if(!terms.length)return 1;
+ let score=0;
+ for(const term of terms){
+  if(words.includes(term)){score+=8;continue;}
+  if(term.length>=3&&words.some(w=>w.startsWith(term))){score+=5;continue;}
+  if(walletAliases(term).some(alias=>words.includes(alias))){score+=4;continue;}
+  if(term.length>=5&&words.some(w=>approximate(term,w)||walletAliases(w).some(alias=>approximate(term,alias)))){score+=2;continue;}
+  return 0;
+ }
+ return score+(clean(text).includes(clean(query))?12:0);
+}
