@@ -54,7 +54,7 @@ export default function JShopRecentlyViewed(){
   <Stack.Screen options={{headerShown:false}}/>
   <FlatList data={items} keyExtractor={item=>item.id}
    initialNumToRender={5} windowSize={5} contentContainerStyle={{paddingHorizontal:16,paddingBottom:contentBottom,gap:8}}
-   ListHeaderComponent={<JShopTitle title="Vistos recientemente" right={<JShopIconButton navigationChrome icon="close-outline" label="Cerrar historial" onPress={()=>router.back()}/>}/>}
+   ListHeaderComponent={<JShopTitle title="Vistos recientemente" right={<JShopIconButton navigationChrome icon="close-outline" label="Cerrar historial" onPress={()=>router.canGoBack()?router.back():router.replace("/(tabs)/shop")}/>}/>}
    ListEmptyComponent={loading?<JShopListingSkeleton/>:failed?<JShopEmpty icon="alert-circle-outline" title="No se pudo cargar el historial"
     action={{title:"Reintentar",onPress:()=>setAttempt(current=>current+1)}}/>:
     <JShopEmpty icon="time-outline" title="Todavía no hay artículos vistos" description="Aquí aparecerán los anuncios que abras durante esta sesión."/>}

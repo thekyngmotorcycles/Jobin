@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## Bloque 1 — salida de enlaces directos (2026-12-12)
+
+Continuación en el candidato DESKTOP-05. El botón de volver de la JCard de visitante y los accesos de salir del mapa/historial de JShop suponían que existía una pantalla anterior. Ahora usan el regreso normal cuando hay historial y, desde una apertura directa sin historial, reemplazan la ruta por Casa o JShop, respectivamente. El estado de error del mapa usa la misma salida. Sin modificar diseño, sesión, permisos, datos ni dependencias. El caso de regresión detectó el problema en la base; pasan 18 pruebas dirigidas tras el cambio. No se valida aquí Android físico. No integrar hasta revisión del propietario.
+
 ## DESKTOP-05 — validación final (2026-12-12)
 
 Base `2f35d2180644a3f4dd3ddc6c265116a1c23032ab` de `development`. Validación de Shell y Panel contextual (#318), navegación extendida (#320), Mensajes (#321) y Presupuestos (#324), con componentes reales de la exportación web en Chromium 154. Se usaron cuentas ficticias y respuestas locales. Tamaños de 320, 390, 768, 1024, 1280 y 1920 px en Royal Hive Light y Dark.
