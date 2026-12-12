@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import {Platform,Pressable,Text,View,useWindowDimensions} from "react-native";
 import {router,usePathname} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
@@ -16,13 +16,21 @@ import {JOBEEN_TYPE} from "../theme/typography";
 export function useDesktopMode(){const {width}=useWindowDimensions();return desktopMode(Platform.OS,width);}
 
 /** Existing signed-in screens supply children. No backend or private data loading here. */
-export function DesktopShell({children,sidebar}:{children:ReactNode;sidebar?:ReactNode}){
+export function DesktopShell({children,enabled}:{children:ReactNode;enabled:boolean}){
  const mode=useDesktopMode();
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const [expanded,setExpanded]=useState(false);
- // Keep the same content parent across web breakpoints; do not mount a second navigator.
- return <View style={{flex:1,minWidth:0,flexDirection:mode==="desktop"?"row":"column",backgroundColor:t.bg}}>
-  {mode!=="mobile"&&<DesktopGlobalNavigation mode={mode} expanded={expanded} onToggle={()=>setExpanded(v=>!v)}/>}
+ useEffect(()=>{if(!enabled)setExpanded(false);},[enabled]);
+ // One stable stack parent across routes and web breakpoints; no second navigator.
+ return <View style={{flex:1,minWidth:0,flexDirection:enabled&&mode==="desktop"?"row":"column",backgroundColor:t.bg}}>
+  {enabled&&mode!=="mobile"&&<DesktopGlobalNavigation mode={mode} expanded={expanded} onToggle={()=>setExpanded(v=>!v)}/>}
+  <View style={{flex:1,minWidth:0}}>{children}</View>
+ </View>;
+}
+/** Context only: keep the verified Panel sidebar beside its existing content. */
+export function DesktopPanelFrame({children,sidebar}:{children:ReactNode;sidebar:ReactNode}){
+ const mode=useDesktopMode();
+ return <View style={{flex:1,minWidth:0,flexDirection:mode==="desktop"?"row":"column"}}>
   {mode==="desktop"&&sidebar}
   <View style={{flex:1,minWidth:0}}>{children}</View>
  </View>;

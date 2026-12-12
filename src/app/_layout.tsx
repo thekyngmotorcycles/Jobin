@@ -9,11 +9,13 @@ import { Stack,usePathname,useSegments } from "expo-router";
 import {useEffect} from "react";
 import {VideoSectionNavigationProvider} from "../state/VideoSectionNavigation";
 import {PersistentBottomTabs} from "../components/PersistentBottomTabs";
+import {DesktopShell} from "../components/DesktopShell";
+import {desktopNavigationEligible} from "../lib/desktop-layout";
 import {ScrollNavigationProvider,useScrollNavigation} from "../state/ScrollNavigation";
 import { Ionicons } from "@expo/vector-icons";
 import { useFonts,loadAsync } from "expo-font";
 import { useState,type ReactNode } from "react";
-import { ActivityIndicator,Pressable,Text,View } from "react-native";
+import { ActivityIndicator,Platform,Pressable,Text,View } from "react-native";
 import { SocialProvider } from "../state/SocialProvider";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -40,7 +42,7 @@ function Navigation() {
  useFinishStartup(failed||(phase!=="checking"&&!!route&&route!=="security-loading"));
  useEffect(()=>reset(),[pathname,reset]);
  const isBrowserPage=pathname==="/jcard"||pathname==="/search"||pathname==="/notifications"||pathname.startsWith("/post/")||pathname.startsWith("/work-media/")||pathname.startsWith("/jshop/item/")||pathname==="/jshop"||pathname==="/jshop/favorites"||pathname==="/jshop/map"||pathname==="/jshop/recent";
- return <><StatusBar style={theme==="dark"?"light":"dark"}/><Stack screenOptions={{headerStyle:{backgroundColor:shellBackground},headerTintColor:colors.ink,headerTitleStyle:{fontSize:JOBEEN_TYPE.navigationTitle,fontWeight:"600"},contentStyle:{backgroundColor:shellBackground}}}>
+ const content=<><Stack screenOptions={{headerStyle:{backgroundColor:shellBackground},headerTintColor:colors.ink,headerTitleStyle:{fontSize:JOBEEN_TYPE.navigationTitle,fontWeight:"600"},contentStyle:{backgroundColor:shellBackground}}}>
  <Stack.Screen name="index" options={{headerShown:false}}/>
  <Stack.Protected guard={phase==="checking"}>
  <Stack.Screen name="security-loading" options={{headerShown:false}}/>
@@ -116,6 +118,7 @@ function Navigation() {
  <Stack.Screen name="recover-account" options={{title:"Recuperar cuenta",headerShown:false}}/>
  </Stack.Protected>
  </Stack>{phase==="signed-in"&&isBrowserPage&&<PersistentBottomTabs/>}</>;
+ return <><StatusBar style={theme==="dark"?"light":"dark"}/>{Platform.OS==="web"?<DesktopShell enabled={desktopNavigationEligible(phase,pathname,route)}>{content}</DesktopShell>:content}</>;
 }
 export default function RootLayout() {
  return <GestureHandlerRootView style={{flex:1}}><SafeAreaProvider><ThemeProvider><StartupBoundary><IconFontGate><AuthGate><AppProvider><SocialProvider><NoticeProvider><SafetyAccountGate><ScrollNavigationProvider><VideoSectionNavigationProvider><Navigation/></VideoSectionNavigationProvider></ScrollNavigationProvider></SafetyAccountGate></NoticeProvider></SocialProvider></AppProvider></AuthGate></IconFontGate></StartupBoundary></ThemeProvider></SafeAreaProvider></GestureHandlerRootView>;
