@@ -1,19 +1,19 @@
 import "react-native-gesture-handler";
 import {GestureHandlerRootView} from "react-native-gesture-handler";
 import { NoticeProvider } from "../state/NoticeProvider";
-import { AuthGate,useAuthNavigationPhase } from "../components/AuthGate";
+import { AuthGate,useAuthNavigationPhase,useAuthRecovery } from "../components/AuthGate";
 import { SafetyAccountGate } from "../components/SafetyAccountGate";
 import { JobinWordmark } from "../components/JobinWordmark";
-import { Stack,usePathname,router } from "expo-router";
-import {useEffect,useRef} from "react";
-import {readViewerReturn,viewerFramePage,VIEWER_RETURN_KEY} from "../lib/web-viewer-return";
+import {StartupBoundary,useFinishStartup,useStartupVisible} from "../components/StartupBoundary";
+import { Stack,usePathname,useSegments } from "expo-router";
+import {useEffect} from "react";
 import {VideoSectionNavigationProvider} from "../state/VideoSectionNavigation";
 import {PersistentBottomTabs} from "../components/PersistentBottomTabs";
 import {ScrollNavigationProvider,useScrollNavigation} from "../state/ScrollNavigation";
 import { Ionicons } from "@expo/vector-icons";
 import { useFonts,loadAsync } from "expo-font";
 import { useState,type ReactNode } from "react";
-import { ActivityIndicator,Pressable,Text,View,Platform } from "react-native";
+import { ActivityIndicator,Pressable,Text,View } from "react-native";
 import { SocialProvider } from "../state/SocialProvider";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -23,7 +23,10 @@ import {jobeenTokens} from "../theme/jobeen";
 import {JOBEEN_TYPE} from "../theme/typography";
 function IconFontGate({children}:{children:ReactNode}){
  const [loaded,error]=useFonts(Ionicons.font);const [recovered,setRecovered]=useState(false);const [retrying,setRetrying]=useState(false);const {colors}=useTheme();
+ const startupVisible=useStartupVisible();
+ useFinishStartup(!!error&&!loaded&&!recovered);
  if(loaded||recovered)return children;
+ if(startupVisible&&!error)return null;
  return <View style={{flex:1,backgroundColor:colors.paper,alignItems:"center",justifyContent:"center",padding:30,gap:20}}>
  <JobinWordmark width={240}/>{error?<><Text style={{color:colors.ink,textAlign:"center"}}>The navigation icons could not load.</Text><Pressable accessibilityRole="button" onPress={()=>{if(retrying)return;setRetrying(true);void loadAsync(Ionicons.font).then(()=>setRecovered(true)).catch(()=>{}).finally(()=>setRetrying(false));}} style={{padding:16,backgroundColor:colors.accent,borderRadius:12}}><Text style={{color:colors.ink}}>{retrying?"Loading…":"Try again"}</Text></Pressable></>:<ActivityIndicator color={colors.ink} accessibilityLabel="Loading navigation"/>}
  </View>;
@@ -32,16 +35,9 @@ function Navigation() {
  const {theme,colors}=useTheme();const jt=jobeenTokens(theme);const shellBackground=theme==="light"?jt.bg:colors.paper;
  const pathname=usePathname();const {reset}=useScrollNavigation();
  const phase=useAuthNavigationPhase();
- const viewerRestored=useRef(false);
- useEffect(()=>{
-  if(Platform.OS!=="web"||typeof window==="undefined"||phase!=="signed-in")return;
-  if(window.top===window.self){
-   try{const pending=window.sessionStorage.getItem(VIEWER_RETURN_KEY);window.sessionStorage.removeItem(VIEWER_RETURN_KEY);const destination=readViewerReturn(pending,Date.now());if(destination)window.location.replace(destination);}catch{/* No storage: normal app navigation remains available. */}
-   return;
-  }
-  if(viewerRestored.current)return;
-  try{const frame=window.frameElement;const parentPath=window.parent.location.pathname;const destination=viewerFramePage(parentPath,frame?.getAttribute("data-preview-page")??null);if(destination){viewerRestored.current=true;if(pathname!==destination)router.replace(destination);}}catch{/* A foreign frame is not a trusted viewer. */}
- },[phase,pathname]);
+ const [route]=useSegments();
+ const {failed}=useAuthRecovery();
+ useFinishStartup(failed||(phase!=="checking"&&!!route&&route!=="security-loading"));
  useEffect(()=>reset(),[pathname,reset]);
  const isBrowserPage=pathname==="/jcard"||pathname==="/search"||pathname==="/notifications"||pathname.startsWith("/post/")||pathname.startsWith("/work-media/")||pathname.startsWith("/jshop/item/")||pathname==="/jshop"||pathname==="/jshop/favorites"||pathname==="/jshop/map"||pathname==="/jshop/recent";
  return <><StatusBar style={theme==="dark"?"light":"dark"}/><Stack screenOptions={{headerStyle:{backgroundColor:shellBackground},headerTintColor:colors.ink,headerTitleStyle:{fontSize:JOBEEN_TYPE.navigationTitle,fontWeight:"600"},contentStyle:{backgroundColor:shellBackground}}}>
@@ -122,5 +118,5 @@ function Navigation() {
  </Stack>{phase==="signed-in"&&isBrowserPage&&<PersistentBottomTabs/>}</>;
 }
 export default function RootLayout() {
- return <GestureHandlerRootView style={{flex:1}}><SafeAreaProvider><ThemeProvider><IconFontGate><AuthGate><AppProvider><SocialProvider><NoticeProvider><SafetyAccountGate><ScrollNavigationProvider><VideoSectionNavigationProvider><Navigation/></VideoSectionNavigationProvider></ScrollNavigationProvider></SafetyAccountGate></NoticeProvider></SocialProvider></AppProvider></AuthGate></IconFontGate></ThemeProvider></SafeAreaProvider></GestureHandlerRootView>;
+ return <GestureHandlerRootView style={{flex:1}}><SafeAreaProvider><ThemeProvider><StartupBoundary><IconFontGate><AuthGate><AppProvider><SocialProvider><NoticeProvider><SafetyAccountGate><ScrollNavigationProvider><VideoSectionNavigationProvider><Navigation/></VideoSectionNavigationProvider></ScrollNavigationProvider></SafetyAccountGate></NoticeProvider></SocialProvider></AppProvider></AuthGate></IconFontGate></StartupBoundary></ThemeProvider></SafeAreaProvider></GestureHandlerRootView>;
 }
