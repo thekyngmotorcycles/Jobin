@@ -1,11 +1,11 @@
 import {useEffect,useState} from "react";
-import { Animated,Keyboard,Platform, View } from "react-native";
+import { Animated,Keyboard, View } from "react-native";
 import type {BottomTabBarProps} from "@react-navigation/bottom-tabs";
 import {SharedBottomNavigation,type BottomItem} from "../../components/SharedBottomNavigation";
 import {useVideoSectionNavigation} from "../../state/VideoSectionNavigation";
 import {useScrollNavigation} from "../../state/ScrollNavigation";
 import { usePathname } from "expo-router";
-import {DesktopShell,useDesktopMode} from "../../components/DesktopShell";
+import {useDesktopMode} from "../../components/DesktopShell";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../state/ThemeProvider";
@@ -51,6 +51,5 @@ export default function TabLayout(){
 
   }}/>)}
  </Tabs>;
- if(Platform.OS!=="web")return tabs;
- return <DesktopShell>{tabs}</DesktopShell>;
+ return tabs;
 }

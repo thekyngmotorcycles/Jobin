@@ -4,6 +4,10 @@ import {router,useFocusEffect,useLocalSearchParams} from "expo-router";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Image,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
+import {useIsFocused} from "@react-navigation/native";
+import {ConversationPane,type ConversationTarget} from "../../components/ConversationPane";
+import {useDesktopMode} from "../../components/DesktopShell";
+import {desktopSplit} from "../../lib/desktop-layout";
 import {AccountAvatar} from "../../components/AccountAvatar";
 import {ProfileSegmentedSelector} from "../../components/ProfileSegmentedSelector";
 import {SocialHeader} from "../../components/SocialHeader";
@@ -48,6 +52,9 @@ export default function Messages(){
  const [shopSpamIds,setShopSpamIds]=useState<Set<string>>(new Set());
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ const focused=useIsFocused(),desktopMode=useDesktopMode();
+ const [contentWidth,setContentWidth]=useState(0);
+ const [selection,setSelection]=useState<{kind:"personal"|"jshop";id:string}|null>(null);
  useEffect(()=>{if(previewChannel){setTab("commercial");setCommercialFilter(previewChannel);setShopFilter("Todo");setAssistFiltered(true);}},[previewChannel,assistPending]);
  function closeAssistPreview(){setAssistFiltered(false);router.setParams({assistPreview:"",assistPending:""});}
  const assistVisible=tab==="commercial"&&!!previewChannel&&verified&&!loading;
@@ -100,15 +107,31 @@ export default function Messages(){
  },[]));
 
  function selectTab(next:InboxTab){
+  setSelection(null);
   if(next==="personal"&&previewChannel)closeAssistPreview();
   setTab(next);scroll.current?.scrollTo({y:0,animated:false});
  }
  function selectCommercial(next:CommercialFilter){
+  setSelection(null);
   setCommercialFilter(next);setShopFilter("Todo");
  }
  const visibleShopThreads=shopThreads.filter(thread=>shopFilter==="Spam"?shopSpamIds.has(thread.id):!shopSpamIds.has(thread.id)&&(shopFilter==="Todo"||thread.side===shopFilter));
+ const split=desktopSplit(desktopMode,contentWidth)&&!(tab==="commercial"&&(commercialFilter==="services"||(assistVisible&&assistFiltered&&!!previewChannel)));
+ const currentDirect=selection?.kind==="personal"&&tab==="personal"?directThreads.find(thread=>thread.id===selection.id):undefined;
+ const currentShop=selection?.kind==="jshop"&&tab==="commercial"?visibleShopThreads.find(thread=>thread.id===selection.id):undefined;
+ // Select only a row from the current verified inbox; never fetch a chat from an arbitrary desktop parameter.
+ const target:ConversationTarget|null=focused&&verified&&!loading?(currentDirect?{user:currentDirect.id,name:currentDirect.name}:currentShop?{user:currentShop.otherId,name:currentShop.otherName,conversation:currentShop.id}:null):null;
+ function openDirect(thread:DirectThread){
+  if(split){if(verified&&!loading)setSelection({kind:"personal",id:thread.id});return;}
+  router.push({pathname:"/message",params:{user:thread.id,name:thread.name}});
+ }
+ function openShop(thread:JShopInboxThread){
+  if(split){if(verified&&!loading)setSelection({kind:"jshop",id:thread.id});return;}
+  router.push({pathname:"/message",params:{user:thread.otherId,name:thread.otherName,conversation:thread.id}});
+ }
  return <SafeAreaView edges={["top","left","right"]} style={s.screen}>
-  <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:contentBottom,gap:10}} showsVerticalScrollIndicator={false}>
+  <View style={{flex:1,minWidth:0,flexDirection:split?"row":"column"}} onLayout={desktopMode==="desktop"?event=>{const w=event.nativeEvent.layout.width;setContentWidth(previous=>previous===w?previous:w);}:undefined}>
+  <ScrollView ref={scroll} style={split?{flexGrow:0,flexShrink:0,width:Math.min(420,Math.max(300,contentWidth*.36)),borderRightWidth:1,borderRightColor:t.line}:{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:split?16:contentBottom,gap:10}} showsVerticalScrollIndicator={false}>
    <SocialHeader />
    <View style={{paddingHorizontal:16,gap:14,marginTop:8}}>
     <ProfileSegmentedSelector<InboxTab> options={inboxTabs} value={tab} onSelect={selectTab} label="Bandejas de mensajes" testID="inbox-bandejas"/>
@@ -150,9 +173,9 @@ export default function Messages(){
      </View>}
      {directThreads.map(thread=><Pressable key={thread.id} accessibilityRole="button"
       accessibilityLabel={"Abrir conversación con "+thread.name}
-      onPress={()=>router.push({pathname:"/message",params:{user:thread.id,name:thread.name}})}
+      accessibilityState={{selected:split&&currentDirect?.id===thread.id}} onPress={()=>openDirect(thread)}
       style={({pressed})=>({flexDirection:"row",alignItems:"center",gap:12,padding:12,borderRadius:18,
-       backgroundColor:pressed?t.cream:t.surface,borderWidth:1,borderColor:t.line})}>
+       backgroundColor:pressed||(split&&currentDirect?.id===thread.id)?t.cream:t.surface,borderWidth:1,borderColor:t.line})}>
       <AccountAvatar accountId={thread.id} fallbackName={thread.name} size={46}/>
       <View style={{flex:1,gap:4}}>
        <Text numberOfLines={1} style={{fontSize:15,fontWeight:"800",color:t.ink}}>{thread.name}</Text>
@@ -187,8 +210,8 @@ export default function Messages(){
      </View>}
      {visibleShopThreads.map(thread=><Pressable key={thread.id} accessibilityRole="button"
       accessibilityLabel={"Abrir mensaje con "+thread.otherName+" sobre "+thread.title}
-      onPress={()=>router.push({pathname:"/message",params:{user:thread.otherId,name:thread.otherName,conversation:thread.id}})}
-      style={({pressed})=>({padding:12,borderRadius:19,backgroundColor:pressed?t.cream:t.surface,borderWidth:1,borderColor:t.line,gap:10})}>
+      accessibilityState={{selected:split&&currentShop?.id===thread.id}} onPress={()=>openShop(thread)}
+      style={({pressed})=>({padding:12,borderRadius:19,backgroundColor:pressed||(split&&currentShop?.id===thread.id)?t.cream:t.surface,borderWidth:1,borderColor:t.line,gap:10})}>
       <View style={{flexDirection:"row",alignItems:"center",gap:11}}>
        <AccountAvatar accountId={thread.otherId} fallbackName={thread.otherName} size={43}/>
        <View style={{flex:1,gap:3}}>
@@ -214,5 +237,9 @@ export default function Messages(){
     </View>}
    </View>
   </ScrollView>
+  {split&&<View style={{flex:1,minWidth:0,backgroundColor:t.bg}}>
+   {target?<ConversationPane key={String(target.user)+":"+String(target.conversation??"")} {...target} embedded onClose={()=>setSelection(null)}/>:<View style={{flex:1,alignItems:"center",justifyContent:"center",padding:24,gap:12}}><Ionicons name="chatbubbles-outline" size={36} color={t.ink2}/><Text accessibilityRole="header" style={{color:t.ink,fontSize:typography.type.sectionTitle,fontWeight:"600",textAlign:"center"}}>Selecciona una conversación</Text><Text style={{color:t.ink2,textAlign:"center"}}>Tus mensajes se mostrarán aquí.</Text></View>}
+  </View>}
+  </View>
  </SafeAreaView>;
 }
