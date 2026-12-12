@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef} from "react";
 import {router} from "expo-router";
-import {Animated,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
+import {Animated,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from "react-native";
 import {useIsFocused} from "@react-navigation/native";
 import {useReducedMotion} from "react-native-reanimated";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
@@ -11,7 +11,7 @@ import {useTheme} from "../state/ThemeProvider";
 import {useVideoSectionNavigation} from "../state/VideoSectionNavigation";
 import {VIDEO_NAVIGATION,videoNavigationGeometry,videoCatalogGeometry,VIDEO_FORMAT_BUBBLE} from "../theme/video-navigation";
 import {Ionicons} from "@expo/vector-icons";
-import {SatinNavigationSurface} from "./NavigationFade";
+import {opacity} from "../theme/color";
 
 type FeedProps={section:"streams"|"videos";tab:FeedTab;onTab:(tab:FeedTab)=>void;onSearch:()=>void;headerOffset?:Animated.AnimatedInterpolation<number>;headerHidden?:boolean;onRevealHeader?:()=>void;onReturnHome?:()=>void};
 type AcademyTab="explore"|"courses";
@@ -97,7 +97,14 @@ export function FeedTopBar(props:Props){
   </View>
   {immersive&&props.onReturnHome&&<Pressable accessibilityRole="button" accessibilityLabel="Volver a Casa" onPress={()=>{closeFormats();props.onReturnHome?.();}} style={{position:"absolute",left:g.railWidth,top:g.rowHeight,width:touch,height:touch,justifyContent:"center",alignItems:"center"}}><Ionicons name="arrow-back" size={icon} color={textColor} style={shadow}/></Pressable>}
   <Animated.View pointerEvents="box-none" style={{position:"absolute",left:margin,top:g.centers[0]-touch/2,width:touch,height:expansion.interpolate({inputRange:[0,1],outputRange:[VIDEO_FORMAT_BUBBLE.collapsedHeight,VIDEO_FORMAT_BUBBLE.expandedHeight]}),overflow:"hidden"}}>
-   <SatinNavigationSurface horizontal={VIDEO_FORMAT_BUBBLE.inset} top={VIDEO_FORMAT_BUBBLE.inset} bottom={VIDEO_FORMAT_BUBBLE.inset} radius={VIDEO_FORMAT_BUBBLE.radius} testID="video-format-bubble" bottomBar/>
+   {/* Paint the full animated layout with a native background, not a percentage-sized SVG.
+       The surface follows the parent height on every frame and never intercepts touches. */}
+   <View pointerEvents="none" accessible={false} testID="video-format-bubble" style={{
+    position:"absolute",left:VIDEO_FORMAT_BUBBLE.inset,right:VIDEO_FORMAT_BUBBLE.inset,
+    top:VIDEO_FORMAT_BUBBLE.inset,bottom:VIDEO_FORMAT_BUBBLE.inset,
+    borderRadius:VIDEO_FORMAT_BUBBLE.radius,backgroundColor:opacity(colors.paper,VIDEO_FORMAT_BUBBLE.opacity),
+    borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line
+   }}/>
    {destinations.map((section,index)=>{
     const selected=props.section===section,available=index===0||expanded;
     return <Pressable key={section} pointerEvents={available?"auto":"none"} accessibilityElementsHidden={!available} importantForAccessibility={available?"auto":"no-hide-descendants"}

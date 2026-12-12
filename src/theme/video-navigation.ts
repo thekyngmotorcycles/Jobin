@@ -18,5 +18,5 @@ export function videoCatalogGeometry(width:number,fontScale=1,leftInset=0,rightI
  return {top:VIDEO_NAVIGATION.margin+nav.rowHeight,left:leftInset,right:rightInset,padding,gap:width<400?8:12} as const;
 }
 
-/** Reuse the bottom navigation's satin finish; the painted pill is inset from the 48 dp touch cells. */
-export const VIDEO_FORMAT_BUBBLE={inset:2,radius:22,collapsedHeight:48,expandedHeight:144,duration:180} as const;
+/** Independent selector fill: uniform 85% surface, inset from the 48 dp touch cells. */
+export const VIDEO_FORMAT_BUBBLE={inset:2,radius:22,collapsedHeight:48,expandedHeight:144,duration:180,opacity:.85} as const;
