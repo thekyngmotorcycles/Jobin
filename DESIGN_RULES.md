@@ -1,5 +1,9 @@
 # Jobeen — DESIGN_RULES.md
 
+## QUOTE-01B — Menú privado de Presupuestos (candidato)
+
+Base #297 52080420, QUOTE-01A integrado; entrega OTA/web/multivisor en curso. Por autorización del propietario, reutilizar /panel-module con module=quotes y destino quote validado por lista cerrada; solo tras verificar el workspace y alcance de cuenta existentes. Menú Royal Hive con Solicitudes, Mis presupuestos, Catálogo privado y precios, Servicios publicados, Presupuesto con IA y Nuevo presupuesto. Se reutilizan SettingsMenuRow, PageFrame, PageState y Button; subpáginas informativas En preparación, sin registros ficticios ni acciones de envío, persistencia, IA o precios. Catálogo privado separado de ofertas voluntarias. No se altera Clientes, Asistente ni bandeja comercial. QUOTE-02 será solicitudes, evaluaciones y expediente único. Sin SQL, SDK, datos alojados ni APK. CI y entrega pendientes.
+
 ## QUOTE-01A — Mensajes Personal y Comercial (aprobado por propietario)
 
 Base development #295 0dfbc90d. Opción 3: dos bandejas, Personal y Comercial; selector Royal Hive existente, filtros ligeros Todo/JShop/Servicios con objetivos de 48 dp. Personal conserva solicitudes, privacidad, contactos y navegación al chat. Todo muestra las conversaciones comerciales reales disponibles (JShop); JShop conserva compras/ventas/spam y contexto de anuncio; Servicios muestra estado En preparación, sin registros ni permisos ficticios. Se eliminan ejemplos estáticos no operativos del buzón. No se mezclan mensajes personales con conversaciones de anuncios ni se añaden consultas; si falla la lectura de spam, se ocultan conversaciones JShop hasta nueva carga segura. Sin cambios de RLS, datos alojados, APIs, notificaciones, SDK, APK ni producción. CI del candidato y aprobación de merge pendientes.
