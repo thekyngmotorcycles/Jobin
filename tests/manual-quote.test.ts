@@ -25,7 +25,7 @@ test("Manual quote preview stays in verified private Panel, never sends or store
  assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('item.id==="quotes"?<QuoteWorkspace'));
  assert.match(panel,/selected.id==="new"\?<ManualQuoteEditor\/>/);
  assert.match(panel,/key=\{scope.owner\+":"\+scope.session\} destination=\{quote\}/);
- assert.match(editor,/return focused\?<ManualQuotePreview\/>:null/);
+ assert.match(editor,/return focused\?<ManualQuotePreview \{\.\.\.props\}\/>:null/);
  assert.match(editor,/title="Enviar presupuesto · En preparación" disabled/);
  assert.match(editor,/No se consultan clientes reales/);
  assert.doesNotMatch(editor,/requireSupabase|AsyncStorage|fetch\(|sendContactRequest/);

@@ -1,7 +1,7 @@
 /** Deterministic, bounded arithmetic for a local demonstration. The server will own final quotes. */
 export const QUOTE_CURRENCIES=["USD","ARS","EUR","MXN","PEN","BRL"] as const;
 export type QuoteCurrency=typeof QUOTE_CURRENCIES[number];
-export const QUOTE_UNITS=["unidad","hora","servicio","metro","m²","kg","lote"] as const;
+export const QUOTE_UNITS=["unidad","hora","servicio","metro","m²","kg","lote","sesión","consulta","proyecto","evento","paquete","mes","día","viaje","km"] as const;
 export type QuoteUnit=typeof QUOTE_UNITS[number];
 export const QUOTE_MAX_LINES=50;
 export type QuoteLine={id:number;description:string;quantity:string;unit:QuoteUnit;price:string};

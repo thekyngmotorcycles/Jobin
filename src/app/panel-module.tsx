@@ -8,6 +8,7 @@ import {MyWorkMedia} from "../components/MyWorkMedia";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
 import {QuoteRequestsWorkspace} from "../components/QuoteRequestsWorkspace";
 import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
+import {SmartQuoteWorkspace} from "../components/SmartQuoteWorkspace";
 import {AdaptiveCatalog} from "../components/AdaptiveCatalog";
 import {QUOTE_MENU,quoteDestination,type QuoteDestinationId} from "../lib/quote-navigation";
 import {MediaEditorSurface} from "../components/MediaEditorSurface";
@@ -124,7 +125,7 @@ function QuoteWorkspace({destination,professionCodes,scope}:{destination:unknown
   if(!selected)return <><Stack.Screen options={{title:"Presupuestos"}}/><PageState kind="info" message="Esta sección no está disponible." actionLabel="Volver a Presupuestos" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"quotes"}})}/></>;
   return <>
    <Stack.Screen options={{title:selected.title}}/>
-   {selected.id==="requests"?<QuoteRequestsWorkspace context="panel"/>:selected.id==="new"?<ManualQuoteEditor/>:selected.id==="catalog"||selected.id==="published"?<AdaptiveCatalog scope={scope} professionCodes={professionCodes} initialTab={selected.id==="published"?"published":"catalog"}/>:<View style={s.panel}>
+   {selected.id==="requests"?<QuoteRequestsWorkspace context="panel"/>:selected.id==="new"?<ManualQuoteEditor/>:selected.id==="ai"?<SmartQuoteWorkspace/>:selected.id==="catalog"||selected.id==="published"?<AdaptiveCatalog scope={scope} professionCodes={professionCodes} initialTab={selected.id==="published"?"published":"catalog"}/>:<View style={s.panel}>
     <Ionicons name={selected.icon} size={26} color={colors.muted} style={{alignSelf:"center"}}/>
     <PageState kind="info" title="En preparación" message={selected.description}/>
    </View>}

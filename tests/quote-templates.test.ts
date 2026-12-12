@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {CATEGORY_LABELS,suggestedQuoteTemplates,templateSeed,validTemplate,copyTemplate} from "../src/lib/quote-templates.ts";
+import {CATEGORY_TEMPLATES} from "../src/lib/adaptive-catalog.ts";
+import {quoteTotals} from "../src/lib/manual-quote.ts";
+test("Suggestions cover all official categories and never force technical parts on other work",()=>{
+ assert.deepEqual(Object.keys(CATEGORY_LABELS).sort(),Object.keys(CATEGORY_TEMPLATES).sort());
+ for(const key of Object.keys(CATEGORY_TEMPLATES))assert.ok(key==="security"?suggestedQuoteTemplates(key).length===0:suggestedQuoteTemplates(key).every(validTemplate)&&suggestedQuoteTemplates(key).length>0);
+ assert.deepEqual(suggestedQuoteTemplates("__proto__"),[]);
+ const hvac=suggestedQuoteTemplates("climate")[0];
+ assert.ok(hvac.items.some(x=>x.label==="Unidad interior"));
+ assert.ok(hvac.items.some(x=>x.label==="Termostato compatible"));
+ assert.ok(hvac.warranty);
+ assert.ok(suggestedQuoteTemplates("legal").every(t=>t.items.every(x=>!x.label.includes("Termostato"))));
+ const copy=copyTemplate(hvac);copy.items[0].label="Otro";assert.notEqual(hvac.items[0].label,copy.items[0].label);
+ const seed=templateSeed(hvac)!;
+ assert.ok(seed.lines.every(x=>x.quantity===""&&x.price===""));
+ assert.equal(quoteTotals(seed.lines,"0","0"),null);
+ assert.equal(templateSeed({...hvac,items:[]}),null);
+ assert.equal(seed.warrantyPending,true);
+});
+test("Smart preparation and manual templates reuse the guarded editor, no fake AI or sending",()=>{
+ const panel=readFileSync("src/app/panel-module.tsx","utf8"),smart=readFileSync("src/components/SmartQuoteWorkspace.tsx","utf8"),editor=readFileSync("src/components/ManualQuoteEditor.tsx","utf8");
+ assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('item.id==="quotes"?<QuoteWorkspace'));
+ assert.match(panel,/selected.id==="ai"\?<SmartQuoteWorkspace\/>/);
+ assert.match(smart,/title="Generar" disabled/);
+ assert.match(smart,/<ManualQuoteEditor initialRecipient=\{recipient\}/);
+ assert.match(editor,/amount===null\?"Pendiente":money\(amount\)/);
+ assert.match(editor,/\(!warrantyPending\|\|!!warranty.trim\(\)\)/);
+ assert.match(editor,/QuoteTemplatePicker/);
+ assert.doesNotMatch(smart+editor,/requireSupabase|AsyncStorage|fetch\(|sendContactRequest|requestPermissionsAsync/);
+});
