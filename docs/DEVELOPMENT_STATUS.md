@@ -1,5 +1,28 @@
 # Jobin — registro central de desarrollo
 
+## DESKTOP-05 — validación final (2026-12-12)
+
+Base `2f35d2180644a3f4dd3ddc6c265116a1c23032ab` de `development`. Validación de Shell y Panel contextual (#318), navegación extendida (#320), Mensajes (#321) y Presupuestos (#324), con componentes reales de la exportación web en Chromium 154. Se usaron cuentas ficticias y respuestas locales. Tamaños de 320, 390, 768, 1024, 1280 y 1920 px en Royal Hive Light y Dark.
+
+- **Navegación y Panel.** Una navegación global de cinco destinos por tamaño. Barra inferior en móvil, barra superior en intermedio y lateral de 72/184 px en escritorio. Se conserva un menú administrativo contextual en escritorio y una lista de herramientas en tamaños menores. A 1920 × 1080 se comprobó el acceso desde Perfil con desplazamiento vertical. Las superficies revisadas tuvieron 0 px de desbordamiento horizontal de página. Los filtros de Casa conservan su desplazamiento horizontal.
+- **Mensajes.** La base dejaba desactualizada la bandeja al enviar, bloquear o mover a Spam desde la conversación integrada. La bandeja aplica la acción confirmada dentro de su cuenta y sesión verificadas. Conserva un solo detalle, abierto bajo demanda, y refleja envíos personales y de JShop, bloqueos y movimientos de ida y vuelta de Spam. Al volver a Mensajes se respeta el bloqueo. Al cambiar de cuenta se descarta el detalle anterior y se filtran filas ajenas en la respuesta de prueba. Una cuenta personal recibió la denegación prevista al abrir directamente el módulo de Equipo.
+- **Presupuestos.** Se comprobó un solo editor y la misma vista cliente, secuencial hasta 1024 px y en paralelo a 1280 y 1920 px. El control de precio sincroniza ambas superficies, y el ejemplo conserva el total y el envío deshabilitado. La edición local del ejemplo no hizo lecturas ni escrituras de presupuestos.
+
+| Chromium 1280 × 900, Royal Hive Light | Base | Candidato |
+| --- | ---: | ---: |
+| Entrada a la bandeja, mediana de 5 | 373,5 ms | 365,4 ms |
+| Detalle de conversación, mediana de 5 | 115,6 ms | 119,2 ms |
+| Mensaje visible tras pulsar Enviar, mediana de 5 | 72,1 ms | 68,7 ms |
+| Lecturas del detalle tras enviar | 1 | 0 |
+| Recargas de la bandeja tras enviar, bloquear o mover a Spam | 0 | 0 |
+| JS inicial de la exportación, gzip | 1 194 156 B | 1 194 765 B |
+
+Cinco contextos de navegador nuevos por versión, en orden alternado, con iguales datos y red local. Las tres mutaciones ahora actualizan la bandeja sin recargarla. Se incorporó una lectura de los bloqueos de la cuenta al entrar en Mensajes y el detalle de JShop reutiliza las marcas de Spam de la bandeja. Los tiempos describen el entorno de prueba web.
+
+[Mensajes y navegación](validation/desktop-05/mensajes.webp) · [Panel](validation/desktop-05/panel.webp) · [Presupuestos](validation/desktop-05/presupuestos.webp) · [Envío antes y después](validation/desktop-05/envio.webp) · [Mediciones y resultados](validation/desktop-05/mediciones.json)
+
+La exportación web, TypeScript, lint sin errores y las 741 pruebas locales pasaron. [CI del candidato](https://github.com/thekyngmotorcycles/Jobin/actions?query=branch%3Afix%2Fdesktop-05-validation)
+
 ## STARTUP-02 — escala y recorrido del ensamblaje (2026-12-12)
 
 Candidato `feat/startup-02` sobre `42f6043188f18f0a8cb64581faf02d523cc953fc`. El logotipo de arranque mide el 48 % del ancho disponible, con un máximo de 180 dp. Cada pieza conserva la proporción de recorrido de STARTUP-01 (112/240 del ancho del logotipo). En Jelly 2 de referencia son 153,6 dp de ancho y 71,68 dp de recorrido por pieza. Desde 375 dp se aplican los topes de 180 y 84 dp. Se reutilizan los vectores oficiales, centrados, y los tiempos de 700 ms de recorrido y 110 ms de opacidad. La superficie cede el paso cuando la ruta está lista y muestra el logo ensamblado con movimiento reducido.
