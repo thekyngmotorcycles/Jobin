@@ -1,3 +1,7 @@
+## Autorización de continuidad — propietario, 2026-12-11
+
+La orden «Continúa» (incluida «continua») equivale a «apruebo que sigas con el siguiente paso» cuando el paso concreto está identificado y es inequívoco. Si el último paso pendiente comunicado es integrar un PR específico a development con CI aprobado y publicar Android OTA compatible, web de desarrollo y multivisor conforme al protocolo, constituye autorización expresa de esa integración y entrega. No pedir confirmación redundante; para una confirmación necesaria, usar un botón que indique el alcance. Esta regla prevalece sobre cláusulas anteriores que excluían esa palabra como autorización de merge, sin eliminar controles de CI, verificación del SHA ni revisión de riesgos. No autoriza por sí sola APK nueva, main/producción, SQL/DB alojada, gastos, servicios externos, modificaciones de seguridad o alternativas de diseño no elegidas. Si no hay un siguiente paso claro, preparar propuesta o solicitar autorización concreta. No encadenar tareas no identificadas.
+
 ## Autorización permanente de OTA Android compatible — propietario, 2026-11-27
 
 El propietario concede autorización permanente para publicar OTA compatibles de desarrollo, sin una nueva confirmación por entrega. Esta excepción específica prevalece sobre toda exigencia anterior de aprobación separada por SHA o prohibición de publicación automática de OTA de desarrollo; NO modifica la obligación de aprobar el trabajo, diseño y merge a development antes de integrar. No equivale a permiso para otros despliegues.
