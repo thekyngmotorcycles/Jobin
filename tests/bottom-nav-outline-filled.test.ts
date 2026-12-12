@@ -21,7 +21,9 @@ test("Five tabs switch from an outline to a fill without changing routes",()=>{
  assert.ok(messages.includes("if(!filled)return"));
  assert.ok(messages.includes('fillRule="evenodd"'));
  assert.ok(icons.includes('fillRule="evenodd"'));
- assert.ok(tabs.includes('router.push(name as never)'));
+ const desktop=read("src/components/DesktopShell.tsx");
+ assert.ok(desktop.includes("bottomItems.map"));
+ assert.ok(desktop.includes('item.id==="videos"?openVideos():router.navigate(item.path)'));
  assert.ok(tabs.includes('tabBarButtonTestID:"tab-"+route.name'));
 });
 test("Selected tab uses icon fill, never a large colored circle",()=>{
