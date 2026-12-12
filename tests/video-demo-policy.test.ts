@@ -58,8 +58,8 @@ test("Quote preview stays inside the development media gates and pauses playback
  assert.match(profile,/if\(!videoDemoEnabled\|\|!clip\)/);
  assert.match(feed,/playing=active&&ready&&!paused&&!sheet&&!shareOpen/);
  assert.match(feed,/bindPlaybackLifecycle\(player,playing,AppState.currentState/);
- assert.match(feed,/active&&sheet==="quote"&&<QuoteRequestSheet/);
- assert.match(feed,/if\(!active\)setSheet\(current=>current==="quote"\?null:current\)/);
+ assert.doesNotMatch(feed,/QuoteRequestSheet|Solicitar presupuesto|MessageStarter/);
+ assert.match(feed,/social\.addComment\(clip\.postId/);
  assert.match(live,/bindPlaybackLifecycle\(player,focused&&!quoteOpen,AppState.currentState/);
  assert.match(live,/focused&&quoteOpen&&<QuoteRequestSheet/);
  assert.match(live,/if\(!focused\)setQuoteOpen\(false\)/);

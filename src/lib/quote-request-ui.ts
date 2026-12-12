@@ -6,7 +6,7 @@ export const REQUEST_KINDS=[
  {id:"other",title:"Otra consulta",icon:"chatbubble-ellipses-outline",description:"Cuéntanos qué servicio buscas.",prompt:"¿Qué trabajo necesitas?",evaluation:"El profesional deberá revisar tu consulta."}
 ] as const;
 export type RequestKind=typeof REQUEST_KINDS[number]["id"];
-export type QuoteSource="panel"|"inbox"|"profile"|"flash"|"live";
+export type QuoteSource="panel"|"inbox"|"live"|"message";
 export const REQUEST_FILTERS=["all","new","active","closed"] as const;
 export type RequestFilter=typeof REQUEST_FILTERS[number];
 export const REQUEST_FILTER_LABELS:Record<RequestFilter,string>={all:"Todo",new:"Nuevas",active:"En curso",closed:"Cerradas"};
@@ -26,4 +26,4 @@ export function requestFilterMatches(status:unknown,filter:RequestFilter){
  if(filter==="active")return ["information","review","sent"].includes(status);
  return ["accepted","rejected","expired","cancelled"].includes(status);
 }
-export const SOURCE_LABELS:Record<QuoteSource,string>={panel:"Panel",inbox:"Mensajes",profile:"Perfil",flash:"Flash",live:"Live"};
+export const SOURCE_LABELS:Record<QuoteSource,string>={panel:"Panel",inbox:"Mensajes",live:"Live",message:"Conversación privada"};

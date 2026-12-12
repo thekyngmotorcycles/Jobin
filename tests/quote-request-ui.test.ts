@@ -25,14 +25,14 @@ test("Inbox and verified private Panel reuse one workspace without real submissi
  assert.ok(ui.includes("Zona aproximada (opcional)"));
  assert.ok(ui.includes("almacenamiento privado en preparación"));
 });
-test("Contextual previews stay in existing demo video surfaces and pause playback",()=>{
+test("Flash comments remain separate and only Live has a contextual request preview",()=>{
  const flash=read("src/components/FeedVideo.tsx"),live=read("src/app/stream/[id].tsx"),profile=read("src/app/creator/[id].tsx");
  assert.ok(flash.includes("if(!videoDemoEnabled)return null"));
- assert.ok(flash.includes('active&&sheet==="quote"&&<QuoteRequestSheet'));
+ assert.doesNotMatch(flash,/QuoteRequestSheet|Solicitar presupuesto|MessageStarter|sendContactRequest/);
+ assert.match(flash,/social\.addComment\(clip\.postId/);
  assert.ok(flash.includes("!paused&&!sheet&&!shareOpen"));
  assert.ok(live.includes("if(!videoDemoEnabled||!room)"));
  assert.ok(live.includes("focused&&!quoteOpen"));
  assert.ok(live.includes("focused&&quoteOpen&&<QuoteRequestSheet"));
- assert.ok(profile.includes("if(!videoDemoEnabled||!clip)"));
- assert.ok(profile.includes("focused&&quoteOpen&&<QuoteRequestSheet"));
+ assert.doesNotMatch(profile,/QuoteRequestSheet|Solicitar presupuesto/);
 });

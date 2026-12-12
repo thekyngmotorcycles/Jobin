@@ -10,16 +10,16 @@ import {REQUEST_KINDS,REQUEST_FILTERS,REQUEST_FILTER_LABELS,CASE_SECTIONS,SOURCE
 const filters=REQUEST_FILTERS.map(id=>({id,label:REQUEST_FILTER_LABELS[id]}));
 
 /** Preview only: mounted on demand; no data persists or leaves this component. */
-export function QuoteRequestSheet({source,recipient,onClose}:{source:QuoteSource;recipient?:string;onClose:()=>void}){
+export function QuoteRequestSheet({source,recipient,initialKind,initialDescription,onClose}:{source:QuoteSource;recipient?:string;initialKind?:RequestKind;initialDescription?:string;onClose:()=>void}){
  const {s,colors}=useUi();
- const [kind,setKind]=useState<RequestKind|null>(null);
+ const [kind,setKind]=useState<RequestKind|null>(initialKind??null);
  const [review,setReview]=useState(false);
- const [description,setDescription]=useState("");
+ const [description,setDescription]=useState(initialDescription??"");
  const [area,setArea]=useState("");
  const [availability,setAvailability]=useState("");
  const choice=requestKind(kind);
  function choose(next:RequestKind){
-  setKind(next);setReview(false);setDescription("");setArea("");setAvailability("");
+  setKind(next);setReview(false);setDescription(initialDescription??"");setArea("");setAvailability("");
  }
  return <BottomSheet visible title={review?"Revisar solicitud":choice?choice.title:"¿Qué necesitas?"} onClose={onClose}>
   <View style={{gap:12}}>

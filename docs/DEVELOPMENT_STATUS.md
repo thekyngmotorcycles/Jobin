@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## QUOTE-02 — Corrección aprobada: Flash sin botones de presupuesto
+
+El propietario ordena conservar Flash sin cambios de diseño. FeedVideo.tsx y el perfil ficticio de creador se restauran exactamente a development f999abe1; comentarios permanecen vinculados al video, Live al chat de transmisión. Desde perfil real se utiliza la ruta de mensaje privado existente. Selector discreto Mensajes sugeridos solo en conversación privada inicial habilitada, sin cambiar compositor ni JShop, y sin sobrescribir un borrador. Saludo personal rellena borrador editable, sin envío automático. Intenciones comerciales abren vista previa explícitamente no operativa de solicitud: no se envían como mensajes personales ni se saltan permisos. En etapa funcional, el servidor verificará elegibilidad, recepción comercial y bloqueo y dirigirá la solicitud al expediente único; no clasificar texto/comentarios automáticamente ni crear conversaciones ficticias. Live conserva acceso contextual de demostración. Sin IA, SQL, SDK ni APK. Nuevo CI pendiente.
+
 ## QUOTE-02 — Solicitudes y expedientes (candidato, opción 3 aprobada)
 
 FIX CI 48932432297: base de datos aprobada; validación detenida por la cobertura incremental del área media (antes de lint, typecheck y pruebas). Se amplía video-demo-policy con regresión de acceso restringido, desmontaje de la hoja, pausa/reanudación y ciclo de vida. Se mantiene intacto el control de seguridad y el código de producción. Nuevo CI pendiente.
