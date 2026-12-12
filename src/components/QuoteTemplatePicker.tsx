@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useRef,useState} from "react";
 import {Pressable,Text,TextInput,View,Switch} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {BottomSheet} from "./social-ui";
@@ -7,13 +7,18 @@ import {Button,Chips,useUi} from "./ui";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {QUOTE_MAX_LINES,QUOTE_UNITS,type QuoteUnit} from "../lib/manual-quote";
 import {CATEGORY_LABELS,MAX_TEMPLATES,copyTemplate,suggestedQuoteTemplates,validTemplate,type QuoteTemplate} from "../lib/quote-templates";
-export type TemplateLibrary={items:QuoteTemplate[];save:(t:QuoteTemplate)=>void;remove:(id:string)=>void};
+export type TemplateLibrary={items:QuoteTemplate[];save:(t:QuoteTemplate)=>QuoteTemplate|null;remove:(id:string)=>void};
 /** The owner keeps this local library alive while preparing several example quotes. */
 export function useTemplateLibrary():TemplateLibrary{
  const [items,setItems]=useState<QuoteTemplate[]>([]);
- function save(t:QuoteTemplate){
-  if(!validTemplate(t))return;
-  setItems(old=>old.some(x=>x.id===t.id)?old.map(x=>x.id===t.id?copyTemplate(t):x):old.length<MAX_TEMPLATES?[...old,copyTemplate({...t,id:"custom-"+(Math.max(0,...old.map(x=>Number(x.id.slice(7))||0))+1)})]:old);
+ const nextId=useRef(1);
+ function save(t:QuoteTemplate):QuoteTemplate|null{
+  if(!validTemplate(t))return null;
+  const exists=items.some(x=>x.id===t.id);
+  if(!exists&&items.length>=MAX_TEMPLATES)return null;
+  const saved=copyTemplate({...t,id:exists?t.id:"custom-"+nextId.current++});
+  setItems(old=>old.some(x=>x.id===saved.id)?old.map(x=>x.id===saved.id?copyTemplate(saved):x):old.length<MAX_TEMPLATES?[...old,copyTemplate(saved)]:old);
+  return saved;
  }
  return {items,save,remove:id=>setItems(old=>old.filter(t=>t.id!==id))};
 }
@@ -55,7 +60,7 @@ export function QuoteTemplatePicker({library,onUse,onClose}:{library:TemplateLib
    <View style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Text style={[s.text,{flex:1}]}>Condiciones</Text><Switch accessibilityLabel="Confirmar condiciones" value={draft.conditions} onValueChange={conditions=>update({...draft,conditions})}/></View>
    <Text style={s.muted}>Completa cantidades, precios y condiciones en el editor. No se presupone que todos los elementos correspondan al trabajo.</Text>
    <Button title="Usar" disabled={!validTemplate(draft)} onPress={()=>{if(validTemplate(draft))onUse(copyTemplate(draft));}}/>
-   <Button title="Guardar" secondary disabled={!canSave||saved} onPress={()=>{if(canSave){library.save(draft);setSaved(true);}}}/>
+   <Button title="Guardar" secondary disabled={!canSave||saved} onPress={()=>{if(canSave){const stored=library.save(draft);if(stored){setDraft(stored);setSaved(true);}}}}/>
    {saved&&<Text accessibilityLiveRegion="polite" style={s.muted}>Guardada en esta sesión de prueba.</Text>}
    {original&&(!confirmRemove?<Button title="Eliminar" variant="tertiary" onPress={()=>setConfirmRemove(true)}/>:<><Text style={s.muted}>Eliminar esta plantilla local, no el presupuesto.</Text><Button title="Eliminar" variant="danger" onPress={()=>{library.remove(draft.id);setDraft(null);setConfirmRemove(false);}}/><Button title="Cancelar" secondary onPress={()=>setConfirmRemove(false)}/></>)}
    <Button title="Volver" secondary onPress={()=>{setDraft(null);setEditing(null);}}/>

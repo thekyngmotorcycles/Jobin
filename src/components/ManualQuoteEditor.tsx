@@ -73,6 +73,10 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
  const money=(amount:number)=>formatQuoteMoney(amount,currency);
  const ready=!!recipient.trim()&&lines.length>0&&totals!==null&&(!warrantyPending||!!warranty.trim())&&(!conditionsPending||!!conditions.trim());
  const lineMoney=(line:QuoteLine)=>{const amount=quoteLineAmount(line);return amount===null?"Pendiente":money(amount);};
+ function resetDraft(){
+  if(onNew){onNew();return;}
+  setRecipient("");setCurrency("USD");setLines([]);setNextId(1);setEditing(null);setRecipientOpen(false);setConditionsOpen(false);setAdjustmentsOpen(false);setCatalogOpen(false);setWarranty("");setConditions("");setValidity("");setDiscount("0");setTax("0");setReview(false);setPicker(false);setNewConfirm(false);setWarrantyPending(false);setConditionsPending(false);
+ }
  function apply(line:QuoteLine){
   if(quoteLineAmount(line)===null)return;
   setLines(old=>old.some(item=>item.id===line.id)?old.map(item=>item.id===line.id?line:item):old.length<QUOTE_MAX_LINES?[...old,line]:old);
@@ -127,8 +131,8 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
   {summary}
   <Button title="Revisar presupuesto" disabled={!ready} onPress={()=>{if(ready)setReview(true);}}/>
   {!ready&&<Text style={s.muted}>Completa destinatario, partidas, precios y condiciones pendientes.</Text>}
-  {!!onNew&&<Button title="Nuevo" secondary onPress={()=>setNewConfirm(true)}/>}
-  {newConfirm&&<BottomSheet visible title="Nuevo" onClose={()=>setNewConfirm(false)}><View style={{gap:12}}><Text style={s.text}>Descartar este presupuesto de ejemplo. Las plantillas de la sesión se conservan.</Text><Button title="Continuar" onPress={()=>onNew?.()}/><Button title="Cancelar" secondary onPress={()=>setNewConfirm(false)}/></View></BottomSheet>}
+  <Button title="Nuevo" secondary onPress={()=>setNewConfirm(true)}/>
+  {newConfirm&&<BottomSheet visible title="Nuevo" onClose={()=>setNewConfirm(false)}><View style={{gap:12}}><Text style={s.text}>Descartar este presupuesto de ejemplo. Las plantillas de la sesión se conservan.</Text><Button title="Continuar" onPress={resetDraft}/><Button title="Cancelar" secondary onPress={()=>setNewConfirm(false)}/></View></BottomSheet>}
   {picker&&<QuoteTemplatePicker library={library} onClose={()=>setPicker(false)} onUse={t=>{const seed=templateSeed(t);if(seed&&lines.length===0){setLines(seed.lines);setNextId(seed.lines.length+1);setWarrantyPending(seed.warrantyPending);setConditionsPending(seed.conditionsPending);setConditionsOpen(seed.warrantyPending||seed.conditionsPending);setPicker(false);}}}/>}
   {!!editing&&<LineEditor key={editing.id} line={editing} currency={currency} onSave={apply} onClose={()=>setEditing(null)} onRemove={existing?()=>{setLines(old=>old.filter(line=>line.id!==editing.id));setEditing(null);}:undefined}/>}
   {recipientOpen&&<BottomSheet visible title="Destinatario de ejemplo" onClose={()=>setRecipientOpen(false)}><View style={{gap:12}}>
