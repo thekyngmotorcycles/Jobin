@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=(path:string)=>readFileSync(path,"utf8");
+test("Desktop and mobile use the same conversation implementation",()=>{
+ const route=read("src/app/message.tsx"),inbox=read("src/app/(tabs)/inbox.tsx"),chat=read("src/components/ConversationPane.tsx");
+ assert.ok(route.includes("<ConversationPane"));
+ assert.ok(inbox.includes("<ConversationPane"));
+ assert.ok(inbox.includes("desktopSplit(desktopMode,contentWidth)"));
+ assert.ok(inbox.includes("focused&&verified&&!loading"));
+ assert.ok(inbox.includes('directThreads.find(thread=>thread.id===selection.id)'));
+ assert.ok(inbox.includes('visibleShopThreads.find(thread=>thread.id===selection.id)'));
+ assert.ok(inbox.includes('pathname:"/message",params:{user:thread.id,name:thread.name}'));
+ assert.ok(inbox.includes('pathname:"/message",params:{user:thread.otherId,name:thread.otherName,conversation:thread.id}'));
+ assert.ok(chat.includes("await assertMessageScope(scope)"));
+ assert.ok(chat.includes("loadContactAccess(user!,scope)"));
+ assert.ok(chat.includes("loadJShopConversation(conversation,scope)"));
+ assert.ok(chat.includes("revision.current++;scopeRef.current=null"));
+ assert.ok(chat.includes("onClose()"));
+ assert.doesNotMatch(route,/requireSupabase|\.insert\(|loadContactAccess/);
+});
