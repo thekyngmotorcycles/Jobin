@@ -1,5 +1,13 @@
 # Jobin — continuidad de OTA compatible
 
+## MONEY-UI — candidato visual
+
+TEAM-02 #313 integrado 66b96bf; CI/OTA 49012486419 correcto, grupo Android 0922ab64-6590-4ad1-a8a1-c75b4115a41f, fingerprint c2369c876ebc3a9a8edf3710fc19615653b3689d; Vercel READY jobin-dlagqshen-thekyng.vercel.app; multivisor #314 integrado 31a1c64, confirmar publicación. MONEY-UI opción 3 aprobada: resumen y navegación privada reutilizando destinos, estados financieros desconocidos, retiros deshabilitados y ámbitos verificados. CI y autorización de integración pendientes. STARTUP-01 Codex en paralelo, sin cambios nativos. Siguiente DESKTOP-UI tras integración y publicación de MONEY-UI.
+
+## MONEY-UI — opción 3 híbrida contextual (aprobada 2026-12-12)
+
+Panel privado > Ingresos: resumen compacto de saldo disponible y pendiente, Retirar y acceso a Retiros; Movimientos bajo demanda, Regalos, Acuerdos comerciales y Estadísticas enlazando destinos existentes. Mantener entradas de Panel y cinco destinos globales; no crear otra billetera ni duplicar métricas. Distinguir cuenta personal de empresa verificada en servidor; nunca leer ingresos de otros trabajadores ni inferir permisos desde rutas o JCards. Separar créditos del comprador, ingresos de creadores, servicios y cursos; presupuestos no son ingresos liquidados. JShop conserva clasificados sin comisión de venta. En fase visual: importes y moneda desconocidos (—), acciones de cobro/retiro deshabilitadas, sin muestras de dinero, proveedores, catálogos de precios, acuerdos simulados, SDK nuevos, SQL ni APK. Regalos solo desde Live/Flash elegibles tras autorización real de servidor; conservar los accesos visuales existentes sin añadir falsas elegibilidades. Reutilizar estadísticas existentes, sin datos financieros inventados. PERF: módulo/detalle bajo demanda, sin consultas de saldo por fila, suscripciones ni cálculos en arranque; componentes y modelo compartidos con futuro DESKTOP-UI. Fase operativa requiere ledger autoritativo, idempotencia, autorización, consentimiento bilateral y revisión de políticas de pagos. STARTUP-01 permanece independiente en rama de Codex, no modificar arranque ni auth.
+
 ## TEAM-02 — candidato visual
 
 TEAM-01 #311 d406a2f integrado, CI/OTA 49006073046 correcto, grupo Android 4008fc28-7a42-43da-98ab-37df8909c527 con fingerprint c2369c876ebc3a9a8edf3710fc19615653b3689d; Vercel READY jobin-bc4nh4b29-thekyng.vercel.app; multivisor #312 6c1fbc77 READY jobin-gp8dglr5h-thekyng.vercel.app. TEAM-02 añade resumen, indicador y ficha privada con estados no disponibles, historial y períodos visuales; sin consultas de actividad ni playback. CI y autorización de integración pendientes. MONEY-UI opción 3 aprobada queda después de TEAM-02.
