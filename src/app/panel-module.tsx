@@ -11,7 +11,7 @@ import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
 import {SmartQuoteWorkspace} from "../components/SmartQuoteWorkspace";
 import {JAssistPanel} from "../components/JAssistPanel";
 import {JTeamWorkspace} from "../components/JTeamWorkspace";
-import {DesktopShell} from "../components/DesktopShell";
+import {DesktopPanelFrame} from "../components/DesktopShell";
 import {DesktopPanelSidebar} from "../components/DesktopPanelSidebar";
 import {MoneyWorkspace} from "../components/MoneyWorkspace";
 import {isMoneyModule,moneyAccount} from "../lib/money-workspace";
@@ -170,5 +170,5 @@ export default function PanelModule(){
    </View>)}
   </View>:<PageState kind="info" message="Abre esta herramienta desde el Panel."/>}
  </PageFrame>;
- return Platform.OS!=="web"||!access?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access} active={item.id}/>}>{content}</DesktopShell>;
+ return Platform.OS!=="web"||!access?content:<DesktopPanelFrame sidebar={<DesktopPanelSidebar access={access} active={item.id}/>}>{content}</DesktopPanelFrame>;
 }
