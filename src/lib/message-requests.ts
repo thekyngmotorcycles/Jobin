@@ -160,6 +160,14 @@ export async function reportMessageUser(other:string,reason:"spam"|"estafa"|"aco
  if(error)throw error;
  await assertMessageScope(scope);
 }
+export async function loadBlockedMessagePeers(scope:MessageScope):Promise<Set<string>>{
+ await assertMessageScope(scope);
+ const {data,error}=await requireSupabase().from("blocks").select("blocker_id,blocked_id").eq("blocker_id",scope.owner);
+ if(error)throw error;
+ await assertMessageScope(scope);
+ return new Set((data??[]).filter(row=>row.blocker_id===scope.owner).map(row=>row.blocked_id));
+}
+
 export async function blockMessageUser(other:string,expectedScope?:MessageScope){
  const scope=await captureMessageScope(expectedScope),{owner}=scope,db=requireSupabase();
  if(owner===other)throw Error("No puedes bloquear tu propia cuenta.");

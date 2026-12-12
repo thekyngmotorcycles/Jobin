@@ -11,13 +11,16 @@ import {jobeenTokens} from "../theme/jobeen";
 import {useTheme} from "../state/ThemeProvider";
 import {JobeenActionDialog} from "./JobeenActionDialog";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
+import type {InboxChange} from "../lib/message-inbox";
 import {loadJShopConversation,jshopConversationPrice,type JShopConversation} from "../lib/jshop-messaging";
 import {blockMessageUser,loadContactAccess,loadJShopSpamIds,markJShopSpam,reportMessageUser,sendContactRequest,type ContactAccess} from "../lib/message-requests";
 
 type Message={id:string;sender_id:string;recipient_id:string;body:string;created_at:string};
 export type ConversationTarget={user?:string;name?:string;conversation?:string};
 /** Shared conversation surface; the original scoped data and actions remain in one component. */
-export function ConversationPane({user,name,conversation,onClose,embedded=false}:ConversationTarget&{onClose:()=>void;embedded?:boolean}){
+export function ConversationPane({user,name,conversation,onClose,embedded=false,onInboxChange,spamInInbox}:ConversationTarget&{
+ onClose:()=>void;embedded?:boolean;onInboxChange?:(change:InboxChange)=>void;spamInInbox?:boolean;
+}){
  const {colors}=useUi();const {theme}=useTheme();const brand=jobeenTokens(theme);const buttonBackground=theme==="light"?brand.yellow:colors.ink;const buttonText=theme==="light"?brand.ink:colors.inverse;
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0),threadRef=useRef("");
  const [me,setMe]=useState("");const [items,setItems]=useState<Message[]>([]);
@@ -55,8 +58,7 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false}
    let spam=false;
    let access:ContactAccess={kind:"accepted",request:null};
    if(conversation){
-    const flags=await loadJShopSpamIds(scope);
-    spam=flags.has(conversation);
+    spam=spamInInbox??(await loadJShopSpamIds(scope)).has(conversation);
    }else{
     access=await loadContactAccess(user!,scope);
    }
@@ -79,7 +81,7 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false}
    scopeRef.current=scope;setMe(scope.owner);setListingThread(selected);setContactAccess(access);setJshopSpam(spam);setItems(messages);setError("");
   }catch(e){if(active()){scopeRef.current=null;setItems([]);setListingThread(null);setError(e instanceof Error?e.message:"No se pudo abrir la conversación.");}}
   finally{if(active())setLoading(false);}
- },[user,valid,conversation,validConversation]);
+ },[user,valid,conversation,validConversation,spamInInbox]);
  useFocusEffect(useCallback(()=>{void reload();return()=>{revision.current++;scopeRef.current=null;};},[reload]));
  async function send(){
   const scope=scopeRef.current,generation=revision.current;
@@ -97,15 +99,27 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false}
    }
    await assertMessageScope(scope);
    if(revision.current!==generation)return;
+   let sent:Message|null=null;
    if(!conversation&&contactAccess.kind==="none"){
     await sendContactRequest(user!,body,me,scope);
    }else{
-    const {error:sendError}=await db.from("jobeen_direct_messages" as never).insert({sender_id:me,recipient_id:user,body,jshop_conversation_id:conversation||null} as never);
+    const insert=db.from("jobeen_direct_messages" as never).insert({sender_id:me,recipient_id:user,body,jshop_conversation_id:conversation||null} as never);
+    const {data,error:sendError}=await (onInboxChange?insert.select("id,sender_id,recipient_id,body,created_at").single():insert);
     if(sendError)throw sendError;
+    if(onInboxChange){
+     const row=data as unknown as Message|null;
+     if(!row||row.sender_id!==scope.owner||row.recipient_id!==user)throw Error("No se pudo confirmar el mensaje.");
+     sent=row;
+    }
    }
    await assertMessageScope(scope);
-   if(revision.current===generation){setDraft("");await reload();}
-  }catch(e){setError(e instanceof Error?e.message:"No se pudo enviar el mensaje.");}
+   if(sent&&user)onInboxChange?.({kind:"message",scope,peer:user,thread:conversation,body:sent.body,createdAt:sent.created_at});
+   if(revision.current===generation){
+    setDraft("");
+    if(sent){const confirmed=sent;setItems(old=>[...old,confirmed]);}
+    else await reload();
+   }
+  }catch(e){if(revision.current===generation)setError(e instanceof Error?e.message:"No se pudo enviar el mensaje.");}
   finally{setBusy(false);}
  }
  async function toggleSpam(){
@@ -113,8 +127,10 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false}
   if(!scope||!conversation||menuBusy)return;
   setMenuBusy(true);setMenuError("");
   try{
-   await markJShopSpam(conversation,!jshopSpam,scope);
-   setJshopSpam(!jshopSpam);setMenuStep(null);
+   const flag=!jshopSpam;
+   await markJShopSpam(conversation,flag,scope);
+   onInboxChange?.({kind:"spam",scope,thread:conversation,flag});
+   if(scopeRef.current===scope){setJshopSpam(flag);setMenuStep(null);}
   }catch(e){setMenuError(e instanceof Error?e.message:"No se pudo modificar la carpeta.");}
   finally{setMenuBusy(false);}
  }
@@ -126,7 +142,11 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false}
    await reportMessageUser(user,reason,scope);
    let feedback="Reporte enviado. El reporte será revisado.";
    if(conversation){
-    try{await markJShopSpam(conversation,true,scope);setJshopSpam(true);}
+    try{
+     await markJShopSpam(conversation,true,scope);
+     onInboxChange?.({kind:"spam",scope,thread:conversation,flag:true});
+     if(scopeRef.current===scope)setJshopSpam(true);
+    }
     catch{feedback="Reporte enviado, pero no se pudo mover esta conversación a Spam.";}
    }
    setNotice(feedback);setMenuStep(null);
@@ -141,7 +161,11 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false}
   const scope=scopeRef.current;
   if(!scope||!user||menuBusy)return;
   setMenuBusy(true);setBlockError("");
-  try{await blockMessageUser(user,scope);if(scopeRef.current===scope){setBlockOpen(false);onClose();}}
+  try{
+   await blockMessageUser(user,scope);
+   onInboxChange?.({kind:"block",scope,peer:user});
+   if(scopeRef.current===scope){setBlockOpen(false);onClose();}
+  }
   catch(e){setBlockError(e instanceof Error?e.message:"No se pudo bloquear.");}
   finally{setMenuBusy(false);}
  }

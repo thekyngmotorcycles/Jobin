@@ -38,3 +38,14 @@ test("Preserve both already-approved parallax accordion interactions verbatim",(
   assert.ok(page.includes("pin={pin}"));
  }
 });
+
+test("Visitor JCard and JShop screens have a safe exit when opened without app history",()=>{
+ const jcardExit='onPress={()=>router.canGoBack()?router.back():router.replace("/")}';
+ const jshopExit='()=>router.canGoBack()?router.back():router.replace("/(tabs)/shop")';
+ assert.ok(visitor.includes('accessibilityLabel="Volver" '+jcardExit),"JCard direct link can return to Casa");
+ const map=source("src/app/jshop/map.tsx");
+ const recent=source("src/app/jshop/recent.tsx");
+ assert.ok(map.includes('label="Cerrar mapa" onPress={'+jshopExit+'}'),"map close can return to JShop");
+ assert.ok(map.includes('action={{title:"Volver",onPress:'+jshopExit+'}}'),"map error can return to JShop");
+ assert.ok(recent.includes('label="Cerrar historial" onPress={'+jshopExit+'}'),"history close can return to JShop");
+});

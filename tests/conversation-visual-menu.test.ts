@@ -18,7 +18,8 @@ test("Conversation overflow uses one Jobeen modal family, not legacy native aler
 });
 test("Spam, reporting and blocking keep all approved behavior and safe failures",()=>{
  const chat=read("src/components/ConversationPane.tsx");
- assert.ok(chat.includes("await markJShopSpam(conversation,!jshopSpam,scope)"),"JShop spam toggle remains");
+ assert.ok(chat.includes("const flag=!jshopSpam"),"JShop spam toggle remains");
+ assert.ok(chat.includes("await markJShopSpam(conversation,flag,scope)"),"The same flag is persisted and applied to the inbox");
  assert.ok(chat.includes("await reportMessageUser(user,reason,scope)"),"Reports still save in backend");
  for(const reason of ['"spam"','"estafa"','"acoso"'])
   assert.ok(chat.includes(reason),"The three report reasons remain");

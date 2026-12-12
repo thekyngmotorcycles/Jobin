@@ -36,3 +36,16 @@ test("The neutral entry is public and all account routes are phase protected",()
  assert.ok(gate.includes("verified.data.user?.id!==owner"));
  assert.ok(!gate.includes("router.replace("));
 });
+
+test("Verified cold web links restore only the supported browsing destinations",async()=>{
+ const {webBrowseEntry}=await import("../src/lib/web-browse-entry.ts");
+ const user="fcaca606-a03d-45e2-a4d8-792145bb378e";
+ assert.deepEqual(webBrowseEntry("/jcard","?user="+user+"&card=business&next=https://example.com"),
+  {pathname:"/jcard",params:{user,card:"business"}});
+ assert.equal(webBrowseEntry("/jcard","?user="+user+"&user="+user),null);
+ assert.equal(webBrowseEntry("/jcard","?user=invalid"),null);
+ assert.equal(webBrowseEntry("/jshop/map","?next=https://example.com"),"/jshop/map");
+ assert.equal(webBrowseEntry("/jshop/recent",""),"/jshop/recent");
+ assert.equal(webBrowseEntry("/panel-module","?module=team"),null);
+ assert.equal(webBrowseEntry("//example.com/jcard","?user="+user),null);
+});

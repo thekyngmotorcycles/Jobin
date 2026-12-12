@@ -5,8 +5,9 @@ import { AuthGate,useAuthNavigationPhase,useAuthRecovery } from "../components/A
 import { SafetyAccountGate } from "../components/SafetyAccountGate";
 import { JobinWordmark } from "../components/JobinWordmark";
 import {StartupBoundary,useFinishStartup,useStartupVisible} from "../components/StartupBoundary";
-import { Stack,usePathname,useSegments } from "expo-router";
-import {useEffect} from "react";
+import { router,Stack,usePathname,useSegments } from "expo-router";
+import {useEffect,useRef} from "react";
+import {webBrowseEntry} from "../lib/web-browse-entry";
 import {VideoSectionNavigationProvider} from "../state/VideoSectionNavigation";
 import {PersistentBottomTabs} from "../components/PersistentBottomTabs";
 import {DesktopShell} from "../components/DesktopShell";
@@ -33,12 +34,22 @@ function IconFontGate({children}:{children:ReactNode}){
  <JobinWordmark width={240}/>{error?<><Text style={{color:colors.ink,textAlign:"center"}}>The navigation icons could not load.</Text><Pressable accessibilityRole="button" onPress={()=>{if(retrying)return;setRetrying(true);void loadAsync(Ionicons.font).then(()=>setRecovered(true)).catch(()=>{}).finally(()=>setRetrying(false));}} style={{padding:16,backgroundColor:colors.accent,borderRadius:12}}><Text style={{color:colors.ink}}>{retrying?"Loading…":"Try again"}</Text></Pressable></>:<ActivityIndicator color={colors.ink} accessibilityLabel="Loading navigation"/>}
  </View>;
 }
-function Navigation() {
+function Navigation({initialBrowse}:{initialBrowse:ReturnType<typeof webBrowseEntry>}) {
  const {theme,colors}=useTheme();const jt=jobeenTokens(theme);const shellBackground=theme==="light"?jt.bg:colors.paper;
  const pathname=usePathname();const {reset}=useScrollNavigation();
  const phase=useAuthNavigationPhase();
  const [route]=useSegments();
  const {failed}=useAuthRecovery();
+ const entryHandled=useRef(false);
+ useEffect(()=>{
+  if(!initialBrowse||entryHandled.current||phase==="checking")return;
+  if(phase!=="signed-in"){entryHandled.current=true;return;}
+  const frame=requestAnimationFrame(()=>{
+   entryHandled.current=true;
+   router.replace(initialBrowse);
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[initialBrowse,phase]);
  useFinishStartup(failed||(phase!=="checking"&&!!route&&route!=="security-loading"));
  useEffect(()=>reset(),[pathname,reset]);
  const isBrowserPage=pathname==="/jcard"||pathname==="/search"||pathname==="/notifications"||pathname.startsWith("/post/")||pathname.startsWith("/work-media/")||pathname.startsWith("/jshop/item/")||pathname==="/jshop"||pathname==="/jshop/favorites"||pathname==="/jshop/map"||pathname==="/jshop/recent";
@@ -121,5 +132,7 @@ function Navigation() {
  return <><StatusBar style={theme==="dark"?"light":"dark"}/>{Platform.OS==="web"?<DesktopShell enabled={desktopNavigationEligible(phase,pathname,route)}>{content}</DesktopShell>:content}</>;
 }
 export default function RootLayout() {
- return <GestureHandlerRootView style={{flex:1}}><SafeAreaProvider><ThemeProvider><StartupBoundary><IconFontGate><AuthGate><AppProvider><SocialProvider><NoticeProvider><SafetyAccountGate><ScrollNavigationProvider><VideoSectionNavigationProvider><Navigation/></VideoSectionNavigationProvider></ScrollNavigationProvider></SafetyAccountGate></NoticeProvider></SocialProvider></AppProvider></AuthGate></IconFontGate></StartupBoundary></ThemeProvider></SafeAreaProvider></GestureHandlerRootView>;
+ const [initialBrowse]=useState(()=>Platform.OS==="web"&&typeof window!=="undefined"
+  ?webBrowseEntry(window.location.pathname,window.location.search):null);
+ return <GestureHandlerRootView style={{flex:1}}><SafeAreaProvider><ThemeProvider><StartupBoundary><IconFontGate><AuthGate><AppProvider><SocialProvider><NoticeProvider><SafetyAccountGate><ScrollNavigationProvider><VideoSectionNavigationProvider><Navigation initialBrowse={initialBrowse}/></VideoSectionNavigationProvider></ScrollNavigationProvider></SafetyAccountGate></NoticeProvider></SocialProvider></AppProvider></AuthGate></IconFontGate></StartupBoundary></ThemeProvider></SafeAreaProvider></GestureHandlerRootView>;
 }

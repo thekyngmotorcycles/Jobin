@@ -91,9 +91,9 @@ export default function JShopMap(){
  if(!focused)return <View style={{flex:1,backgroundColor:t.bg}}/>;
  return <SafeAreaView edges={["top"]} style={{flex:1,backgroundColor:t.bg,paddingHorizontal:16,paddingBottom:contentBottom}}>
   <Stack.Screen options={{headerShown:false}}/>
-  <JShopTitle title="Mapa de artículos" right={<JShopIconButton navigationChrome icon="close-outline" label="Cerrar mapa" onPress={()=>router.back()}/>}/>
+  <JShopTitle title="Mapa de artículos" right={<JShopIconButton navigationChrome icon="close-outline" label="Cerrar mapa" onPress={()=>router.canGoBack()?router.back():router.replace("/(tabs)/shop")}/>}/>
   {loadingZone?<ActivityIndicator accessibilityLabel="Cargando zona" color={t.ink}/>:zoneError?
-   <JShopEmpty icon="alert-circle-outline" title={zoneError} action={{title:"Volver",onPress:()=>router.back()}}/>:
+   <JShopEmpty icon="alert-circle-outline" title={zoneError} action={{title:"Volver",onPress:()=>router.canGoBack()?router.back():router.replace("/(tabs)/shop")}}/>:
    search&&center?<>
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
      <Text numberOfLines={2} style={{flex:1,color:t.ink2,fontSize:JOBEEN_TYPE.secondary}}>{search.area.city} · Ubicaciones aproximadas</Text>

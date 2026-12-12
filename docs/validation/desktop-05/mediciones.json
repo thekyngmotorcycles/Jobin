@@ -1,0 +1,436 @@
+{
+  "baseCommit": "2f35d2180644a3f4dd3ddc6c265116a1c23032ab",
+  "browser": "Chromium 154.0.8037.57",
+  "setup": "Exportación web Expo, respuestas locales y cuentas ficticias. Anchos y alturas en px CSS. Tiempos en ms.",
+  "performance": {
+    "width": 1280,
+    "height": 900,
+    "theme": "light",
+    "samples": {
+      "base": [
+        {
+          "inboxMs": 361.3,
+          "threadMs": 105,
+          "visibleMs": 70.2
+        },
+        {
+          "inboxMs": 382.7,
+          "threadMs": 123.5,
+          "visibleMs": 72.1
+        },
+        {
+          "inboxMs": 653.6,
+          "threadMs": 169,
+          "visibleMs": 78.6
+        },
+        {
+          "inboxMs": 351.5,
+          "threadMs": 90.5,
+          "visibleMs": 63.6
+        },
+        {
+          "inboxMs": 373.5,
+          "threadMs": 115.6,
+          "visibleMs": 72.2
+        }
+      ],
+      "candidate": [
+        {
+          "inboxMs": 373.1,
+          "threadMs": 125,
+          "visibleMs": 67.8
+        },
+        {
+          "inboxMs": 349.1,
+          "threadMs": 166.3,
+          "visibleMs": 69.2
+        },
+        {
+          "inboxMs": 466.7,
+          "threadMs": 109.2,
+          "visibleMs": 68.7
+        },
+        {
+          "inboxMs": 357,
+          "threadMs": 107.5,
+          "visibleMs": 65.5
+        },
+        {
+          "inboxMs": 365.4,
+          "threadMs": 119.2,
+          "visibleMs": 76.3
+        }
+      ]
+    },
+    "medians": {
+      "base": {
+        "inboxMs": 373.5,
+        "threadMs": 115.6,
+        "visibleMs": 72.1
+      },
+      "candidate": {
+        "inboxMs": 365.4,
+        "threadMs": 119.2,
+        "visibleMs": 68.7
+      }
+    },
+    "initialJsGzipBytes": {
+      "base": 1194156,
+      "candidate": 1194765
+    }
+  },
+  "messageActions": {
+    "base": {
+      "send": false,
+      "block": false,
+      "moved": false,
+      "spam": false,
+      "counts": {
+        "load": 1,
+        "send": 0,
+        "block": 0,
+        "spam": 0
+      },
+      "detailAfterSend": 1,
+      "initialBlockReads": 0,
+      "errors": []
+    },
+    "candidate": {
+      "send": true,
+      "block": true,
+      "moved": true,
+      "spam": true,
+      "counts": {
+        "load": 1,
+        "send": 0,
+        "block": 0,
+        "spam": 0
+      },
+      "detailAfterSend": 0,
+      "extraFlagReads": 0,
+      "initialBlockReads": 1,
+      "persistentBlock": true,
+      "errors": []
+    }
+  },
+  "accountIsolation": {
+    "changedSession": true,
+    "rejectedForeignRow": true,
+    "personalTeamDenied": true,
+    "errors": []
+  },
+  "matrix": [
+    {
+      "width": 320,
+      "height": 700,
+      "theme": "light",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 784.2,
+      "threadMs": 302,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "theme": "dark",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 600.6,
+      "threadMs": 283.3,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 696.4,
+      "threadMs": 263,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 533.2,
+      "threadMs": 295.5,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "theme": "light",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 445.3,
+      "threadMs": 296.7,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "theme": "dark",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 391.1,
+      "threadMs": 280,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "theme": "light",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 358.3,
+      "threadMs": 240.5,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "theme": "dark",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 455.6,
+      "threadMs": 228.4,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "secuencial",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "theme": "light",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 309,
+      "threadMs": 174.4,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "dual",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "theme": "dark",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 346,
+      "threadMs": 108.5,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "dual",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profile"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "light",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 256.1,
+      "threadMs": 143.1,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "dual",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profileAfterScroll"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "theme": "dark",
+      "shell": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "inboxMs": 297.8,
+      "threadMs": 130.8,
+      "messages": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "panel": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quotes": {
+        "bodyOverflow": 0,
+        "offenders": []
+      },
+      "quoteSurface": "dual",
+      "quoteWorkspaceReads": 1,
+      "panelEntry": "profileAfterScroll"
+    }
+  ]
+}
