@@ -6,6 +6,7 @@ import {SafeAreaView} from "react-native-safe-area-context";
 import {requireSupabase} from "../lib/supabase";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {useUi} from "../components/ui";
+import {MessageStarter} from "../components/MessageStarter";
 import {jobeenTokens} from "../theme/jobeen";
 import {useTheme} from "../state/ThemeProvider";
 import {JobeenActionDialog} from "../components/JobeenActionDialog";
@@ -30,6 +31,7 @@ export default function DirectMessage(){
  const valid=!!user&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user);
  const validConversation=!conversation||/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversation);
  const canCompose=!!scopeRef.current&&!loading&&(!conversation?(contactAccess.kind==="none"||contactAccess.kind==="accepted"):!!listingThread);
+ const showStarter=!conversation&&canCompose&&!busy&&valid&&!!me&&items.length===0&&!draft.trim()&&!error;
  const reload=useCallback(async()=>{
   const generation=++revision.current;
   const active=()=>revision.current===generation;
@@ -184,6 +186,7 @@ export default function DirectMessage(){
      </View>)}
     {!!error&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink}}>{error}</Text>}
    </ScrollView>
+   {showStarter&&<MessageStarter key={me+":"+user+":"+revision.current} onPersonalDraft={text=>{if(scopeRef.current?.owner===me&&showStarter)setDraft(current=>current.trim()?current:text);}}/>}
    <View style={{flexDirection:"row",alignItems:"flex-end",gap:8,padding:12,borderTopWidth:1,borderTopColor:brand.line}}>
     <TextInput multiline editable={canCompose&&!busy} value={draft} onChangeText={setDraft} maxLength={!conversation&&contactAccess.kind==="none"?500:2000}
      placeholder={!canCompose?"Solicitud pendiente de aceptación":contactAccess.kind==="none"&&!conversation?"Escribe tu solicitud…":"Escribe un mensaje…"}
