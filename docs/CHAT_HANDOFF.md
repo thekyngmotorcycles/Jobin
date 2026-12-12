@@ -1,5 +1,17 @@
 # Jobin — continuidad de OTA compatible
 
+## TEAM-01 — candidato visual
+
+ASSIST-01 #309 75b5d9f integrado, CI/OTA 49002797952 correcto, grupo Android 34ed40da-39b7-4535-9092-83171a8393b0, Vercel READY; multivisor #310 integrado 2154708, publicación por confirmar. TEAM-01 opción 3: reutiliza vínculos verificados, recuentos reales, ficha interna, módulos bajo demanda y asignación de ejemplo sin escritura. DESKTOP-UI incorporada a etapa 1; composición horizontal pendiente de elección. CI pendiente.
+
+## Arquitectura compartida móvil/escritorio — aprobación del propietario 2026-12-12
+
+Incorporar DESKTOP-UI tras completar interfaces móviles y antes de funcionalidad interna real; homologar diseño horizontal web con aprobación previa de opciones. Una base de código, contratos, cuentas, datos, permisos y reglas comerciales compartidos; no crear un segundo backend/repositorio ni duplicar lógica de negocio. Separar modelos, estado, acciones y componentes semánticos de sus contenedores responsivos; reutilizar Royal Hive y controles accesibles. Móvil prioriza actividad en terreno, streaming, comunicación y acciones rápidas; escritorio optimiza administración, tablas, listas/detalle y editores cuando corresponda. Mantener cinco destinos globales, acceso por Panel y mismas autorizaciones; composición desktop, breakpoints y navegación definitivos requieren aprobación visual previa. Validar móvil compacto, estándar, amplio, tablet/ventana estrecha y escritorio horizontal, temas, teclado, foco y scroll; no estirar mecánicamente la interfaz móvil ni romperla para web. PERF: montar módulos/detalle bajo demanda, paginar listas y evitar consultas duplicadas por panel/fila. No activar servicios, gastos, SQL ni nueva APK por esta decisión.
+
+## JTeam — opción 3 modular híbrida aprobada 2026-12-12
+
+Panel > Equipo solo para empresa autorizada. Encabezado de empresa, acceso a Integrantes y Solicitudes con recuentos reales cuando disponibles, módulos Trabajos, Aptitudes y acreditaciones, Rendimiento, Roles y permisos, Historial laboral. Una sola fuente de vínculos existentes y acceso a gestionar solicitudes por flujo operativo ya aprobado. Ficha interna de integrante activo con acceso a su JCard pública, aptitudes, certificaciones, trabajos y permisos (nuevas capacidades en preparación, no inferir especialidad, rol o estadísticas). Separar datos internos y acreditaciones portables; conservar cuenta/JCard del trabajador, no publicar evaluaciones privadas ni datos de clientes. Revocación empresarial al finalizar vínculo y verificación servidor en futura etapa operativa. JDispatch dentro de Trabajos: requisitos concretos, compatibilidad explicable, datos insuficientes explícitos, supervisor confirma; sin puntuaciones arbitrarias, rankings, vigilancia ni decisiones laborales automáticas. Solo demostración aislada y ficticia de asignación, sin mutaciones nuevas, persistencia, IA ni permisos operativos nuevos. Reutilizar componentes y contratos en desktop, sin aplicar diseño desktop no aprobado. Sin nueva APK ni SQL.
+
 ## ASSIST-01 — candidato visual
 
 Base QUOTE-05 08c0971, Android OTA publicado grupo b5071ed4-9860-4ad3-bca0-1ca8bb3d4b3c, Vercel READY; multivisor #308 70607f8 READY. Panel JAssist, canales independientes, configuración temporal, accesos a bandeja comercial de prueba y control humano en ejemplos. CI pendiente. No IA real, SQL ni APK.
