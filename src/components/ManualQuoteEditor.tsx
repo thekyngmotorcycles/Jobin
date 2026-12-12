@@ -1,6 +1,8 @@
 import {useMemo,useState,type ReactNode} from "react";
 import {Text,TextInput,View} from "react-native";
 import {QuotePriceEye} from "./QuotePriceEye";
+import {useDesktopMode} from "./DesktopShell";
+import {desktopSplit} from "../lib/desktop-layout";
 import {useIsFocused} from "@react-navigation/native";
 import {BottomSheet} from "./social-ui";
 import {SettingsMenuRow} from "./SettingsMenuRow";
@@ -69,6 +71,8 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
  const [discount,setDiscount]=useState("0");
  const [tax,setTax]=useState("0");
  const [review,setReview]=useState(false);
+ const mode=useDesktopMode(),[contentWidth,setContentWidth]=useState(0);
+ const split=desktopSplit(mode,contentWidth);
  const customer=useMemo(()=>quoteCustomerPreview(lines,discount,tax,currency),[lines,discount,tax,currency]);
  const totals=useMemo(()=>quoteTotals(lines,discount,tax),[lines,discount,tax]);
  const existing=!!editing&&lines.some(line=>line.id===editing.id);
@@ -95,10 +99,11 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
   {lines.length>0&&<QuotePriceEye visible={allVisible} mixed={anyVisible&&!allVisible} label="todos los precios" onPress={()=>setLines(toggleAllQuotePrices)}/>}
  </View>;
  function toggleLine(id:number){setLines(old=>old.map(line=>line.id===id?{...line,showPrice:!linePriceVisible(line)}:line));}
- if(review&&ready&&customer)return <View style={{gap:12}}>
+ const preview=customer&&lines.length>0?<View style={{gap:12}}>
+  {split&&<Text accessibilityRole="header" style={s.h3}>Vista cliente</Text>}
   <Text style={s.muted}>Vista cliente · ejemplo sin envío ni almacenamiento.</Text>
   <View style={s.panel}>
-   <Text style={s.h3}>Destinatario de ejemplo</Text><Text style={s.text}>{recipient.trim()}</Text>
+   <Text style={s.h3}>Destinatario de ejemplo</Text><Text style={s.text}>{recipient.trim()||"Pendiente"}</Text>
    {heading}
    {customer.lines.map(line=><View key={line.id} style={{flexDirection:"row",alignItems:"center",gap:4}}><View style={{flex:1,minWidth:0,gap:4}}><Text style={s.text}>{line.description}</Text><Text style={s.muted}>{line.quantity+" "+line.unit}{line.unitPrice!==undefined?" × "+line.unitPrice+" · "+line.amount:""}</Text></View><QuotePriceEye visible={line.unitPrice!==undefined} label={"precio de "+line.description} onPress={()=>toggleLine(line.id)}/></View>)}
    <Text style={s.h3}>Garantía</Text><Text style={s.text}>{warranty.trim()||"No indicada"}</Text>
@@ -109,10 +114,11 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
    {customer.breakdown&&<><Text style={s.muted}>Subtotal: {customer.breakdown.subtotal}</Text><Text style={s.muted}>Descuento: {customer.breakdown.discount}</Text><Text style={s.muted}>Impuestos: {customer.breakdown.tax}</Text></>}
    <Text style={s.h3}>Total estimado</Text><Text style={s.h2}>{customer.total}</Text>
   </View>
-  <Button title="Editar" secondary onPress={()=>setReview(false)}/>
-  <Button title="Enviar presupuesto · En preparación" disabled onPress={()=>{}}/>
- </View>;
- return <View style={{gap:12}}>
+  {(!split||review)&&<Button title="Editar" secondary onPress={()=>setReview(false)}/>}
+  {ready&&<Button title="Enviar presupuesto · En preparación" disabled onPress={()=>{}}/>}
+  {!ready&&<Text style={s.muted}>Vista parcial. Completa el presupuesto antes de revisarlo.</Text>}
+ </View>:<View style={s.panel}><PageState kind="info" title="Vista cliente" message="Añade partidas válidas para ver el presupuesto. No se calculan importes con datos inválidos."/></View>;
+ const editor=<View style={{gap:12}}>
   <Text style={s.muted}>Vista previa privada · usa datos de ejemplo. No se guardan ni envían presupuestos. El ojo controla el precio que verá el cliente.</Text>
   <View style={s.panel}>
    <SettingsMenuRow title="Cliente" value={recipient.trim()||"Seleccionar destinatario de ejemplo"} icon="person-outline" onPress={()=>setRecipientOpen(true)}/>
@@ -141,7 +147,7 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
    <Text style={s.muted}>Cálculo de prueba: descuento sobre subtotal e impuesto sobre el importe descontado. No determina impuestos legales ni reglas fiscales.</Text>
   </Section>
   {summary}
-  <Button title="Revisar presupuesto" disabled={!ready} onPress={()=>{if(ready)setReview(true);}}/>
+  <Button title={split&&review&&ready?"Presupuesto en revisión":"Revisar presupuesto"} disabled={!ready||(split&&review)} onPress={()=>{if(ready)setReview(true);}}/>
   {!ready&&<Text style={s.muted}>Completa destinatario, partidas, precios y condiciones pendientes.</Text>}
   <Button title="Nuevo" secondary onPress={()=>setNewConfirm(true)}/>
   {newConfirm&&<BottomSheet visible title="Nuevo" onClose={()=>setNewConfirm(false)}><View style={{gap:12}}><Text style={s.text}>Descartar este presupuesto de ejemplo. Las plantillas de la sesión se conservan.</Text><Button title="Continuar" onPress={resetDraft}/><Button title="Cancelar" secondary onPress={()=>setNewConfirm(false)}/></View></BottomSheet>}
@@ -153,5 +159,10 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
    <Button title="Aplicar" disabled={!recipient.trim()} onPress={()=>setRecipientOpen(false)}/>
   </View></BottomSheet>}
   {catalogOpen&&<BottomSheet visible title="Catálogo privado" onClose={()=>setCatalogOpen(false)}><PageState kind="info" title="En preparación" message="La selección real desde el catálogo adaptable se habilitará en la etapa funcional."/><Button secondary title="Cerrar" onPress={()=>setCatalogOpen(false)}/></BottomSheet>}
+ </View>;
+ // One draft and one customer projection. Only the presentation changes with measured width.
+ return <View style={{gap:12,minWidth:0,flexDirection:split?"row":"column",alignItems:split?"flex-start":"stretch"}} onLayout={mode==="desktop"?event=>{const width=event.nativeEvent.layout.width;setContentWidth(previous=>previous===width?previous:width);}:undefined}>
+  <View style={split?{flex:1,minWidth:0}:undefined}>{!split&&review&&ready&&customer?preview:editor}</View>
+  {split&&<View style={{flex:1,minWidth:0}}>{preview}</View>}
  </View>;
 }
