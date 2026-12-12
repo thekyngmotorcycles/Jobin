@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## DESKTOP-UI C — composición aprobada (2026-12-12)
+
+El propietario aprueba barra global compacta expandible con los cinco destinos existentes, menú administrativo contextual, web <768 móvil, 768–1099 intermedio y ≥1100 escritorio; nativo no cambia. Primer bloque: pestañas, Panel y panel-module; eliminar columna promocional fija, reutilizar JobinTabIcon, navegación Videos, permisos y panelSections existentes; usar ancho real del contenido para lista/ficha de Equipo y volver a hoja de una superficie si no cabe. Barra intermedia horizontal, escritorio compacta 72/184 px y menú contextual 224 px, objetivos revisables en multivisor. No consultar workspace desde el shell o duplicar permisos; mantener verificación de vínculo vigente y datos financieros desconocidos. STARTUP-01 #316 de Codex modifica layout raíz y DEVELOPMENT_STATUS; no tocar esos archivos durante el desarrollo paralelo. Extender navegación a rutas de pila restantes, Mensajes lista/detalle y Presupuestos editor/revisión después de coordinar STARTUP-01; no declararlos completados. MONEY-UI #315 934c19d CI/OTA 49017059966 grupo 9af8e5df-16dd-41b7-89ea-9b9207c8e23b, Vercel READY; multivisor #317 51f8bb4 READY. Sin SQL, APK, cobros ni nuevas dependencias.
+
 ## MONEY-UI — candidato visual
 
 TEAM-02 #313 integrado 66b96bf; CI/OTA 49012486419 correcto, grupo Android 0922ab64-6590-4ad1-a8a1-c75b4115a41f, fingerprint c2369c876ebc3a9a8edf3710fc19615653b3689d; Vercel READY jobin-dlagqshen-thekyng.vercel.app; multivisor #314 integrado 31a1c64, confirmar publicación. MONEY-UI opción 3 aprobada: resumen y navegación privada reutilizando destinos, estados financieros desconocidos, retiros deshabilitados y ámbitos verificados. CI y autorización de integración pendientes. STARTUP-01 Codex en paralelo, sin cambios nativos. Siguiente DESKTOP-UI tras integración y publicación de MONEY-UI.
