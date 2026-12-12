@@ -1,5 +1,13 @@
 # Jobin — registro central de desarrollo
 
+## ASSIST-01 — candidato visual
+
+Base QUOTE-05 08c0971, Android OTA publicado grupo b5071ed4-9860-4ad3-bca0-1ca8bb3d4b3c, Vercel READY; multivisor #308 70607f8 READY. Panel JAssist, canales independientes, configuración temporal, accesos a bandeja comercial de prueba y control humano en ejemplos. CI pendiente. No IA real, SQL ni APK.
+
+## JAssist — opción 4 ampliada aprobada 2026-12-12
+
+Un solo asistente comercial por ámbito autorizado, apagado por defecto; canales Servicios y JShop independientes y control general de pausa. Administración desde Panel > Asistente IA (JAssist): Conocimiento, Disponibilidad, Reglas, Consumo, Historial, acceso de prueba y accesos a atendidas/pendientes. Supervisión desde Mensajes > Comercial, reutilizar Todo/JShop/Servicios, indicador compacto solo cuando corresponda, filtro de JAssist y acceso directo al Panel; no añadir pestaña global ni duplicar bandejas. Conversaciones con autor IA identificado, estado de revisión y Tomar/Delegar por conversación; el humano tiene prioridad. En fase funcional, usar catálogo y plantillas JQuote únicos y anuncios propios autorizados de JShop; datos vigentes y proyección permitida, no revelar precios ocultos, costes privados ni mensajes personales, no inferir stock, compatibilidad, entrega, precio, garantías ni descuentos, no reservar, confirmar ventas, enviar presupuestos o compromisos sin autorización. Permisos, pausa y toma de control deben verificarse en servidor, sin confiar en UI o parámetros de ruta. Límites de consumo, auditoría y aislamiento por cuenta/empresa. PERF: sin carga por fila ni nuevas suscripciones para cuentas sin asistente. Fase visual: configuración temporal local, ambos canales desactivados inicialmente, ejemplos explícitos aislados del listado real y sin datos de clientes, indicador solo al abrir demostración voluntaria, estados de ejemplo y handoff local; no etiquetar chats reales como IA. Enlaces a catálogo y JQuote existentes, no simular acceso a datos compartidos, no activar proveedores/IA, SQL, envío, persistencia real o APK.
+
 ## FIX QUOTE-05 — resolución ESM en pruebas
 
 CI 48945181539: lint/typecheck previos superados, database correcto; 717 pruebas correctas, una suite no pudo cargarse por importaciones locales sin extensión en quote-templates.ts bajo Node 22 strip-types. Añadir extensiones .ts (tsconfig ya las permite), sin cambiar comportamiento, pruebas ni configuración del runner. Nuevo CI pendiente.
