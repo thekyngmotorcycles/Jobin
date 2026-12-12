@@ -1,5 +1,10 @@
 # Jobin — continuidad de OTA compatible
 
+## VIDEOS — selector C, opacidad y superficie (aprobado 2026-12-11)
+
+Base #293 61d9e6af. Por decisión del propietario, el selector C usa opacidad uniforme 85% en ambos temas, independiente de la barra inferior (72/68/72%, sin modificaciones). Se sustituye exclusivamente la pintura SVG del selector por un fondo View de color paper con alfa, anclado a los cuatro bordes del contenedor animado, inset 2 dp y radio 22 dp. El fondo acompaña la altura 48→144 dp y cubre los tres iconos; conserva objetivos 48 dp, iconos 20 dp, animación 180 ms, cierre automático, superposición sin reflow y accesibilidad. Sin cambios de navegación, medios, datos, SDK ni APK. CI y autorización de merge separados; validación visual complementaria.
+
+
 ## VIDEOS — FIX 4 (refinamiento autorizado)
 
 Base #291 c345e3ff. Flashes conserva disposición y acciones aprobadas: avatar 36 dp, acciones 24 dp, sonido 26 dp, seis objetivos iguales de al menos 48 dp; sonido usa el mismo control visual sin disco, contadores 11 sp con línea 14 y sombra fina. El área de la columna se limita a la altura disponible, y permite scroll con escala de accesibilidad mayor. Descripción recogida centrada en su objetivo para reducir hueco pintado bajo texto sin sacrificar 48 dp ni mover la navegación; descripción expandible y progreso superpuesto conservados. Carga, error y reintento centrados en el área útil entre avisos y datos inferiores, sin cubrir columna de acciones; tipografía semántica. Comentarios de ejemplo en español y avatar sin aro injustificado. Identificación DEMO y divulgaciones, seguridad, sesión, reproducción, progreso, PERF, selector C y transparencia/geometría inferior intactos. No se cambian medios aprobados, contrato de datos, SDK, configuración nativa, SQL ni APK. Revisión visual complementaria, CI y aprobación de merge pendientes.
