@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## QUOTE-01B — Menú privado de Presupuestos (candidato)
+
+Base #297 52080420, QUOTE-01A integrado; entrega OTA/web/multivisor en curso. Por autorización del propietario, reutilizar /panel-module con module=quotes y destino quote validado por lista cerrada; solo tras verificar el workspace y alcance de cuenta existentes. Menú Royal Hive con Solicitudes, Mis presupuestos, Catálogo privado y precios, Servicios publicados, Presupuesto con IA y Nuevo presupuesto. Se reutilizan SettingsMenuRow, PageFrame, PageState y Button; subpáginas informativas En preparación, sin registros ficticios ni acciones de envío, persistencia, IA o precios. Catálogo privado separado de ofertas voluntarias. No se altera Clientes, Asistente ni bandeja comercial. QUOTE-02 será solicitudes, evaluaciones y expediente único. Sin SQL, SDK, datos alojados ni APK. CI y entrega pendientes.
+
 ## QUOTE-01A — Mensajes Personal y Comercial (aprobado por propietario)
 
 CI 48926060487: database, lint (sin errores) y typecheck correctos; 699/701 pruebas. Dos aserciones visuales obsoletas exigían los iconos del selector anterior y las conversaciones ficticias retiradas por QUOTE-01A. Se adaptan al selector compartido, selección accesible, avatares de registros reales y ausencia de ejemplos; se conservan las verificaciones de iconos globales y todas las pruebas de seguridad. Sin cambios de runtime en este FIX. Nuevo CI pendiente.
