@@ -2,6 +2,8 @@
 
 ## QUOTE-02 — Solicitudes y expedientes (candidato, opción 3 aprobada)
 
+FIX CI 48932432297: base de datos aprobada; validación detenida por la cobertura incremental del área media (antes de lint, typecheck y pruebas). Se amplía video-demo-policy con regresión de acceso restringido, desmontaje de la hoja, pausa/reanudación y ciclo de vida. Se mantiene intacto el control de seguridad y el código de producción. Nuevo CI pendiente.
+
 Base #299 f999abe1, CI 48928729177 y Android OTA correctos; Vercel READY jobin-khlfe0hoh-thekyng.vercel.app, multivisor #300 241c4533 READY jobin-a161bzsgo-thekyng.vercel.app. Una interfaz QuoteRequestsWorkspace en Panel > Presupuestos > Solicitudes y Mensajes > Comercial > Servicios. Filtros Todo/Nuevas/En curso/Cerradas, estado honesto de preparación; estructura de expediente con detalle, conversación, archivos, presupuestos e historial. Selector inferior QuoteRequestSheet por tipo de servicio y formulario local adaptado, revisión de destinatario, zona aproximada y horario opcionales, información de fotos privadas y evaluación/diagnóstico sin inventar tarifas. No persistir, enviar, acceder a cámara/archivos ni generar expedientes ficticios. Las superficies Live/Flash/perfil de creador son demos ya restringidas por videoDemoEnabled; acceso contextual de vista previa, reproducción pausada al abrir hoja y desmontaje fuera de foco. No ofrecer el botón operativo a cuentas reales hasta contrato de elegibilidad/recepción comercial y autorización de servidor; no alterar privacidad personal, JShop ni permisos. Sin SQL, SDK, proveedores, pagos, reservas ni APK. Pendiente CI, integración y revisión. QUOTE-03 editor manual siguiente.
 
 ## QUOTE-01B — Menú privado de Presupuestos (candidato)

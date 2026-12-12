@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {videoDemoAllowed,demoWebFlag,demoPlaybackState} from "../src/lib/video-demo-policy.ts";
+import {bindPlaybackLifecycle,type PlaybackState} from "../src/lib/playback-lifecycle.ts";
 import {contrastRatio} from "../src/theme/color.ts";
 import {ROYAL_HIVE_PALETTE,themeTokens} from "../src/theme/palettes.ts";
 test("Video demo fixtures fail closed outside development and preview",()=>{
@@ -46,4 +47,33 @@ test("Demo sharing retains the contextual title and author but provides no publi
  assert.match(feed,/contentTitle="Compartir video"/);
  assert.match(feed,/Video de prueba de @.*clip\.handle.*solo desarrollo/);
  assert.doesNotMatch(feed,/clip\.video|jobin:\/\/videos|link=\{/);
+});
+
+test("Quote preview stays inside the development media gates and pauses playback until dismissed",()=>{
+ const feed=readFileSync("src/components/FeedVideo.tsx","utf8");
+ const live=readFileSync("src/app/stream/[id].tsx","utf8");
+ const profile=readFileSync("src/app/creator/[id].tsx","utf8");
+ assert.match(feed,/if\(!videoDemoEnabled\)return null/);
+ assert.match(live,/if\(!videoDemoEnabled\|\|!room\)/);
+ assert.match(profile,/if\(!videoDemoEnabled\|\|!clip\)/);
+ assert.match(feed,/playing=active&&ready&&!paused&&!sheet&&!shareOpen/);
+ assert.match(feed,/bindPlaybackLifecycle\(player,playing,AppState.currentState/);
+ assert.match(feed,/active&&sheet==="quote"&&<QuoteRequestSheet/);
+ assert.match(feed,/if\(!active\)setSheet\(current=>current==="quote"\?null:current\)/);
+ assert.match(live,/bindPlaybackLifecycle\(player,focused&&!quoteOpen,AppState.currentState/);
+ assert.match(live,/focused&&quoteOpen&&<QuoteRequestSheet/);
+ assert.match(live,/if\(!focused\)setQuoteOpen\(false\)/);
+ const calls:string[]=[];
+ let listener:(state:PlaybackState)=>void=()=>{};
+ const subscribe=(next:(state:PlaybackState)=>void)=>{listener=next;return()=>{listener=()=>{};};};
+ const player={play:()=>calls.push("play"),pause:()=>calls.push("pause")};
+ let dispose=bindPlaybackLifecycle(player,true,"active",subscribe);
+ dispose();
+ dispose=bindPlaybackLifecycle(player,false,"active",subscribe);
+ listener("background");listener("active");dispose();
+ assert.deepEqual(calls,["play","pause","pause","pause"]);
+ dispose=bindPlaybackLifecycle(player,true,"active",subscribe);
+ assert.equal(calls.at(-1),"play");
+ dispose();
+ const count=calls.length;listener("active");assert.equal(calls.length,count);
 });
