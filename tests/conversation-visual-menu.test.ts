@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 const read=(path:string)=>readFileSync(path,"utf8");
 
 test("Conversation overflow uses one Jobeen modal family, not legacy native alerts",()=>{
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  const menu=read("src/components/JobeenActionDialog.tsx");
  assert.ok(chat.includes("<JobeenActionDialog"));
  assert.ok(chat.includes("<JobeenNoticeDialog"));
@@ -17,7 +17,7 @@ test("Conversation overflow uses one Jobeen modal family, not legacy native aler
  assert.ok(menu.includes("accessibilityViewIsModal"),"Keep action menu accessible");
 });
 test("Spam, reporting and blocking keep all approved behavior and safe failures",()=>{
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  assert.ok(chat.includes("await markJShopSpam(conversation,!jshopSpam,scope)"),"JShop spam toggle remains");
  assert.ok(chat.includes("await reportMessageUser(user,reason,scope)"),"Reports still save in backend");
  for(const reason of ['"spam"','"estafa"','"acoso"'])

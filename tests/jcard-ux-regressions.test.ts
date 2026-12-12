@@ -8,7 +8,7 @@ const home=src("src/app/(tabs)/profile.tsx");
 const profile=src("src/app/jcard.tsx");
 const actions=src("src/components/ProfileCommunityActions.tsx");
 const routes=src("src/app/_layout.tsx");
-const message=src("src/app/message.tsx");
+const message=src("src/components/ConversationPane.tsx");
 test("Editable business usernames display the @ sign but are stored normalized",()=>{
  assert.ok(editor.includes('key==="businessHandle"?"@"+(data.businessHandle??"")'));
  assert.ok(editor.includes('value.replace(/^@+/,"").toLowerCase()'));
