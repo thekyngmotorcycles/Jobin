@@ -59,7 +59,7 @@ test("JShop threads are checked against the initiating session before use",()=>{
 test("Commercial services is an honest placeholder and all restores non-spam JShop",()=>{
  const inbox=source("src/app/(tabs)/inbox.tsx");
  assert.ok(inbox.includes('setCommercialFilter(next);setShopFilter("Todo")'));
- assert.ok(inbox.includes('commercialFilter==="services"?<PageState kind="info"'));
+ assert.ok(inbox.includes('commercialFilter==="services"?<QuoteRequestsWorkspace context="inbox"/>'));
  assert.ok(inbox.includes('commercialFilter==="jshop"&&<>'));
  assert.ok(inbox.includes('shop.status==="fulfilled"&&spamFolders.status==="fulfilled"'));
  assert.ok(!inbox.includes("CONVERSACIONES DE EJEMPLO"));

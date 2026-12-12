@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar,BottomSheet,IconButton } from "../../components/social-ui";
 import {LiveViewerFrame} from "../../components/LiveViewerFrame";
+import {QuoteRequestSheet} from "../../components/QuoteRequestsWorkspace";
 import { Button,useUi } from "../../components/ui";
 import { LIVE_STREAMS } from "../../lib/streams";
 import {videoDemoAsset,videoDemoEnabled} from "../../lib/video-demo-runtime";
@@ -23,14 +24,15 @@ function FloatingHeart({done,color}:{done:()=>void;color:string}){
 }
 function Room({room}:{room:typeof LIVE_STREAMS[number]}){
  const {s,colors}=useUi();const {theme}=useTheme();const inset=useSafeAreaInsets();const focused=useIsFocused();const {name}=useApp();const social=useSocial();
- const [draft,setDraft]=useState("");const [gift,setGift]=useState(false);const [notice,setNotice]=useState("");const [muted,setMuted]=useState(true);
+ const [draft,setDraft]=useState("");const [gift,setGift]=useState(false);const [quoteOpen,setQuoteOpen]=useState(false);const [notice,setNotice]=useState("");const [muted,setMuted]=useState(true);
  const [hearts,setHearts]=useState<number[]>([]);const nextHeart=useRef(0);const chat=useRef<ScrollView>(null);
  const player=useVideoPlayer(videoDemoAsset,p=>{p.loop=true;p.muted=true;});const [error,setError]=useState("");
  const following=social.following.includes(room.hostId);const messages=social.roomMessages[room.id]||[];
- useEffect(()=>bindPlaybackLifecycle(player,focused,AppState.currentState,listener=>{
+ useEffect(()=>bindPlaybackLifecycle(player,focused&&!quoteOpen,AppState.currentState,listener=>{
  const subscription=AppState.addEventListener("change",listener);
  return()=>subscription.remove();
- }),[focused,player]);
+ }),[focused,player,quoteOpen]);
+ useEffect(()=>{if(!focused)setQuoteOpen(false);},[focused]);
  useEffect(()=>{player.muted=muted;},[muted,player]);
  useEffect(()=>{const sub=player.addListener("statusChange",event=>{if(event.status==="error")setError("The preview video could not load.");});return()=>sub.remove();},[player]);
  function send(){if(!draft.trim())return;social.sendRoomMessage(room.id,name||"You",draft);setDraft("");setNotice("Your message is visible in this demo session only.");}
@@ -54,6 +56,7 @@ function Room({room}:{room:typeof LIVE_STREAMS[number]}){
  <Text style={{alignSelf:"flex-start",color:colors.mediaHint,fontSize:11,padding:9,backgroundColor:colors.mediaWelcome,borderRadius:15}}>Welcome to {room.host.split(" ")[0]}’s preview room.</Text>
  {[{id:"demo-1",author:"Jobin",text:"A look inside the process. This is a sample discussion."},{id:"demo-2",author:"Community preview",text:"What would you like to learn about this work?"},...messages].map(message=><View key={message.id} style={{paddingVertical:7,paddingHorizontal:10,backgroundColor:colors.mediaChat,borderRadius:12}}><Text style={{fontSize:12,lineHeight:18,color:colors.mediaText}}><Text style={{fontWeight:"800"}}>{message.author} </Text>{message.text}</Text></View>)}
  </ScrollView>
+ <Button title="Solicitar presupuesto" secondary onPress={()=>setQuoteOpen(true)}/>
  </View>
  <View style={{position:"absolute",bottom:Math.max(inset.bottom,12),left:12,right:8,flexDirection:"row",alignItems:"center",gap:4}}>
  <TextInput accessibilityLabel="Comment in preview room" placeholder="Comment…" placeholderTextColor={colors.mediaSubtle} value={draft} onChangeText={setDraft} maxLength={500} onSubmitEditing={send} returnKeyType="send" style={{flex:1,minWidth:60,minHeight:46,borderRadius:25,paddingHorizontal:15,backgroundColor:colors.mediaInput,color:colors.mediaText,borderWidth:1,borderColor:colors.mediaInputLine}}/>
@@ -63,6 +66,7 @@ function Room({room}:{room:typeof LIVE_STREAMS[number]}){
  <View style={{alignItems:"center"}}><IconButton icon="heart" label="Send a heart" color={colors.reaction} onPress={heart}/><Text style={{color:colors.mediaText,fontSize:9,position:"absolute",bottom:-4}}>{social.roomHearts[room.id]||0}</Text></View>
  </View>
  {hearts.map(id=><FloatingHeart key={id} color={colors.reaction} done={()=>setHearts(items=>items.filter(item=>item!==id))}/>)}
+ {focused&&quoteOpen&&<QuoteRequestSheet source="live" recipient={room.host} onClose={()=>setQuoteOpen(false)}/>}
  <BottomSheet visible={gift} onClose={()=>setGift(false)} title="A little appreciation"><View style={{paddingVertical:28,gap:20,alignItems:"center"}}><Ionicons name="gift-outline" size={54} color={colors.ink}/><Text style={s.h2}>Send some encouragement.</Text><Text style={s.muted}>Preview gifts are reactions only. No money or credits are used.</Text><Button title="Send a demo gift" onPress={()=>{setGift(false);heart();setNotice("You sent a demo appreciation gift. No payment was made.");}}/></View></BottomSheet>
  </LiveViewerFrame></KeyboardAvoidingView>;
 }

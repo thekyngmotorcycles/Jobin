@@ -7,7 +7,8 @@ import {SafeAreaView} from "react-native-safe-area-context";
 import {AccountAvatar} from "../../components/AccountAvatar";
 import {ProfileSegmentedSelector} from "../../components/ProfileSegmentedSelector";
 import {SocialHeader} from "../../components/SocialHeader";
-import {PageState,useUi} from "../../components/ui";
+import {useUi} from "../../components/ui";
+import {QuoteRequestsWorkspace} from "../../components/QuoteRequestsWorkspace";
 import {loadPublicCard} from "../../lib/professional-api";
 import {loadJShopInbox,jshopConversationPrice,type JShopInboxThread} from "../../lib/jshop-messaging";
 import {loadChatRequestPreviews,loadIncomingRequests,loadJShopSpamIds} from "../../lib/message-requests";
@@ -148,7 +149,7 @@ export default function Messages(){
       </View>
       <Ionicons name="chevron-forward" size={18} color={t.ink2}/>
      </Pressable>)}
-    </View>:commercialFilter==="services"?<PageState kind="info" message="Las solicitudes y los presupuestos de servicios estarán disponibles aquí cuando se habilite esta herramienta."/>:<View style={{gap:12}}>
+    </View>:commercialFilter==="services"?<QuoteRequestsWorkspace context="inbox"/>:<View style={{gap:12}}>
      <Text accessibilityRole="header" style={{fontSize:typography.type.sectionTitle,fontWeight:"600",color:t.ink}}>{commercialFilter==="all"?"Conversaciones comerciales":"Mensajes de JShop"}</Text>
      {commercialFilter==="jshop"&&<><View accessibilityRole="tablist" style={{flexDirection:"row",gap:7}}>
       {(["Todo","Compras","Ventas"] as const).map(filter=><Pressable key={filter} accessibilityRole="tab"
