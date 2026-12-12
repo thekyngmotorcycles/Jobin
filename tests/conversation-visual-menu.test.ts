@@ -25,7 +25,8 @@ test("Spam, reporting and blocking keep all approved behavior and safe failures"
  assert.ok(chat.includes("await markJShopSpam(conversation,true,scope)"),"Reporting a JShop chat also flags spam");
  assert.ok(chat.includes("await blockMessageUser(user,scope)"),"Blocking remains effective");
  assert.ok(chat.includes("const scope=scopeRef.current"),"Actions remain bound to the original session");
- assert.ok(chat.includes("router.back()"),"Successful block leaves the conversation");
+ assert.ok(chat.includes("setBlockOpen(false);onClose();"),"Successful block leaves the conversation");
+ assert.ok(read("src/app/message.tsx").includes("onClose={()=>router.back()}"),"Standalone conversation retains back navigation");
  assert.ok(chat.includes('description={blockError||"No podrá enviarte más mensajes."}'),"Blocking errors stay visible in confirmation");
  assert.ok(chat.includes("setMenuError("),"Failure messages are visible inside menu");
  assert.ok(chat.includes("setNotice(feedback)"),"Reporting success has user-visible confirmation");

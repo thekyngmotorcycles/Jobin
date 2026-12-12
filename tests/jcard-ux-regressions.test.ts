@@ -47,7 +47,7 @@ test("Personal contact button is raised clear of language badges without resizin
 test("Conversation uses exactly one screen header for the recipient",()=>{
  assert.ok(routes.includes('<Stack.Screen name="message" options={{headerShown:false}}/>'));
  assert.ok(message.includes('{name||"Mensaje"}'));
- assert.ok(message.includes('accessibilityLabel="Volver"'));
+ assert.ok(message.includes('accessibilityLabel={embedded?"Cerrar conversación":"Volver"}'));
 });
 test("Public profile has the overlay header and only three bottom actions",()=>{
  assert.ok(profile.includes('<VisitorProfileChrome top={insets.top}'));
