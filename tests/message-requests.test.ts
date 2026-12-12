@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 const read=(path:string)=>readFileSync(path,"utf8");
 
 test("Unknown professionals must create one initial message request before direct replies",()=>{
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  const api=read("src/lib/message-requests.ts");
  assert.ok(chat.includes('contactAccess.kind==="none"'));
  assert.ok(chat.includes("await sendContactRequest(user!,body,me,scope)"));
@@ -49,7 +49,7 @@ test("Privacy uses following-relationship options and recipient-controlled reque
 });
 test("Accepted requests or professional contacts permit normal chats; JShop remains item-scoped and can be spammed",()=>{
  const migration=read("supabase/migrations/20261117190500_jobeen_requests_spam_privacy.sql");
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  assert.ok(migration.includes("r.status='accepted'"));
  assert.ok(migration.includes("jshop_conversation_id is null and exists"));
  assert.ok(migration.includes("jshop_conversation_id is not null and exists"));
@@ -76,7 +76,7 @@ test("Messaging reads and actions carry the original authenticated session",()=>
  const scope=read("src/lib/message-session.ts");
  const guard=read("src/lib/session-continuity.ts");
  const api=read("src/lib/message-requests.ts");
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  const requests=read("src/app/message-requests.tsx");
  assert.ok(guard.includes("expected.session!==session"));
  assert.ok(guard.includes("await assertCurrent(owner,session)"));

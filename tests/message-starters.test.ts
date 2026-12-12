@@ -13,7 +13,7 @@ test("Starter distinguishes personal text from commercial intent",()=>{
  assert.doesNotMatch(src,/sendContactRequest|requireSupabase|AsyncStorage|fetch\(/);
 });
 test("Private chat shows suggestions only for a verified empty composer and preserves existing authorization",()=>{
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  assert.match(chat,/showStarter=!conversation&&canCompose&&!busy&&valid&&!!me&&items.length===0&&!draft.trim\(\)&&!error/);
  assert.match(chat,/scopeRef.current\?\.owner===me&&showStarter/);
  assert.match(chat,/setDraft\(current=>current.trim\(\)\?current:text\)/);
