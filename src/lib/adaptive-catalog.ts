@@ -49,7 +49,7 @@ const templates:Record<TemplateKey,{name:string;fields:readonly CatalogField[]}>
  plans:{name:"Planes",fields:["description","price","recurrence","conditions"]},
  trips:{name:"Traslados",fields:["description","price","quantity","duration","conditions"]}
 };
-export type CatalogEntry={id:number;name:string;values:Partial<Record<CatalogField,string>>;mode:PriceMode;currency:string;visibility:CatalogVisibility;humanReview:boolean};
+export type CatalogEntry={id:number;name:string;values:Partial<Record<CatalogField,string>>;mode:PriceMode;currency:string;visibility:CatalogVisibility;humanReview:boolean;showQuotePrice?:boolean;showPublicPrice?:boolean};
 export type CatalogModule={id:number;name:string;fields:CatalogField[];archived:boolean;templateKey?:TemplateKey;entries:CatalogEntry[]};
 export function knownCategory(code:string):code is CategoryCode{return Object.prototype.hasOwnProperty.call(CATEGORY_TEMPLATES,code);}
 export function suggestedTemplates(codes:readonly string[]){
@@ -69,5 +69,5 @@ export function publishedPreview(module:CatalogModule){
  if(module.archived)return [];
  return module.entries.filter(entry=>entry.visibility==="public").map(entry=>({id:entry.id,name:entry.name,
   description:module.fields.includes("description")?entry.values.description??"": "",
-  price:module.fields.includes("price")&&!entry.humanReview&&entry.mode!=="custom"&&entry.mode!=="commission"?(entry.mode==="free"?"Gratis":entry.currency+" "+(entry.values.price??"")):"Pendiente de aprobación o consulta"}));
+  price:module.fields.includes("price")&&entry.showPublicPrice===true&&!entry.humanReview&&entry.mode!=="custom"&&entry.mode!=="commission"?(entry.mode==="free"?"Gratis":entry.currency+" "+(entry.values.price??"")):"Pendiente de aprobación o consulta"}));
 }

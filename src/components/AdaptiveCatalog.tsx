@@ -16,7 +16,7 @@ import {QUOTE_CURRENCIES,quotePrice} from "../lib/manual-quote";
 import {CATALOG_FIELDS,BASIC_FIELDS,PRICE_MODES,PRICE_LABELS,VISIBILITIES,VISIBILITY_LABELS,MAX_MODULES,MAX_ENTRIES,catalogName,knownCategory,suggestedTemplates,canDeleteModule,reorderModules,publishedPreview,type CatalogModule,type CatalogEntry,type CatalogField,type PriceMode,type CatalogVisibility} from "../lib/adaptive-catalog";
 type Tab="catalog"|"rules"|"published";
 const tabs:readonly {id:Tab;label:string}[]=[{id:"catalog",label:"Catálogo"},{id:"rules",label:"Reglas"},{id:"published",label:"Publicados"}];
-const emptyEntry=(id:number):CatalogEntry=>({id,name:"",values:{},mode:"custom",currency:"USD",visibility:"private",humanReview:true});
+const emptyEntry=(id:number):CatalogEntry=>({id,name:"",values:{},mode:"custom",currency:"USD",visibility:"private",humanReview:true,showQuotePrice:false,showPublicPrice:false});
 function Field({label,value,onChange,max=160,multiline=false,numeric=false}:{label:string;value:string;onChange:(v:string)=>void;max?:number;multiline?:boolean;numeric?:boolean}){
  const {s,colors}=useUi();
  return <View style={{gap:4}}><Text style={s.formLabel}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} maxLength={max} placeholderTextColor={colors.muted} multiline={multiline} keyboardType={numeric?"decimal-pad":"default"} style={[s.formInput,multiline&&{minHeight:72,textAlignVertical:"top"}]}/></View>;
@@ -48,6 +48,7 @@ function EntryForm({module,entry,onSave,onClose}:{module:CatalogModule;entry:Cat
    {needsPrice&&<><Text style={s.formLabel}>Moneda</Text><Chips label="Moneda" values={QUOTE_CURRENCIES} value={QUOTE_CURRENCIES.find(c=>c===draft.currency)??"USD"} onChange={currency=>setDraft(old=>({...old,currency}))}/><Field label="Precio" max={12} numeric value={draft.values.price??""} onChange={v=>setValue("price",v)}/></>}
    {draft.mode==="commission"&&<Text style={s.muted}>Modalidad de ejemplo. Requiere revisión legal y humana antes de operar; no calcula comisiones.</Text>}</>}
   {CATALOG_FIELDS.filter(field=>field.id!=="price"&&module.fields.includes(field.id)).map(field=><Field key={field.id} label={field.label} max={500} multiline value={draft.values[field.id]??""} onChange={v=>setValue(field.id,v)}/>)}
+  {priced&&<><Text style={s.h3}>Precios</Text><Toggle label="Mostrar en presupuesto" checked={draft.showQuotePrice===true} onChange={showQuotePrice=>setDraft(old=>({...old,showQuotePrice}))}/><Toggle label="Mostrar al publicar" checked={draft.showPublicPrice===true} onChange={showPublicPrice=>setDraft(old=>({...old,showPublicPrice}))}/><Text style={s.muted}>Preferencias independientes. El borrador puede cambiarlas; publicar requiere permisos y revisión.</Text></>}
   <Text style={s.h3}>Visibilidad</Text><Chips<CatalogVisibility> label="Visibilidad" values={VISIBILITIES} value={draft.visibility} onChange={visibility=>setDraft(old=>({...old,visibility}))} getLabel={v=>VISIBILITY_LABELS[v]}/>
   <Toggle label="Aprobación humana" checked={draft.humanReview} onChange={humanReview=>setDraft(old=>({...old,humanReview}))}/>
   <Text style={s.muted}>Solo una configuración de ejemplo; no se comparte ni publica nada.</Text>

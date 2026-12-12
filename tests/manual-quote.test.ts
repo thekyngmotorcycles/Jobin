@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
-import {QUOTE_MAX_LINES,quoteQuantity,quotePrice,quotePercent,quoteLineAmount,quoteTotals,type QuoteLine} from "../src/lib/manual-quote.ts";
+import {QUOTE_MAX_LINES,quoteQuantity,quotePrice,quotePercent,quoteLineAmount,quoteTotals,quoteCustomerPreview,type QuoteLine} from "../src/lib/manual-quote.ts";
 const line=(price:string,quantity="1"):QuoteLine=>({id:1,description:"Motor",quantity,unit:"unidad",price});
 test("Manual quote preview calculates exact minor units and explicit rounding",()=>{
  assert.deepEqual(quoteTotals([line("350"),line("150")],"10","10"),{subtotal:50000,discount:5000,tax:4500,total:49500});
@@ -29,4 +29,18 @@ test("Manual quote preview stays in verified private Panel, never sends or store
  assert.match(editor,/title="Enviar presupuesto · En preparación" disabled/);
  assert.match(editor,/No se consultan clientes reales/);
  assert.doesNotMatch(editor,/requireSupabase|AsyncStorage|fetch\(|sendContactRequest/);
+});
+
+test("Customer price projection changes disclosure, never arithmetic",()=>{
+ const lines=[{...line("350"),id:1,showPrice:false},{...line("150"),id:2,showPrice:true}];
+ const total=quoteCustomerPreview(lines,"0","0","USD","total")!;
+ const detail=quoteCustomerPreview(lines,"0","0","USD","detail")!;
+ const custom=quoteCustomerPreview(lines,"0","0","USD","custom")!;
+ assert.equal(total.total,"USD 500.00");
+ assert.equal(total.total,detail.total);assert.equal(total.total,custom.total);
+ assert.ok(total.lines.every(x=>!("unitPrice" in x)&&!("amount" in x)));assert.ok(!("breakdown" in total));
+ assert.equal(detail.lines[0].amount,"USD 350.00");assert.equal(detail.lines[1].amount,"USD 150.00");
+ assert.ok(!("unitPrice" in custom.lines[0]));assert.equal(custom.lines[1].amount,"USD 150.00");assert.ok(!("breakdown" in custom));
+ assert.equal(quoteCustomerPreview([line("")],"0","0","USD","total"),null);
+ assert.equal(quoteCustomerPreview([{...line("10"),showPrice:undefined}],"0","0","USD","custom")?.lines[0].amount,undefined);
 });

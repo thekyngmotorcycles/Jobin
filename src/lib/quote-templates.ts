@@ -1,6 +1,6 @@
 import {CATEGORY_TEMPLATES,knownCategory,type CategoryCode} from "./adaptive-catalog";
 import {QUOTE_MAX_LINES,QUOTE_UNITS,type QuoteLine,type QuoteUnit} from "./manual-quote";
-export type TemplateItem={label:string;unit:QuoteUnit};
+export type TemplateItem={label:string;unit:QuoteUnit;showPrice?:boolean};
 export type QuoteTemplate={id:string;name:string;items:TemplateItem[];warranty:boolean;conditions:boolean};
 export type TemplateSeed={lines:QuoteLine[];warrantyPending:boolean;conditionsPending:boolean};
 export const MAX_TEMPLATES=24;
@@ -37,5 +37,5 @@ export function validTemplate(t:QuoteTemplate){
 /** Suggestions describe structure only. No quantities, prices, scope or coverage inferred. */
 export function templateSeed(t:QuoteTemplate):TemplateSeed|null{
  if(!validTemplate(t))return null;
- return {lines:t.items.map((x,i)=>({id:i+1,description:x.label.trim(),unit:x.unit,quantity:"",price:""})),warrantyPending:t.warranty,conditionsPending:t.conditions};
+ return {lines:t.items.map((x,i)=>({id:i+1,description:x.label.trim(),unit:x.unit,quantity:"",price:"",showPrice:x.showPrice===true})),warrantyPending:t.warranty,conditionsPending:t.conditions};
 }

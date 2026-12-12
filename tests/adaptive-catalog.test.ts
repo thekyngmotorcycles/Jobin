@@ -20,7 +20,9 @@ test("Public projection never exposes internal fields, respects hidden fields an
  const preview=publishedPreview(module);
  assert.equal(preview[0].price,"Pendiente de aprobación o consulta");
  assert.doesNotMatch(JSON.stringify(preview),/SECRETO|INTERNO/);
- assert.equal(publishedPreview({...module,entries:[{...entry,humanReview:false}]})[0].price,"USD 100");
+ assert.equal(publishedPreview({...module,entries:[{...entry,humanReview:false,showPublicPrice:true}]})[0].price,"USD 100");
+ assert.equal(publishedPreview({...module,entries:[{...entry,humanReview:false,showQuotePrice:true}]})[0].price,"Pendiente de aprobación o consulta");
+ assert.equal(publishedPreview({...module,entries:[{...entry,humanReview:true,showPublicPrice:true}]})[0].price,"Pendiente de aprobación o consulta");
  assert.equal(publishedPreview({...module,fields:[]})[0].description,"");
  assert.equal(publishedPreview({...module,archived:true}).length,0);
  assert.equal(publishedPreview({...module,entries:[{...entry,visibility:"private"}]}).length,0);

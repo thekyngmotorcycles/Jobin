@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## Visibilidad de precios — norma permanente del propietario, 2026-12-12
+
+Separar precio interno de venta y presentación al cliente. En borradores manuales o asistidos, un acceso corto «Precios» antes y durante revisión permite Solo total, Desglose o Personalizado, con selección por partida. Mostrar la descripción y cantidad sin revelar importes ocultos; total final idéntico en todas las modalidades. Las preferencias nuevas son privadas por defecto; seleccionar Desglose es una acción explícita. Plantillas conservan preferencias por partida; catálogo privado permite configurarlas en cada elemento, siempre editables en borrador. Permiso para mostrar precio en oferta pública separado de la preferencia de presupuesto; no sustituye visibilidad, aprobación humana ni autorización. Proyección al cliente por lista permitida, sin precio unitario, importe, subtotales o ajustes que permitan exposición no deseada cuando hay partidas ocultas; no enviar valores ocultos en payload ni solo ocultarlos con CSS. Antes de operación real validar obligaciones fiscales y de información, permisos y versión en servidor. No eliminar precios internos ni cambiar cálculos por ocultarlos. Catálogo/plantillas/borrador siguen locales hasta etapa funcional; sin IA, SQL, APK ni cambios en pantallas ajenas.
+
 ## QUOTE-05 — Asistente híbrido y plantillas (candidato)
 
 Base #305 aef1245a, CI/OTA 48942037318 correctos; multivisor #306 integrado 156b288f. Interfaz de preparación con texto, cliente ficticio, accesos multimedia y Generar deshabilitados, selección de plantillas, editor manual reutilizado, biblioteca local y partidas pendientes explícitas. CI pendiente. Sin SQL, IA, captura ni APK.
