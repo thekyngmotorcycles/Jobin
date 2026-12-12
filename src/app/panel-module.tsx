@@ -8,6 +8,7 @@ import {MyWorkMedia} from "../components/MyWorkMedia";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
 import {QuoteRequestsWorkspace} from "../components/QuoteRequestsWorkspace";
 import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
+import {AdaptiveCatalog} from "../components/AdaptiveCatalog";
 import {QUOTE_MENU,quoteDestination,type QuoteDestinationId} from "../lib/quote-navigation";
 import {MediaEditorSurface} from "../components/MediaEditorSurface";
 import {loadWorkspace} from "../lib/professional-api";
@@ -113,7 +114,7 @@ function VerifiedLiveHighlights({live,scope}:{live:string;scope:MessageScope}){
  if(resource.scope?.owner!==owner||resource.scope?.session!==session||!resource.data)return <PageState kind="info" message="Esta transmisión no está disponible." actionLabel="Volver a Highlights" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"highlights"}})}/>;
  return <HighlightsEditorEntry sourceTitle={resource.data.title}/>;
 }
-function QuoteWorkspace({destination}:{destination:unknown}){
+function QuoteWorkspace({destination,professionCodes,scope}:{destination:unknown;professionCodes:readonly string[];scope:MessageScope}){
  const {s,colors}=useUi();
  const selected=quoteDestination(destination);
  function open(id:QuoteDestinationId){
@@ -123,7 +124,7 @@ function QuoteWorkspace({destination}:{destination:unknown}){
   if(!selected)return <><Stack.Screen options={{title:"Presupuestos"}}/><PageState kind="info" message="Esta sección no está disponible." actionLabel="Volver a Presupuestos" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"quotes"}})}/></>;
   return <>
    <Stack.Screen options={{title:selected.title}}/>
-   {selected.id==="requests"?<QuoteRequestsWorkspace context="panel"/>:selected.id==="new"?<ManualQuoteEditor/>:<View style={s.panel}>
+   {selected.id==="requests"?<QuoteRequestsWorkspace context="panel"/>:selected.id==="new"?<ManualQuoteEditor/>:selected.id==="catalog"||selected.id==="published"?<AdaptiveCatalog scope={scope} professionCodes={professionCodes} initialTab={selected.id==="published"?"published":"catalog"}/>:<View style={s.panel}>
     <Ionicons name={selected.icon} size={26} color={colors.muted} style={{alignSelf:"center"}}/>
     <PageState kind="info" title="En preparación" message={selected.description}/>
    </View>}
@@ -153,7 +154,7 @@ export default function PanelModule(){
  if(item.id==="courses")return <Redirect href={{pathname:"/(tabs)/academy",params:{view:"courses"}}}/>;
  return <PageFrame kind="management">
   <Stack.Screen options={{title:item.title}}/>
-  {item.id==="quotes"?<QuoteWorkspace key={scope.owner+":"+scope.session} destination={quote}/>:item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
+  {item.id==="quotes"?<QuoteWorkspace key={scope.owner+":"+scope.session} destination={quote} professionCodes={workspace.data?.professions.map(p=>p.profession_code)??[]} scope={scope}/>:item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
    <Text style={s.muted}>En preparación</Text>
    {panelPreview[item.id]?.map(label=><View key={label} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}>
     <Ionicons name="lock-closed-outline" color={colors.muted} size={18}/>
