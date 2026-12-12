@@ -67,13 +67,20 @@ test("Video triangle uses the same centered geometry in both tab states",()=>{
  assert.ok(shared.includes('width:48,height:48,alignItems:"center",justifyContent:"center"'));
 });
 
-test("Chats reuse the approved Messages icon while JShop keeps its bag-handle",()=>{
+test("Inbox uses the approved text-only Royal Hive Personal and Commercial selector without changing global icons",()=>{
  const inbox=read("src/app/(tabs)/inbox.tsx");
- assert.ok(inbox.includes('import {JobeenMessageIcon} from "../../components/JobeenMessageIcon"'));
- assert.ok(inbox.includes('option.key==="chats"?<JobeenMessageIcon size={22} color={t.ink} filled={false}/>'));
- assert.ok(inbox.includes('<Ionicons name="bag-handle-outline" size={22} color={t.ink}/>'));
+ const selector=read("src/components/ProfileSegmentedSelector.tsx");
+ assert.ok(inbox.includes('import {ProfileSegmentedSelector} from "../../components/ProfileSegmentedSelector"'));
+ assert.ok(inbox.includes('id:"personal",label:"Personal"'));
+ assert.ok(inbox.includes('id:"commercial",label:"Comercial"'));
+ assert.ok(inbox.includes('id:"jshop",label:"JShop"'));
+ assert.ok(inbox.includes('options={inboxTabs} value={tab} onSelect={selectTab}'));
+ assert.ok(inbox.includes('onPress={()=>selectCommercial(option.id)}'));
  assert.ok(inbox.includes('accessibilityState={{selected}}'));
- assert.ok(inbox.includes('onPress={()=>setTab(option.key)}'));
+ assert.ok(selector.includes('accessibilityState={{selected}}'));
+ assert.ok(selector.includes('onPress={()=>onSelect(option.id)}'));
+ assert.ok(icons.includes('if(name==="inbox")return <JobeenMessageIcon size={size} color={color} filled={focused}/>;'));
+ assert.ok(icons.includes('if(name==="shop")return <Ionicons name={focused?"bag-handle":"bag-handle-outline"}'));
 });
 test("Approved rounded honeycomb icon rule is preserved for future work",()=>{
  const rules=read("AGENTS.md");
