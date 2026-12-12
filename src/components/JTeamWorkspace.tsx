@@ -114,7 +114,7 @@ function TeamOverview({scope,companyName}:{scope:MessageScope;companyName:string
  const member=rows?.find(row=>row.id===memberId&&row.status==="approved");
  function open(next:TeamSection){setMemberId(null);setAssignment(false);setSection(next);}
  function close(){setMemberId(null);setAssignment(false);setSection(null);}
- return <View style={{gap:12}} onLayout={event=>setContentWidth(previous=>previous===event.nativeEvent.layout.width?previous:event.nativeEvent.layout.width)}>
+ return <View style={{gap:12}} onLayout={mode==="desktop"?event=>{const width=event.nativeEvent.layout.width;setContentWidth(previous=>previous===width?previous:width);}:undefined}>
   <View style={[s.panel,{flexDirection:"row",alignItems:"center"}]}>
    <Ionicons name="business-outline" size={28} color={colors.primary}/><View style={{flex:1,minWidth:0}}><Text style={s.h3}>{companyName}</Text><Text style={s.muted}>Administración privada</Text></View>
   </View>

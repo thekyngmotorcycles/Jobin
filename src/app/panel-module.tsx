@@ -2,7 +2,7 @@ import {Redirect,Stack,router,useLocalSearchParams} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
 import {useCallback,useState} from "react";
 import {useIsFocused} from "@react-navigation/native";
-import {Alert,Text,View} from "react-native";
+import {Alert,Platform,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
@@ -11,7 +11,7 @@ import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
 import {SmartQuoteWorkspace} from "../components/SmartQuoteWorkspace";
 import {JAssistPanel} from "../components/JAssistPanel";
 import {JTeamWorkspace} from "../components/JTeamWorkspace";
-import {DesktopShell,useDesktopMode} from "../components/DesktopShell";
+import {DesktopShell} from "../components/DesktopShell";
 import {DesktopPanelSidebar} from "../components/DesktopPanelSidebar";
 import {MoneyWorkspace} from "../components/MoneyWorkspace";
 import {isMoneyModule,moneyAccount} from "../lib/money-workspace";
@@ -152,8 +152,7 @@ function QuoteWorkspace({destination,professionCodes,scope}:{destination:unknown
 export default function PanelModule(){
  const {module:id,live,quote}=useLocalSearchParams<{module?:string;live?:string;quote?:string}>();
  const {s,colors}=useUi();
- const mode=useDesktopMode();
- const workspace=useProfessionalData(loadWorkspace,false,true);
+  const workspace=useProfessionalData(loadWorkspace,false,true);
  const access=panelAccess(workspace.data,workspace.scope);
  const item=allowedPanelModule(workspace.data,workspace.scope,id);
  if(workspace.loading&&!item)return <PageFrame kind="management"><PageState kind="loading"/></PageFrame>;
@@ -171,5 +170,5 @@ export default function PanelModule(){
    </View>)}
   </View>:<PageState kind="info" message="Abre esta herramienta desde el Panel."/>}
  </PageFrame>;
- return mode==="mobile"||!access?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access} active={item.id}/>}>{content}</DesktopShell>;
+ return Platform.OS!=="web"||!access?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access} active={item.id}/>}>{content}</DesktopShell>;
 }

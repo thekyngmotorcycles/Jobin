@@ -1,7 +1,7 @@
 import {DesktopShell,useDesktopMode} from "../components/DesktopShell";
 import {DesktopPanelSidebar,openPanelModule} from "../components/DesktopPanelSidebar";
 import {Ionicons} from "@expo/vector-icons";
-import {Text,View} from "react-native";
+import {Platform,Text,View} from "react-native";
 import {PageFrame,PageState,useUi} from "../components/ui";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
 import {loadWorkspace} from "../lib/professional-api";
@@ -28,5 +28,5 @@ export default function Panel(){
     value={item.ready?undefined:"En preparación"} onPress={()=>openPanelModule(item.id)}/>)}
   </View>)}
  </PageFrame>;
- return mode==="mobile"?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access}/>}>{content}</DesktopShell>;
+ return Platform.OS!=="web"?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access}/>}>{content}</DesktopShell>;
 }
