@@ -1,10 +1,10 @@
 /** Deterministic, bounded arithmetic for a local demonstration. The server will own final quotes. */
 export const QUOTE_CURRENCIES=["USD","ARS","EUR","MXN","PEN","BRL"] as const;
 export type QuoteCurrency=typeof QUOTE_CURRENCIES[number];
-export const QUOTE_UNITS=["unidad","hora","servicio","metro","m²","kg","lote"] as const;
+export const QUOTE_UNITS=["unidad","hora","servicio","metro","m²","kg","lote","sesión","consulta","proyecto","evento","paquete","mes","día","viaje","km"] as const;
 export type QuoteUnit=typeof QUOTE_UNITS[number];
 export const QUOTE_MAX_LINES=50;
-export type QuoteLine={id:number;description:string;quantity:string;unit:QuoteUnit;price:string};
+export type QuoteLine={id:number;description:string;quantity:string;unit:QuoteUnit;price:string;showPrice?:boolean};
 export type QuoteTotals={subtotal:number;discount:number;tax:number;total:number};
 /** No grouping, exponent notation, negatives or implicit rounding of input. Accept decimal comma or dot. */
 function scaled(value:string,places:number,max:number):number|null{
@@ -35,4 +35,20 @@ export function quoteTotals(lines:readonly QuoteLine[],discount:string,tax:strin
 }
 export function formatQuoteMoney(cents:number,currency:QuoteCurrency){
  return currency+" "+(cents/100).toFixed(2);
+}
+
+/** Display preferences do not affect arithmetic. Only explicitly selected prices enter the client projection. */
+export function linePriceVisible(line:QuoteLine){return line.showPrice===true;}
+export function toggleAllQuotePrices(lines:readonly QuoteLine[]):QuoteLine[]{
+ const showPrice=!lines.every(linePriceVisible);
+ return lines.map(line=>({...line,showPrice}));
+}
+export function quoteCustomerPreview(lines:readonly QuoteLine[],discount:string,tax:string,currency:QuoteCurrency){
+ const totals=quoteTotals(lines,discount,tax);
+ if(!totals||!lines.length||!QUOTE_CURRENCIES.includes(currency))return null;
+ return {currency,lines:lines.map(line=>({
+  id:line.id,description:line.description,quantity:line.quantity,unit:line.unit,
+  ...(linePriceVisible(line)?{unitPrice:formatQuoteMoney(quotePrice(line.price)!,currency),amount:formatQuoteMoney(quoteLineAmount(line)!,currency)}:{})
+ })),total:formatQuoteMoney(totals.total,currency),
+ ...(lines.every(line=>linePriceVisible(line))?{breakdown:{subtotal:formatQuoteMoney(totals.subtotal,currency),discount:formatQuoteMoney(totals.discount,currency),tax:formatQuoteMoney(totals.tax,currency)}}:{})};
 }
