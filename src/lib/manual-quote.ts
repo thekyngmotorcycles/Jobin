@@ -38,18 +38,17 @@ export function formatQuoteMoney(cents:number,currency:QuoteCurrency){
 }
 
 /** Display preferences do not affect arithmetic. Only explicitly selected prices enter the client projection. */
-export const QUOTE_PRICE_MODES=["total","detail","custom"] as const;
-export type QuotePriceMode=typeof QUOTE_PRICE_MODES[number];
-export const QUOTE_PRICE_LABELS:Record<QuotePriceMode,string>={total:"Solo total",detail:"Desglose",custom:"Personalizado"};
-export function linePriceVisible(line:QuoteLine,mode:QuotePriceMode){
- return mode==="detail"||(mode==="custom"&&line.showPrice===true);
+export function linePriceVisible(line:QuoteLine){return line.showPrice===true;}
+export function toggleAllQuotePrices(lines:readonly QuoteLine[]):QuoteLine[]{
+ const showPrice=!lines.every(linePriceVisible);
+ return lines.map(line=>({...line,showPrice}));
 }
-export function quoteCustomerPreview(lines:readonly QuoteLine[],discount:string,tax:string,currency:QuoteCurrency,mode:QuotePriceMode){
+export function quoteCustomerPreview(lines:readonly QuoteLine[],discount:string,tax:string,currency:QuoteCurrency){
  const totals=quoteTotals(lines,discount,tax);
- if(!totals||!lines.length||!QUOTE_PRICE_MODES.includes(mode)||!QUOTE_CURRENCIES.includes(currency))return null;
+ if(!totals||!lines.length||!QUOTE_CURRENCIES.includes(currency))return null;
  return {currency,lines:lines.map(line=>({
   id:line.id,description:line.description,quantity:line.quantity,unit:line.unit,
-  ...(linePriceVisible(line,mode)?{unitPrice:formatQuoteMoney(quotePrice(line.price)!,currency),amount:formatQuoteMoney(quoteLineAmount(line)!,currency)}:{})
+  ...(linePriceVisible(line)?{unitPrice:formatQuoteMoney(quotePrice(line.price)!,currency),amount:formatQuoteMoney(quoteLineAmount(line)!,currency)}:{})
  })),total:formatQuoteMoney(totals.total,currency),
- ...(lines.every(line=>linePriceVisible(line,mode))?{breakdown:{subtotal:formatQuoteMoney(totals.subtotal,currency),discount:formatQuoteMoney(totals.discount,currency),tax:formatQuoteMoney(totals.tax,currency)}}:{})};
+ ...(lines.every(line=>linePriceVisible(line))?{breakdown:{subtotal:formatQuoteMoney(totals.subtotal,currency),discount:formatQuoteMoney(totals.discount,currency),tax:formatQuoteMoney(totals.tax,currency)}}:{})};
 }

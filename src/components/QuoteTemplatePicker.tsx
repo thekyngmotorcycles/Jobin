@@ -3,6 +3,7 @@ import {Pressable,Text,TextInput,View,Switch} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {BottomSheet} from "./social-ui";
 import {SettingsMenuRow} from "./SettingsMenuRow";
+import {QuotePriceEye} from "./QuotePriceEye";
 import {Button,Chips,useUi} from "./ui";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {QUOTE_MAX_LINES,QUOTE_UNITS,type QuoteUnit} from "../lib/manual-quote";
@@ -47,13 +48,14 @@ export function QuoteTemplatePicker({library,onUse,onClose}:{library:TemplateLib
    <Button title="Cerrar" secondary onPress={onClose}/>
   </>:<>
    <Text style={s.formLabel}>Nombre</Text><TextInput accessibilityLabel="Nombre de plantilla" value={draft.name} maxLength={64} onChangeText={name=>update({...draft,name})} style={s.formInput}/>
-   <Text style={s.h3}>Partidas</Text>
+   <View style={{flexDirection:"row",alignItems:"center"}}><Text style={[s.h3,{flex:1}]}>Partidas</Text>{draft.items.length>0&&<QuotePriceEye visible={draft.items.every(x=>x.showPrice===true)} mixed={draft.items.some(x=>x.showPrice===true)&&!draft.items.every(x=>x.showPrice===true)} label="todos los precios" onPress={()=>update({...draft,items:draft.items.map(x=>({...x,showPrice:!draft.items.every(y=>y.showPrice===true)}))})}/>}</View>
    {draft.items.map((item,i)=><View key={i} style={{gap:6}}>
     <View style={{flexDirection:"row",alignItems:"center"}}>
      <Pressable accessibilityRole="button" accessibilityLabel={"Editar "+item.label} accessibilityState={{expanded:editing===i}} onPress={()=>setEditing(editing===i?null:i)} style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center"}}><Text style={s.text}>{item.label||"Nueva partida"}</Text><Text style={s.muted}>{item.unit}</Text></Pressable>
+     <QuotePriceEye visible={item.showPrice===true} label={"precio de "+item.label} onPress={()=>update({...draft,items:draft.items.map((x,j)=>j===i?{...x,showPrice:x.showPrice!==true}:x)})}/>
      <Pressable accessibilityRole="button" accessibilityLabel={"Quitar "+item.label} onPress={()=>{update({...draft,items:draft.items.filter((_,j)=>j!==i)});setEditing(null);}} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="close-outline" color={colors.muted} size={22}/></Pressable>
     </View>
-    {editing===i&&<View style={s.panel}><TextInput accessibilityLabel="Descripción de partida" value={item.label} maxLength={160} onChangeText={label=>update({...draft,items:draft.items.map((x,j)=>j===i?{...x,label}:x)})} style={s.formInput}/><Chips<QuoteUnit> values={QUOTE_UNITS} value={item.unit} label="Unidad" onChange={unit=>update({...draft,items:draft.items.map((x,j)=>j===i?{...x,unit}:x)})}/><View style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:48}}><Text style={[s.text,{flex:1}]}>Mostrar precio</Text><Switch accessibilityLabel="Mostrar precio en presupuesto" value={item.showPrice===true} onValueChange={showPrice=>update({...draft,items:draft.items.map((x,j)=>j===i?{...x,showPrice}:x)})}/></View><Button title="Listo" secondary onPress={()=>setEditing(null)}/></View>}
+    {editing===i&&<View style={s.panel}><TextInput accessibilityLabel="Descripción de partida" value={item.label} maxLength={160} onChangeText={label=>update({...draft,items:draft.items.map((x,j)=>j===i?{...x,label}:x)})} style={s.formInput}/><Chips<QuoteUnit> values={QUOTE_UNITS} value={item.unit} label="Unidad" onChange={unit=>update({...draft,items:draft.items.map((x,j)=>j===i?{...x,unit}:x)})}/><Button title="Listo" secondary onPress={()=>setEditing(null)}/></View>}
    </View>)}
    <Button title="+ Añadir" secondary disabled={draft.items.length>=QUOTE_MAX_LINES} onPress={()=>{setEditing(draft.items.length);update({...draft,items:[...draft.items,{label:"",unit:"servicio"}]});}}/>
    <View style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Text style={[s.text,{flex:1}]}>Garantía</Text><Switch accessibilityLabel="Confirmar garantía" value={draft.warranty} onValueChange={warranty=>update({...draft,warranty})}/></View>

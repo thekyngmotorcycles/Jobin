@@ -15,7 +15,8 @@ test("Suggestions cover all official categories and never force technical parts 
  assert.ok(suggestedQuoteTemplates("legal").every(t=>t.items.every(x=>!x.label.includes("Termostato"))));
  const copy=copyTemplate(hvac);copy.items[0].label="Otro";assert.notEqual(hvac.items[0].label,copy.items[0].label);
  const seed=templateSeed(hvac)!;
- assert.ok(seed.lines.every(x=>x.quantity===""&&x.price===""));
+ assert.ok(seed.lines.every(x=>x.quantity===""&&x.price===""&&x.showPrice===false));
+ const visible=copyTemplate(hvac);visible.items[0].showPrice=true;assert.equal(templateSeed(visible)?.lines[0].showPrice,true);
  assert.equal(quoteTotals(seed.lines,"0","0"),null);
  assert.equal(templateSeed({...hvac,items:[]}),null);
  assert.equal(seed.warrantyPending,true);
