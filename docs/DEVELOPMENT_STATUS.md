@@ -2,7 +2,7 @@
 
 ## Bloque 1 — salida de enlaces directos (2026-12-12)
 
-Continuación en el candidato DESKTOP-05. El botón de volver de la JCard de visitante y los accesos de salir del mapa/historial de JShop suponían que existía una pantalla anterior. Ahora usan el regreso normal cuando hay historial y, desde una apertura directa sin historial, reemplazan la ruta por Casa o JShop, respectivamente. El estado de error del mapa usa la misma salida. Sin modificar diseño, sesión, permisos, datos ni dependencias. El caso de regresión detectó el problema en la base; pasan 18 pruebas dirigidas tras el cambio. No se valida aquí Android físico. No integrar hasta revisión del propietario.
+Continuación en el candidato DESKTOP-05. En la exportación real de Chromium con una cuenta ficticia, abrir una JCard directamente acababa en Casa antes de mostrar el perfil. Las tres rutas afectadas conservan en memoria el destino validado de arranque web y lo reabren solo tras la verificación existente de una cuenta lista; se descarta si la sesión no está lista al resolverse el estado. La flecha de visitante y los cierres del mapa e historial de JShop conservan el regreso normal si hay historial; sin él, llevan a Casa o JShop. El error del mapa usa la misma salida. Se validaron seis aperturas y salidas directas (320 y 1280 px) y los destinos inválidos en pruebas. No se cambian guardas, permisos, datos, diseño ni dependencias. Sin validación física Android. No integrar hasta revisión del propietario.
 
 ## DESKTOP-05 — validación final (2026-12-12)
 
