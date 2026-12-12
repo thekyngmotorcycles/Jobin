@@ -1,5 +1,20 @@
 # Jobin — registro central de desarrollo
 
+## STARTUP-01 — ensamblaje del logotipo (2026-12-12)
+
+Candidato `feat/startup-01` desde `66b96bfb1bc2615231864757c71769bf7a4141cc`. Los trazados de «Job» e «in» coinciden con el SVG aprobado y se reutilizan de `brand-art.ts`. Reanimated usa traslaciones opuestas de 112 dp, curva `(.20,.75,.25,1)` de 700 ms y entrada de opacidad de 110 ms. Una vista raíz cubre la carga de fuentes y la comprobación de sesión sin montar sus indicadores ocultos. Cede el paso a la ruta resuelta o a la recuperación al estar disponible, incluso antes de terminar la animación. Si la carga continúa, conserva el logotipo estático. Con movimiento reducido, el logotipo se presenta ensamblado desde el inicio. La vista aparece una vez por proceso de la aplicación. Mantiene el splash de la APK existente y actúa desde el arranque de React.
+
+**Validación web.** Chromium ejecutó los componentes reales de 320, 360, 390, 402 y 440 px en claro y oscuro, con sesiones de prueba locales. Se comprobó la entrada en el sentido correcto de cada pieza, el estado estático durante carga prolongada, el regreso a Login sin repetir, el movimiento reducido y las recuperaciones existentes de fuente y sesión. No se observaron fotogramas vacíos tras retirar la superficie en los recorridos medidos. [Ensamblaje en tamaño Jelly 2](validation/startup-01/ensamblaje-jelly-2.gif) · [Capturas del multivisor](validation/startup-01/multivisor.webp)
+
+| Chromium a 320 × 569 px | Base | Candidato |
+| --- | ---: | ---: |
+| JS inicial gzip | 1 183 609 B | 1 184 651 B |
+| Login visible, mediana | 877,5 ms | 894,2 ms |
+| Casa visible, mediana | 2 018,3 ms | 1 965,3 ms |
+| Intervalo de fotograma durante la carga de Casa, p95 | 16,8 ms | 16,8 ms |
+
+Cinco arranques con contextos nuevos por escenario y versión, en orden intercalado, con los mismos recursos y respuestas locales. La carga larga usa una espera de prueba fija de 650 ms para la fuente y 420 ms para la verificación remota. Login recibió el control tras una mediana de 109,9 ms de superficie visible. El navegador presentó el último fotograma del ensamblaje entre 715 y 763 ms desde el montaje en las capturas. La muestra incluye planificación de fotogramas web. La comprobación de arranque, recepción OTA y fluidez en Android e iOS físicos queda pendiente. [Mediciones](validation/startup-01/mediciones.json)
+
 ## TEAM-02 — candidato visual
 
 TEAM-01 #311 d406a2f integrado, CI/OTA 49006073046 correcto, grupo Android 4008fc28-7a42-43da-98ab-37df8909c527 con fingerprint c2369c876ebc3a9a8edf3710fc19615653b3689d; Vercel READY jobin-bc4nh4b29-thekyng.vercel.app; multivisor #312 6c1fbc77 READY jobin-gp8dglr5h-thekyng.vercel.app. TEAM-02 añade resumen, indicador y ficha privada con estados no disponibles, historial y períodos visuales; sin consultas de actividad ni playback. CI y autorización de integración pendientes. MONEY-UI opción 3 aprobada queda después de TEAM-02.
