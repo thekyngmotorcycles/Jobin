@@ -22,6 +22,7 @@ import {JobeenShareSheet} from "./JCardShareSheet";
 import { Avatar,BottomSheet,IconButton,type IconName } from "./social-ui";
 import { Button,useUi } from "./ui";
 import {FlashProgress,PlaybackGlyph} from "./VideoPlaybackControls";
+import {QuoteRequestSheet} from "./QuoteRequestsWorkspace";
 function RailAction({icon,label,count,onPress,selected=false,color,size=FLASH_PLAYER.action,cellHeight}:{icon:IconName;label:string;count?:number;onPress:()=>void;selected?:boolean;color?:string;size?:number;cellHeight:number}){
  const {colors}=useTheme();
  const shadow={textShadowColor:colors.mediaShadow,textShadowRadius:2,textShadowOffset:{width:0,height:1}};
@@ -42,7 +43,8 @@ function FeedVideoSession({active,height,clip,contextualHome=false,onScrubbingCh
  const [playFeedback,setPlayFeedback]=useState(false);const feedbackTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>{if(!active){setPlayFeedback(false);if(feedbackTimer.current)clearTimeout(feedbackTimer.current);}return()=>{if(feedbackTimer.current)clearTimeout(feedbackTimer.current);};},[active]);
  function togglePlayback(){if(!active||mediaState!=="ready")return;if(feedbackTimer.current)clearTimeout(feedbackTimer.current);if(paused){setPlayFeedback(true);feedbackTimer.current=setTimeout(()=>setPlayFeedback(false),420);}else setPlayFeedback(false);setPaused(!paused);}
- const [sheet,setSheet]=useState<"comments"|"creator"|null>(null);const [draft,setDraft]=useState("");const [shareError,setShareError]=useState("");const [shareOpen,setShareOpen]=useState(false);
+ const [sheet,setSheet]=useState<"comments"|"creator"|"quote"|null>(null);const [draft,setDraft]=useState("");const [shareError,setShareError]=useState("");const [shareOpen,setShareOpen]=useState(false);
+ useEffect(()=>{if(!active)setSheet(current=>current==="quote"?null:current);},[active]);
  const [expanded,setExpanded]=useState(false);
  const [disclosureVisible,setDisclosureVisible]=useState(true);
  useEffect(()=>{setDisclosureVisible(true);if(!active)return;const timer=setTimeout(()=>setDisclosureVisible(false),4500);return()=>clearTimeout(timer);},[active,clip.postId]);
@@ -113,8 +115,10 @@ function FeedVideoSession({active,height,clip,contextualHome=false,onScrubbingCh
   {expanded?<ScrollView nestedScrollEnabled style={{maxHeight:Math.max(55,height*.25)}}><Text style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:typography.type.caption,lineHeight:typography.lineHeight.caption}]}>{caption}</Text></ScrollView>
   :<Text numberOfLines={1} style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:typography.type.caption,lineHeight:typography.lineHeight.caption}]}>{caption}</Text>}
  </Pressable>}
+ <Pressable accessibilityRole="button" accessibilityLabel="Solicitar presupuesto de demostración" onPress={()=>setSheet("quote")} style={{minHeight:48,alignSelf:"flex-start",justifyContent:"center"}}><Text style={[overlayStyles.shadowText,{color:colors.mediaText,fontSize:typography.type.action,fontWeight:"600"}]}>Solicitar presupuesto</Text></Pressable>
  </View>
  {active&&ready&&!sheet&&!shareOpen&&<FlashProgress player={player} clipId={clip.id} active={active} paused={paused} bottom={g.progressBottom} right={insets.right+FLASH_PLAYER.railMargin+FLASH_PLAYER.railWidth+8} left={insets.left+FLASH_PLAYER.infoMargin} onScrubbingChange={onScrubbingChange}/>}
+ {active&&sheet==="quote"&&<QuoteRequestSheet source="flash" recipient={clip.author} onClose={()=>setSheet(null)}/>}
  <BottomSheet visible={sheet==="comments"} title={formatCount(clip.comments+comments.length)+" comentarios"} onClose={()=>setSheet(null)}>
  <Text style={s.muted}>Conversación de ejemplo · tus comentarios permanecen en esta sesión de prueba.</Text>
  <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:20,paddingVertical:20}}>
