@@ -17,9 +17,10 @@ import {JAssistInboxBar,JAssistInboxPreview} from "../../components/JAssistInbox
 import {assistChannelFilter} from "../../lib/jassist-preview";
 import {loadPublicCard} from "../../lib/professional-api";
 import {loadJShopInbox,jshopConversationPrice,type JShopInboxThread} from "../../lib/jshop-messaging";
-import {loadChatRequestPreviews,loadIncomingRequests,loadJShopSpamIds} from "../../lib/message-requests";
+import {updateInboxPreview,type InboxChange} from "../../lib/message-inbox";
+import {loadBlockedMessagePeers,loadChatRequestPreviews,loadIncomingRequests,loadJShopSpamIds} from "../../lib/message-requests";
 import {requireSupabase} from "../../lib/supabase";
-import {assertMessageScope,captureMessageScope} from "../../lib/message-session";
+import {assertMessageScope,captureMessageScope,type MessageScope} from "../../lib/message-session";
 import {useJobinNotices} from "../../state/NoticeProvider";
 import {useTabClearance} from "../../theme/navigation";
 import {jobeenTokens} from "../../theme/jobeen";
@@ -49,6 +50,8 @@ export default function Messages(){
  const [directThreads,setDirectThreads]=useState<DirectThread[]>([]);
  const [shopThreads,setShopThreads]=useState<JShopInboxThread[]>([]);
  const [requestCounts,setRequestCounts]=useState({pending:0,spam:0});
+ const inboxScope=useRef<MessageScope|null>(null);
+ const [blockedPeers,setBlockedPeers]=useState<Set<string>>(new Set());
  const [shopSpamIds,setShopSpamIds]=useState<Set<string>>(new Set());
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -60,12 +63,12 @@ export default function Messages(){
  const assistVisible=tab==="commercial"&&!!previewChannel&&verified&&!loading;
 
  useFocusEffect(useCallback(()=>{
-  let active=true;setVerified(false);setLoading(true);setError("");setDirectThreads([]);setShopThreads([]);setRequestCounts({pending:0,spam:0});setShopSpamIds(new Set());
+  let active=true;setBlockedPeers(new Set());setVerified(false);setLoading(true);setError("");setDirectThreads([]);setShopThreads([]);setRequestCounts({pending:0,spam:0});setShopSpamIds(new Set());
   void(async()=>{
    try{
     const db=requireSupabase(),scope=await captureMessageScope(),user={id:scope.owner};
     if(!active)return;
-    const [direct,shop,incoming,spamFolders]=await Promise.allSettled([
+    const [direct,shop,incoming,spamFolders,blocks]=await Promise.allSettled([
      (async()=>{
       const {data,error:readError}=await db.from("jobeen_direct_messages" as never)
        .select("sender_id,recipient_id,body,created_at").is("jshop_conversation_id",null)
@@ -89,22 +92,45 @@ export default function Messages(){
      })(),
      loadJShopInbox(scope),
      loadIncomingRequests(scope),
-     loadJShopSpamIds(scope)
+     loadJShopSpamIds(scope),
+     loadBlockedMessagePeers(scope)
     ]);
     await assertMessageScope(scope);
     if(!active)return;
-    setVerified(true);
+    inboxScope.current=scope;setVerified(true);
     if(direct.status==="fulfilled")setDirectThreads(direct.value);else setError("No se pudieron cargar los chats personales.");
     if(shop.status==="fulfilled"&&spamFolders.status==="fulfilled")setShopThreads(shop.value);
     else setError(prev=>[prev,"No se pudieron cargar los mensajes de JShop de forma segura."].filter(Boolean).join(" "));
     if(incoming.status==="fulfilled")setRequestCounts({pending:incoming.value.filter(r=>r.status==="pending").length,spam:incoming.value.filter(r=>r.status==="spam"||r.status==="reported").length});
     else setError(prev=>[prev,"No se pudieron cargar las solicitudes."].filter(Boolean).join(" "));
     if(spamFolders.status==="fulfilled")setShopSpamIds(spamFolders.value);else setError(prev=>[prev,"No se pudo cargar Spam de JShop."].filter(Boolean).join(" "));
+    if(blocks.status==="fulfilled")setBlockedPeers(blocks.value);else setError(prev=>[prev,"No se pudieron cargar los bloqueos."].filter(Boolean).join(" "));
    }catch(e){if(active){setError(e instanceof Error?e.message:"No se pudieron cargar los mensajes.");setDirectThreads([]);setShopThreads([]);}}
    finally{if(active)setLoading(false);}
   })();
-  return()=>{active=false;};
+  return()=>{active=false;inboxScope.current=null;};
  },[]));
+
+ const applyInboxChange=useCallback((change:InboxChange)=>{
+  const scope=inboxScope.current;
+  if(!scope||scope.owner!==change.scope.owner||scope.session!==change.scope.session)return;
+  if(change.kind==="block"){
+   setBlockedPeers(old=>new Set(old).add(change.peer));
+  }else if(change.kind==="spam"){
+   setShopSpamIds(old=>{
+    const next=new Set(old);
+    if(change.flag)next.add(change.thread);else next.delete(change.thread);
+    return next;
+   });
+  }else if(change.thread){
+   const threadId=change.thread;
+   setShopThreads(old=>updateInboxPreview(old,threadId,change.createdAt,
+    thread=>thread.lastMessageAt??thread.createdAt,thread=>({...thread,lastMessage:change.body,lastMessageAt:change.createdAt})));
+  }else{
+   setDirectThreads(old=>updateInboxPreview(old,change.peer,change.createdAt,
+    thread=>thread.createdAt,thread=>({...thread,text:change.body,createdAt:change.createdAt})));
+  }
+ },[]);
 
  function selectTab(next:InboxTab){
   setSelection(null);
@@ -115,9 +141,11 @@ export default function Messages(){
   setSelection(null);
   setCommercialFilter(next);setShopFilter("Todo");
  }
- const visibleShopThreads=shopThreads.filter(thread=>shopFilter==="Spam"?shopSpamIds.has(thread.id):!shopSpamIds.has(thread.id)&&(shopFilter==="Todo"||thread.side===shopFilter));
+ const visibleDirectThreads=directThreads.filter(thread=>!blockedPeers.has(thread.id));
+ const visibleShopThreads=shopThreads.filter(thread=>!blockedPeers.has(thread.otherId)&&
+  (shopFilter==="Spam"?shopSpamIds.has(thread.id):!shopSpamIds.has(thread.id)&&(shopFilter==="Todo"||thread.side===shopFilter)));
  const split=desktopSplit(desktopMode,contentWidth)&&!(tab==="commercial"&&(commercialFilter==="services"||(assistVisible&&assistFiltered&&!!previewChannel)));
- const currentDirect=selection?.kind==="personal"&&tab==="personal"?directThreads.find(thread=>thread.id===selection.id):undefined;
+ const currentDirect=selection?.kind==="personal"&&tab==="personal"?visibleDirectThreads.find(thread=>thread.id===selection.id):undefined;
  const currentShop=selection?.kind==="jshop"&&tab==="commercial"?visibleShopThreads.find(thread=>thread.id===selection.id):undefined;
  // Select only a row from the current verified inbox; never fetch a chat from an arbitrary desktop parameter.
  const target:ConversationTarget|null=focused&&verified&&!loading?(currentDirect?{user:currentDirect.id,name:currentDirect.name}:currentShop?{user:currentShop.otherId,name:currentShop.otherName,conversation:currentShop.id}:null):null;
@@ -167,11 +195,11 @@ export default function Messages(){
       <Ionicons name="chevron-forward" size={18} color={t.ink2}/>
      </Pressable>
      <Text accessibilityRole="header" style={{fontSize:17,fontWeight:"800",color:t.ink}}>Mensajes personales</Text>
-     {!loading&&directThreads.length===0&&<View style={{backgroundColor:t.surface,padding:18,borderWidth:1,borderColor:t.line,borderRadius:18,gap:5}}>
+     {!loading&&visibleDirectThreads.length===0&&<View style={{backgroundColor:t.surface,padding:18,borderWidth:1,borderColor:t.line,borderRadius:18,gap:5}}>
       <Text style={{color:t.ink,fontWeight:"700"}}>Todavía no tienes conversaciones</Text>
       <Text style={{color:t.ink2,fontSize:13}}>Tus conversaciones directas aparecerán aquí.</Text>
      </View>}
-     {directThreads.map(thread=><Pressable key={thread.id} accessibilityRole="button"
+     {visibleDirectThreads.map(thread=><Pressable key={thread.id} accessibilityRole="button"
       accessibilityLabel={"Abrir conversación con "+thread.name}
       accessibilityState={{selected:split&&currentDirect?.id===thread.id}} onPress={()=>openDirect(thread)}
       style={({pressed})=>({flexDirection:"row",alignItems:"center",gap:12,padding:12,borderRadius:18,
@@ -238,7 +266,7 @@ export default function Messages(){
    </View>
   </ScrollView>
   {split&&<View style={{flex:1,minWidth:0,backgroundColor:t.bg}}>
-   {target?<ConversationPane key={String(target.user)+":"+String(target.conversation??"")} {...target} embedded onClose={()=>setSelection(null)}/>:<View style={{flex:1,alignItems:"center",justifyContent:"center",padding:24,gap:12}}><Ionicons name="chatbubbles-outline" size={36} color={t.ink2}/><Text accessibilityRole="header" style={{color:t.ink,fontSize:typography.type.sectionTitle,fontWeight:"600",textAlign:"center"}}>Selecciona una conversación</Text><Text style={{color:t.ink2,textAlign:"center"}}>Tus mensajes se mostrarán aquí.</Text></View>}
+   {target?<ConversationPane key={String(target.user)+":"+String(target.conversation??"")} {...target} embedded onInboxChange={applyInboxChange} spamInInbox={currentShop?shopSpamIds.has(currentShop.id):undefined} onClose={()=>setSelection(null)}/>:<View style={{flex:1,alignItems:"center",justifyContent:"center",padding:24,gap:12}}><Ionicons name="chatbubbles-outline" size={36} color={t.ink2}/><Text accessibilityRole="header" style={{color:t.ink,fontSize:typography.type.sectionTitle,fontWeight:"600",textAlign:"center"}}>Selecciona una conversación</Text><Text style={{color:t.ink2,textAlign:"center"}}>Tus mensajes se mostrarán aquí.</Text></View>}
   </View>}
   </View>
  </SafeAreaView>;

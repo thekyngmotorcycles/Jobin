@@ -230,7 +230,7 @@ function PublicJCardScreen(){
   <Stack.Screen options={{headerShown:false}}/>
   <SafeAreaView edges={{top:"off",left:"additive",right:"additive"}} style={[s.screen,{backgroundColor:jt.bg}]}>
    <VisitorProfileChrome top={insets.top} scrollY={scrollY} tabOffset={tabOffset} pin={pin}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={()=>router.back()}
+    <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={()=>router.canGoBack()?router.back():router.replace("/")}
      style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24}}>
       <CompactNavigationSurface/>
      <Ionicons name="arrow-back" size={20} color={colors.ink}/>
