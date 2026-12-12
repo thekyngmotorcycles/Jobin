@@ -1,8 +1,9 @@
 /** Shared team view model, independent of screen composition. No new permissions. */
 export type TeamLink={id:string;worker_id:string;company_id:string;status:"pending"|"approved"|"rejected"|"withdrawn"|"ended";worker_name:string;requested_at:string};
-export type TeamSection="members"|"requests"|"jobs"|"skills"|"performance"|"roles"|"history";
+export type TeamSection="members"|"requests"|"jobs"|"live"|"skills"|"performance"|"roles"|"history";
 export const TEAM_SECTIONS=[
  {id:"jobs",title:"Trabajos",icon:"briefcase-outline"},
+ {id:"live",title:"Actividad Live",icon:"videocam-outline"},
  {id:"skills",title:"Aptitudes y acreditaciones",icon:"ribbon-outline"},
  {id:"performance",title:"Rendimiento",icon:"stats-chart-outline"},
  {id:"roles",title:"Roles y permisos",icon:"shield-checkmark-outline"},
@@ -41,3 +42,13 @@ export function confirmExampleAssignment(id:unknown){
  const row=EXAMPLE_CANDIDATES.find(candidate=>candidate.id===id);
  return row&&assignmentReadiness(row).selectable?row.id:null;
 }
+
+/** Visual phase only. Missing authorized activity is not an offline state or a zero. */
+export const TEAM_LIVE_UNAVAILABLE = {
+ status:"unavailable",activeCount:null,startedAt:null,endedAt:null,durationSeconds:null,mode:null,
+ history:null,totalSeconds:null
+} as const;
+export const TEAM_LIVE_PERIODS=["day","week","month"] as const;
+export type TeamLivePeriod=typeof TEAM_LIVE_PERIODS[number];
+export const TEAM_LIVE_PERIOD_LABELS:Record<TeamLivePeriod,string>={day:"Día",week:"Semana",month:"Mes"};
+export const TEAM_LIVE_MEMBER_LABEL="Live empresarial: no disponible";
