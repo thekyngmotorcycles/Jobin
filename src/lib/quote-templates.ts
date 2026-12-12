@@ -1,5 +1,5 @@
-import {CATEGORY_TEMPLATES,knownCategory,type CategoryCode} from "./adaptive-catalog";
-import {QUOTE_MAX_LINES,QUOTE_UNITS,type QuoteLine,type QuoteUnit} from "./manual-quote";
+import {CATEGORY_TEMPLATES,knownCategory,type CategoryCode} from "./adaptive-catalog.ts";
+import {QUOTE_MAX_LINES,QUOTE_UNITS,type QuoteLine,type QuoteUnit} from "./manual-quote.ts";
 export type TemplateItem={label:string;unit:QuoteUnit;showPrice?:boolean};
 export type QuoteTemplate={id:string;name:string;items:TemplateItem[];warranty:boolean;conditions:boolean};
 export type TemplateSeed={lines:QuoteLine[];warrantyPending:boolean;conditionsPending:boolean};

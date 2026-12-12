@@ -1,5 +1,9 @@
 # Jobin — continuidad de OTA compatible
 
+## FIX QUOTE-05 — resolución ESM en pruebas
+
+CI 48945181539: lint/typecheck previos superados, database correcto; 717 pruebas correctas, una suite no pudo cargarse por importaciones locales sin extensión en quote-templates.ts bajo Node 22 strip-types. Añadir extensiones .ts (tsconfig ya las permite), sin cambiar comportamiento, pruebas ni configuración del runner. Nuevo CI pendiente.
+
 ## Visibilidad de precios — norma permanente del propietario, 2026-12-12
 
 Separar precio interno de venta y presentación al cliente. Opción 2 aprobada: ojo general en cabecera de Partidas y ojo individual junto a cada precio, en borrador y revisión, sin pestañas ni menú de modos. Un solo estado por partida, oculto al cliente por defecto; el ojo general activa todos si alguno está oculto y oculta todos si están visibles. Estado mixto distinguible y etiquetas accesibles. El profesional siempre ve el precio interno en edición. Mostrar descripción y cantidad sin importes ocultos; total final idéntico. Solo una elección explícita del usuario (incluidas preferencias de plantilla guardadas) permite mostrar importes. Plantillas conservan preferencias por partida; catálogo privado permite configurarlas en cada elemento, siempre editables en borrador. Permiso para mostrar precio en oferta pública separado de la preferencia de presupuesto; no sustituye visibilidad, aprobación humana ni autorización. Proyección al cliente por lista permitida, sin precio unitario, importe, subtotales o ajustes que permitan exposición no deseada cuando hay partidas ocultas; no enviar valores ocultos en payload ni solo ocultarlos con CSS. Antes de operación real validar obligaciones fiscales y de información, permisos y versión en servidor. No eliminar precios internos ni cambiar cálculos por ocultarlos. Catálogo/plantillas/borrador siguen locales hasta etapa funcional; sin IA, SQL, APK ni cambios en pantallas ajenas.

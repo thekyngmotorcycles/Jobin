@@ -1,5 +1,9 @@
 # Jobin — registro central de desarrollo
 
+## FIX QUOTE-05 — resolución ESM en pruebas
+
+CI 48945181539: lint/typecheck previos superados, database correcto; 717 pruebas correctas, una suite no pudo cargarse por importaciones locales sin extensión en quote-templates.ts bajo Node 22 strip-types. Añadir extensiones .ts (tsconfig ya las permite), sin cambiar comportamiento, pruebas ni configuración del runner. Nuevo CI pendiente.
+
 ## FIX QUOTE-05 — Opción 2 aprobada
 
 CI anterior 48944291159 falló por JSX sin cierre en ManualQuoteEditor; se cierran expresiones de garantía y condiciones. Sustituidos los modos de visibilidad por ojo general/individual, proyección sin importes ocultos, pruebas de privacidad y plantillas; CI nuevo pendiente.
