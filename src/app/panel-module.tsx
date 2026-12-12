@@ -5,6 +5,8 @@ import {useIsFocused} from "@react-navigation/native";
 import {Alert,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
+import {SettingsMenuRow} from "../components/SettingsMenuRow";
+import {QUOTE_MENU,quoteDestination,type QuoteDestinationId} from "../lib/quote-navigation";
 import {MediaEditorSurface} from "../components/MediaEditorSurface";
 import {loadWorkspace} from "../lib/professional-api";
 import {loadMyMedia} from "../lib/safety-api";
@@ -109,8 +111,36 @@ function VerifiedLiveHighlights({live,scope}:{live:string;scope:MessageScope}){
  if(resource.scope?.owner!==owner||resource.scope?.session!==session||!resource.data)return <PageState kind="info" message="Esta transmisión no está disponible." actionLabel="Volver a Highlights" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"highlights"}})}/>;
  return <HighlightsEditorEntry sourceTitle={resource.data.title}/>;
 }
+function QuoteWorkspace({destination}:{destination:unknown}){
+ const {s,colors}=useUi();
+ const selected=quoteDestination(destination);
+ function open(id:QuoteDestinationId){
+  router.push({pathname:"/panel-module",params:{module:"quotes",quote:id}});
+ }
+ if(destination!==undefined){
+  if(!selected)return <><Stack.Screen options={{title:"Presupuestos"}}/><PageState kind="info" message="Esta sección no está disponible." actionLabel="Volver a Presupuestos" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"quotes"}})}/></>;
+  return <>
+   <Stack.Screen options={{title:selected.title}}/>
+   <View style={s.panel}>
+    <Ionicons name={selected.icon} size={26} color={colors.muted} style={{alignSelf:"center"}}/>
+    <PageState kind="info" title="En preparación" message={selected.description}/>
+   </View>
+  </>;
+ }
+ return <>
+  <View style={s.panel}>
+   <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
+    <Ionicons name="lock-closed-outline" size={20} color={colors.muted}/>
+    <Text style={[s.muted,{flex:1}]}>Espacio privado de gestión de servicios y presupuestos.</Text>
+   </View>
+   {QUOTE_MENU.filter(entry=>entry.id!=="new").map(entry=><SettingsMenuRow key={entry.id} title={entry.title} icon={entry.icon} onPress={()=>open(entry.id)}/>)}
+  </View>
+  <Button title="Nuevo presupuesto" onPress={()=>open("new")}/>
+  <Text style={s.muted}>Herramientas en preparación. Todavía no se crean ni envían presupuestos.</Text>
+ </>;
+}
 export default function PanelModule(){
- const {module:id,live}=useLocalSearchParams<{module?:string;live?:string}>();
+ const {module:id,live,quote}=useLocalSearchParams<{module?:string;live?:string;quote?:string}>();
  const {s,colors}=useUi();
  const workspace=useProfessionalData(loadWorkspace,false,true);
  const item=allowedPanelModule(workspace.data,workspace.scope,id);
@@ -121,7 +151,7 @@ export default function PanelModule(){
  if(item.id==="courses")return <Redirect href={{pathname:"/(tabs)/academy",params:{view:"courses"}}}/>;
  return <PageFrame kind="management">
   <Stack.Screen options={{title:item.title}}/>
-  {item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
+  {item.id==="quotes"?<QuoteWorkspace key={scope.owner+":"+scope.session} destination={quote}/>:item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
    <Text style={s.muted}>En preparación</Text>
    {panelPreview[item.id]?.map(label=><View key={label} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}>
     <Ionicons name="lock-closed-outline" color={colors.muted} size={18}/>
