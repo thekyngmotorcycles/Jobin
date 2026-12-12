@@ -7,6 +7,8 @@ import {Button,Chips,PageState,useUi} from "./ui";
 import {SettingsMenuRow} from "./SettingsMenuRow";
 import {BottomSheet} from "./social-ui";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
+import {useDesktopMode} from "./DesktopShell";
+import {desktopSplit} from "../lib/desktop-layout";
 import {getEmployerLinks,type EmployerLink} from "../lib/employer-links";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {useProfessionalData} from "../state/useProfessionalData";
@@ -97,6 +99,7 @@ export function JTeamWorkspace({scope,companyName}:{scope:MessageScope;companyNa
 function TeamOverview({scope,companyName}:{scope:MessageScope;companyName:string}){
  const {s,colors}=useUi();
  const [section,setSection]=useState<TeamSection|null>(null),[memberId,setMemberId]=useState<string|null>(null),[assignment,setAssignment]=useState(false);
+ const mode=useDesktopMode();const [contentWidth,setContentWidth]=useState(0);const split=desktopSplit(mode,contentWidth);
  const {owner,session}=scope;
  const loader=useCallback(async()=>{
   const origin=await captureMessageScope({owner,session});
@@ -111,7 +114,7 @@ function TeamOverview({scope,companyName}:{scope:MessageScope;companyName:string
  const member=rows?.find(row=>row.id===memberId&&row.status==="approved");
  function open(next:TeamSection){setMemberId(null);setAssignment(false);setSection(next);}
  function close(){setMemberId(null);setAssignment(false);setSection(null);}
- return <View style={{gap:12}}>
+ return <View style={{gap:12}} onLayout={mode==="desktop"?event=>{const width=event.nativeEvent.layout.width;setContentWidth(previous=>previous===width?previous:width);}:undefined}>
   <View style={[s.panel,{flexDirection:"row",alignItems:"center"}]}>
    <Ionicons name="business-outline" size={28} color={colors.primary}/><View style={{flex:1,minWidth:0}}><Text style={s.h3}>{companyName}</Text><Text style={s.muted}>Administración privada</Text></View>
   </View>
@@ -123,7 +126,11 @@ function TeamOverview({scope,companyName}:{scope:MessageScope;companyName:string
   <TeamLiveOverview onOpen={()=>open("live")}/>
   <View style={s.panel}>{TEAM_SECTIONS.filter(item=>item.id!=="live").map(item=><SettingsMenuRow key={item.id} title={item.title} icon={item.icon} onPress={()=>open(item.id)}/>)}</View>
   <Text style={s.muted}>Los vínculos laborales conservan su funcionamiento actual. Las nuevas herramientas están en preparación.</Text>
-  {section&&<BottomSheet visible title={member?"Integrante":assignment?"Asignar trabajo":TITLES[section]} onClose={close}><View style={{gap:12}}>
+  {section&&split&&(section==="members"||section==="live")?<View style={{gap:12}}>
+   <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}><Text style={[s.h3,{flex:1}]}>{TITLES[section]}</Text><Button secondary title="Cerrar" onPress={close}/></View>
+   {section==="live"&&<Text style={s.muted}>Actividad Live en preparación. Sin acceso a actividad personal.</Text>}
+   {rows?<View style={{flexDirection:"row",alignItems:"flex-start",gap:12}}><View style={{flex:1,minWidth:0}}><TeamList key={section} rows={rows} section="members" liveOnly={section==="live"} onMember={row=>setMemberId(row.id)}/></View><View style={{flex:1,minWidth:0}}>{member?<TeamMemberDetail key={member.id} member={member} onPublicCard={()=>{close();router.push({pathname:"/jcard",params:{user:member.worker_id}});}}/>:<PageState kind="info" message="Selecciona un integrante para ver su ficha interna."/>}</View></View>:<PageState kind={resource.loading?"loading":"info"} message="Vínculos todavía no verificados." actionLabel="Reintentar" onAction={resource.reload}/>}
+  </View>:section&&<BottomSheet visible title={member?"Integrante":assignment?"Asignar trabajo":TITLES[section]} onClose={close}><View style={{gap:12}}>
    {member?<><TeamMemberDetail member={member} onPublicCard={()=>{close();router.push({pathname:"/jcard",params:{user:member.worker_id}});}}/><Button secondary title={section==="live"?"Volver a actividad":"Volver a integrantes"} onPress={()=>setMemberId(null)}/></>:section==="live"?<><PageState kind="info" title="En preparación" message="La actividad Live de la empresa aún no está disponible. No se consulta actividad personal."/>{rows&&<TeamList key="live" rows={rows} section="members" liveOnly onMember={row=>setMemberId(row.id)}/>}</>:section==="members"||section==="requests"||section==="history"?rows?<TeamList key={section} rows={rows} section={section} onMember={row=>setMemberId(row.id)}/>:<PageState kind={resource.loading?"loading":"info"} message="Vínculos todavía no verificados. Vuelve a cargar." actionLabel="Reintentar" onAction={resource.reload}/>:section==="jobs"?assignment?<><TeamAssignmentPreview/><Button secondary title="Volver a trabajos" onPress={()=>setAssignment(false)}/></>:<><PageState kind="info" title="En preparación" message="Los trabajos y asignaciones reales se habilitarán con permisos de servidor."/><Button secondary title="Probar asignación" onPress={()=>setAssignment(true)}/></>:section==="roles"?<><Text style={s.muted}>Estructura propuesta · no otorga permisos ni modifica roles existentes.</Text>{TEAM_ROLES.map(role=><View key={role.title} style={s.panel}><Text style={s.h3}>{role.title}</Text><Text style={s.muted}>{role.description}</Text></View>)}</>:section==="skills"?<PageState kind="info" title="En preparación" message="Aptitudes declaradas, acreditaciones verificadas y certificaciones vigentes. Las credenciales portables son del trabajador; las evaluaciones internas se mantienen privadas."/>:<PageState kind="info" title="En preparación" message="Se mostrarán trabajos confirmados y resultados pertinentes, sin rankings, puntuaciones arbitrarias ni vigilancia. Datos insuficientes no equivalen a bajo rendimiento."/>}
   </View></BottomSheet>}
  </View>;

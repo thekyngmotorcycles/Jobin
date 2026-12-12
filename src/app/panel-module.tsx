@@ -2,7 +2,7 @@ import {Redirect,Stack,router,useLocalSearchParams} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
 import {useCallback,useState} from "react";
 import {useIsFocused} from "@react-navigation/native";
-import {Alert,Text,View} from "react-native";
+import {Alert,Platform,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
@@ -11,6 +11,8 @@ import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
 import {SmartQuoteWorkspace} from "../components/SmartQuoteWorkspace";
 import {JAssistPanel} from "../components/JAssistPanel";
 import {JTeamWorkspace} from "../components/JTeamWorkspace";
+import {DesktopShell} from "../components/DesktopShell";
+import {DesktopPanelSidebar} from "../components/DesktopPanelSidebar";
 import {MoneyWorkspace} from "../components/MoneyWorkspace";
 import {isMoneyModule,moneyAccount} from "../lib/money-workspace";
 import {AdaptiveCatalog} from "../components/AdaptiveCatalog";
@@ -19,7 +21,7 @@ import {MediaEditorSurface} from "../components/MediaEditorSurface";
 import {loadWorkspace} from "../lib/professional-api";
 import {loadMyMedia} from "../lib/safety-api";
 import {highlightSourceId,ownedEndedLive} from "../lib/highlight-source";
-import {allowedPanelModule,panelPreview,PANEL_PERIODS,PANEL_PERIOD_LABELS,panelPostsInPeriod,panelPostTotals,type PanelPeriod} from "../lib/panel-workspace";
+import {panelAccess,allowedPanelModule,panelPreview,PANEL_PERIODS,PANEL_PERIOD_LABELS,panelPostsInPeriod,panelPostTotals,type PanelPeriod} from "../lib/panel-workspace";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {loadAllProfilePosts,deleteHomePost,type FeedPost} from "../lib/social-content";
 import {useProfessionalData,useScopedProfessionalAction} from "../state/useProfessionalData";
@@ -150,14 +152,15 @@ function QuoteWorkspace({destination,professionCodes,scope}:{destination:unknown
 export default function PanelModule(){
  const {module:id,live,quote}=useLocalSearchParams<{module?:string;live?:string;quote?:string}>();
  const {s,colors}=useUi();
- const workspace=useProfessionalData(loadWorkspace,false,true);
+  const workspace=useProfessionalData(loadWorkspace,false,true);
+ const access=panelAccess(workspace.data,workspace.scope);
  const item=allowedPanelModule(workspace.data,workspace.scope,id);
  if(workspace.loading&&!item)return <PageFrame kind="management"><PageState kind="loading"/></PageFrame>;
  if(workspace.error)return <PageFrame kind="management"><PageState kind="error" message={workspace.error} actionLabel="Reintentar" onAction={workspace.reload}/></PageFrame>;
  if(!item||!workspace.scope)return <PageFrame kind="management"><PageState kind="info" message="Esta herramienta no está disponible para tu cuenta."/></PageFrame>;
  const scope=workspace.scope;
  if(item.id==="courses")return <Redirect href={{pathname:"/(tabs)/academy",params:{view:"courses"}}}/>;
- return <PageFrame kind="management">
+ const content=<PageFrame kind="management">
   <Stack.Screen options={{title:item.title}}/>
   {item.id==="quotes"?<QuoteWorkspace key={scope.owner+":"+scope.session} destination={quote} professionCodes={workspace.data?.professions.map(p=>p.profession_code)??[]} scope={scope}/>:item.id==="team"?<JTeamWorkspace key={scope.owner+":"+scope.session} scope={scope} companyName={workspace.data?.card.name??"Empresa"}/>:item.id==="assistant"?<JAssistPanel key={scope.owner+":"+scope.session}/>:isMoneyModule(item.id)?<MoneyWorkspace key={scope.owner+":"+scope.session+":"+item.id} module={item.id} account={moneyAccount(workspace.data,scope)} onNavigate={module=>router.push({pathname:"/panel-module",params:{module}})}/>:item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
    <Text style={s.muted}>En preparación</Text>
@@ -167,4 +170,5 @@ export default function PanelModule(){
    </View>)}
   </View>:<PageState kind="info" message="Abre esta herramienta desde el Panel."/>}
  </PageFrame>;
+ return Platform.OS!=="web"||!access?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access} active={item.id}/>}>{content}</DesktopShell>;
 }
