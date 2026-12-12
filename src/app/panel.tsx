@@ -17,7 +17,6 @@ export default function Panel(){
  if(!access)return <PageFrame kind="management"><PageState kind="info" message="No se pudo verificar tu perfil." actionLabel="Reintentar" onAction={workspace.reload}/></PageFrame>;
  function open(id:PanelModuleId){
   if(id==="company")router.push("/company");
-  else if(id==="team")router.push("/employer-links");
   else if(id==="credentials")router.push("/credential-review");
   else if(id==="drafts")router.push({pathname:"/post/create",params:{view:"drafts"}});
   else router.push({pathname:"/panel-module",params:{module:id}});
