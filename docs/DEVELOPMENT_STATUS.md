@@ -1,5 +1,11 @@
 # Jobin — registro central de desarrollo
 
+## STARTUP-02 — escala y recorrido del ensamblaje (2026-12-12)
+
+Candidato `feat/startup-02` sobre `42f6043188f18f0a8cb64581faf02d523cc953fc`. El logotipo de arranque mide el 48 % del ancho disponible, con un máximo de 180 dp. Cada pieza conserva la proporción de recorrido de STARTUP-01 (112/240 del ancho del logotipo). En Jelly 2 de referencia son 153,6 dp de ancho y 71,68 dp de recorrido por pieza. Desde 375 dp se aplican los topes de 180 y 84 dp. Se reutilizan los vectores oficiales, centrados, y los tiempos de 700 ms de recorrido y 110 ms de opacidad. La superficie cede el paso cuando la ruta está lista y muestra el logo ensamblado con movimiento reducido.
+
+**Validación.** Componentes reales en Chromium con respuestas locales, a 320, 360, 390, 402, 440 y 480 px en ambos temas. Se midieron ancho, centro, proporciones y desplazamientos opuestos. El JS web inicial creció 39 B con gzip. El p95 de los intervalos durante la carga prolongada pasó de 16,8 a 16,7 ms en tamaño Jelly 2. Las mediciones de inicio y el registro del caso rápido están en el informe. Queda pendiente la revisión en teléfonos físicos. [Comparativa antes y ahora](validation/startup-02/comparativa.webp) · [Animación en tamaño Jelly 2](validation/startup-02/ensamblaje-jelly-2.gif) · [Mediciones](validation/startup-02/mediciones.json)
+
 ## STARTUP-01 — ensamblaje del logotipo (2026-12-12)
 
 Candidato `feat/startup-01` desde `66b96bfb1bc2615231864757c71769bf7a4141cc`. Los trazados de «Job» e «in» coinciden con el SVG aprobado y se reutilizan de `brand-art.ts`. Reanimated usa traslaciones opuestas de 112 dp, curva `(.20,.75,.25,1)` de 700 ms y entrada de opacidad de 110 ms. Una vista raíz cubre la carga de fuentes y la comprobación de sesión sin montar sus indicadores ocultos. Cede el paso a la ruta resuelta o a la recuperación al estar disponible, incluso antes de terminar la animación. Si la carga continúa, conserva el logotipo estático. Con movimiento reducido, el logotipo se presenta ensamblado desde el inicio. La vista aparece una vez por proceso de la aplicación. Mantiene el splash de la APK existente y actúa desde el arranque de React.
