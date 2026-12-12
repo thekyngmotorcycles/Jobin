@@ -1,4 +1,4 @@
-import {DesktopShell,useDesktopMode} from "../components/DesktopShell";
+import {DesktopPanelFrame,useDesktopMode} from "../components/DesktopShell";
 import {DesktopPanelSidebar,openPanelModule} from "../components/DesktopPanelSidebar";
 import {Ionicons} from "@expo/vector-icons";
 import {Platform,Text,View} from "react-native";
@@ -28,5 +28,5 @@ export default function Panel(){
     value={item.ready?undefined:"En preparación"} onPress={()=>openPanelModule(item.id)}/>)}
   </View>)}
  </PageFrame>;
- return Platform.OS!=="web"?content:<DesktopShell sidebar={<DesktopPanelSidebar access={access}/>}>{content}</DesktopShell>;
+ return Platform.OS!=="web"?content:<DesktopPanelFrame sidebar={<DesktopPanelSidebar access={access}/>}>{content}</DesktopPanelFrame>;
 }
