@@ -1,4 +1,4 @@
-import {panelAccess,type PanelIdentity,type PanelScope} from "./panel-workspace";
+import {panelAccess,type PanelIdentity,type PanelScope} from "./panel-workspace.ts";
 
 /** Visual phase: no ledger, balance, payment or eligibility API. */
 export const MONEY_MODULES=["income","gifts","agreements","withdrawals"] as const;
