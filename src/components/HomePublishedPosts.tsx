@@ -23,7 +23,7 @@ import {warmOwnBusinessCard} from "../lib/business-card-cache";
 import {warmWallet} from "../lib/saved-jcards";
 import {WALLET_PRELOAD_DELAY_MS} from "../lib/wallet-warm-policy";
 
-export function HomePostCard({post,viewer,onHide,savedByViewer,originScope}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope}){
+export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,deferWebPhotos}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope;deferWebPhotos?:boolean}){
  const {theme}=useTheme();const t=jobeenTokens(theme);const {s,colors}=useUi();
  const [liked,setLiked]=useState(post.likedByViewer);
  const [likes,setLikes]=useState(post.likes);
@@ -117,7 +117,7 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope}:{pos
  return <View style={{gap:10}}>
   {authorRow}
   <PostCaption text={post.body} mentions={post.mentions}/>
-  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}}/>}
+  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}} deferWebPhotos={deferWebPhotos&&post.publicPhotoBucket}/>}
   {(post.kind==="video"||post.kind==="live")&&<Pressable accessibilityRole="button" accessibilityLabel="Ver contenido profesional"
    onPress={()=>post.mediaId&&router.push({pathname:"/work-media/[id]",params:{id:post.mediaId}})}
    style={{minHeight:210,backgroundColor:colors.accent,alignItems:"center",justifyContent:"center",gap:10}}>
@@ -290,7 +290,7 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
   </Text>}
   {scope&&visible.map(post=><View key={post.id}>
    {post.id===featuredPostId&&<Text style={{color:t.ink2,fontSize:12,fontWeight:"700",paddingHorizontal:16,paddingBottom:8}}>Tu publicación reciente</Text>}
-   <HomePostCard post={post} viewer={scope.owner} originScope={scope} savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
+   <HomePostCard post={post} viewer={scope.owner} originScope={scope} deferWebPhotos savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
   </View>)}
  </View>;
 }
