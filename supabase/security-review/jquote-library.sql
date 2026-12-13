@@ -6,6 +6,7 @@ create table private.jobin_quote_library_items(
  item_key text not null,
  revision bigint not null check(revision between 1 and 9007199254740991),
  value jsonb not null,
+ deleted boolean not null default false,
  last_operation uuid not null,
  primary key(owner_id,kind,item_key)
 );
@@ -36,9 +37,19 @@ begin
  if k is null or item is null or jsonb_typeof(v) is distinct from 'object' or octet_length(v::text)>262144 then
   raise exception 'Invalid library item' using errcode='22023';end if;
  if k='settings' then
-  if item<>'settings' or not(v ?& array['enabled','rules']) or v-array['enabled','rules']<>'{}'::jsonb
+  if item<>'settings' or not(v ?& array['enabled','rules']) or v-array['enabled','rules','moduleOrder']<>'{}'::jsonb
    or jsonb_typeof(v->'enabled') is distinct from 'boolean' or not private.jobin_quote_library_text(v->'rules',1000)
    then raise exception 'Invalid settings' using errcode='22023';end if;
+  if v ? 'moduleOrder' then
+   if jsonb_typeof(v->'moduleOrder') is distinct from 'array' then raise exception 'Invalid order' using errcode='22023';end if;
+   if jsonb_array_length(v->'moduleOrder')>32 then raise exception 'Order limit' using errcode='22023';end if;
+   for field in select value from jsonb_array_elements(v->'moduleOrder') loop
+    if not private.jobin_quote_library_id(field) then raise exception 'Invalid order ID' using errcode='22023';end if;
+    n:=(field#>>'{}')::numeric;
+    if n=any(ids) then raise exception 'Duplicate order ID' using errcode='22023';end if;
+    ids:=array_append(ids,n);
+   end loop;
+  end if;
  elsif k='template' then
   if not(v ?& array['id','name','items','warranty','conditions']) or v-array['id','name','items','warranty','conditions']<>'{}'::jsonb
    or not private.jobin_quote_library_text(v->'id',80,true) or v->>'id'<>item
@@ -95,7 +106,7 @@ language plpgsql security definer set search_path='' as $fn$
 declare actor uuid:=private.jobin_quote_draft_actor(); answer jsonb;
 begin
  select jsonb_build_object('revision',i.revision,'value',i.value) into answer
- from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k and i.item_key=item;
+ from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k and i.item_key=item and not i.deleted;
  return answer;
 end $fn$;
 create function private.jobin_quote_library_save(k text,item text,expected bigint,op uuid,payload jsonb) returns jsonb
@@ -109,6 +120,7 @@ begin
  perform private.jobin_quote_draft_actor();
  select * into saved from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k and i.item_key=item for update;
  if found then
+  if saved.deleted then raise exception 'Library item unavailable' using errcode='42501';end if;
   if saved.last_operation=op then
    if saved.revision<>expected+1 or saved.value<>payload then raise exception 'Operation reused' using errcode='22023';end if;
    return jsonb_build_object('revision',saved.revision,'value',saved.value);
@@ -119,8 +131,8 @@ begin
    where i.owner_id=actor and i.kind=k and i.item_key=item returning * into saved;
  else
   if expected<>0 then raise exception 'Library item unavailable' using errcode='40001';end if;
-  if (k='module' and (select count(*) from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k)>=32)
-   or (k='template' and (select count(*) from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k)>=24)
+  if (k='module' and (select count(*) from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k and not i.deleted)>=32)
+   or (k='template' and (select count(*) from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k and not i.deleted)>=24)
    then raise exception 'Library capacity' using errcode='22023';end if;
   insert into private.jobin_quote_library_items(owner_id,kind,item_key,revision,value,last_operation)
    values(actor,k,item,1,payload,op) returning * into saved;
@@ -136,7 +148,7 @@ begin
  return coalesce((select jsonb_agg(q.summary order by q.item_key collate "C") from
  (select i.item_key,case when k='module' then (i.value-'entries')||jsonb_build_object('entryCount',jsonb_array_length(i.value->'entries'),'revision',i.revision)
  else jsonb_build_object('id',i.value->'id','name',i.value->'name') end as summary
- from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k
+ from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k and not i.deleted
  and (after_key is null or i.item_key collate "C">after_key collate "C") order by i.item_key collate "C" limit page_size) q),'[]'::jsonb);
 end $fn$;
 revoke all on function private.jobin_quote_library_read(text,text),private.jobin_quote_library_save(text,text,bigint,uuid,jsonb),private.jobin_quote_library_list(text,text,integer) from public,anon,authenticated,service_role;
@@ -149,3 +161,31 @@ create function public.jobin_quote_library_list(k text,after_key text,page_size 
 language sql security invoker set search_path='' as $fn$ select private.jobin_quote_library_list(k,after_key,page_size); $fn$;
 revoke all on function public.jobin_quote_library_read(text,text),public.jobin_quote_library_save(text,text,bigint,uuid,jsonb),public.jobin_quote_library_list(text,text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.jobin_quote_library_read(text,text),public.jobin_quote_library_save(text,text,bigint,uuid,jsonb),public.jobin_quote_library_list(text,text,integer) to authenticated;
+
+-- Only empty modules or private template snapshots; no catalog references exist yet.
+-- Future references require an authoritative server check before this RPC is enabled.
+-- Tombstones contain no private payload and prevent reuse of a deleted stable ID.
+create function private.jobin_quote_library_remove(k text,item text,expected bigint,op uuid) returns boolean
+language plpgsql security definer set search_path='' as $remove$
+declare actor uuid:=private.jobin_quote_draft_actor(); saved private.jobin_quote_library_items%rowtype;
+begin
+ if k is null or k not in ('module','template') or item is null or expected is null or expected<1 or expected>=9007199254740991
+ or op is null or op='00000000-0000-0000-0000-000000000000'::uuid then raise exception 'Invalid library delete' using errcode='22023';end if;
+ perform pg_advisory_xact_lock(hashtextextended('jobin_quote_library:'||actor::text,0));
+ perform private.jobin_quote_draft_actor();
+ select * into saved from private.jobin_quote_library_items i where i.owner_id=actor and i.kind=k and i.item_key=item for update;
+ if not found then return false;end if;
+ if saved.deleted then return saved.last_operation=op and saved.revision=expected+1;end if;
+ if saved.revision<>expected then raise exception 'Library revision conflict' using errcode='40001';end if;
+ if saved.last_operation=op then raise exception 'Operation reused' using errcode='22023';end if;
+ if k='module' and jsonb_array_length(saved.value->'entries')<>0 then raise exception 'Archive nonempty module' using errcode='22023';end if;
+ update private.jobin_quote_library_items i set deleted=true,value='{}'::jsonb,revision=i.revision+1,last_operation=op
+ where i.owner_id=actor and i.kind=k and i.item_key=item;
+ return true;
+end $remove$;
+revoke all on function private.jobin_quote_library_remove(text,text,bigint,uuid) from public,anon,authenticated,service_role;
+grant execute on function private.jobin_quote_library_remove(text,text,bigint,uuid) to authenticated;
+create function public.jobin_quote_library_remove(k text,item text,expected bigint,op uuid) returns boolean
+language sql security invoker set search_path='' as $remove$ select private.jobin_quote_library_remove(k,item,expected,op); $remove$;
+revoke all on function public.jobin_quote_library_remove(text,text,bigint,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.jobin_quote_library_remove(text,text,bigint,uuid) to authenticated;

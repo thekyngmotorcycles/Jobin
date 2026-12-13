@@ -127,11 +127,12 @@ export function savePrivateCatalogEntry(catalog:PrivateCatalog,moduleId:number,e
  * Each write must compare revision and be atomic, scoped and idempotent.
  * No repository is instantiated until the storage/API is authorized.
  */
+export type LibrarySettings=Pick<PrivateCatalog,"enabled"|"rules">&{moduleOrder:number[]};
 export type CatalogModuleSummary=Omit<CatalogModule,"entries">&{entryCount:number;revision:number};
 export type LibraryPage<T>={items:T[];nextCursor:string|null};
 export type VersionedLibraryItem<T>={revision:number;value:T};
 export interface PrivateQuoteLibraryRepository{
- readSettings():Promise<VersionedLibraryItem<Pick<PrivateCatalog,"enabled"|"rules">>>;
+ readSettings():Promise<VersionedLibraryItem<LibrarySettings>>;
  listModules(cursor:string|null,limit:number):Promise<LibraryPage<CatalogModuleSummary>>;
  readModule(id:number):Promise<VersionedLibraryItem<CatalogModule>|null>;
  listTemplates(cursor:string|null,limit:number):Promise<LibraryPage<Pick<QuoteTemplate,"id"|"name">>>;
@@ -143,9 +144,23 @@ export interface PrivateQuoteLibraryRepository{
  * A superseded retry is a conflict, not an automatic overwrite.
  */
 export type LibraryWrite=
- |{kind:"settings";item:"settings";expectedRevision:number;operationId:string;value:Pick<PrivateCatalog,"enabled"|"rules">}
+ |{kind:"settings";item:"settings";expectedRevision:number;operationId:string;value:LibrarySettings}
  |{kind:"module";item:string;expectedRevision:number;operationId:string;value:CatalogModule}
  |{kind:"template";item:string;expectedRevision:number;operationId:string;value:QuoteTemplate};
 export interface WritablePrivateQuoteLibraryRepository extends PrivateQuoteLibraryRepository{
  save(command:LibraryWrite):Promise<VersionedLibraryItem<LibraryWrite["value"]>>;
+ remove(command:LibraryDelete):Promise<boolean>;
+}
+
+export type LibraryDelete={kind:"module"|"template";item:string;expectedRevision:number;operationId:string};
+export function parseLibrarySettings(value:unknown):LibrarySettings|null{
+ if(!obj(value)||typeof value.enabled!=="boolean"||!bounded(value.rules,1000))return null;
+ const order=value.moduleOrder===undefined?[]:value.moduleOrder;
+ if(!Array.isArray(order)||order.length>MAX_MODULES||!order.every(integer)||new Set(order).size!==order.length)return null;
+ return {enabled:value.enabled,rules:value.rules,moduleOrder:[...order]};
+}
+/** Apply the saved visual order after receiving bounded metadata pages; stale IDs are ignored. */
+export function orderCatalogModules<T extends {id:number}>(items:readonly T[],order:readonly number[]):T[]{
+ const rank=new Map(order.map((id,index)=>[id,index]));
+ return [...items].sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity)||a.id-b.id);
 }
