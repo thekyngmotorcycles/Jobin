@@ -80,7 +80,7 @@ export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,s
    <Text numberOfLines={2} style={{color:t.ink,fontWeight:adaptive?"600":"700",fontSize:type.body,lineHeight:lineHeight.body,minHeight:grid?2*lineHeight.body:undefined}}>{item.title}</Text>
    <Text numberOfLines={1} style={{color:t.ink,fontSize:type.sectionTitle,fontWeight:adaptive?"700":"800"}}>{formatJShopPrice(item.price,item.currency)}</Text>
    <Text numberOfLines={2} style={{color:t.ink2,fontSize:12}}>{item.condition}{item.location?" · "+item.location:""}</Text>
-   {!draft&&<Text numberOfLines={1} style={{color:t.ink2,fontSize:12}}>{item.sellerName}</Text>}
+   {!draft&&<Text numberOfLines={1} style={{color:t.ink2,fontSize:12,minHeight:15}}>{item.sellerName}</Text>}
   </View>
   {!!onFavorite&&<Pressable accessibilityRole="button" accessibilityLabel={saved?"Quitar de guardados":"Guardar favorito"}
    onPress={event=>{event.stopPropagation();onFavorite(item.id);}}
