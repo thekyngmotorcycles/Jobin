@@ -15,6 +15,9 @@ create table private.jobin_service_cases(
 );
 create index jobin_service_cases_requester on private.jobin_service_cases(requester_id,id);
 create index jobin_service_cases_recipient on private.jobin_service_cases(recipient_id,id);
+-- Bound rate-limit reads to the recent request window and sender.
+create index jobin_service_cases_sender_time on private.jobin_service_cases(requester_id,created_at desc);
+create index jobin_service_cases_pair_time on private.jobin_service_cases(requester_id,recipient_id,created_at desc);
 alter table private.jobin_service_cases enable row level security;
 revoke all on private.jobin_service_cases from public,anon,authenticated,service_role;
 create table private.jobin_service_case_history(
@@ -30,6 +33,43 @@ create table private.jobin_service_case_history(
 );
 alter table private.jobin_service_case_history enable row level security;
 revoke all on private.jobin_service_case_history from public,anon,authenticated,service_role;
+
+-- Explicit reception consent, distinct from catalog publication, professional mode,
+-- marketing consent and permission to access an existing case.
+create table private.jobin_service_request_preferences(
+ profile_id uuid primary key references public.profiles(id) on delete cascade,
+ receiving_enabled boolean not null default false,
+ updated_at timestamptz not null default now()
+);
+alter table private.jobin_service_request_preferences enable row level security;
+revoke all on private.jobin_service_request_preferences from public,anon,authenticated,service_role;
+
+create function private.jobin_service_provider_eligible(target uuid) returns boolean
+language sql stable security definer set search_path='' as $fn$
+ select exists(select 1 from public.profiles p where p.id=target and p.deactivated_at is null and
+ ((p.account_type='personal' and exists(select 1 from public.account_preferences f where f.profile_id=p.id and f.professional_mode))
+ or (p.account_type='company' and exists(select 1 from public.organizations o where o.profile_id=p.id))));
+$fn$;
+revoke all on function private.jobin_service_provider_eligible(uuid) from public,anon,authenticated,service_role;
+create function private.jobin_service_receiving_read() returns boolean
+language plpgsql security definer set search_path='' as $fn$
+declare actor uuid:=private.jobin_quote_draft_actor();
+begin
+ return coalesce((select p.receiving_enabled from private.jobin_service_request_preferences p where p.profile_id=actor),false)
+ and private.jobin_service_provider_eligible(actor);
+end $fn$;
+revoke all on function private.jobin_service_receiving_read() from public,anon,authenticated,service_role;
+create function private.jobin_service_receiving_set(enabled boolean) returns boolean
+language plpgsql security definer set search_path='' as $fn$
+declare actor uuid:=private.jobin_quote_draft_actor();
+begin
+ if enabled is null then raise exception 'Invalid receiving preference' using errcode='22023';end if;
+ if enabled and not private.jobin_service_provider_eligible(actor) then raise exception 'Receiving unavailable' using errcode='42501';end if;
+ insert into private.jobin_service_request_preferences(profile_id,receiving_enabled) values(actor,enabled)
+ on conflict(profile_id) do update set receiving_enabled=excluded.receiving_enabled,updated_at=now();
+ return enabled;
+end $fn$;
+revoke all on function private.jobin_service_receiving_set(boolean) from public,anon,authenticated,service_role;
 
 -- A block in either direction or deactivated counterparty denies all candidate access.
 create function private.jobin_service_case_pair_ok(a uuid,b uuid) returns boolean
@@ -51,6 +91,7 @@ revoke all on function private.jobin_service_case_json(private.jobin_service_cas
 create function private.jobin_service_case_create(op uuid,payload jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $fn$
 declare actor uuid:=private.jobin_quote_draft_actor(); recipient uuid; c private.jobin_service_cases%rowtype; field text;
+ receiving boolean; observed_at timestamptz;
 begin
  if op is null or op='00000000-0000-0000-0000-000000000000'::uuid
  or jsonb_typeof(payload) is distinct from 'object' or octet_length(payload::text)>16384
@@ -72,19 +113,34 @@ begin
  perform pg_advisory_xact_lock(hashtextextended('jobin_service_case:'||actor::text,0));
  perform private.jobin_quote_draft_actor();
  if not private.jobin_service_case_pair_ok(actor,recipient)
- or not exists(select 1 from public.profiles p where p.id=recipient and
-   ((p.account_type='personal' and exists(select 1 from public.account_preferences f where f.profile_id=p.id and f.professional_mode))
-   or (p.account_type='company' and exists(select 1 from public.organizations o where o.profile_id=p.id))))
  then raise exception 'Recipient unavailable' using errcode='42501';end if;
- -- Existing professional mode is only a candidate eligibility check, not opt-in to JQuote.
+ -- Retry an existing creation without consuming a second quota. Revocation of
+ -- receiving consent stops new cases, not reads of previously authorized cases.
  select * into c from private.jobin_service_cases x where x.requester_id=actor and x.creation_operation=op;
  if found then
   if c.request<>payload then raise exception 'Operation reused' using errcode='22023';end if;
   if c.revision<>1 then raise exception 'Case revision conflict' using errcode='40001';end if;
   return private.jobin_service_case_json(c);
  end if;
- insert into private.jobin_service_cases(requester_id,recipient_id,creation_operation,request)
- values(actor,recipient,op,payload) returning * into c;
+ -- Serialize reception consent with the preference update. Absent row means off.
+ select p.receiving_enabled into receiving from private.jobin_service_request_preferences p
+ where p.profile_id=recipient for share;
+ if not coalesce(receiving,false) or not private.jobin_service_provider_eligible(recipient)
+ or not private.jobin_service_case_pair_ok(actor,recipient)
+ then raise exception 'Recipient unavailable' using errcode='42501';end if;
+ -- Proposed pilot defaults, not yet an approved commercial policy.
+ -- Count accepted creations even when cancelled; sender lock serializes checks.
+ -- No extra history rows or counters for rejected submissions.
+ observed_at:=clock_timestamp();
+ if (select count(*) from private.jobin_service_cases x where x.requester_id=actor
+ and x.created_at>observed_at-interval '1 hour')>=5
+ or (select count(*) from private.jobin_service_cases x where x.requester_id=actor
+ and x.created_at>observed_at-interval '24 hours')>=20
+ or (select count(*) from private.jobin_service_cases x where x.requester_id=actor and x.recipient_id=recipient
+ and x.created_at>observed_at-interval '24 hours')>=2
+ then raise exception 'Request limit reached' using errcode='P0001';end if;
+ insert into private.jobin_service_cases(requester_id,recipient_id,creation_operation,request,created_at,updated_at)
+ values(actor,recipient,op,payload,observed_at,observed_at) returning * into c;
  insert into private.jobin_service_case_history(case_id,revision,actor_id,operation_id,action,status)
  values(c.id,1,actor,op,'create','new');
  return private.jobin_service_case_json(c);
@@ -144,7 +200,7 @@ begin
  elsif action_name='request_information' and actor=c.recipient_id and c.status in ('new','review') then next_status:='information';
  elsif action_name='cancel' and actor=c.requester_id and c.status in ('new','information','review') then next_status:='cancelled';
  else raise exception 'Action unavailable' using errcode='42501';end if;
- update private.jobin_service_cases x set status=next_status,revision=x.revision+1,updated_at=now()
+ update private.jobin_service_cases x set status=next_status,revision=x.revision+1,updated_at=greatest(x.updated_at,clock_timestamp())
  where x.id=target returning * into c;
  insert into private.jobin_service_case_history(case_id,revision,actor_id,operation_id,action,status)
  values(c.id,c.revision,actor,op,action_name,next_status);
