@@ -40,7 +40,7 @@ export function QuoteCatalogPicker({repository,currency,lineId,onSelect,onClose}
    {!module.entries.length&&<PageState kind="info" message="Sin elementos."/>}
    {module.entries.map(entry=><SettingsMenuRow key={entry.id} title={entry.name} value={entryId===entry.id?"Seleccionado":undefined} icon="document-text-outline" onPress={()=>{setEntryId(entry.id);setUnit(null);}}/>)}
    {entryId!==null&&<><Text style={s.formLabel}>Unidad de medida</Text>
-    <Chips<QuoteUnit> label="Unidad de medida" values={QUOTE_UNITS} value={unit??undefined} onChange={setUnit}/>
+    <Chips<QuoteUnit|""> label="Unidad de medida" values={QUOTE_UNITS} value={unit??""} onChange={value=>setUnit(value||null)}/>
     <Button title="Revisar partida" disabled={!line} onPress={()=>{if(line)onSelect(line);}}/>
    </>}
   </>}
