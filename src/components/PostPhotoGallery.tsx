@@ -9,7 +9,7 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/m
 import {watchAttachmentScope} from "../lib/private-attachment-android";
 import {useUi} from "./ui";
 
-type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean};
+type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean;feedWidth?:number};
 
 function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction:number)=>void}){
  const {colors}=useUi();
@@ -34,9 +34,9 @@ function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction
   </GestureDetector>
  </View>;
 }
-export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false}:Props){
+export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false,feedWidth}:Props){
  const {colors}=useUi();const {width}=useWindowDimensions();const safe=useSafeAreaInsets();
- const [galleryWidth,setGalleryWidth]=useState(0);
+ const [measuredWidth,setMeasuredWidth]=useState(0);
  const [selected,setSelected]=useState<number|null>(null);
  const scope=useRef<MessageScope|null>(null),generation=useRef(0);
  const close=useCallback(()=>{generation.current++;scope.current=null;setSelected(null);},[]);
@@ -55,11 +55,13 @@ export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,a
  }
  const step=useCallback((direction:number)=>setSelected(current=>current===null?null:Math.max(0,Math.min(photos.length-1,current+direction))),[photos.length]);
  const margin=width<360?12:16;
+ const sharedWidth=feedWidth&&feedWidth>margin*2?feedWidth-margin*2:0;
+ const galleryWidth=sharedWidth||measuredWidth;
  const layout=feedPhotoTiles(photos.length,galleryWidth);
  const label=(i:number)=>altTexts[i]||"Fotografía "+(i+1)+" de "+author;
  if(!photos.length)return null;
  return <View style={{paddingHorizontal:margin}}>
-  <View onLayout={e=>setGalleryWidth(e.nativeEvent.layout.width)} style={{height:layout.height||undefined,aspectRatio:galleryWidth?undefined:4/3,borderRadius:16,overflow:"hidden",backgroundColor:colors.line}}>
+  <View onLayout={sharedWidth?undefined:e=>setMeasuredWidth(e.nativeEvent.layout.width)} style={{height:layout.height||undefined,aspectRatio:galleryWidth?undefined:4/3,borderRadius:16,overflow:"hidden",backgroundColor:colors.line}}>
    {layout.tiles.map(tile=>{
     const extra=tile.index===FEED_VISIBLE_PHOTOS-1?Math.max(0,photos.length-FEED_VISIBLE_PHOTOS):0;
     return <Pressable key={tile.index} disabled={!allowOpen||!active||!photos[tile.index]} accessibilityRole="button"
