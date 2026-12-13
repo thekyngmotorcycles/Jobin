@@ -109,3 +109,4 @@ rollback;
 \ir jcard-verification.test.sql
 \ir media-safety.test.sql
 \ir jquote-draft-storage.test.sql
+\ir jquote-library-storage.test.sql

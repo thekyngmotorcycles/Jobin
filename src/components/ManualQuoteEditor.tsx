@@ -1,6 +1,8 @@
 import {useMemo,useState,type ReactNode,type SetStateAction} from "react";
 import {Text,TextInput,View} from "react-native";
 import {QuotePriceEye} from "./QuotePriceEye";
+import {QuoteCatalogPicker} from "./QuoteCatalogPicker";
+import type {PrivateQuoteLibraryRepository} from "../lib/quote-library";
 import {useDesktopMode} from "./DesktopShell";
 import {desktopSplit} from "../lib/desktop-layout";
 import {useIsFocused} from "@react-navigation/native";
@@ -47,12 +49,12 @@ function LineEditor({line,currency,onSave,onRemove,onClose}:{line:QuoteLine;curr
  </BottomSheet>;
 }
 /** Mount only within the verified Panel. Losing focus destroys all local example data. */
-type EditorProps={initialRecipient?:string;initialSeed?:TemplateSeed;sharedLibrary?:TemplateLibrary;onNew?:()=>void};
+type EditorProps={initialRecipient?:string;initialSeed?:TemplateSeed;sharedLibrary?:TemplateLibrary;catalogRepository?:PrivateQuoteLibraryRepository;onNew?:()=>void};
 export function ManualQuoteEditor(props:EditorProps={}){
  const focused=useIsFocused();
  return focused?<ManualQuotePreview {...props}/>:null;
 }
-function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew}:EditorProps){
+function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,catalogRepository,onNew}:EditorProps){
  const {s}=useUi();
  const [recipient,setRecipient]=useState(initialRecipient);
  const localLibrary=useTemplateLibrary(),library=sharedLibrary??localLibrary;
@@ -138,7 +140,7 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
    {lines.map(line=><View key={line.id} style={{flexDirection:"row",alignItems:"center",gap:4}}><View style={{flex:1,minWidth:0}}><SettingsMenuRow title={line.description} value={lineMoney(line)} description={(line.quantity||"Cantidad pendiente")+" "+line.unit} icon="document-text-outline" onPress={()=>setEditing(line)}/></View><QuotePriceEye visible={linePriceVisible(line)} label={"precio de "+line.description} onPress={()=>toggleLine(line.id)}/></View>)}
    <Button title="Añadir" disabled={lines.length>=QUOTE_MAX_LINES} onPress={()=>{setEditing(emptyLine(nextId));setNextId(n=>n+1);}}/>
    <Button title="Plantillas" secondary disabled={lines.length>0} onPress={()=>setPicker(true)}/>
-   <Button title="Catálogo" secondary onPress={()=>setCatalogOpen(true)}/>
+   <Button title="Catálogo" secondary disabled={lines.length>=QUOTE_MAX_LINES} onPress={()=>setCatalogOpen(true)}/>
    {lines.length>=QUOTE_MAX_LINES&&<Text style={s.muted}>Límite de 50 partidas para esta vista previa.</Text>}
   </View>
   <Section title="Garantía y condiciones" expanded={conditionsOpen} onPress={()=>setConditionsOpen(v=>!v)}>
@@ -165,7 +167,7 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
    <QuoteField label="Nombre de ejemplo" value={recipient} onChange={setRecipient}/>
    <Button title="Aplicar" disabled={!recipient.trim()} onPress={()=>setRecipientOpen(false)}/>
   </View></BottomSheet>}
-  {catalogOpen&&<BottomSheet visible title="Catálogo privado" onClose={()=>setCatalogOpen(false)}><PageState kind="info" title="En preparación" message="La selección real desde el catálogo adaptable se habilitará en la etapa funcional."/><Button secondary title="Cerrar" onPress={()=>setCatalogOpen(false)}/></BottomSheet>}
+  {catalogOpen&&(catalogRepository?<QuoteCatalogPicker repository={catalogRepository} currency={currency} lineId={nextId} onClose={()=>setCatalogOpen(false)} onSelect={line=>{if(lines.length>=QUOTE_MAX_LINES)return;setCatalogOpen(false);setEditing(line);setNextId(n=>n+1);}}/>:<BottomSheet visible title="Catálogo privado" onClose={()=>setCatalogOpen(false)}><PageState kind="info" title="En preparación" message="La selección real desde el catálogo adaptable se habilitará en la etapa funcional."/><Button secondary title="Cerrar" onPress={()=>setCatalogOpen(false)}/></BottomSheet>)}
  </View>;
  // One draft and one customer projection. Only the presentation changes with measured width.
  return <View style={{gap:12,minWidth:0,flexDirection:split?"row":"column",alignItems:split?"flex-start":"stretch"}} onLayout={mode==="desktop"?event=>{const width=event.nativeEvent.layout.width;setContentWidth(previous=>previous===width?previous:width);}:undefined}>
