@@ -1,0 +1,70 @@
+import {useEffect,useState} from "react";
+import {Text,View} from "react-native";
+import {BottomSheet} from "./social-ui";
+import {SettingsMenuRow} from "./SettingsMenuRow";
+import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
+import {Button,PageState,useUi} from "./ui";
+import {CASE_SECTIONS,REQUEST_FILTERS,REQUEST_FILTER_LABELS,REQUEST_STATUS,requestKind,type RequestFilter} from "../lib/quote-request-ui";
+import type {ServiceCase,CaseSummary,ServiceCaseRepository} from "../lib/service-case";
+import {loadServiceCasePage,mergeServiceCasePage} from "../lib/service-case-inbox";
+const filters=REQUEST_FILTERS.map(id=>({id,label:REQUEST_FILTER_LABELS[id]}));
+type Props={context:"panel"|"inbox";repository:ServiceCaseRepository};
+type PageStateValue={repository:ServiceCaseRepository;rows:CaseSummary[];nextCursor:string|null;loading:boolean;error:boolean};
+function CaseDetail({repository,id,onClose}:{repository:ServiceCaseRepository;id:string;onClose:()=>void}){
+ const {s}=useUi();
+ const [result,setResult]=useState<{repository:ServiceCaseRepository;id:string;value:ServiceCase|null;error:boolean}|null>(null);
+ const [section,setSection]=useState<string|null>(null),[retry,setRetry]=useState(0);
+ useEffect(()=>{
+  let active=true;setResult(null);setSection(null);
+  void repository.read(id).then(value=>{if(active)setResult({repository,id,value,error:false});},()=>{if(active)setResult({repository,id,value:null,error:true});});
+  return ()=>{active=false;};
+ },[repository,id,retry]);
+ const current=result?.repository===repository&&result.id===id?result:null;
+ const selected=CASE_SECTIONS.find(item=>item.id===section);
+ const value=current?.value;
+ return <BottomSheet visible title={selected?.title??"Expediente de servicio"} onClose={onClose}><View style={{gap:12}}>
+  {!current?<PageState kind="loading"/>:current.error?<PageState kind="error" message="No se pudo verificar el expediente." actionLabel="Reintentar" onAction={()=>setRetry(n=>n+1)}/>:!value?<PageState kind="info" message="Expediente no disponible."/>:<>
+   <Text style={s.muted}>{REQUEST_STATUS[value.status]}</Text>
+   {selected?.id==="details"?<View style={s.panel}>
+    <Text style={s.h3}>Servicio</Text><Text style={s.text}>{requestKind(value.request.kind)?.title}</Text>
+    <Text style={s.h3}>Descripción</Text><Text style={s.text}>{value.request.description}</Text>
+    <Text style={s.h3}>Zona aproximada</Text><Text style={s.text}>{value.request.area||"Sin indicar"}</Text>
+    <Text style={s.h3}>Preferencia horaria</Text><Text style={s.text}>{value.request.availability||"Sin indicar"}</Text>
+   </View>:selected?<PageState kind="info" title="En preparación" message={selected.description}/>:CASE_SECTIONS.map(item=><SettingsMenuRow key={item.id} title={item.title} icon={item.icon} onPress={()=>setSection(item.id)}/>)}
+   {!!selected&&<Button title="Volver al expediente" secondary onPress={()=>setSection(null)}/>}
+  </>}
+  <Button title="Cerrar" secondary onPress={onClose}/>
+ </View></BottomSheet>;
+}
+function CaseList({repository,filter}:{repository:ServiceCaseRepository;filter:RequestFilter}){
+ const {s}=useUi();
+ const [cursor,setCursor]=useState<string|null>(null),[retry,setRetry]=useState(0);
+ const [state,setState]=useState<PageStateValue|null>(null),[opened,setOpened]=useState<{repository:ServiceCaseRepository;id:string}|null>(null);
+ useEffect(()=>{
+  let active=true;
+  setState(old=>({repository,rows:cursor!==null&&old?.repository===repository?old.rows:[],nextCursor:null,loading:true,error:false}));
+  void loadServiceCasePage(repository,filter,cursor).then(page=>{
+   if(active)setState(old=>({repository,rows:mergeServiceCasePage(cursor!==null&&old?.repository===repository?old.rows:[],page.items,filter),nextCursor:page.nextCursor,loading:false,error:false}));
+  },()=>{if(active)setState(old=>({repository,rows:old?.repository===repository?old.rows:[],nextCursor:null,loading:false,error:true}));});
+  return ()=>{active=false;};
+ },[repository,filter,cursor,retry]);
+ // Parent resets CaseList on filter changes; no old repository rows are rendered.
+ const current=state?.repository===repository?state:null;
+ return <View style={{gap:12}}>
+  {!current?<PageState kind="loading"/>:<>
+   {current.rows.map(row=><SettingsMenuRow key={row.id} title={requestKind(row.kind)?.title??"Solicitud"} value={REQUEST_STATUS[row.status]} description={row.role==="requester"?"Enviada":"Recibida"} icon="document-text-outline" onPress={()=>setOpened({repository,id:row.id})}/>)}
+   {current.loading?<PageState kind="loading"/>:current.error?<PageState kind="error" message="No se pudieron verificar las solicitudes." actionLabel="Reintentar" onAction={()=>setRetry(n=>n+1)}/>:current.rows.length===0?<PageState kind="info" message="No hay solicitudes en esta sección."/>:null}
+   {!current.loading&&!current.error&&current.nextCursor!==null&&<Button title="Cargar más" secondary onPress={()=>setCursor(current.nextCursor)}/>}
+  </>}
+  {opened?.repository===repository&&<CaseDetail key={opened.id} repository={repository} id={opened.id} onClose={()=>setOpened(null)}/>}
+ </View>;
+}
+/** Existing segmented selector and rows for both entry points. No write capability exposed here. */
+export function ServiceCaseInbox({context,repository}:Props){
+ const {s}=useUi();
+ const [filter,setFilter]=useState<RequestFilter>("all");
+ return <View style={{gap:12}}>
+  <ProfileSegmentedSelector<RequestFilter> options={filters} value={filter} onSelect={setFilter} label="Estado de las solicitudes" testID={"quote-requests-"+context}/>
+  <View style={s.panel}><CaseList key={filter} repository={repository} filter={filter}/></View>
+ </View>;
+}
