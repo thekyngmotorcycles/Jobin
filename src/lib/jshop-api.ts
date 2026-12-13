@@ -14,9 +14,24 @@ type ListingRow={
 };
 function client(){return requireSupabase();}
 function publicImage(path:string){return client().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
-async function hydrate(rows:ListingRow[],scope:MessageScope,signal?:AbortSignal):Promise<JShopListing[]>{
+type JShopPublishedPreview=(listings:JShopListing[])=>void;
+function projectListings(rows:ListingRow[]):JShopListing[]{
+ return rows.map(row=>{
+  const paths=row.photo_paths.filter(path=>ownedPhotoPath(row.seller_id,path));
+  return {
+  id:row.id,sellerId:row.seller_id,sellerName:"",
+  sellerHandle:"",title:row.title,description:row.description,
+  category:row.category,condition:row.item_condition,price:Number(row.price),
+  currency:row.currency,location:row.location,locationLat:row.location_lat,locationLon:row.location_lon,photos:paths.map(publicImage),
+  photoPaths:paths,createdAt:Date.parse(row.created_at),updatedAt:Date.parse(row.updated_at),
+  status:row.status
+ };});
+}
+async function hydrate(rows:ListingRow[],scope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
  await assertMessageScope(scope);
- if(!rows.length)return [];
+ if(signal?.aborted||!rows.length)return [];
+ const listings=projectListings(rows);
+ onPublished?.(listings);
  const db=client();const sellers=[...new Set(rows.map(row=>row.seller_id))];
  const profilesQuery=db.from("profiles").select("id,display_name").in("id",sellers);
  const handlesQuery=db.from("jcard_profiles").select("profile_id,handle").in("profile_id",sellers);
@@ -28,14 +43,7 @@ async function hydrate(rows:ListingRow[],scope:MessageScope,signal?:AbortSignal)
  if(handles.error)throw handles.error;
  const profiles=new Map((profileRows.data??[]).map(row=>[row.id,row.display_name??"Vendedor"]));
  const names=new Map((handles.data??[]).map(row=>[row.profile_id,row.handle??""]));
- return rows.map(row=>({
-  id:row.id,sellerId:row.seller_id,sellerName:profiles.get(row.seller_id)??"Vendedor",
-  sellerHandle:names.get(row.seller_id)??"",title:row.title,description:row.description,
-  category:row.category,condition:row.item_condition,price:Number(row.price),
-  currency:row.currency,location:row.location,locationLat:row.location_lat,locationLon:row.location_lon,photos:row.photo_paths.filter(path=>ownedPhotoPath(row.seller_id,path)).map(publicImage),
-  photoPaths:row.photo_paths.filter(path=>ownedPhotoPath(row.seller_id,path)),createdAt:Date.parse(row.created_at),updatedAt:Date.parse(row.updated_at),
-  status:row.status
- }));
+ return listings.map(listing=>({...listing,sellerName:profiles.get(listing.sellerId)??"Vendedor",sellerHandle:names.get(listing.sellerId)??""}));
 }
 const selection="id,seller_id,title,description,category,item_condition,price,currency,location,location_lat,location_lon,photo_paths,status,created_at,updated_at";
 async function confirm(ownerId:string,expectedScope:MessageScope){
@@ -47,15 +55,15 @@ function ownedPhotoPath(owner:string,path:string){
  return typeof path==="string"&&path.startsWith(owner+"/")&&path.length>owner.length+1&&path.length<=260&&!path.includes("..")&&/^[a-zA-Z0-9_./-]+$/.test(path);
 }
 export const JSHOP_CATALOG_LIMIT=150;
-export async function loadJShopListings(expectedScope:MessageScope,signal?:AbortSignal):Promise<JShopListing[]>{
+export async function loadJShopListings(expectedScope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
  const scope=await captureMessageScope(expectedScope);
  const query=client().from("jshop_listings" as never).select(selection).eq("status","published").order("created_at",{ascending:false}).limit(JSHOP_CATALOG_LIMIT);
  const {data,error}=await (signal?query.abortSignal(signal):query);
  if(error)throw error;
- return hydrate((data??[]) as unknown as ListingRow[],scope,signal);
+ return hydrate(((data??[]) as unknown as ListingRow[]).filter(row=>row.status==="published"),scope,signal,onPublished);
 }
 /** Query actual physical distance in Postgres under the listing RLS. */
-export async function loadJShopListingsNear(place:JShopPlace,expectedScope:MessageScope,signal?:AbortSignal):Promise<JShopListing[]>{
+export async function loadJShopListingsNear(place:JShopPlace,expectedScope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
  const scope=await captureMessageScope(expectedScope),radius=place.radiusMiles??10;
  const query=client().rpc("jshop_listings_within_area" as never,
   {p_lat:place.lat,p_lon:place.lon,p_radius_miles:radius,p_limit:JSHOP_CATALOG_LIMIT} as never);
@@ -63,7 +71,7 @@ export async function loadJShopListingsNear(place:JShopPlace,expectedScope:Messa
  if(error)throw error;
  const rows=(data??[]) as unknown as ListingRow[];
  return hydrate(rows.filter(row=>row.status==="published"&&row.location_lat!==null&&row.location_lon!==null&&
-  insideJShopRadius({lat:place.lat,lon:place.lon},{lat:row.location_lat,lon:row.location_lon},radius)),scope,signal);
+  insideJShopRadius({lat:place.lat,lon:place.lon},{lat:row.location_lat,lon:row.location_lon},radius)),scope,signal,onPublished);
 }
 export async function loadMyJShopListings(ownerId:string,expectedScope:MessageScope):Promise<JShopListing[]>{
  const scope=await confirm(ownerId,expectedScope);

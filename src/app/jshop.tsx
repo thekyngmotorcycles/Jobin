@@ -19,7 +19,7 @@ import {watchAttachmentScope} from "../lib/private-attachment-android";
 import {JSHOP_CATALOG_LIMIT,loadJShopListings,loadJShopListingsNear,loadJShopFavoriteIds,setJShopFavorite} from "../lib/jshop-api";
 import {DEFAULT_JSHOP_FILTERS,filterJShopListings,type JShopListing} from "../lib/jshop-model";
 import {DEFAULT_JSHOP_BROWSE,readJShopBrowse,saveJShopBrowse,type JShopBrowseState} from "../lib/jshop-session";
-import {jshopCatalogueRows} from "../lib/jshop-session-core";
+import {jshopCatalogueRows,jshopMayShowCatalogPreview} from "../lib/jshop-session-core";
 import {useTheme} from "../state/ThemeProvider";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {jobeenTokens} from "../theme/jobeen";
@@ -43,7 +43,7 @@ function JShopScreen(){
  const browseScope=useRef<MessageScope|null>(null);
  const [browse,setBrowse]=useState(DEFAULT_JSHOP_BROWSE),browseRef=useRef(DEFAULT_JSHOP_BROWSE);
  const [filtersOpen,setFiltersOpen]=useState(false),[menuOpen,setMenuOpen]=useState(false);
- const [catalogue,setCatalogue]=useState<JShopListing[]>([]),[area,setArea]=useState<JShopPlace|null>(null);
+ const [catalogue,setCatalogue]=useState<JShopListing[]>([]),[preview,setPreview]=useState<JShopListing[]>([]),[area,setArea]=useState<JShopPlace|null>(null);
  const [owner,setOwner]=useState(""),[favorites,setFavorites]=useState<string[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[favoriteError,setFavoriteError]=useState("");
  const [favoritesReady,setFavoritesReady]=useState(false);
@@ -53,7 +53,7 @@ function JShopScreen(){
  const viewportHeight=useRef(0),contentHeight=useRef(0);
  const clear=useCallback(()=>{
   request.current?.abort();scopeRef.current=null;contentHeight.current=0;
-  setCatalogue([]);setFavorites([]);setArea(null);setOwner("");setLoading(true);setFavoritesReady(false);
+  setCatalogue([]);setPreview([]);setFavorites([]);setArea(null);setOwner("");setLoading(true);setFavoritesReady(false);
   setFiltersOpen(false);setMenuOpen(false);
  },[]);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current??browseScope.current,()=>{
@@ -62,13 +62,13 @@ function JShopScreen(){
  }),[clear]);
 
  useEffect(()=>{
-  if(!focused)return;
+  if(!focused||!authSession)return;
   const controller=new AbortController();request.current=controller;
   const valid=()=>!controller.signal.aborted;
   setLoading(true);setError("");setFavoriteError("");
   void(async()=>{try{
    const scope=await captureMessageScope();
-   if(!valid())return;
+   if(!valid()||scope.session!==authSession)return;
    scopeRef.current=scope;browseScope.current=scope;
    const prior=readJShopBrowse(scope);
    browseRef.current=prior;setBrowse(prior);restoreOffset.current=prior.offset;
@@ -77,18 +77,24 @@ function JShopScreen(){
     if(valid()){setFavorites(saved);setFavoritesReady(true);}
    }).catch(()=>{if(valid())setFavoriteError("No se pudieron comprobar tus guardados.");});
    const place=await readJShopLocation(scope.owner,scope);
-   if(!valid())return;
+   if(!valid()||scope.session!==authSession)return;
    setArea(place);
-   const items=place?await loadJShopListingsNear(place,scope,controller.signal):await loadJShopListings(scope,controller.signal);
+   // Only fresh catalogue rows may be displayed before seller labels arrive.
+   const showFresh=(items:JShopListing[])=>{
+    if(valid()&&scopeRef.current===scope)setPreview(items);
+   };
+   const items=place?await loadJShopListingsNear(place,scope,controller.signal,showFresh):await loadJShopListings(scope,controller.signal,showFresh);
    await assertMessageScope(scope);if(valid())setCatalogue(items);
   }catch(e){if(valid())setError(e instanceof Error?e.message:"No se pudo cargar JShop.");}
-  finally{if(valid())setLoading(false);}})();
+  finally{if(valid()){setPreview([]);setLoading(false);}}})();
   return clear;
- },[clear,focused,reload]);
+ },[authSession,clear,focused,reload]);
 
  const visibleBrowse=browseScope.current?.session===authSession?browse:DEFAULT_JSHOP_BROWSE;
  const filters=visibleBrowse.filters,grid=visibleBrowse.view==="grid";
- const items=useMemo(()=>filterJShopListings(catalogue,filters),[catalogue,filters]);
+ const verifiedScope=!!authSession&&scopeRef.current?.session===authSession;
+ const hasPreview=verifiedScope&&loading&&jshopMayShowCatalogPreview(filters.query,restoreOffset.current);
+ const items=useMemo(()=>!verifiedScope?[]:filterJShopListings(hasPreview?preview:catalogue,filters),[catalogue,filters,hasPreview,preview,verifiedScope]);
  const rows=useMemo(()=>jshopCatalogueRows(items,grid),[grid,items]);
  const filterCount=Number(filters.category!=="Todo")+Number(filters.condition!=="Todas")+Number(!!filters.currency)
   +Number(!!filters.minPrice.trim()||!!filters.maxPrice.trim())+Number(filters.order!=="recent");
@@ -176,7 +182,7 @@ function JShopScreen(){
    renderItem={({item:row})=><View style={{flexDirection:"row",gap:10}}>
     {row.map(item=><View key={item.id} style={{flex:1,minWidth:0}}>
      <JShopItemCard grid={grid} item={item} onOpen={openItem}
-      onFavorite={item.sellerId===owner||!favoritesReady?undefined:favorite} saved={savedIds.has(item.id)}/>
+      onFavorite={!verifiedScope||item.sellerId===owner||!favoritesReady?undefined:favorite} saved={savedIds.has(item.id)}/>
     </View>)}
     {grid&&row.length===1&&<View style={{flex:1}}/>}
    </View>}
