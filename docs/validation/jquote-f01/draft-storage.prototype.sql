@@ -51,7 +51,7 @@ begin
  then raise exception 'Invalid draft fields' using errcode='22023'; end if;
  foreach field in array array['discount','tax','warranty','conditions','validity'] loop
   if jsonb_typeof(d->field) is distinct from 'string' or char_length(d->>field)>
-   case field when 'discount' then 6 when 'tax' then 6 when 'warranty' then 500 when 'conditions' then 1000 else 160 end
+   (case field when 'discount' then 6 when 'tax' then 6 when 'warranty' then 500 when 'conditions' then 1000 else 160 end)
   then raise exception 'Invalid draft text' using errcode='22023'; end if;
  end loop;
  if jsonb_array_length(d->'lines')>50 then raise exception 'Too many lines' using errcode='22023';end if;
@@ -69,7 +69,7 @@ begin
   ids:=array_append(ids,line_id);
   foreach field in array array['description','quantity','price'] loop
    if jsonb_typeof(row_value->field) is distinct from 'string' or char_length(row_value->>field)>
-    case field when 'description' then 160 when 'quantity' then 10 else 12 end
+    (case field when 'description' then 160 when 'quantity' then 10 else 12 end)
    then raise exception 'Invalid line text' using errcode='22023';end if;
   end loop;
  end loop;
