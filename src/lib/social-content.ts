@@ -17,7 +17,7 @@ export type FeedPostKind="text"|"photos"|"video"|"live";
 export type StoryKind="text"|"photo"|"video";
 export type FeedPost={
  id:string;authorId:string;authorName:string;authorHandle:string;authorAvatarPath?:string|null;body:string;kind:FeedPostKind;
- photoUrls:string[];photoAltTexts:string[];mentionedProfileIds:string[];mentions:{id:string;label:string;card?:"personal"|"business"}[];mediaId:string|null;createdAt:string;
+ publicPhotoBucket:boolean;photoUrls:string[];photoAltTexts:string[];mentionedProfileIds:string[];mentions:{id:string;label:string;card?:"personal"|"business"}[];mediaId:string|null;createdAt:string;
  likes:number;comments:number;shares:number;likedByViewer:boolean;
 };
 export type SocialStory={
@@ -84,6 +84,7 @@ export async function loadHomePosts(viewerId="",authorId?:string,postId?:string,
   return {
    id:row.id,authorId:row.author_id,authorName:authors.get(row.author_id)?.name??"Profesional",
    authorHandle:authors.get(row.author_id)?.handle??"",authorAvatarPath:authors.get(row.author_id)?.avatarPath??null,body:row.body,kind:row.kind,
+   publicPhotoBucket:row.photo_bucket===POSTS_BUCKET,
    photoUrls:(row.photo_paths??[]).map(path=>row.photo_bucket===PRIVATE_POSTS_BUCKET?
     signedUrls.get(path)??"":db.storage.from(POSTS_BUCKET).getPublicUrl(path).data.publicUrl).filter(Boolean),
    photoAltTexts:row.photo_alt_texts??[],mentionedProfileIds:row.mentioned_profile_ids??[],

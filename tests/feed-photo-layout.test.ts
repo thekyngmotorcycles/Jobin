@@ -45,3 +45,16 @@ test("Photo viewer uses centralized media palette and legacy mentions remain rea
  assert.ok(caption.includes("Profesionales y empresas etiquetados"));
  assert.ok(!caption.includes("<BottomSheet"));
 });
+
+test("only the Casa feed opts into browser-managed thumbnail loading",()=>{
+ const feed=read("src/components/HomePublishedPosts.tsx");
+ const gallery=read("src/components/PostPhotoGallery.tsx");
+ assert.match(feed,/<HomePostCard post=\{post\}[^>]+deferWebPhotos/);
+ assert.match(feed,/deferWebPhotos=\{deferWebPhotos&&post\.publicPhotoBucket\}/);
+ assert.match(read("src/lib/social-content.ts"),/publicPhotoBucket:row\.photo_bucket===POSTS_BUCKET/);
+ assert.match(gallery,/Platform\.OS==="web"&&deferWebPhotos\?/);
+ assert.match(gallery,/<img src=\{photos\[tile\.index\]\} loading="lazy" decoding="async" alt=""/);
+ assert.match(gallery,/deferWebPhotos=false/);
+ assert.doesNotMatch(read("src/app/post/[id].tsx"),/deferWebPhotos/);
+ assert.match(gallery,/<ZoomPhoto key=\{selected\} uri=\{photos\[selected\]\}/);
+});
