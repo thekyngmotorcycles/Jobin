@@ -38,3 +38,13 @@ test("Recently viewed ads only record a committed detail and revalidate the same
  assert.match(recent,/await assertMessageScope\(scope\);\s*if\(!controller\.signal\.aborted&&scopeRef\.current===scope\)setItems/);
  assert.doesNotMatch(history,/AsyncStorage|SecureStore|photos|locationLat/);
 });
+
+test("Progressive JShop hides catalogue rows immediately if the verified session changes",()=>{
+ const screen=read("src/app/jshop.tsx");
+ assert.match(screen,/const scope=await captureMessageScope\(\);\s*if\(!valid\(\)\|\|scope\.session!==authSession\)return;\s*scopeRef\.current=scope/);
+ assert.match(screen,/return clear;\s*\},\[authSession,clear,focused,reload\]\)/);
+ assert.match(screen,/request\.current\?\.abort\(\);scopeRef\.current=null/);
+ assert.match(screen,/setCatalogue\(\[\]\);setPreview\(\[\]\)/);
+ assert.match(screen,/const verifiedScope=!!authSession&&scopeRef\.current\?\.session===authSession/);
+ assert.match(screen,/useMemo\(\(\)=>!verifiedScope\?\[\]:filterJShopListings\(hasPreview\?preview:catalogue,filters\)/);
+});
