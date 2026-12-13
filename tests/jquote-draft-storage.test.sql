@@ -2,9 +2,9 @@
 begin;
 -- CI auth fixtures only. No changes to the application's auth bootstrap.
 create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),not_after timestamptz);
-create function auth.jwt() returns jsonb language sql stable as $
+create function auth.jwt() returns jsonb language sql stable as $jwt$
  select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb;
-$;
+$jwt$;
 \ir ../supabase/security-review/jquote-drafts.sql
 insert into auth.users(id,raw_user_meta_data) values
  ('a1111111-1111-4111-8111-111111111111','{"account_type":"personal","display_name":"Draft A"}'),
@@ -92,4 +92,19 @@ select set_config('request.jwt.claims','{"session_id":"c3333333-cccc-4333-8333-3
 select pg_temp.jq_assert(public.jobin_quote_draft_save(gen_random_uuid(),null,null,current_setting('test.jq.payload')::jsonb)->>'revision'='1','company owns its own private drafts');
 select pg_temp.jq_assert(jsonb_array_length(public.jobin_quote_draft_list(null,20))=1,'company list isolated');
 reset role;
+set local role authenticated;
+
+-- Deletion cannot expose or recreate historical snapshots; stale revisions do not delete.
+select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);
+select set_config('request.jwt.claims','{"session_id":"b2222222-bbbb-4222-8222-222222222222"}',true);
+select pg_temp.jq_assert(not public.jobin_quote_draft_delete(current_setting('test.jq.id')::uuid,2),'unrelated user cannot delete');
+select set_config('test.jq.b',(public.jobin_quote_draft_list(null,20)->0->>'id'),true);
+select pg_temp.jq_expect($q$select public.jobin_quote_draft_delete(current_setting('test.jq.b')::uuid,2)$q$,'40001');
+select pg_temp.jq_assert(public.jobin_quote_draft_delete(current_setting('test.jq.b')::uuid,1),'owner deletes exact revision');
+select pg_temp.jq_assert(not public.jobin_quote_draft_delete(current_setting('test.jq.b')::uuid,1),'repeat delete is harmless');
+select pg_temp.jq_assert(public.jobin_quote_draft_read(current_setting('test.jq.b')::uuid) is null,'deleted draft inaccessible');
+select pg_temp.jq_expect($q$select public.jobin_quote_draft_save('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',null,null,current_setting('test.jq.payload')::jsonb)$q$,'42501');
+reset role;
+select pg_temp.jq_assert(not exists(select 1 from private.jobin_quote_draft_operations where owner_id='b2222222-2222-4222-8222-222222222222' and (result ? 'draft' or command ? 'draft')),'deleted snapshots erased');
+select pg_temp.jq_assert(not has_function_privilege('anon','public.jobin_quote_draft_delete(uuid,bigint)','EXECUTE'),'anon cannot delete');
 rollback;

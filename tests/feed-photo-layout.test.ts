@@ -58,3 +58,15 @@ test("only the Casa feed opts into browser-managed thumbnail loading",()=>{
  assert.doesNotMatch(read("src/app/post/[id].tsx"),/deferWebPhotos/);
  assert.match(gallery,/<ZoomPhoto key=\{selected\} uri=\{photos\[selected\]\}/);
 });
+
+test("Casa reuses measured feed geometry on refocus without retaining any feed result",()=>{
+ const feed=read("src/components/HomePublishedPosts.tsx");
+ const gallery=read("src/components/PostPhotoGallery.tsx");
+ assert.match(feed,/const \[feedWidth,setFeedWidth\]=useState\(0\)/);
+ assert.match(feed,/setFeedWidth\(previous=>previous===width\?previous:width\)/);
+ assert.match(feed,/androidPhotos\?\.setSectionTop\(y\)/);
+ assert.match(feed,/originScope=\{scope\} deferWebPhotos loadThumbnails=\{loadThumbnails\} feedWidth=\{feedWidth\}/);
+ assert.match(feed,/return\(\)=>\{app.remove\(\);active=false;clearTimeout\(timeout\);revision.current\+\+;setScope\(null\);setPosts\(\[\]\);setSavedIds\(\[\]\);\}/);
+ assert.match(gallery,/feedWidth-margin\*2/);
+ assert.match(gallery,/onLayout=\{sharedWidth\?undefined:e=>setMeasuredWidth/);
+});
