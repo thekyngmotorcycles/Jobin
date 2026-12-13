@@ -66,7 +66,7 @@ test("Casa reuses measured feed geometry on refocus without retaining any feed r
  assert.match(feed,/setFeedWidth\(previous=>previous===width\?previous:width\)/);
  assert.match(feed,/androidPhotos\?\.setSectionTop\(y\)/);
  assert.match(feed,/originScope=\{scope\} deferWebPhotos loadThumbnails=\{loadThumbnails\} feedWidth=\{feedWidth\}/);
- assert.match(feed,/return\(\)=>\{app.remove\(\);active=false;clearTimeout\(timeout\);revision.current\+\+;setScope\(null\);setPosts\(\[\]\);setSavedIds\(\[\]\);\}/);
+ assert.match(feed,/return\(\)=>\{app.remove\(\);active=false;clearTimeout\(timeout\);revision.current\+\+;setScope\(null\);setPosts\(\[\]\);setSavedIds\(\[\]\);feedWindow\?\.clear\(\);\}/);
  assert.match(gallery,/feedWidth-margin\*2/);
  assert.match(gallery,/onLayout=\{sharedWidth\?undefined:e=>setMeasuredWidth/);
 });

@@ -18,6 +18,7 @@ import { PHOTO_POSTS, POSTERS } from "../../lib/home";
 import { useLocalSearchParams } from "expo-router";
 import {takePublishedPostForHome} from "../../lib/post-return";
 import {captureMessageScope,assertMessageScope} from "../../lib/message-session";
+import {createHomeFeedWindow} from "../../lib/home-feed-window";
 import {createHomePhotoWindow} from "../../lib/home-photo-window";
 import { useUi } from "../../components/ui";
 
@@ -28,7 +29,11 @@ export default function Home() {
   const [newlyPublished,setNewlyPublished]=useState("");
   const scrollRef=useRef<ScrollView>(null);
   const androidPhotos=useMemo(()=>Platform.OS==="android"?createHomePhotoWindow():undefined,[]);
-  useEffect(()=>{if(published){setFilter("all");scrollRef.current?.scrollTo({y:0,animated:false});}},[published]);
+  const feedWindow=useMemo(()=>createHomeFeedWindow(y=>{
+    androidPhotos?.scroll(y);
+    scrollRef.current?.scrollTo({y,animated:false});
+  }),[androidPhotos]);
+  useEffect(()=>{if(published){feedWindow.jumpToTop();setFilter("all");scrollRef.current?.scrollTo({y:0,animated:false});}},[published,feedWindow]);
   const { s } = useUi();const focused=useIsFocused();const window=useWindowDimensions();const [viewport,setViewport]=useState({width:window.width,height:window.height});const {contentBottom}=useTabClearance();const {reportScroll}=useScrollNavigation();
   useEffect(()=>{
     if(!focused)return;
@@ -36,10 +41,10 @@ export default function Home() {
     void(async()=>{try{
       const scope=await captureMessageScope();await assertMessageScope(scope);if(!active)return;
       const latest=takePublishedPostForHome(scope);
-      if(latest){setFilter("all");setNewlyPublished(latest);scrollRef.current?.scrollTo({y:0,animated:false});}
+      if(latest){feedWindow.jumpToTop();setFilter("all");setNewlyPublished(latest);scrollRef.current?.scrollTo({y:0,animated:false});}
     }catch{if(active)setNewlyPublished("");}})();
     return()=>{active=false;setNewlyPublished("");};
-  },[focused]);
+  },[focused,feedWindow]);
   const cards = [
     ...(videoDemoEnabled?FEED_POSTS.slice(0, 2):[]).map(p => ({ kind: "video" as const, key: p.postId, post: p })),
     ...PHOTO_POSTS.map(p => ({ kind: "photo" as const, key: p.id, post: p })),
@@ -47,10 +52,10 @@ export default function Home() {
   ];
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={s.screen} onLayout={event=>{const {width,height}=event.nativeEvent.layout;setViewport(previous=>previous.width===width&&previous.height===height?previous:{width,height});}}>
-      <ScrollView ref={scrollRef} scrollEventThrottle={16} onLayout={androidPhotos?e=>androidPhotos.setHeight(e.nativeEvent.layout.height):undefined} onScroll={e=>{if(focused)reportScroll(e.nativeEvent.contentOffset.y);if(focused)androidPhotos?.scroll(e.nativeEvent.contentOffset.y);}} contentContainerStyle={{ paddingBottom: contentBottom, gap: 24 }} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} scrollEventThrottle={16} onLayout={e=>{const height=e.nativeEvent.layout.height;androidPhotos?.setHeight(height);feedWindow.setHeight(height);}} onScroll={e=>{if(focused)reportScroll(e.nativeEvent.contentOffset.y);if(focused){androidPhotos?.scroll(e.nativeEvent.contentOffset.y);feedWindow.scroll(e.nativeEvent.contentOffset.y);}}} contentContainerStyle={{ paddingBottom: contentBottom, gap: 24 }} showsVerticalScrollIndicator={false}>
         <SocialHeader showComposer/>
         <HomeFeedFilters value={filter} onChange={setFilter}/>
-        <HomePublishedPosts filter={filter} featuredPostId={newlyPublished||(published??"")} androidPhotos={androidPhotos}/>
+        <HomePublishedPosts filter={filter} featuredPostId={newlyPublished||(published??"")} androidPhotos={androidPhotos} feedWindow={feedWindow}>
         {filter==="all"&&<PublishedWorkMedia kind="video"/>}
         {filter==="all"&&<Text style={[s.muted,{paddingHorizontal:16,fontSize:12}]}>Contenido de ejemplo</Text>}
         {filter==="all"&&cards.map(card => (
@@ -64,6 +69,7 @@ export default function Home() {
             )}
           </View>
         ))}
+        </HomePublishedPosts>
       </ScrollView>
       {focused&&<DraggableAssistant width={viewport.width} height={viewport.height}/>}
     </SafeAreaView>

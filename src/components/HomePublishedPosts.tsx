@@ -15,6 +15,7 @@ import {getHiddenPostIds,getSavedPostIds,setSavedPost} from "../lib/feed-prefere
 import {requireSupabase} from "../lib/supabase";
 import type {HomeFeedFilter} from "./HomeFeedFilters";
 import type {HomePhotoWindow} from "../lib/home-photo-window";
+import {HOME_FEED_INITIAL_ROWS,HOME_FEED_NEXT_ROWS,type HomeFeedWindow} from "../lib/home-feed-window";
 import {FeedPostOptions} from "./FeedPostOptions";
 import {JobeenShareSheet} from "./JCardShareSheet";
 import {formatCount} from "../lib/feed";
@@ -182,7 +183,7 @@ function AndroidPublicPhotoRow({window,children}:{window:HomePhotoWindow;childre
  }}>{children(load)}</View>;
 }
 
-export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos}:{filter?:HomeFeedFilter;featuredPostId?:string;androidPhotos?:HomePhotoWindow}){
+export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos,feedWindow,children}:{filter?:HomeFeedFilter;featuredPostId?:string;androidPhotos?:HomePhotoWindow;feedWindow?:HomeFeedWindow;children?:ReactNode}){
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const [posts,setPosts]=useState<FeedPost[]>([]);
  const [scope,setScope]=useState<MessageScope|null>(null);
@@ -196,6 +197,7 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
  const refreshRevision=useRef(0);
  // Layout only. Never retain a post, image URL, or authorization on blur.
  const [feedWidth,setFeedWidth]=useState(0);
+ const [rendered,setRendered]=useState({session:"",filter:"",limit:HOME_FEED_INITIAL_ROWS});
  const onFeedLayout=useCallback((e:LayoutChangeEvent)=>{
   const {width,y}=e.nativeEvent.layout;
   androidPhotos?.setSectionTop(y);
@@ -205,6 +207,7 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
   const generation=++revision.current;
   let active=true;
   const live=()=>active&&revision.current===generation&&request===refreshRevision.current;
+  feedWindow?.clear();
   setLoading(true);setError("");setPosts([]);setScope(null);setSavedIds([]);
   const timeout=setTimeout(()=>{
    if(!live())return;
@@ -229,14 +232,14 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
   let wasBackground=AppState.currentState==="background";
   const app=AppState.addEventListener("change",state=>{
    if(state==="background"){
-    wasBackground=true;active=false;clearTimeout(timeout);
+    wasBackground=true;active=false;clearTimeout(timeout);feedWindow?.clear();
     setScope(null);setPosts([]);setSavedIds([]);
    }else if(state==="active"&&wasBackground){
     wasBackground=false;setRequest(++refreshRevision.current);
    }
   });
-  return()=>{app.remove();active=false;clearTimeout(timeout);revision.current++;setScope(null);setPosts([]);setSavedIds([]);};
- },[request]);
+  return()=>{app.remove();active=false;clearTimeout(timeout);revision.current++;setScope(null);setPosts([]);setSavedIds([]);feedWindow?.clear();};
+ },[request,feedWindow]);
  useFocusEffect(reload);
  // Foreground feed first; then one speculative operation at a time. Cancel the
  // remaining sequence when Home loses focus, and never run Wallet maintenance here.
@@ -305,8 +308,26 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
  const authors=new Set(audienceReady?audience.authors:[]);
  const visible=scope?posts.filter(post=>filter==="all"||authors.has(post.authorId))
   .sort((a,b)=>a.id===featuredPostId?-1:b.id===featuredPostId?1:0):[];
- if(!posts.length&&!loading&&!error&&filter==="all")return null;
- return <View style={{gap:14}} collapsable={androidPhotos?false:undefined} onLayout={onFeedLayout}>
+ // Filter and feature the full, freshly authorized result before deciding what to mount.
+ const session=scope?.session;
+ const limit=rendered.session===session&&rendered.filter===filter?rendered.limit:HOME_FEED_INITIAL_ROWS;
+ const mounted=feedWindow?visible.slice(0,limit):visible;
+ const more=!!feedWindow&&mounted.length<visible.length;
+ const layoutRevision=revision.current;
+ const onLayout=(event:LayoutChangeEvent)=>{
+  onFeedLayout(event);
+  if(!feedWindow)return;
+  if(!session||loading||waitingAudience||error||filterError||layoutRevision!==revision.current){feedWindow.clear();return;}
+  const {y,height}=event.nativeEvent.layout;
+  if(height<=0)return;
+  feedWindow.measure(JSON.stringify([session,filter]),y+height,more?()=>{
+   if(layoutRevision!==revision.current)return;
+   setRendered(old=>old.session===session&&old.filter===filter&&old.limit>limit?old:
+    {session,filter,limit:Math.min(visible.length,limit+HOME_FEED_NEXT_ROWS)});
+  }:undefined);
+ };
+ if(!posts.length&&!loading&&!error&&filter==="all")return children??null;
+ return <><View style={{gap:14}} collapsable={androidPhotos||feedWindow?false:undefined} onLayout={onLayout}>
   <View style={{paddingHorizontal:16,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
    <Text style={{color:t.ink,fontSize:18,fontWeight:"800"}}>{filter==="following"?"De las cuentas que sigues":filter==="companies"?"Publicaciones de empresas":"Publicaciones recientes"}</Text>
    <Pressable accessibilityRole="button" accessibilityLabel="Actualizar publicaciones" onPress={()=>setRequest(++refreshRevision.current)} style={{padding:8}}>
@@ -318,7 +339,7 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
   {!loading&&!waitingAudience&&!error&&!filterError&&filter!=="all"&&!visible.length&&<Text style={{color:t.ink2,fontSize:13,paddingHorizontal:16}}>
    {filter==="following"?"Aún no hay publicaciones recientes de las cuentas que sigues.":"Aún no hay publicaciones recientes de empresas."}
   </Text>}
-  {scope&&visible.map(post=>{
+  {scope&&mounted.map(post=>{
    const content=(loadThumbnails:boolean)=><>
     {post.id===featuredPostId&&<Text style={{color:t.ink2,fontSize:12,fontWeight:"700",paddingHorizontal:16,paddingBottom:8}}>Tu publicación reciente</Text>}
     <HomePostCard post={post} viewer={scope.owner} originScope={scope} deferWebPhotos loadThumbnails={loadThumbnails} feedWidth={feedWidth}
@@ -328,5 +349,5 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
     <AndroidPublicPhotoRow key={post.id} window={androidPhotos}>{content}</AndroidPublicPhotoRow>:
     <View key={post.id}>{content(true)}</View>;
   })}
- </View>;
+ </View>{(!feedWindow||!loading&&!waitingAudience&&!more)&&children}</>;
 }
