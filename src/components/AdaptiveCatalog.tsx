@@ -1,4 +1,4 @@
-import {useMemo,useRef,useState} from "react";
+import {useMemo,useRef,useState,type SetStateAction} from "react";
 import {Pressable,Text,TextInput,View,Switch} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {useIsFocused} from "@react-navigation/native";
@@ -15,6 +15,7 @@ import type {MessageScope} from "../lib/message-session";
 import type {ProfessionalCatalog} from "../lib/professional-types";
 import {QUOTE_CURRENCIES,quotePrice} from "../lib/manual-quote";
 import {CATALOG_FIELDS,BASIC_FIELDS,PRICE_MODES,PRICE_LABELS,VISIBILITIES,VISIBILITY_LABELS,MAX_MODULES,MAX_ENTRIES,catalogName,knownCategory,suggestedTemplates,canDeleteModule,reorderModules,publishedPreview,type CatalogModule,type CatalogEntry,type CatalogField,type PriceMode,type CatalogVisibility} from "../lib/adaptive-catalog";
+import {createPrivateCatalog,setPrivateCatalogEnabled,savePrivateCatalogModule,savePrivateCatalogEntry,nextCatalogId} from "../lib/quote-library";
 type Tab="catalog"|"rules"|"published";
 const tabs:readonly {id:Tab;label:string}[]=[{id:"catalog",label:"Catálogo"},{id:"rules",label:"Reglas"},{id:"published",label:"Publicados"}];
 const emptyEntry=(id:number):CatalogEntry=>({id,name:"",values:{},mode:"custom",currency:"USD",visibility:"private",humanReview:true,showQuotePrice:false,showPublicPrice:false});
@@ -71,11 +72,16 @@ function CatalogLoader({scope,professionCodes,initialTab}:{scope:MessageScope;pr
 type Sheet={kind:"module"|"fields";module:CatalogModule}|{kind:"entry";module:CatalogModule;entry:CatalogEntry}|{kind:"suggestions"}|{kind:"rename"|"order"|"delete";module:CatalogModule};
 function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:ProfessionalCatalog;professionCodes:readonly string[];initialTab:Tab}){
  const {s,colors}=useUi();const [tab,setTab]=useState<Tab>(initialTab);
- const [enabled,setEnabled]=useState(false),[modules,setModules]=useState<CatalogModule[]>([]),[expanded,setExpanded]=useState<number|null>(null);
+ const [privateCatalog,setPrivateCatalog]=useState(createPrivateCatalog);
+ const {enabled,modules,rules}=privateCatalog;
+ const setEnabled=(value:boolean)=>setPrivateCatalog(old=>setPrivateCatalogEnabled(old,value));
+ const setModules=(value:SetStateAction<CatalogModule[]>)=>setPrivateCatalog(old=>({...old,modules:typeof value==="function"?value(old.modules):value}));
+ const setRules=(value:string)=>setPrivateCatalog(old=>({...old,rules:value}));
+ const [expanded,setExpanded]=useState<number|null>(null);
  const [search,setSearch]=useState(""),[archived,setArchived]=useState(false),[menu,setMenu]=useState<number|null>(null),[sheet,setSheet]=useState<Sheet|null>(null);
  const [selected,setSelected]=useState<string[]>(()=>[...new Set(catalog.professions.filter(p=>professionCodes.includes(p.code)&&knownCategory(p.category)).map(p=>p.category))]);
- const [categoryQuery,setCategoryQuery]=useState(""),[rules,setRules]=useState("");
- const next=useRef(1),id=()=>next.current++;
+ const [categoryQuery,setCategoryQuery]=useState("");
+ const next=useRef(nextCatalogId(modules)),id=()=>next.current++;
  const suggestions=useMemo(()=>suggestedTemplates(selected),[selected]);
  const available=suggestions.filter(t=>!modules.some(m=>m.templateKey===t.key));
  const active=modules.filter(m=>m.archived===archived);
@@ -83,11 +89,11 @@ function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:Profession
  const shown=active.filter(m=>!query||m.name.toLocaleLowerCase().includes(query)||m.entries.some(e=>e.name.toLocaleLowerCase().includes(query)));
  const target=modules.find(m=>m.id===menu);
  function replace(module:CatalogModule){setModules(old=>old.map(m=>m.id===module.id?module:m));}
- function saveModule(module:CatalogModule){setModules(old=>old.some(m=>m.id===module.id)?old.map(m=>m.id===module.id?module:m):old.length<MAX_MODULES?[...old,module]:old);setSheet(null);}
+ function saveModule(module:CatalogModule){setPrivateCatalog(old=>savePrivateCatalogModule(old,module));setSheet(null);}
  function openSheet(value:Sheet){setMenu(null);setSheet(value);}
  function toggleArchive(module:CatalogModule){replace({...module,archived:!module.archived});setExpanded(null);setMenu(null);}
  function addSuggestions(){const additions=available.slice(0,Math.max(0,MAX_MODULES-modules.length)).map(t=>({id:id(),name:t.name,fields:t.fields,archived:false,templateKey:t.key,entries:[]}));setModules(old=>[...old,...additions]);setArchived(false);setSheet(null);}
- function saveEntry(module:CatalogModule,entry:CatalogEntry){setModules(old=>old.map(m=>m.id!==module.id?m:{...m,entries:m.entries.some(e=>e.id===entry.id)?m.entries.map(e=>e.id===entry.id?entry:e):m.entries.length<MAX_ENTRIES?[...m.entries,entry]:m.entries}));setSheet(null);}
+ function saveEntry(module:CatalogModule,entry:CatalogEntry){setPrivateCatalog(old=>savePrivateCatalogEntry(old,module.id,entry));setSheet(null);}
  const actions:JobeenMenuAction[]=target?[
   {label:"Renombrar",icon:"pencil-outline",onPress:()=>openSheet({kind:"rename",module:target})},
   {label:"Campos",icon:"options-outline",onPress:()=>openSheet({kind:"fields",module:target})},
@@ -122,7 +128,7 @@ function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:Profession
    <Text style={s.h3}>Vista previa pública</Text><Text style={s.muted}>No hay publicaciones reales. Solo elementos marcados como públicos en esta sesión.</Text>
    {modules.flatMap(m=>publishedPreview(m).map(e=><View key={m.id+":"+e.id} style={{gap:4}}><Text style={s.text}>{e.name}</Text>{!!e.description&&<Text style={s.muted}>{e.description}</Text>}<Text style={s.muted}>{e.price}</Text></View>))}
   </View>}
-  <Button title="Desactivar" variant="tertiary" onPress={()=>{setEnabled(false);setModules([]);setRules("");setExpanded(null);setMenu(null);setSheet(null);setSearch("");setArchived(false);}}/>
+  <Button title="Desactivar" variant="tertiary" onPress={()=>{setEnabled(false);setExpanded(null);setMenu(null);setSheet(null);setSearch("");setArchived(false);}}/>
   {!!target&&<JobeenActionDialog visible title={target.name} actions={actions} onClose={()=>setMenu(null)}/>}
   {sheet?.kind==="suggestions"&&<BottomSheet visible title="Sugerencias" onClose={()=>setSheet(null)}><View style={{gap:10}}>
    <Text style={s.muted}>Elige categorías. Las sugerencias no sustituyen tus módulos.</Text><TextInput accessibilityLabel="Buscar categoría" placeholder="Buscar categoría" placeholderTextColor={colors.muted} value={categoryQuery} onChangeText={setCategoryQuery} maxLength={80} style={s.formInput}/>

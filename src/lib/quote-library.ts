@@ -80,3 +80,60 @@ export function prepareCatalogQuoteLine(catalog:PrivateCatalog,moduleId:number,e
  const price=module.fields.includes("price")&&entry.mode==="fixed"&&entry.currency===currency&&!entry.humanReview&&quotePrice(candidate)!==null?candidate:"";
  return {id:lineId,description:entry.name,quantity:"",unit,price,showPrice:price!==""&&entry.showQuotePrice===true};
 }
+
+/** In-memory catalog state shared with the future persistence boundary. */
+export function createPrivateCatalog():PrivateCatalog{
+ return {enabled:false,modules:[],rules:""};
+}
+export function setPrivateCatalogEnabled(catalog:PrivateCatalog,enabled:boolean):PrivateCatalog{
+ return catalog.enabled===enabled?catalog:{...catalog,enabled};
+}
+export function nextCatalogId(modules:readonly CatalogModule[]):number{
+ let max=0;
+ for(const module of modules){
+  max=Math.max(max,module.id);
+  for(const entry of module.entries)max=Math.max(max,entry.id);
+ }
+ return max+1;
+}
+/** Validate only the edited module; do not copy/parse the entire catalog on each edit. */
+export function savePrivateCatalogModule(catalog:PrivateCatalog,module:CatalogModule):PrivateCatalog{
+ if(!catalog.enabled)return catalog;
+ const current=catalog.modules.find(m=>m.id===module.id);
+ if(!current&&catalog.modules.length>=MAX_MODULES)return catalog;
+ // Module editing never replaces entries; always retain the current content.
+ const candidate={...module,entries:current?.entries??[]};
+ const parsed=parsePrivateCatalog({enabled:true,modules:[candidate],rules:""});
+ if(!parsed)return catalog;
+ const clean=parsed.modules[0];
+ const saved={...clean,entries:current?.entries??[]};
+ return {...catalog,modules:current?catalog.modules.map(m=>m.id===saved.id?saved:m):[...catalog.modules,saved]};
+}
+export function savePrivateCatalogEntry(catalog:PrivateCatalog,moduleId:number,entry:CatalogEntry):PrivateCatalog{
+ if(!catalog.enabled)return catalog;
+ const module=catalog.modules.find(m=>m.id===moduleId);
+ if(!module||module.archived)return catalog;
+ const existing=module.entries.some(e=>e.id===entry.id);
+ if(!existing&&module.entries.length>=MAX_ENTRIES)return catalog;
+ if(module.fields.includes("price")&&!["free","custom","commission"].includes(entry.mode)&&quotePrice(entry.values.price??"")===null)return catalog;
+ const parsed=parsePrivateCatalog({enabled:true,modules:[{...module,entries:[entry]}],rules:""});
+ if(!parsed)return catalog;
+ const clean=parsed.modules[0].entries[0];
+ return {...catalog,modules:catalog.modules.map(m=>m.id===moduleId?{...m,entries:existing?m.entries.map(e=>e.id===clean.id?clean:e):[...m.entries,clean]}:m)};
+}
+
+/** Transport contract only. Server derives owner from verified credentials.
+ * A page contains metadata, never other modules' entries, private rules or costs.
+ * Each write must compare revision and be atomic, scoped and idempotent.
+ * No repository is instantiated until the storage/API is authorized.
+ */
+export type CatalogModuleSummary=Omit<CatalogModule,"entries">&{entryCount:number;revision:number};
+export type LibraryPage<T>={items:T[];nextCursor:string|null};
+export type VersionedLibraryItem<T>={revision:number;value:T};
+export interface PrivateQuoteLibraryRepository{
+ readSettings():Promise<VersionedLibraryItem<Pick<PrivateCatalog,"enabled"|"rules">>>;
+ listModules(cursor:string|null,limit:number):Promise<LibraryPage<CatalogModuleSummary>>;
+ readModule(id:number):Promise<VersionedLibraryItem<CatalogModule>|null>;
+ listTemplates(cursor:string|null,limit:number):Promise<LibraryPage<Pick<QuoteTemplate,"id"|"name">>>;
+ readTemplate(id:string):Promise<VersionedLibraryItem<QuoteTemplate>|null>;
+}
