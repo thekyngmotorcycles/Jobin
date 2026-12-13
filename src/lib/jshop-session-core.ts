@@ -8,3 +8,8 @@ export function jshopCatalogueRows<T>(items:readonly T[],grid:boolean):T[][]{
  for(let i=0;i<items.length;i+=columns)rows.push(items.slice(i,i+columns));
  return rows;
 }
+
+/** Seller searches need hydrated labels; scroll restores need the complete catalogue. */
+export function jshopMayShowCatalogPreview(query:string,restoreOffset:number|null){
+ return !query.trim()&&!(restoreOffset!==null&&restoreOffset>0);
+}
