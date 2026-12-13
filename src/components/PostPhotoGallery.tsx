@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Image,Modal,Pressable,Text,View,useWindowDimensions} from "react-native";
+import {Image,Modal,Platform,Pressable,Text,View,useWindowDimensions} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Gesture,GestureDetector,GestureHandlerRootView} from "react-native-gesture-handler";
@@ -9,7 +9,7 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/m
 import {watchAttachmentScope} from "../lib/private-attachment-android";
 import {useUi} from "./ui";
 
-type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean};
+type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean};
 
 function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction:number)=>void}){
  const {colors}=useUi();
@@ -34,7 +34,7 @@ function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction
   </GestureDetector>
  </View>;
 }
-export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true}:Props){
+export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false}:Props){
  const {colors}=useUi();const {width}=useWindowDimensions();const safe=useSafeAreaInsets();
  const [galleryWidth,setGalleryWidth]=useState(0);
  const [selected,setSelected]=useState<number|null>(null);
@@ -65,7 +65,12 @@ export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,a
     return <Pressable key={tile.index} disabled={!allowOpen||!active||!photos[tile.index]} accessibilityRole="button"
      accessibilityLabel={label(tile.index)+(extra?", "+extra+" fotografías adicionales":"")} onPress={()=>void open(tile.index)}
      style={{position:"absolute",left:tile.x,top:tile.y,width:tile.width,height:tile.height,overflow:"hidden",borderRadius:8,backgroundColor:colors.accent}}>
-     {photos[tile.index]?<Image source={{uri:photos[tile.index]}} resizeMode="cover" resizeMethod="resize" style={{width:"100%",height:"100%"}} accessibilityIgnoresInvertColors/>:<View style={{flex:1,justifyContent:"center",alignItems:"center"}}><Ionicons name="image-outline" size={28} color={colors.muted}/></View>}
+     {photos[tile.index]?(Platform.OS==="web"&&deferWebPhotos?
+      // The surrounding button provides the accessible photo label. The
+      // browser defers only faraway thumbnails, preserving the reserved tile.
+      <img src={photos[tile.index]} loading="lazy" decoding="async" alt="" draggable={false}
+       style={{display:"block",width:"100%",height:"100%",objectFit:"cover"}}/>:
+      <Image source={{uri:photos[tile.index]}} resizeMode="cover" resizeMethod="resize" style={{width:"100%",height:"100%"}} accessibilityIgnoresInvertColors/>):<View style={{flex:1,justifyContent:"center",alignItems:"center"}}><Ionicons name="image-outline" size={28} color={colors.muted}/></View>}
      {extra>0&&<View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:colors.mediaSoftSurface,justifyContent:"center",alignItems:"center"}}><Text style={{color:colors.mediaText,fontSize:28,fontWeight:"700"}}>+{extra}</Text></View>}
     </Pressable>;
    })}
