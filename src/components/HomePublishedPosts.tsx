@@ -2,7 +2,7 @@ import {JobinLoadingIndicator} from "./JobinLoadingGears";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import * as Linking from "expo-linking";
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from "react";
 import {ActivityIndicator,AppState,Pressable,Text,TextInput,View} from "react-native";
 import {BottomSheet} from "./social-ui";
 import {PhotoCarousel,PostEngagementRow} from "./PostCard";
@@ -14,6 +14,7 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/m
 import {getHiddenPostIds,getSavedPostIds,setSavedPost} from "../lib/feed-preferences";
 import {requireSupabase} from "../lib/supabase";
 import type {HomeFeedFilter} from "./HomeFeedFilters";
+import type {HomePhotoWindow} from "../lib/home-photo-window";
 import {FeedPostOptions} from "./FeedPostOptions";
 import {JobeenShareSheet} from "./JCardShareSheet";
 import {formatCount} from "../lib/feed";
@@ -23,7 +24,7 @@ import {warmOwnBusinessCard} from "../lib/business-card-cache";
 import {warmWallet} from "../lib/saved-jcards";
 import {WALLET_PRELOAD_DELAY_MS} from "../lib/wallet-warm-policy";
 
-export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,deferWebPhotos}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope;deferWebPhotos?:boolean}){
+export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,deferWebPhotos,loadThumbnails=true}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope;deferWebPhotos?:boolean;loadThumbnails?:boolean}){
  const {theme}=useTheme();const t=jobeenTokens(theme);const {s,colors}=useUi();
  const [liked,setLiked]=useState(post.likedByViewer);
  const [likes,setLikes]=useState(post.likes);
@@ -117,7 +118,7 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,defer
  return <View style={{gap:10}}>
   {authorRow}
   <PostCaption text={post.body} mentions={post.mentions}/>
-  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}} deferWebPhotos={deferWebPhotos&&post.publicPhotoBucket}/>}
+  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}} deferWebPhotos={deferWebPhotos&&post.publicPhotoBucket} loadThumbnails={loadThumbnails}/>}
   {(post.kind==="video"||post.kind==="live")&&<Pressable accessibilityRole="button" accessibilityLabel="Ver contenido profesional"
    onPress={()=>post.mediaId&&router.push({pathname:"/work-media/[id]",params:{id:post.mediaId}})}
    style={{minHeight:210,backgroundColor:colors.accent,alignItems:"center",justifyContent:"center",gap:10}}>
@@ -159,7 +160,29 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,defer
  </View>;
 }
 
-export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:HomeFeedFilter;featuredPostId?:string}){
+function AndroidPublicPhotoRow({window,children}:{window:HomePhotoWindow;children:(loadThumbnails:boolean)=>ReactNode}){
+ const row=useRef<{live:boolean;started:boolean;layout:{y:number;height:number}|null}>({live:false,started:false,layout:null});
+ const [load,setLoad]=useState(false);
+ const register=useCallback(()=>{
+  const current=row.current;
+  if(!current.live||current.started||!current.layout)return;
+  window.measure(current,current.layout.y,current.layout.height,()=>{
+   if(!current.live||current.started)return;
+   current.started=true;setLoad(true);
+  });
+ },[window]);
+ useLayoutEffect(()=>{
+  const current=row.current;
+  current.live=true;register();
+  return()=>{current.live=false;window.forget(current);};
+ },[window,register]);
+ return <View collapsable={false} onLayout={load?undefined:e=>{
+  const {y,height}=e.nativeEvent.layout;
+  row.current.layout={y,height};register();
+ }}>{children(load)}</View>;
+}
+
+export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos}:{filter?:HomeFeedFilter;featuredPostId?:string;androidPhotos?:HomePhotoWindow}){
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const [posts,setPosts]=useState<FeedPost[]>([]);
  const [scope,setScope]=useState<MessageScope|null>(null);
@@ -276,7 +299,7 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
  const visible=scope?posts.filter(post=>filter==="all"||authors.has(post.authorId))
   .sort((a,b)=>a.id===featuredPostId?-1:b.id===featuredPostId?1:0):[];
  if(!posts.length&&!loading&&!error&&filter==="all")return null;
- return <View style={{gap:14}}>
+ return <View style={{gap:14}} collapsable={androidPhotos?false:undefined} onLayout={androidPhotos?e=>androidPhotos.setSectionTop(e.nativeEvent.layout.y):undefined}>
   <View style={{paddingHorizontal:16,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
    <Text style={{color:t.ink,fontSize:18,fontWeight:"800"}}>{filter==="following"?"De las cuentas que sigues":filter==="companies"?"Publicaciones de empresas":"Publicaciones recientes"}</Text>
    <Pressable accessibilityRole="button" accessibilityLabel="Actualizar publicaciones" onPress={()=>setRequest(++refreshRevision.current)} style={{padding:8}}>
@@ -288,9 +311,15 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
   {!loading&&!waitingAudience&&!error&&!filterError&&filter!=="all"&&!visible.length&&<Text style={{color:t.ink2,fontSize:13,paddingHorizontal:16}}>
    {filter==="following"?"Aún no hay publicaciones recientes de las cuentas que sigues.":"Aún no hay publicaciones recientes de empresas."}
   </Text>}
-  {scope&&visible.map(post=><View key={post.id}>
-   {post.id===featuredPostId&&<Text style={{color:t.ink2,fontSize:12,fontWeight:"700",paddingHorizontal:16,paddingBottom:8}}>Tu publicación reciente</Text>}
-   <HomePostCard post={post} viewer={scope.owner} originScope={scope} deferWebPhotos savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
-  </View>)}
+  {scope&&visible.map(post=>{
+   const content=(loadThumbnails:boolean)=><>
+    {post.id===featuredPostId&&<Text style={{color:t.ink2,fontSize:12,fontWeight:"700",paddingHorizontal:16,paddingBottom:8}}>Tu publicación reciente</Text>}
+    <HomePostCard post={post} viewer={scope.owner} originScope={scope} deferWebPhotos loadThumbnails={loadThumbnails}
+     savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
+   </>;
+   return androidPhotos&&post.kind==="photos"&&post.publicPhotoBucket&&post.photoUrls.length?
+    <AndroidPublicPhotoRow key={post.id} window={androidPhotos}>{content}</AndroidPublicPhotoRow>:
+    <View key={post.id}>{content(true)}</View>;
+  })}
  </View>;
 }

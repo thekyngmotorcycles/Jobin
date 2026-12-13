@@ -9,7 +9,7 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/m
 import {watchAttachmentScope} from "../lib/private-attachment-android";
 import {useUi} from "./ui";
 
-type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean};
+type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean;loadThumbnails?:boolean};
 
 function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction:number)=>void}){
  const {colors}=useUi();
@@ -34,7 +34,7 @@ function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction
   </GestureDetector>
  </View>;
 }
-export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false}:Props){
+export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false,loadThumbnails=true}:Props){
  const {colors}=useUi();const {width}=useWindowDimensions();const safe=useSafeAreaInsets();
  const [galleryWidth,setGalleryWidth]=useState(0);
  const [selected,setSelected]=useState<number|null>(null);
@@ -65,7 +65,7 @@ export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,a
     return <Pressable key={tile.index} disabled={!allowOpen||!active||!photos[tile.index]} accessibilityRole="button"
      accessibilityLabel={label(tile.index)+(extra?", "+extra+" fotografías adicionales":"")} onPress={()=>void open(tile.index)}
      style={{position:"absolute",left:tile.x,top:tile.y,width:tile.width,height:tile.height,overflow:"hidden",borderRadius:8,backgroundColor:colors.accent}}>
-     {photos[tile.index]?(Platform.OS==="web"&&deferWebPhotos?
+     {photos[tile.index]?(!loadThumbnails?null:Platform.OS==="web"&&deferWebPhotos?
       // The surrounding button provides the accessible photo label. The
       // browser defers only faraway thumbnails, preserving the reserved tile.
       <img src={photos[tile.index]} loading="lazy" decoding="async" alt="" draggable={false}

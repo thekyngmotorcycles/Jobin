@@ -39,8 +39,8 @@ export function PostEngagementRow({likes,comments,shares,liked,onLike,onComments
  </View>;
 }
 
-export function PhotoCarousel({post,active=true,viewer,deferWebPhotos}:{post:Pick<PhotoPost,"photos"|"author">&{altTexts?:string[]};active?:boolean;viewer?:string;deferWebPhotos?:boolean}){
- return <PostPhotoGallery photos={post.photos} altTexts={post.altTexts} author={post.author} active={active} viewer={viewer} deferWebPhotos={deferWebPhotos}/>;
+export function PhotoCarousel({post,active=true,viewer,deferWebPhotos,loadThumbnails}:{post:Pick<PhotoPost,"photos"|"author">&{altTexts?:string[]};active?:boolean;viewer?:string;deferWebPhotos?:boolean;loadThumbnails?:boolean}){
+ return <PostPhotoGallery photos={post.photos} altTexts={post.altTexts} author={post.author} active={active} viewer={viewer} deferWebPhotos={deferWebPhotos} loadThumbnails={loadThumbnails}/>;
 }
 
 export function VideoCard({ id, poster, author, handle, avatar, caption, likes, comments, shares = 0, onOpen }: {
