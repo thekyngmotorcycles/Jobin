@@ -1,4 +1,4 @@
-import {useMemo,useState,type ReactNode} from "react";
+import {useMemo,useState,type ReactNode,type SetStateAction} from "react";
 import {Text,TextInput,View} from "react-native";
 import {QuotePriceEye} from "./QuotePriceEye";
 import {useDesktopMode} from "./DesktopShell";
@@ -9,6 +9,7 @@ import {SettingsMenuRow} from "./SettingsMenuRow";
 import {Button,Chips,PageState,useUi} from "./ui";
 import {QuoteTemplatePicker,useTemplateLibrary,type TemplateLibrary} from "./QuoteTemplatePicker";
 import {templateSeed,type TemplateSeed} from "../lib/quote-templates";
+import {createQuoteEditorDraft,applyQuoteEditorSeed,nextQuoteLineId,type QuoteDraft} from "../lib/quote-draft";
 import {QUOTE_CURRENCIES,QUOTE_UNITS,QUOTE_MAX_LINES,toggleAllQuotePrices,linePriceVisible,quoteCustomerPreview,quoteLineAmount,quoteTotals,formatQuoteMoney,type QuoteCurrency,type QuoteLine,type QuoteUnit} from "../lib/manual-quote";
 
 const emptyLine=(id:number):QuoteLine=>({id,description:"",quantity:"1",unit:"unidad",price:"",showPrice:false});
@@ -56,20 +57,26 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
  const [recipient,setRecipient]=useState(initialRecipient);
  const localLibrary=useTemplateLibrary(),library=sharedLibrary??localLibrary;
  const [picker,setPicker]=useState(false),[newConfirm,setNewConfirm]=useState(false);
- const [warrantyPending,setWarrantyPending]=useState(initialSeed?.warrantyPending??false),[conditionsPending,setConditionsPending]=useState(initialSeed?.conditionsPending??false);
- const [currency,setCurrency]=useState<QuoteCurrency>("USD");
- const [lines,setLines]=useState<QuoteLine[]>(()=>initialSeed?.lines.map(line=>({...line}))??[]);
- const [nextId,setNextId]=useState((initialSeed?.lines.length??0)+1);
+ const [draft,setDraft]=useState(()=>createQuoteEditorDraft(initialSeed));
+ const {warrantyPending,conditionsPending,currency,lines,warranty,conditions,validity,discount,tax}=draft;
+ function field<K extends keyof QuoteDraft>(key:K,value:QuoteDraft[K]){
+  setDraft(old=>({...old,[key]:value}));
+ }
+ const setWarrantyPending=(value:boolean)=>field("warrantyPending",value);
+ const setConditionsPending=(value:boolean)=>field("conditionsPending",value);
+ const setCurrency=(value:QuoteCurrency)=>field("currency",value);
+ const setLines=(value:SetStateAction<QuoteLine[]>)=>setDraft(old=>({...old,lines:typeof value==="function"?value(old.lines):value}));
+ const setWarranty=(value:string)=>field("warranty",value);
+ const setConditions=(value:string)=>field("conditions",value);
+ const setValidity=(value:string)=>field("validity",value);
+ const setDiscount=(value:string)=>field("discount",value);
+ const setTax=(value:string)=>field("tax",value);
+ const [nextId,setNextId]=useState(()=>nextQuoteLineId(draft.lines));
  const [editing,setEditing]=useState<QuoteLine|null>(null);
  const [recipientOpen,setRecipientOpen]=useState(false);
  const [conditionsOpen,setConditionsOpen]=useState(!!initialSeed?.warrantyPending||!!initialSeed?.conditionsPending);
  const [adjustmentsOpen,setAdjustmentsOpen]=useState(false);
  const [catalogOpen,setCatalogOpen]=useState(false);
- const [warranty,setWarranty]=useState("");
- const [conditions,setConditions]=useState("");
- const [validity,setValidity]=useState("");
- const [discount,setDiscount]=useState("0");
- const [tax,setTax]=useState("0");
  const [review,setReview]=useState(false);
  const mode=useDesktopMode(),[contentWidth,setContentWidth]=useState(0);
  const split=desktopSplit(mode,contentWidth);
@@ -81,7 +88,7 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
  const lineMoney=(line:QuoteLine)=>{const amount=quoteLineAmount(line);return amount===null?"Pendiente":money(amount);};
  function resetDraft(){
   if(onNew){onNew();return;}
-  setRecipient("");setCurrency("USD");setLines([]);setNextId(1);setEditing(null);setRecipientOpen(false);setConditionsOpen(false);setAdjustmentsOpen(false);setCatalogOpen(false);setWarranty("");setConditions("");setValidity("");setDiscount("0");setTax("0");setReview(false);setPicker(false);setNewConfirm(false);setWarrantyPending(false);setConditionsPending(false);
+  setRecipient("");setDraft(createQuoteEditorDraft());setNextId(1);setEditing(null);setRecipientOpen(false);setConditionsOpen(false);setAdjustmentsOpen(false);setCatalogOpen(false);setReview(false);setPicker(false);setNewConfirm(false);
  }
  function apply(line:QuoteLine){
   if(quoteLineAmount(line)===null)return;
@@ -151,7 +158,7 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,onNew
   {!ready&&<Text style={s.muted}>Completa destinatario, partidas, precios y condiciones pendientes.</Text>}
   <Button title="Nuevo" secondary onPress={()=>setNewConfirm(true)}/>
   {newConfirm&&<BottomSheet visible title="Nuevo" onClose={()=>setNewConfirm(false)}><View style={{gap:12}}><Text style={s.text}>Descartar este presupuesto de ejemplo. Las plantillas de la sesión se conservan.</Text><Button title="Continuar" onPress={resetDraft}/><Button title="Cancelar" secondary onPress={()=>setNewConfirm(false)}/></View></BottomSheet>}
-  {picker&&<QuoteTemplatePicker library={library} onClose={()=>setPicker(false)} onUse={t=>{const seed=templateSeed(t);if(seed&&lines.length===0){setLines(seed.lines);setNextId(seed.lines.length+1);setWarrantyPending(seed.warrantyPending);setConditionsPending(seed.conditionsPending);setConditionsOpen(seed.warrantyPending||seed.conditionsPending);setPicker(false);}}}/>}
+  {picker&&<QuoteTemplatePicker library={library} onClose={()=>setPicker(false)} onUse={t=>{const seed=templateSeed(t);if(seed&&lines.length===0){setDraft(old=>applyQuoteEditorSeed(old,seed));setNextId(nextQuoteLineId(seed.lines));setConditionsOpen(seed.warrantyPending||seed.conditionsPending);setPicker(false);}}}/>}
   {!!editing&&<LineEditor key={editing.id} line={editing} currency={currency} onSave={apply} onClose={()=>setEditing(null)} onRemove={existing?()=>{setLines(old=>old.filter(line=>line.id!==editing.id));setEditing(null);}:undefined}/>}
   {recipientOpen&&<BottomSheet visible title="Destinatario de ejemplo" onClose={()=>setRecipientOpen(false)}><View style={{gap:12}}>
    <Text style={s.muted}>No se consultan clientes reales. Introduce un nombre ficticio.</Text>

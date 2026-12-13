@@ -76,3 +76,19 @@ export function parseSaveQuoteDraft(value:unknown):SaveQuoteDraft|null{
   return {kind:"update",operationId,id:value.id.toLowerCase(),expectedRevision:value.expectedRevision,draft};
  return null;
 }
+
+/** The same draft model backs the manual and template-assisted editor.
+ * Display-only recipient names are not IDs and never become private references.
+ * No persistence or network operation takes place here.
+ */
+type EditorSeed=Pick<QuoteDraft,"lines"|"warrantyPending"|"conditionsPending">;
+export function createQuoteEditorDraft(seed?:EditorSeed):QuoteDraft{
+ return {recipientId:null,caseId:null,currency:"USD",lines:seed?.lines.map(line=>({...line}))??[],discount:"0",tax:"0",warranty:"",conditions:"",validity:"",warrantyPending:seed?.warrantyPending??false,conditionsPending:seed?.conditionsPending??false};
+}
+export function applyQuoteEditorSeed(draft:QuoteDraft,seed:EditorSeed):QuoteDraft{
+ if(draft.lines.length>0)return draft;
+ return {...draft,lines:seed.lines.map(line=>({...line})),warrantyPending:seed.warrantyPending,conditionsPending:seed.conditionsPending};
+}
+export function nextQuoteLineId(lines:readonly QuoteLine[]):number{
+ return lines.reduce((max,line)=>Math.max(max,line.id),0)+1;
+}
