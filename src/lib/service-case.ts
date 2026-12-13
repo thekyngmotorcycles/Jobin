@@ -74,3 +74,13 @@ export interface ServiceCaseRepository{
  read(id:string):Promise<ServiceCase|null>;
  transition(command:RequestTransition):Promise<ServiceCase>;
 }
+
+/** Parse the minimal list projection independently of full private case details. */
+export function parseCaseSummary(v:unknown):CaseSummary|null{
+ if(!record(v)||!uuid(v.id)||!revision(v.revision)||!uuid(v.counterpartyId)
+ ||(v.role!=="requester"&&v.role!=="recipient")||!requestKind(v.kind)
+ ||typeof v.status!=="string"||!Object.prototype.hasOwnProperty.call(REQUEST_STATUS,v.status)
+ ||!time(v.createdAt)||!time(v.updatedAt)||Date.parse(v.updatedAt)<Date.parse(v.createdAt))return null;
+ return {id:v.id.toLowerCase(),revision:v.revision,status:v.status as ServiceRequestStatus,createdAt:v.createdAt,updatedAt:v.updatedAt,
+ kind:v.kind as RequestKind,role:v.role,counterpartyId:v.counterpartyId.toLowerCase()};
+}
