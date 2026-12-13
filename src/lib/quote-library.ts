@@ -137,3 +137,15 @@ export interface PrivateQuoteLibraryRepository{
  listTemplates(cursor:string|null,limit:number):Promise<LibraryPage<Pick<QuoteTemplate,"id"|"name">>>;
  readTemplate(id:string):Promise<VersionedLibraryItem<QuoteTemplate>|null>;
 }
+
+/** Stable item IDs + expected revision make retries safe without a growing payload log.
+ * expectedRevision 0 creates an item; updates require the last acknowledged revision.
+ * A superseded retry is a conflict, not an automatic overwrite.
+ */
+export type LibraryWrite=
+ |{kind:"settings";item:"settings";expectedRevision:number;operationId:string;value:Pick<PrivateCatalog,"enabled"|"rules">}
+ |{kind:"module";item:string;expectedRevision:number;operationId:string;value:CatalogModule}
+ |{kind:"template";item:string;expectedRevision:number;operationId:string;value:QuoteTemplate};
+export interface WritablePrivateQuoteLibraryRepository extends PrivateQuoteLibraryRepository{
+ save(command:LibraryWrite):Promise<VersionedLibraryItem<LibraryWrite["value"]>>;
+}
