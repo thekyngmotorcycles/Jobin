@@ -7,7 +7,8 @@ import { JobinWordmark } from "../components/JobinWordmark";
 import {StartupBoundary,useFinishStartup,useStartupVisible} from "../components/StartupBoundary";
 import { router,Stack,usePathname,useSegments } from "expo-router";
 import {useEffect,useRef} from "react";
-import {webBrowseEntry} from "../lib/web-browse-entry";
+import {androidSharedDetailEntry,webBrowseEntry} from "../lib/web-browse-entry";
+import {getLinkingURL} from "expo-linking";
 import {VideoSectionNavigationProvider} from "../state/VideoSectionNavigation";
 import {PersistentBottomTabs} from "../components/PersistentBottomTabs";
 import {DesktopShell} from "../components/DesktopShell";
@@ -132,7 +133,13 @@ function Navigation({initialBrowse}:{initialBrowse:ReturnType<typeof webBrowseEn
  return <><StatusBar style={theme==="dark"?"light":"dark"}/>{Platform.OS==="web"?<DesktopShell enabled={desktopNavigationEligible(phase,pathname,route)}>{content}</DesktopShell>:content}</>;
 }
 export default function RootLayout() {
- const [initialBrowse]=useState(()=>Platform.OS==="web"&&typeof window!=="undefined"
-  ?webBrowseEntry(window.location.pathname,window.location.search):null);
+ const [initialBrowse]=useState(()=>{
+  if(Platform.OS==="web"&&typeof window!=="undefined"){
+   return webBrowseEntry(window.location.pathname,window.location.search);
+  }
+  // Expo caches the Android launch intent before React starts. Snapshot it once;
+  // normal in-app URL events continue to be handled by Expo Router.
+  return Platform.OS==="android"?androidSharedDetailEntry(getLinkingURL()):null;
+ });
  return <GestureHandlerRootView style={{flex:1}}><SafeAreaProvider><ThemeProvider><StartupBoundary><IconFontGate><AuthGate><AppProvider><SocialProvider><NoticeProvider><SafetyAccountGate><ScrollNavigationProvider><VideoSectionNavigationProvider><Navigation initialBrowse={initialBrowse}/></VideoSectionNavigationProvider></ScrollNavigationProvider></SafetyAccountGate></NoticeProvider></SocialProvider></AppProvider></AuthGate></IconFontGate></StartupBoundary></ThemeProvider></SafeAreaProvider></GestureHandlerRootView>;
 }

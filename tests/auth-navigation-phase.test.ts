@@ -59,3 +59,19 @@ test("Cold web navigation restores only exact shared post and JShop detail IDs",
   assert.equal(webBrowseEntry(path,""),null,path);
  }
 });
+
+test("Android launch intent restores only canonical Jobin post and JShop detail routes",async()=>{
+ const {androidSharedDetailEntry}=await import("../src/lib/web-browse-entry.ts");
+ const id="fcaca606-a03d-45e2-a4d8-792145bb378e";
+ for(const prefix of ["jobin://","jobin:///"]){
+  assert.deepEqual(androidSharedDetailEntry(prefix+"post/"+id.toUpperCase()),{pathname:"/post/[id]",params:{id}});
+  assert.deepEqual(androidSharedDetailEntry(prefix+"jshop/item/"+id),{pathname:"/jshop/item/[id]",params:{id}});
+ }
+ for(const url of [null,"jobin://","jobin:///?code=fixture","jobin://post/create",
+  "jobin://jshop/map","jobin:///panel-module","https://example.test/post/"+id,
+  "jobin://evil.test/post/"+id,"jobin://post/"+id+"?id=other","jobin://post/"+id+"#fragment",
+  "jobin://post/"+id+"\n","jobin:////post/"+id,"jobin://post/"+id+"/",
+  "jobin://post/%2F"+id,"jobin://jshop/item/not-an-id"]){
+  assert.equal(androidSharedDetailEntry(url),null,String(url));
+ }
+});
