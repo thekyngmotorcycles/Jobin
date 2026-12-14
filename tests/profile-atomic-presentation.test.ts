@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=(p:string)=>readFileSync(p,"utf8");
-test("Owner cold presentation waits for actual cover, appearance, counts and history; warm refresh does not clear",()=>{
+test("Owner cold presentation waits for actual cover, appearance and counts; warm refresh does not clear",()=>{
  const hook=read("src/state/useOwnProfilePresentation.ts"),page=read("src/app/(tabs)/profile.tsx");
  assert.ok(hook.includes("if(appearance&&cover&&counts"));
  assert.ok(hook.includes("Promise.all([refreshOwnJCardAppearances"));
  assert.ok(hook.includes("if(live)setState({scope:verified,appearance:nextAppearance,cover:nextCover,counts:nextCounts})"));
  assert.ok(!hook.includes("setState(null)"));
- assert.ok(page.includes("heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory"));
+ assert.ok(page.includes("heroReady=!!workspace.data?.card&&!!presentation.current&&faceReady"));
  assert.ok(page.includes("workspace.data?.card&&heroReady&&presentation.current ?"));
  assert.ok(page.includes("retry={retryHero}"));
 });
@@ -35,5 +35,15 @@ test("Cold Profile starts the cosmetic reads in parallel, but does not render wi
  assert.match(hook,/await assertMessageScope\(verified\);\s*if\(live\)setState/);
  assert.match(page,/useOwnProfilePresentation\(readScope\?\?workspace.scope\)/);
  assert.match(page,/current&&current\.scope\.owner===ownerId&&current\.scope\.session===workspaceSession&&workspaceSession===authSession\?current:null/);
- assert.match(page,/heroReady=!!workspace.data\?\.card&&!!presentation.current&&!!ownHistory/);
+ assert.match(page,/heroReady=!!workspace.data\?\.card&&!!presentation.current&&faceReady/);
+});
+
+
+test("Slow or unavailable private history cannot block the own card or fabricate experience",()=>{
+ const page=read("src/app/(tabs)/profile.tsx");
+ assert.match(page,/const heroReady=!!workspace.data\?\.card&&!!presentation.current&&faceReady;/);
+ assert.match(page,/const heroError=presentation.error;/);
+ assert.match(page,/const primaryExperienceMonths=experienceKnown\?employmentMonths\(primaryEntries\):undefined;/);
+ assert.match(page,/historyError&&ownerId&&<PageState kind="error"[^\n]*onAction=\{retryHistory\}/);
+ assert.match(page,/workspaceSession===authSession\?current:null/);
 });
