@@ -1,6 +1,6 @@
-import {useCallback,useState} from "react";
+import {useCallback,useEffect,useState} from "react";
 import {useFocusEffect} from "expo-router";
-import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
+import {captureMessageScope,assertMessageScope,readMessageScope,type MessageScope} from "../lib/message-session";
 import {requireSupabase} from "../lib/supabase";
 import {contactCount} from "../lib/professional-contacts";
 import {readSharedCover,type SharedCover} from "../lib/jcard-shared-cover";
@@ -9,6 +9,19 @@ import {readOwnAppearanceMemory,readOwnCoverMemory,readOwnCountsMemory,rememberO
 
 type Presentation={scope:MessageScope;appearance:OwnAppearancePair;cover:SharedCover;counts:OwnCounts};
 const matches=(value:Presentation|null,scope?:MessageScope|null)=>!!value&&!!scope&&value.scope.owner===scope.owner&&value.scope.session===scope.session;
+/** An early scheduling hint, not permission to render a card. Each protected
+ * read still verifies the scope in the server and profile rendering checks the workspace. */
+export function useOwnProfileReadScope(authSession:string|null){
+ const [scope,setScope]=useState<MessageScope|null>(null);
+ useEffect(()=>{
+  let active=true;
+  if(authSession)void readMessageScope().then(candidate=>{
+   if(active&&candidate.session===authSession)setScope(candidate);
+  }).catch(()=>{if(active)setScope(null);});
+  return()=>{active=false;};
+ },[authSession]);
+ return authSession&&scope?.session===authSession?scope:null;
+}
 export async function loadOwnProfileCounts(scope:MessageScope):Promise<OwnCounts>{
  const [followers,contacts]=await Promise.all([
   requireSupabase().from("profile_follows" as never).select("*",{head:true,count:"exact"}).eq("followed_id",scope.owner),

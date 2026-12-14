@@ -15,7 +15,7 @@ test("Catalogue previews use current authorized published results, never persist
  assert.match(hydrate,/await assertMessageScope\(scope\);\s*if\(signal\?\.aborted\|\|!rows.length\)return \[\];[\s\S]*onPublished\?\.\(listings\);[\s\S]*profilesQuery/);
  assert.match(api,/filter\(row=>row.status==="published"\),scope,signal,onPublished\)/);
  const screen=readFileSync("src/app/jshop.tsx","utf8");
- assert.match(screen,/if\(valid\(\)&&scopeRef.current===scope\)setPreview\(items\)/);
+ assert.match(screen,/onPublished:items=>\{if\(current\(\)\)setPreview\(items\);\}/);
  assert.match(screen,/const verifiedScope=!!authSession&&scopeRef.current\?\.session===authSession/);
  assert.match(screen,/finally\{if\(valid\(\)\)\{setPreview\(\[\]\);setLoading\(false\);/);
  assert.doesNotMatch(screen,/(?:localStorage|AsyncStorage|SecureStore)/);
