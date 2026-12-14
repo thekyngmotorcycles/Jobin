@@ -83,4 +83,17 @@ select pg_temp.version_assert(private.jobin_quote_version_decide('11111111-1111-
 reset role;
 select pg_temp.version_assert((select count(*)=4 from private.jobin_quote_versions),'no duplicate versions');
 select pg_temp.version_assert((select count(*)=6 from private.jobin_service_case_history),'one history entry per real action');
+select pg_temp.version_assert(not has_function_privilege('authenticated','private.jobin_quote_version_list(uuid,bigint,integer)','EXECUTE'),'history remains disabled');
+grant execute on function private.jobin_quote_version_list(uuid,bigint,integer) to authenticated;
+set local role authenticated;
+select pg_temp.version_assert(private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',null,1)->0->>'version'='4','latest first');
+select pg_temp.version_assert(private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',4,2)->0->>'version'='3','history cursor');
+select pg_temp.version_assert(private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',4,2)->1->>'version'='2','history second row');
+select pg_temp.version_assert(not(private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',null,1)->0 ? 'customer'),'no snapshot on list');
+select pg_temp.version_assert(private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',1,20)='[]'::jsonb,'end cursor');
+select pg_temp.version_expect($q$select private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',null,51)$q$,'22023');
+select set_config('request.jwt.claim.sub','c3333333-3333-4333-8333-333333333333',true);
+select set_config('request.jwt.claims','{"session_id":"c3333333-cccc-4333-8333-333333333333"}',true);
+select pg_temp.version_assert(private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',null,20)='[]'::jsonb,'unrelated history denied');
+reset role;
 rollback;

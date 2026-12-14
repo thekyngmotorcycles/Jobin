@@ -198,3 +198,24 @@ begin
 end $fn$;
 revoke all on function private.jobin_service_case_list(text,uuid,integer) from public,anon,authenticated,service_role;
 
+
+-- Latest first, bounded metadata only. No snapshot or draft fields in the list.
+create function private.jobin_quote_version_list(target uuid,before_version bigint,page_size integer) returns jsonb
+language plpgsql security definer set search_path='' as $fn$
+declare actor uuid:=private.jobin_quote_draft_actor();
+begin
+ if target is null or page_size is null or page_size not between 1 and 50
+ or (before_version is not null and before_version not between 1 and 9007199254740991)
+ then raise exception 'Invalid version page' using errcode='22023';end if;
+ if not exists(select 1 from private.jobin_service_cases c where c.id=target
+ and actor in (c.requester_id,c.recipient_id) and private.jobin_service_case_pair_ok(c.requester_id,c.recipient_id))
+ then return '[]'::jsonb;end if;
+ return coalesce((select jsonb_agg(q.summary order by q.version desc) from
+ (select x.version,jsonb_build_object('id',x.id,'caseId',x.case_id,'version',x.version,'status',x.status,
+ 'sentAt',to_char(x.sent_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+ 'expiresAt',to_char(x.expires_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+ 'decidedAt',case when x.decided_at is null then null else to_char(x.decided_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') end) summary
+ from private.jobin_quote_versions x where x.case_id=target and (before_version is null or x.version<before_version)
+ order by x.version desc limit page_size) q),'[]'::jsonb);
+end $fn$;
+revoke all on function private.jobin_quote_version_list(uuid,bigint,integer) from public,anon,authenticated,service_role;
