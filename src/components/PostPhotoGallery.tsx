@@ -1,5 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Image,Modal,Platform,Pressable,Text,View,useWindowDimensions} from "react-native";
+import {Image as ExpoImage} from "expo-image";
+import {homePublicPhotoSource} from "../lib/home-public-photo-cache";
+import {backendConfig} from "../lib/backend-config";
 import {Ionicons} from "@expo/vector-icons";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Gesture,GestureDetector,GestureHandlerRootView} from "react-native-gesture-handler";
@@ -9,7 +12,7 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/m
 import {watchAttachmentScope} from "../lib/private-attachment-android";
 import {useUi} from "./ui";
 
-type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean;loadThumbnails?:boolean;feedWidth?:number};
+type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean;loadThumbnails?:boolean;feedWidth?:number;publicPhotoCache?:{author:string;viewer:string;session:string}};
 
 function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction:number)=>void}){
  const {colors}=useUi();
@@ -34,7 +37,7 @@ function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction
   </GestureDetector>
  </View>;
 }
-export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false,loadThumbnails=true,feedWidth}:Props){
+export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false,loadThumbnails=true,feedWidth,publicPhotoCache}:Props){
  const {colors}=useUi();const {width}=useWindowDimensions();const safe=useSafeAreaInsets();
  const [measuredWidth,setMeasuredWidth]=useState(0);
  const [selected,setSelected]=useState<number|null>(null);
@@ -64,10 +67,15 @@ export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,a
   <View onLayout={sharedWidth?undefined:e=>setMeasuredWidth(e.nativeEvent.layout.width)} style={{height:layout.height||undefined,aspectRatio:galleryWidth?undefined:4/3,borderRadius:16,overflow:"hidden",backgroundColor:colors.line}}>
    {layout.tiles.map(tile=>{
     const extra=tile.index===FEED_VISIBLE_PHOTOS-1?Math.max(0,photos.length-FEED_VISIBLE_PHOTOS):0;
+    const source=Platform.OS==="android"&&tile.index===0&&loadThumbnails&&publicPhotoCache&&photos[0]?
+     homePublicPhotoSource(photos[0],process.env.EXPO_PUBLIC_SUPABASE_URL||backendConfig.url,publicPhotoCache.author,publicPhotoCache.viewer,publicPhotoCache.session):null;
     return <Pressable key={tile.index} disabled={!allowOpen||!active||!photos[tile.index]} accessibilityRole="button"
      accessibilityLabel={label(tile.index)+(extra?", "+extra+" fotografías adicionales":"")} onPress={()=>void open(tile.index)}
      style={{position:"absolute",left:tile.x,top:tile.y,width:tile.width,height:tile.height,overflow:"hidden",borderRadius:8,backgroundColor:colors.accent}}>
-     {photos[tile.index]?(!loadThumbnails?null:Platform.OS==="web"&&deferWebPhotos?
+     {photos[tile.index]?(!loadThumbnails?null:source?
+      <ExpoImage source={source} recyclingKey={source.cacheKey} cachePolicy="memory-disk" contentFit="cover" allowDownscaling
+       style={{width:"100%",height:"100%"}} accessible={false}/>:
+      Platform.OS==="web"&&deferWebPhotos?
       // The surrounding button provides the accessible photo label. The
       // browser defers only faraway thumbnails, preserving the reserved tile.
       <img src={photos[tile.index]} loading="lazy" decoding="async" alt="" draggable={false}

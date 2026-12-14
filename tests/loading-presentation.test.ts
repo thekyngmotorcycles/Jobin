@@ -22,7 +22,7 @@ test("JShop uses one shared responsive shimmer and never renders an empty catalo
 });
 test("Page-level gear indicators are limited to their waiting states and not repeated in photo rows",()=>{
  const feed=source("src/components/HomePublishedPosts.tsx"),messages=source("src/app/(tabs)/inbox.tsx"),search=source("src/app/search.tsx");
- assert.ok(feed.includes('(loading||waitingAudience)&&<JobinLoadingIndicator size={28}'));
+ assert.ok(feed.includes('((loading&&!posts.length)||waitingAudience)&&<JobinLoadingIndicator size={28}'));
  assert.ok(messages.includes('loading&&<JobinLoadingIndicator size={26}'));
  assert.ok(search.includes('loading&&<JobinLoadingIndicator size={24}'));
  assert.equal((feed.match(/<JobinLoadingIndicator/g)??[]).length,1);

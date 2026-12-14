@@ -4,7 +4,7 @@ import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect,useLocalSearchParams} from "expo-router";
 import * as Linking from "expo-linking";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Alert,Image,Pressable,Text,View} from "react-native";
+import {ActivityIndicator,Alert,AppState,Image,Pressable,Text,View} from "react-native";
 import {useAuthSessionKey} from "../../../components/AuthGate";
 import {JShopButton,JShopEmpty,JShopIconButton,JShopPage,JShopPhoto,JShopTitle} from "../../../components/JShopUI";
 import {PublicProfileAvatar} from "../../../components/PublicProfileAvatar";
@@ -36,16 +36,28 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
  const [error,setError]=useState("");
  const [shareOpen,setShareOpen]=useState(false);
  const [busy,setBusy]=useState(false);
+ const [resume,setResume]=useState(0);
+ const resumeRevision=useRef(0);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current,()=>{
   scopeRef.current=null;setItem(null);setViewer("");setShareOpen(false);
  }),[]);
  useFocusEffect(useCallback(()=>{
-  let live=true;const controller=new AbortController();
+  let live=AppState.currentState!=="background";const controller=new AbortController();
+  const current=()=>live&&resume===resumeRevision.current;
   scopeRef.current=null;setLoading(true);setError("");setBusy(false);setItem(null);setViewer("");setSaved(false);setFavoriteState("checking");setShareOpen(false);
-  void(async()=>{
+  let background=!live;
+  const app=AppState.addEventListener("change",state=>{
+   if(state==="background"){
+    background=true;live=false;controller.abort();scopeRef.current=null;
+    setItem(null);setViewer("");setShareOpen(false);setLoading(true);
+   }else if(state==="active"&&background){
+    background=false;setResume(++resumeRevision.current);
+   }
+  });
+  if(live)void(async()=>{
    try{
     const scope=await captureMessageScope();
-    if(!live||scope.session!==session)return;
+    if(!current()||scope.session!==session)return;
     scopeRef.current=scope;
     const user=scope.owner;
     const drafts=await readJShopDrafts(user,scope).catch(async()=>{
@@ -60,21 +72,21 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
      found={...found,photos};
     }else found=await loadJShopListing(id,scope);
     await assertMessageScope(scope);
-    if(!live||scopeRef.current!==scope)return;
+    if(!current()||scopeRef.current!==scope)return;
     setViewer(user);setItem(found);setSelectedPhoto(0);setLoading(false);
     // A favorite is not part of the authorization or the first paint.
     if(found&&!("ownerId" in found)&&found.sellerId!==user){
      void loadJShopFavoriteIds(user,scope,controller.signal).then(favorites=>{
-      if(live&&scopeRef.current===scope){setSaved(favorites.includes(id));setFavoriteState("ready");}
+      if(current()&&scopeRef.current===scope){setSaved(favorites.includes(id));setFavoriteState("ready");}
      }).catch(()=>{
-      if(live&&scopeRef.current===scope)setFavoriteState("error");
+      if(current()&&scopeRef.current===scope)setFavoriteState("error");
      });
     }
-   }catch(e){if(live){setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
-   finally{if(live)setLoading(false);}
+   }catch(e){if(current()){setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
+   finally{if(current())setLoading(false);}
   })();
-  return()=>{live=false;controller.abort();scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
- },[id,session]));
+  return()=>{app.remove();live=false;controller.abort();scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
+ },[id,session,resume]));
  const listing=item&&!('ownerId' in item)?item:null;
  const draft=item&&'ownerId' in item?item:null;
  const openedId=listing?.id;
@@ -137,7 +149,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
   <JShopPage>
    {loading?<ActivityIndicator color={t.yellow}/>:item?<>
     {draft&&<JShopTitle title="Vista previa" subtitle="Borrador privado, visible solo desde esta cuenta."/>}
-    <JShopPhoto uri={item.photos[selectedPhoto]} large/>
+    <JShopPhoto uri={item.photos[selectedPhoto]} large publicThumbnail={listing?.status==="published"&&selectedPhoto===0}/>
     {item.photos.length>1&&<View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
      {item.photos.map((photo,index)=><Pressable key={photo+"-"+index} accessibilityRole="button" accessibilityLabel={"Ver foto "+(index+1)} accessibilityState={{selected:selectedPhoto===index}}
       onPress={()=>setSelectedPhoto(index)} style={{width:65,height:65,borderWidth:selectedPhoto===index?2:1,borderColor:selectedPhoto===index?t.yellow:t.line,borderRadius:12,overflow:"hidden"}}>

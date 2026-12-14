@@ -54,7 +54,7 @@ export function JShopTitle({title,subtitle,right}:{
 export function JShopPhoto({uri,large=false,publicThumbnail=false}:{uri?:string|null;large?:boolean;publicThumbnail?:boolean}){
  const {theme}=useTheme();const t=jobeenTokens(theme);
  return <View style={{width:"100%",aspectRatio:large?1.17:1,backgroundColor:t.cream,alignItems:"center",justifyContent:"center",overflow:"hidden",borderRadius:large?20:15}}>
-  {uri&&publicThumbnail?<ExpoImage source={uri} contentFit="cover" cachePolicy="memory-disk" allowDownscaling style={{width:"100%",height:"100%"}}/>:uri?<Image source={{uri}} resizeMode="cover" style={{width:"100%",height:"100%"}}/>:<Ionicons name="bag-handle-outline" size={large?56:34} color={t.ink2}/>}
+  {uri&&publicThumbnail?<ExpoImage source={uri} recyclingKey={uri} contentFit="cover" cachePolicy="memory-disk" allowDownscaling style={{width:"100%",height:"100%"}}/>:uri?<Image source={{uri}} resizeMode="cover" style={{width:"100%",height:"100%"}}/>:<Ionicons name="bag-handle-outline" size={large?56:34} color={t.ink2}/>}
  </View>;
 }
 export const JShopItemCard=memo(function JShopItemCard({item,onOpen,onFavorite,saved=false,grid=false}:{

@@ -23,9 +23,10 @@ import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
 import {warmOwnBusinessCard} from "../lib/business-card-cache";
 import {warmWallet} from "../lib/saved-jcards";
+import {HOME_PUBLIC_CACHE_ROWS} from "../lib/home-public-photo-cache";
 import {WALLET_PRELOAD_DELAY_MS} from "../lib/wallet-warm-policy";
 
-export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,deferWebPhotos,loadThumbnails=true,feedWidth}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope;deferWebPhotos?:boolean;loadThumbnails?:boolean;feedWidth?:number}){
+export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,deferWebPhotos,loadThumbnails=true,feedWidth,reusePublicPhoto=false,engagementLoading=false}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope;deferWebPhotos?:boolean;loadThumbnails?:boolean;feedWidth?:number;reusePublicPhoto?:boolean;engagementLoading?:boolean}){
  const {theme}=useTheme();const t=jobeenTokens(theme);const {s,colors}=useUi();
  const [liked,setLiked]=useState(post.likedByViewer);
  const [likes,setLikes]=useState(post.likes);
@@ -111,7 +112,7 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,defer
    {!!post.authorHandle&&<Text numberOfLines={1} style={s.muted}>{"@"+post.authorHandle}</Text>}
   </Pressable>
   <Pressable accessibilityRole="button" accessibilityLabel="Opciones de publicación"
-   accessibilityState={{expanded:optionsOpen}} onPress={()=>{if(ready)setOptionsOpen(true);}}
+   accessibilityState={{expanded:optionsOpen}} onPress={()=>{if(ready&&!engagementLoading)setOptionsOpen(true);}}
    style={{width:44,height:44,alignItems:"center",justifyContent:"center"}}>
    <Ionicons name="ellipsis-horizontal" size={20} color={colors.ink}/>
   </Pressable>
@@ -119,14 +120,14 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,defer
  return <View style={{gap:10}}>
   {authorRow}
   <PostCaption text={post.body} mentions={post.mentions}/>
-  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}} deferWebPhotos={deferWebPhotos&&post.publicPhotoBucket} loadThumbnails={loadThumbnails} feedWidth={feedWidth}/>}
+  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}} deferWebPhotos={deferWebPhotos&&post.publicPhotoBucket} loadThumbnails={loadThumbnails} feedWidth={feedWidth} publicPhotoCache={reusePublicPhoto&&post.publicPhotoBucket&&originScope&&originScope.owner===viewer?{author:post.authorId,viewer,session:originScope.session}:undefined}/>}
   {(post.kind==="video"||post.kind==="live")&&<Pressable accessibilityRole="button" accessibilityLabel="Ver contenido profesional"
    onPress={()=>post.mediaId&&router.push({pathname:"/work-media/[id]",params:{id:post.mediaId}})}
    style={{minHeight:210,backgroundColor:colors.accent,alignItems:"center",justifyContent:"center",gap:10}}>
    <Ionicons name={post.kind==="live"?"radio-outline":"play-circle-outline"} size={52} color={colors.ink}/>
    <Text style={[s.text,{fontWeight:"700"}]}>{post.kind==="live"?"Ver grabación de Live":"Ver video aprobado"}</Text>
   </Pressable>}
-  <PostEngagementRow likes={likes} comments={commentsCount} shares={shares} liked={liked}
+  <PostEngagementRow likes={likes} comments={commentsCount} shares={shares} liked={liked} statsLoading={engagementLoading}
    likeDisabled={pending||!ready} onLike={()=>void toggleLike()} onComments={()=>void openComments()} onShare={()=>void share()}
    saved={saved} onSave={()=>void toggleSaved()} saveDisabled={saving||!ready}/>
   {!!error&&!commentsOpen&&<Text accessibilityLiveRegion="polite" style={{paddingHorizontal:16,color:t.ink2,fontSize:12}}>{error}</Text>}
@@ -195,6 +196,8 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
  const [request,setRequest]=useState(0);
  const revision=useRef(0);
  const refreshRevision=useRef(0);
+ const activeFilter=useRef(filter);
+ activeFilter.current=filter;
  // Layout only. Never retain a post, image URL, or authorization on blur.
  const [feedWidth,setFeedWidth]=useState(0);
  const [rendered,setRendered]=useState({session:"",filter:"",limit:HOME_FEED_INITIAL_ROWS});
@@ -211,7 +214,7 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
   setLoading(true);setError("");setPosts([]);setScope(null);setSavedIds([]);
   const timeout=setTimeout(()=>{
    if(!live())return;
-   active=false;setLoading(false);setError("No se pudieron cargar las publicaciones. Vuelve a intentarlo.");
+   active=false;setPosts([]);setScope(null);setLoading(false);setError("No se pudieron cargar las publicaciones. Vuelve a intentarlo.");
   },20_000);
   void(async()=>{
    try{
@@ -219,14 +222,24 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
     if(!live())return;
     // Fetch the current page on every focus. RLS may have revoked a previously
     // visible post or private image while the viewer was on another screen.
-    const [loaded,hidden,savedPosts]=await Promise.all([loadHomePosts(user,undefined,undefined,undefined,0,origin),getHiddenPostIds(user,origin),getSavedPostIds(user,origin)]);
+    const hiddenRequest=getHiddenPostIds(user,origin);
+    const visiblePosts=(rows:FeedPost[],hidden:string[])=>{
+     const ids=new Set(hidden);return rows.filter(post=>!ids.has(post.id));
+    };
+    const [loaded,hidden,savedPosts]=await Promise.all([loadHomePosts(user,undefined,undefined,undefined,0,origin,false,async preview=>{
+     const hidden=await hiddenRequest;
+     await assertMessageScope(origin);
+     if(live()&&activeFilter.current==="all"){
+      const visible=visiblePosts(preview,hidden);
+      if(visible.length){setPosts(visible);setScope(origin);}
+     }
+    }),hiddenRequest,getSavedPostIds(user,origin)]);
     await assertMessageScope(origin);
     if(live()){
-     const hiddenIds=new Set(hidden);
-     setPosts(loaded.filter(post=>!hiddenIds.has(post.id)));
+     setPosts(visiblePosts(loaded,hidden));
      setSavedIds(savedPosts);setScope(origin);
     }
-   }catch(e){if(live())setError(e instanceof Error?e.message:"No se pudieron cargar las publicaciones.");}
+   }catch(e){if(live()){setPosts([]);setScope(null);setError(e instanceof Error?e.message:"No se pudieron cargar las publicaciones.");}}
    finally{clearTimeout(timeout);if(live())setLoading(false);}
   })();
   let wasBackground=AppState.currentState==="background";
@@ -334,16 +347,16 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
     <Ionicons name="refresh-outline" size={20} color={t.ink}/>
    </Pressable>
   </View>
-  {(loading||waitingAudience)&&<JobinLoadingIndicator size={28} label="Cargando publicaciones"/>}
+  {((loading&&!posts.length)||waitingAudience)&&<JobinLoadingIndicator size={28} label="Cargando publicaciones"/>}
   {!!(error||filterError)&&<Text accessibilityLiveRegion="polite" style={{color:t.ink2,paddingHorizontal:16}}>{error||filterError}</Text>}
   {!loading&&!waitingAudience&&!error&&!filterError&&filter!=="all"&&!visible.length&&<Text style={{color:t.ink2,fontSize:13,paddingHorizontal:16}}>
    {filter==="following"?"Aún no hay publicaciones recientes de las cuentas que sigues.":"Aún no hay publicaciones recientes de empresas."}
   </Text>}
-  {scope&&mounted.map(post=>{
+  {scope&&mounted.map((post,index)=>{
    const content=(loadThumbnails:boolean)=><>
     {post.id===featuredPostId&&<Text style={{color:t.ink2,fontSize:12,fontWeight:"700",paddingHorizontal:16,paddingBottom:8}}>Tu publicación reciente</Text>}
     <HomePostCard post={post} viewer={scope.owner} originScope={scope} deferWebPhotos loadThumbnails={loadThumbnails} feedWidth={feedWidth}
-     savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
+     reusePublicPhoto={index<HOME_PUBLIC_CACHE_ROWS} engagementLoading={loading} savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
    </>;
    return androidPhotos&&post.kind==="photos"&&post.publicPhotoBucket&&post.photoUrls.length?
     <AndroidPublicPhotoRow key={post.id} window={androidPhotos}>{content}</AndroidPublicPhotoRow>:

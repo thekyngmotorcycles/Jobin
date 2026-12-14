@@ -44,7 +44,7 @@ export async function currentSocialUser():Promise<string>{
  if(error||!data.user)throw new Error("Inicia sesión para crear contenido.");
  return data.user.id;
 }
-export async function loadHomePosts(viewerId="",authorId?:string,postId?:string,postIds?:string[],offset=0,expectedScope?:MessageScope,requireEngagement=false):Promise<FeedPost[]>{
+export async function loadHomePosts(viewerId="",authorId?:string,postId?:string,postIds?:string[],offset=0,expectedScope?:MessageScope,requireEngagement=false,onPreview?:(posts:FeedPost[])=>Promise<void>):Promise<FeedPost[]>{
  const scope=await captureMessageScope(expectedScope),db=requireSupabase();
  if(viewerId&&viewerId!==scope.owner)throw Error("La cuenta cambió.");
  viewerId=scope.owner;
@@ -66,22 +66,12 @@ export async function loadHomePosts(viewerId="",authorId?:string,postId?:string,
  // reads together after the posts query has applied the current audience.
  const privatePaths=[...new Set(rows.filter(row=>row.photo_bucket===PRIVATE_POSTS_BUCKET).flatMap(row=>row.photo_paths??[]))];
  const photosRequest=privatePaths.length?db.storage.from(PRIVATE_POSTS_BUCKET).createSignedUrls(privatePaths,300):null;
- const [authors,[summary,liked],photos]=await Promise.all([namesRequest,engagementRequest,photosRequest]);
- if(photos?.error)throw photos.error;
- // Feed remains resilient; administrative statistics must never substitute missing counts.
- if(requireEngagement){
-  if(summary.error)throw Error("No se pudieron verificar las estadísticas de publicaciones.");
-  assertPanelEngagement(ids,(summary.data??[]) as unknown as CountRow[]);
- }
- // Posts must remain visible during an additive backend migration.
- const counts=new Map(((summary.error?[]:summary.data??[]) as unknown as CountRow[]).map(x=>[x.post_id,x]));
- const viewerLikes=new Set(((liked.error?[]:liked.data??[]) as unknown as {post_id:string}[]).map(x=>x.post_id));
- const signedUrls=new Map<string,string>();
- for(const link of photos?.data??[])if(link.signedUrl&&link.path)signedUrls.set(link.path,link.signedUrl);
- await assertMessageScope(scope);
- return rows.map(row=>{
-  const count=counts.get(row.id);
-  return {
+ const contentRequest=Promise.all([namesRequest,photosRequest]).then(async([authors,photos])=>{
+  if(photos?.error)throw photos.error;
+  const signedUrls=new Map<string,string>();
+  for(const link of photos?.data??[])if(link.signedUrl&&link.path)signedUrls.set(link.path,link.signedUrl);
+  await assertMessageScope(scope);
+  const content=rows.map(row=>({
    id:row.id,authorId:row.author_id,authorName:authors.get(row.author_id)?.name??"Profesional",
    authorHandle:authors.get(row.author_id)?.handle??"",authorAvatarPath:authors.get(row.author_id)?.avatarPath??null,body:row.body,kind:row.kind,
    publicPhotoBucket:row.photo_bucket===POSTS_BUCKET,
@@ -89,12 +79,26 @@ export async function loadHomePosts(viewerId="",authorId?:string,postId?:string,
     signedUrls.get(path)??"":db.storage.from(POSTS_BUCKET).getPublicUrl(path).data.publicUrl).filter(Boolean),
    photoAltTexts:row.photo_alt_texts??[],mentionedProfileIds:row.mentioned_profile_ids??[],
    mentions:[...(row.mentioned_profile_ids??[]).map(id=>({
-    id,label:authors.get(id)?.handle?"@"+authors.get(id)!.handle:authors.get(id)?.name??"Profesional",card:"personal" as const
+    id,label:authors.get(id)?.handle?"@"+authors.get(id)!.handle:"Profesional",card:"personal" as const
    })),...validBusinessMentions(row.business_mentions).map(m=>({id:m.ownerId,label:m.label,card:"business" as const}))],
-   mediaId:row.work_media_id,createdAt:row.created_at,
-   likes:Number(count?.likes??0),comments:Number(count?.comments??0),shares:Number(count?.shares??0),
-   likedByViewer:viewerLikes.has(row.id)
-  };
+   mediaId:row.work_media_id,createdAt:row.created_at,likes:0,comments:0,shares:0,likedByViewer:false
+  }));
+  if(onPreview&&!requireEngagement&&content.length)await onPreview(content);
+  return content;
+ });
+ const [content,[summary,liked]]=await Promise.all([contentRequest,engagementRequest]);
+ // Administrative statistics never substitute missing counts.
+ if(requireEngagement){
+  if(summary.error)throw Error("No se pudieron verificar las estadísticas de publicaciones.");
+  assertPanelEngagement(ids,(summary.data??[]) as unknown as CountRow[]);
+ }
+ // Posts must remain visible during an additive backend migration.
+ const counts=new Map(((summary.error?[]:summary.data??[]) as unknown as CountRow[]).map(x=>[x.post_id,x]));
+ const viewerLikes=new Set(((liked.error?[]:liked.data??[]) as unknown as {post_id:string}[]).map(x=>x.post_id));
+ await assertMessageScope(scope);
+ return content.map(post=>{
+  const count=counts.get(post.id);
+  return {...post,likes:Number(count?.likes??0),comments:Number(count?.comments??0),shares:Number(count?.shares??0),likedByViewer:viewerLikes.has(post.id)};
  });
 }
 /** Load the owner's complete feed history in pages so profiles are not limited to 80 posts. */
