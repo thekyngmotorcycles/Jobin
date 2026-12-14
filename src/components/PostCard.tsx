@@ -11,28 +11,29 @@ import {useTheme} from "../state/ThemeProvider";
 import {JobeenShareSheet} from "./JCardShareSheet";
 
 /** Identical action strip for demo and real posts, adaptive to narrow Android screens. */
-export function PostEngagementRow({likes,comments,shares,liked,onLike,onComments,onShare,saved=false,onSave,likeDisabled=false,saveDisabled=false}:{
+export function PostEngagementRow({likes,comments,shares,liked,onLike,onComments,onShare,saved=false,onSave,likeDisabled=false,saveDisabled=false,statsLoading=false}:{
  likes:number;comments:number;shares:number;liked:boolean;saved?:boolean;
  onLike:()=>void;onComments?:()=>void;onShare:()=>void;onSave?:()=>void;
- likeDisabled?:boolean;saveDisabled?:boolean;
+ likeDisabled?:boolean;saveDisabled?:boolean;statsLoading?:boolean;
 }){
  const {s,colors}=useUi();
  const {width}=useWindowDimensions();const compact=width<360;
  const action={minHeight:44,minWidth:compact?38:44,flexDirection:"row" as const,alignItems:"center" as const,justifyContent:"flex-start" as const,gap:compact?3:6};
  const countStyle=[s.muted,compact?{fontSize:11}:null];
- const commentContents=<><Ionicons name="chatbubble-outline" size={20} color={colors.ink}/><Text style={countStyle}>{comments}</Text></>;
+ const count=(number:number)=>statsLoading?"—":number;
+ const commentContents=<><Ionicons name="chatbubble-outline" size={20} color={colors.ink}/><Text style={countStyle}>{count(comments)}</Text></>;
  return <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-start",gap:compact?7:20,paddingHorizontal:compact?10:16}}>
-  <Pressable accessibilityRole="button" accessibilityLabel={(liked?"Quitar Me gusta. ":"Me gusta. ")+likes}
-   accessibilityState={{selected:liked,disabled:likeDisabled}} disabled={likeDisabled} onPress={onLike} style={action}>
-   <Ionicons name={liked?"heart":"heart-outline"} size={22} color={colors.ink}/><Text style={countStyle}>{likes}</Text>
+  <Pressable accessibilityRole="button" accessibilityLabel={(liked?"Quitar Me gusta. ":"Me gusta. ")+count(likes)}
+   accessibilityState={{selected:liked,disabled:likeDisabled||statsLoading}} disabled={likeDisabled||statsLoading} onPress={onLike} style={action}>
+   <Ionicons name={liked?"heart":"heart-outline"} size={22} color={colors.ink}/><Text style={countStyle}>{count(likes)}</Text>
   </Pressable>
-  {onComments?<Pressable accessibilityRole="button" accessibilityLabel={"Comentarios: "+comments} onPress={onComments} style={action}>{commentContents}</Pressable>:
+  {onComments?<Pressable accessibilityRole="button" accessibilityLabel={"Comentarios: "+count(comments)} disabled={statsLoading} onPress={onComments} style={action}>{commentContents}</Pressable>:
    <View accessibilityLabel={"Comentarios: "+comments} style={action}>{commentContents}</View>}
-  <Pressable accessibilityRole="button" accessibilityLabel={"Compartir publicación. Compartidos: "+shares} onPress={onShare} style={action}>
-   <Ionicons name="arrow-redo-outline" size={22} color={colors.ink}/><Text style={countStyle}>{shares}</Text>
+  <Pressable accessibilityRole="button" accessibilityLabel={"Compartir publicación. Compartidos: "+count(shares)} disabled={statsLoading} onPress={onShare} style={action}>
+   <Ionicons name="arrow-redo-outline" size={22} color={colors.ink}/><Text style={countStyle}>{count(shares)}</Text>
   </Pressable>
   {onSave&&<Pressable accessibilityRole="button" accessibilityLabel={saved?"Quitar de guardados":"Guardar publicación"}
-   accessibilityState={{selected:saved,disabled:saveDisabled}} disabled={saveDisabled} onPress={onSave}
+   accessibilityState={{selected:saved,disabled:saveDisabled||statsLoading}} disabled={saveDisabled||statsLoading} onPress={onSave}
    style={{marginLeft:"auto",width:44,minHeight:44,alignItems:"flex-end",justifyContent:"center"}}>
    <Ionicons name={saved?"bookmark":"bookmark-outline"} size={24} color={colors.ink}/>
   </Pressable>}

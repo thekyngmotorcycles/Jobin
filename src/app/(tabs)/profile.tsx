@@ -17,7 +17,7 @@ import { loadCloudHistory,readCloudBusiness,writeCloudHistory,deleteCloudHistory
 import { useTabClearance } from "../../theme/navigation";
 import {useRef} from "react";
 import type {ProfileContactsHandle} from "../../components/ProfileFollowCounts";
-import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,ProfilePersonalAvailability,type ProfileAboutSide} from "../../components/ProfileSharedSections";
+import {ProfileIdentityHeader,ProfileSectionTabs,ProfileSectionTopInset,ProfileAboutSelector,ProfileBusinessAbout,ProfilePersonalContact,ProfilePersonalLanguages,ProfilePersonalAvailability} from "../../components/ProfileSharedSections";
 import {SavedJCardsGallery} from "../../components/SavedJCardsGallery";
 import {warmWallet} from "../../lib/saved-jcards";
 import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
@@ -35,6 +35,7 @@ import {loadMyMedia} from "../../lib/safety-api";
 import {hasActiveOwnLive} from "../../lib/live-preflight";
 import { ProfessionPicker } from "../../components/ProfessionPicker";
 import { useProfessionalData } from "../../state/useProfessionalData";
+import {useOwnJCardFace} from "../../state/useOwnJCardFace";
 import {useOwnProfilePresentation,useOwnProfileReadScope} from "../../state/useOwnProfilePresentation";
 import {readOwnHistoryMemory,rememberOwnHistory} from "../../lib/own-profile-memory";
 import { useCallback,useEffect,useState } from "react";
@@ -64,7 +65,6 @@ function ProfileScreen(){
   const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
   const {top:statusInset}=useSafeAreaInsets();
   const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,scrollY,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(true,statusInset);
-  const [aboutSide,setAboutSide]=useState<ProfileAboutSide>(card==="business"?"business":"personal");
   const [walletDragging,setWalletDragging]=useState(false);
   const walletScrollTo=useCallback((y:number)=>profileScroll.current?.scrollTo({y,animated:false}),[profileScroll]);
   const [verifiedIdentity,setVerifiedIdentity]=useState(false);
@@ -166,7 +166,7 @@ function ProfileScreen(){
   const ownPresentation=useOwnProfilePresentation(readScope??workspace.scope);
   const current=ownPresentation.current;
   const presentation={...ownPresentation,current:current&&current.scope.owner===ownerId&&current.scope.session===workspaceSession&&workspaceSession===authSession?current:null};
-  useEffect(()=>setAboutSide(card==="business"?"business":"personal"),[card,ownerId,workspaceSession]);
+  const {face:aboutSide,select:setAboutSide,ready:faceReady}=useOwnJCardFace(readScope??workspace.scope,authSession,card);
   const media=useProfessionalData(loadMyMedia,false,true,!!ownerId&&!!workspaceSession);
   const currentLive=hasActiveOwnLive({ownerId,workspaceScope:workspace.scope,mediaScope:media.scope,error:!!media.error||media.loading,media:media.data});
   function openOwnEditor(){
@@ -355,7 +355,7 @@ function ProfileScreen(){
     return {code:profession.profession_code,name:profession.label,icon:(matchedSeal?.icon??catalog?.icon??"briefcase-outline") as JCardSeal["icon"],months:experienceKnown?employmentMonths(matchingHistory):undefined,verified:matchedSeal?.verified??false};
   });
 
-  const heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory;
+  const heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory&&faceReady;
   // Fallback prefetch when Home was skipped; warmWallet coalesces same-session requests.
   useFocusEffect(useCallback(()=>{
    if(!heroReady||!ownerId||!workspaceSession||mode==="jcards")return;
