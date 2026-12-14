@@ -110,4 +110,22 @@ select set_config('request.jwt.claim.sub','c3333333-3333-4333-8333-333333333333'
 select set_config('request.jwt.claims','{"session_id":"c3333333-cccc-4333-8333-333333333333"}',true);
 select pg_temp.version_assert(private.jobin_quote_version_list('11111111-1111-4111-8111-111111111111',null,20)='[]'::jsonb,'unrelated history denied');
 reset role;
+-- Selector exposes only eligible own metadata; no source contents or other case.
+insert into private.jobin_quote_drafts(id,owner_id,draft) values
+ ('33333333-3333-4333-8333-333333333333','b2222222-2222-4222-8222-222222222222',current_setting('test.version.draft')::jsonb||'{"caseId":null,"recipientId":null}'::jsonb),
+ ('44444444-4444-4444-8444-444444444444','b2222222-2222-4222-8222-222222222222',current_setting('test.version.draft')::jsonb||'{"caseId":"99999999-9999-4999-8999-999999999999","recipientId":"c3333333-3333-4333-8333-333333333333"}'::jsonb),
+ ('55555555-5555-4555-8555-555555555555','a1111111-1111-4111-8111-111111111111',current_setting('test.version.draft')::jsonb||'{"caseId":null,"recipientId":null}'::jsonb);
+select pg_temp.version_assert(not has_function_privilege('authenticated','private.jobin_quote_draft_list_for_case(uuid,uuid,integer)','EXECUTE'),'selector disabled');
+grant execute on function private.jobin_quote_draft_list_for_case(uuid,uuid,integer) to authenticated;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b2222222-2222-4222-8222-222222222222',true);
+select set_config('request.jwt.claims','{"session_id":"b2222222-bbbb-4222-8222-222222222222"}',true);
+select pg_temp.version_assert(jsonb_array_length(private.jobin_quote_draft_list_for_case('11111111-1111-4111-8111-111111111111',null,20))=2,'only own unbound and same-case drafts');
+select pg_temp.version_assert(private.jobin_quote_draft_list_for_case('11111111-1111-4111-8111-111111111111',null,1)->0->>'binding'='case','bound first by ID');
+select pg_temp.version_assert(private.jobin_quote_draft_list_for_case('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',1)->0->>'binding'='unbound','keyset next');
+select pg_temp.version_assert(not(private.jobin_quote_draft_list_for_case('11111111-1111-4111-8111-111111111111',null,1)->0 ? 'draft'),'no private content in selector');
+select set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+select set_config('request.jwt.claims','{"session_id":"a1111111-aaaa-4111-8111-111111111111"}',true);
+select pg_temp.version_assert(private.jobin_quote_draft_list_for_case('11111111-1111-4111-8111-111111111111',null,20)='[]'::jsonb,'customer cannot list provider drafts');
+reset role;
 rollback;

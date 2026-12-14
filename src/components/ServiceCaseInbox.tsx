@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import {Text,View} from "react-native";
 import {BottomSheet} from "./social-ui";
 import {QuoteVersionHistory} from "./QuoteVersionHistory";
+import {CaseDraftPicker,type CaseEditorAccess} from "./CaseDraftPicker";
 import type {QuoteVersionHistoryRepository} from "../lib/quote-version";
 import {SettingsMenuRow} from "./SettingsMenuRow";
 import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
@@ -10,9 +11,9 @@ import {CASE_SECTIONS,REQUEST_FILTERS,REQUEST_FILTER_LABELS,REQUEST_STATUS,reque
 import type {ServiceCase,CaseSummary,ServiceCaseRepository} from "../lib/service-case";
 import {loadServiceCasePage,mergeServiceCasePage} from "../lib/service-case-inbox";
 const filters=REQUEST_FILTERS.map(id=>({id,label:REQUEST_FILTER_LABELS[id]}));
-type Props={context:"panel"|"inbox";repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository};
+type Props={context:"panel"|"inbox";repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess};
 type PageStateValue={repository:ServiceCaseRepository;rows:CaseSummary[];nextCursor:string|null;loading:boolean;error:boolean};
-function CaseDetail({repository,quoteHistory,id,onClose}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;id:string;onClose:()=>void}){
+function CaseDetail({repository,quoteHistory,editorAccess,role,id,onClose}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;role:CaseSummary["role"];id:string;onClose:()=>void}){
  const {s}=useUi();
  const [result,setResult]=useState<{repository:ServiceCaseRepository;id:string;value:ServiceCase|null;error:boolean}|null>(null);
  const [section,setSection]=useState<string|null>(null),[retry,setRetry]=useState(0);
@@ -24,24 +25,27 @@ function CaseDetail({repository,quoteHistory,id,onClose}:{repository:ServiceCase
  const current=result?.repository===repository&&result.id===id?result:null;
  const selected=CASE_SECTIONS.find(item=>item.id===section);
  const value=current?.value;
- return <BottomSheet visible title={selected?.title??"Expediente de servicio"} onClose={onClose}><View style={{gap:12}}>
+ const canEdit=!!editorAccess&&role==="recipient"&&!!value&&["review","sent","accepted","rejected","expired"].includes(value.status);
+ const editing=section==="drafts"&&canEdit;
+ return <BottomSheet visible title={editing?"Borradores":selected?.title??"Expediente de servicio"} onClose={editing?()=>{}:onClose}><View style={{gap:12}}>
   {!current?<PageState kind="loading"/>:current.error?<PageState kind="error" message="No se pudo verificar el expediente." actionLabel="Reintentar" onAction={()=>setRetry(n=>n+1)}/>:!value?<PageState kind="info" message="Expediente no disponible."/>:<>
    <Text style={s.muted}>{REQUEST_STATUS[value.status]}</Text>
-   {selected?.id==="details"?<View style={s.panel}>
+   {selected?.id==="quotes"&&canEdit&&<Button title="Borradores" secondary onPress={()=>setSection("drafts")}/>}
+   {editing&&editorAccess?<CaseDraftPicker access={editorAccess} caseRecord={value} onClose={()=>setSection("quotes")}/>:selected?.id==="details"?<View style={s.panel}>
     <Text style={s.h3}>Servicio</Text><Text style={s.text}>{requestKind(value.request.kind)?.title}</Text>
     <Text style={s.h3}>Descripción</Text><Text style={s.text}>{value.request.description}</Text>
     <Text style={s.h3}>Zona aproximada</Text><Text style={s.text}>{value.request.area||"Sin indicar"}</Text>
     <Text style={s.h3}>Preferencia horaria</Text><Text style={s.text}>{value.request.availability||"Sin indicar"}</Text>
    </View>:selected?.id==="quotes"&&quoteHistory?<QuoteVersionHistory repository={quoteHistory} caseId={value.id}/>:selected?<PageState kind="info" title="En preparación" message={selected.description}/>:CASE_SECTIONS.map(item=><SettingsMenuRow key={item.id} title={item.title} icon={item.icon} onPress={()=>setSection(item.id)}/>)}
-   {!!selected&&<Button title="Volver al expediente" secondary onPress={()=>setSection(null)}/>}
+   {!editing&&!!selected&&<Button title="Volver al expediente" secondary onPress={()=>setSection(null)}/>}
   </>}
-  <Button title="Cerrar" secondary onPress={onClose}/>
+  {!editing&&<Button title="Cerrar" secondary onPress={onClose}/>}
  </View></BottomSheet>;
 }
-function CaseList({repository,quoteHistory,filter}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;filter:RequestFilter}){
+function CaseList({repository,quoteHistory,editorAccess,filter}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;filter:RequestFilter}){
  const {s}=useUi();
  const [cursor,setCursor]=useState<string|null>(null),[retry,setRetry]=useState(0);
- const [state,setState]=useState<PageStateValue|null>(null),[opened,setOpened]=useState<{repository:ServiceCaseRepository;id:string}|null>(null);
+ const [state,setState]=useState<PageStateValue|null>(null),[opened,setOpened]=useState<{repository:ServiceCaseRepository;id:string;role:CaseSummary["role"]}|null>(null);
  useEffect(()=>{
   let active=true;
   setState(old=>({repository,rows:cursor!==null&&old?.repository===repository?old.rows:[],nextCursor:null,loading:true,error:false}));
@@ -54,19 +58,19 @@ function CaseList({repository,quoteHistory,filter}:{repository:ServiceCaseReposi
  const current=state?.repository===repository?state:null;
  return <View style={{gap:12}}>
   {!current?<PageState kind="loading"/>:<>
-   {current.rows.map(row=><SettingsMenuRow key={row.id} title={requestKind(row.kind)?.title??"Solicitud"} value={REQUEST_STATUS[row.status]} description={row.role==="requester"?"Enviada":"Recibida"} icon="document-text-outline" onPress={()=>setOpened({repository,id:row.id})}/>)}
+   {current.rows.map(row=><SettingsMenuRow key={row.id} title={requestKind(row.kind)?.title??"Solicitud"} value={REQUEST_STATUS[row.status]} description={row.role==="requester"?"Enviada":"Recibida"} icon="document-text-outline" onPress={()=>setOpened({repository,id:row.id,role:row.role})}/>)}
    {current.loading?<PageState kind="loading"/>:current.error?<PageState kind="error" message="No se pudieron verificar las solicitudes." actionLabel="Reintentar" onAction={()=>setRetry(n=>n+1)}/>:current.rows.length===0?<PageState kind="info" message="No hay solicitudes en esta sección."/>:null}
    {!current.loading&&!current.error&&current.nextCursor!==null&&<Button title="Cargar más" secondary onPress={()=>setCursor(current.nextCursor)}/>}
   </>}
-  {opened?.repository===repository&&<CaseDetail key={opened.id} repository={repository} quoteHistory={quoteHistory} id={opened.id} onClose={()=>setOpened(null)}/>}
+  {opened?.repository===repository&&<CaseDetail key={opened.id} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} role={opened.role} id={opened.id} onClose={()=>setOpened(null)}/>}
  </View>;
 }
 /** Existing segmented selector and rows for both entry points. No write capability exposed here. */
-export function ServiceCaseInbox({context,repository,quoteHistory}:Props){
+export function ServiceCaseInbox({context,repository,quoteHistory,editorAccess}:Props){
  const {s}=useUi();
  const [filter,setFilter]=useState<RequestFilter>("all");
  return <View style={{gap:12}}>
   <ProfileSegmentedSelector<RequestFilter> options={filters} value={filter} onSelect={setFilter} label="Estado de las solicitudes" testID={"quote-requests-"+context}/>
-  <View style={s.panel}><CaseList key={filter} repository={repository} quoteHistory={quoteHistory} filter={filter}/></View>
+  <View style={s.panel}><CaseList key={filter} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} filter={filter}/></View>
  </View>;
 }
