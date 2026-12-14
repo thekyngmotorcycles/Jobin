@@ -1,6 +1,7 @@
 import {uploadSecuredFile} from "./private-attachment-android";
 import {requireSupabase} from "./supabase";
 import type {JShopDraft,JShopListing} from "./jshop-model";
+import {readJShopLocation} from "./jshop-location";
 import type {JShopPlace} from "./jshop-location-core";
 import {readDefaultSaleLocation} from "./jshop-selling-location";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "./message-session";
@@ -56,7 +57,11 @@ function ownedPhotoPath(owner:string,path:string){
 }
 export const JSHOP_CATALOG_LIMIT=150;
 export async function loadJShopListings(expectedScope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
- const scope=await captureMessageScope(expectedScope);
+ return queryPublishedListings(await captureMessageScope(expectedScope),signal,onPublished);
+}
+async function queryPublishedListings(scope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
+ await assertMessageScope(scope);
+ if(signal?.aborted)return [];
  const query=client().from("jshop_listings" as never).select(selection).eq("status","published").order("created_at",{ascending:false}).limit(JSHOP_CATALOG_LIMIT);
  const {data,error}=await (signal?query.abortSignal(signal):query);
  if(error)throw error;
@@ -64,7 +69,12 @@ export async function loadJShopListings(expectedScope:MessageScope,signal?:Abort
 }
 /** Query actual physical distance in Postgres under the listing RLS. */
 export async function loadJShopListingsNear(place:JShopPlace,expectedScope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
- const scope=await captureMessageScope(expectedScope),radius=place.radiusMiles??10;
+ return queryPublishedListingsNear(place,await captureMessageScope(expectedScope),signal,onPublished);
+}
+async function queryPublishedListingsNear(place:JShopPlace,scope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
+ await assertMessageScope(scope);
+ if(signal?.aborted)return [];
+ const radius=place.radiusMiles??10;
  const query=client().rpc("jshop_listings_within_area" as never,
   {p_lat:place.lat,p_lon:place.lon,p_radius_miles:radius,p_limit:JSHOP_CATALOG_LIMIT} as never);
  const {data,error}=await (signal?query.abortSignal(signal):query);
@@ -92,14 +102,46 @@ export async function loadJShopListing(id:string,expectedScope:MessageScope):Pro
  return data?(await hydrate([data as unknown as ListingRow],scope))[0]:null;
 }
 export async function loadJShopFavoriteIds(ownerId:string,expectedScope:MessageScope,signal?:AbortSignal):Promise<string[]>{
- const scope=await confirm(ownerId,expectedScope);
- const query=client().from("jshop_favorites" as never).select("listing_id,user_id").eq("user_id",ownerId).limit(500);
+ return queryFavoriteIds(await confirm(ownerId,expectedScope),signal);
+}
+async function queryFavoriteIds(scope:MessageScope,signal?:AbortSignal):Promise<string[]>{
+ await assertMessageScope(scope);
+ if(signal?.aborted)return [];
+ const query=client().from("jshop_favorites" as never).select("listing_id,user_id").eq("user_id",scope.owner).limit(500);
  const {data,error}=await (signal?query.abortSignal(signal):query);
  if(error)throw error;
  await assertMessageScope(scope);
  const rows=(data??[]) as unknown as {listing_id:string;user_id:string}[];
  if(rows.some(row=>row.user_id!==scope.owner))throw Error("No se pudo verificar los favoritos.");
  return rows.map(x=>x.listing_id);
+}
+type JShopBrowseCallbacks={
+ onScope:(scope:MessageScope)=>void;
+ onArea:(place:JShopPlace|null)=>void;
+ onPublished:JShopPublishedPreview;
+ onFavorites:(ids:string[])=>void;
+ onFavoritesError:()=>void;
+};
+
+/** Share a fresh server check only within this single screen load.
+ * Catalogue and favorites still use RLS and confirm the same session around each query.
+ */
+export async function loadJShopBrowse(expectedSession:string,signal:AbortSignal,callbacks:JShopBrowseCallbacks):Promise<JShopListing[]|null>{
+ const scope=await captureMessageScope();
+ if(signal.aborted||scope.session!==expectedSession)return null;
+ callbacks.onScope(scope);
+ const stillCurrent=()=>!signal.aborted;
+ void queryFavoriteIds(scope,signal).then(ids=>{
+  if(stillCurrent())callbacks.onFavorites(ids);
+ },()=>{if(stillCurrent())callbacks.onFavoritesError();});
+ const place=await readJShopLocation(scope.owner,scope);
+ if(signal.aborted)return null;
+ callbacks.onArea(place);
+ const items=place
+  ?await queryPublishedListingsNear(place,scope,signal,callbacks.onPublished)
+  :await queryPublishedListings(scope,signal,callbacks.onPublished);
+ await assertMessageScope(scope);
+ return signal.aborted?null:items;
 }
 export async function loadFavoriteJShopListings(ownerId:string,expectedScope:MessageScope):Promise<JShopListing[]>{
  const scope=await confirm(ownerId,expectedScope),ids=await loadJShopFavoriteIds(ownerId,scope);

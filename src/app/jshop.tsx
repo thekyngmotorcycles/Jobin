@@ -12,11 +12,10 @@ import {CompactNavigationSurface} from "../components/NavigationFade";
 import {SettingsDrawerHeader} from "../components/SettingsDrawerHeader";
 import {SettingsDrawerSection,SettingsDrawerSurface,SettingsDrawerViewport} from "../components/SettingsDrawerSurface";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
-import {readJShopLocation} from "../lib/jshop-location";
 import type {JShopPlace} from "../lib/jshop-location-core";
-import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
+import type {MessageScope} from "../lib/message-session";
 import {watchAttachmentScope} from "../lib/private-attachment-android";
-import {JSHOP_CATALOG_LIMIT,loadJShopListings,loadJShopListingsNear,loadJShopFavoriteIds,setJShopFavorite} from "../lib/jshop-api";
+import {JSHOP_CATALOG_LIMIT,loadJShopBrowse,setJShopFavorite} from "../lib/jshop-api";
 import {DEFAULT_JSHOP_FILTERS,filterJShopListings,type JShopListing} from "../lib/jshop-model";
 import {DEFAULT_JSHOP_BROWSE,readJShopBrowse,saveJShopBrowse,type JShopBrowseState} from "../lib/jshop-session";
 import {jshopCatalogueRows,jshopMayShowCatalogPreview} from "../lib/jshop-session-core";
@@ -67,24 +66,22 @@ function JShopScreen(){
   const valid=()=>!controller.signal.aborted;
   setLoading(true);setError("");setFavoriteError("");
   void(async()=>{try{
-   const scope=await captureMessageScope();
-   if(!valid()||scope.session!==authSession)return;
-   scopeRef.current=scope;browseScope.current=scope;
-   const prior=readJShopBrowse(scope);
-   browseRef.current=prior;setBrowse(prior);restoreOffset.current=prior.offset;
-   setOwner(scope.owner);
-   void loadJShopFavoriteIds(scope.owner,scope,controller.signal).then(saved=>{
-    if(valid()){setFavorites(saved);setFavoritesReady(true);}
-   }).catch(()=>{if(valid())setFavoriteError("No se pudieron comprobar tus guardados.");});
-   const place=await readJShopLocation(scope.owner,scope);
-   if(!valid()||scope.session!==authSession)return;
-   setArea(place);
-   // Only fresh catalogue rows may be displayed before seller labels arrive.
-   const showFresh=(items:JShopListing[])=>{
-    if(valid()&&scopeRef.current===scope)setPreview(items);
-   };
-   const items=place?await loadJShopListingsNear(place,scope,controller.signal,showFresh):await loadJShopListings(scope,controller.signal,showFresh);
-   await assertMessageScope(scope);if(valid())setCatalogue(items);
+   let origin:MessageScope|null=null;
+   const current=()=>valid()&&origin!==null&&scopeRef.current===origin;
+   const items=await loadJShopBrowse(authSession,controller.signal,{
+    onScope:scope=>{
+     origin=scope;scopeRef.current=scope;browseScope.current=scope;
+     const prior=readJShopBrowse(scope);
+     browseRef.current=prior;setBrowse(prior);restoreOffset.current=prior.offset;
+     setOwner(scope.owner);
+    },
+    onArea:place=>{if(current())setArea(place);},
+    // Only fresh catalogue rows may be displayed before seller labels arrive.
+    onPublished:items=>{if(current())setPreview(items);},
+    onFavorites:saved=>{if(current()){setFavorites(saved);setFavoritesReady(true);}},
+    onFavoritesError:()=>{if(current())setFavoriteError("No se pudieron comprobar tus guardados.");},
+   });
+   if(items&&current())setCatalogue(items);
   }catch(e){if(valid())setError(e instanceof Error?e.message:"No se pudo cargar JShop.");}
   finally{if(valid()){setPreview([]);setLoading(false);}}})();
   return clear;

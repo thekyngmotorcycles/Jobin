@@ -26,3 +26,14 @@ test("Warm history excludes contacts and exact owner session is required",()=>{
  assert.ok(memory.includes("({address,contact,...row})=>row"));
  assert.ok(hook.includes("value.scope.session===scope.session"));
 });
+
+test("Cold Profile starts the cosmetic reads in parallel, but does not render without the matching verified workspace",()=>{
+ const hook=read("src/state/useOwnProfilePresentation.ts"),page=read("src/app/(tabs)/profile.tsx");
+ assert.match(hook,/if\(active&&candidate\.session===authSession\)setScope\(candidate\)/);
+ assert.match(hook,/return authSession&&scope\?\.session===authSession\?scope:null/);
+ assert.match(hook,/const verified=await captureMessageScope\(expected\);\s*const \[nextAppearance,nextCover,nextCounts\]=await Promise\.all/);
+ assert.match(hook,/await assertMessageScope\(verified\);\s*if\(live\)setState/);
+ assert.match(page,/useOwnProfilePresentation\(readScope\?\?workspace.scope\)/);
+ assert.match(page,/current&&current\.scope\.owner===ownerId&&current\.scope\.session===workspaceSession&&workspaceSession===authSession\?current:null/);
+ assert.match(page,/heroReady=!!workspace.data\?\.card&&!!presentation.current&&!!ownHistory/);
+});
