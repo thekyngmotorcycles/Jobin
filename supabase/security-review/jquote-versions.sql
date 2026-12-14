@@ -285,3 +285,24 @@ begin
  return answer;
 end $fn$;
 revoke all on function private.jobin_quote_draft_save_for_case(uuid,uuid,bigint,uuid,bigint,jsonb) from public,anon,authenticated,service_role;
+
+-- JQ-F05: one authorized metadata page for the draft selector. No execute grant.
+create function private.jobin_quote_draft_list_for_case(target uuid,after_id uuid,page_size integer) returns jsonb
+language plpgsql security definer set search_path='' as $fn$
+declare actor uuid:=private.jobin_quote_draft_actor(); c private.jobin_service_cases%rowtype;
+begin
+ if target is null or page_size is null or page_size not between 1 and 50
+ then raise exception 'Invalid draft page' using errcode='22023';end if;
+ select * into c from private.jobin_service_cases x where x.id=target and x.recipient_id=actor;
+ if not found or c.status not in ('review','sent','accepted','rejected','expired')
+ or not private.jobin_service_provider_eligible(actor) or not private.jobin_service_case_pair_ok(c.requester_id,c.recipient_id)
+ then return '[]'::jsonb;end if;
+ return coalesce((select jsonb_agg(q.summary order by q.id) from
+ (select d.id,jsonb_build_object('id',d.id,'caseId',target,'revision',d.revision,'updatedAt',d.updated_at,
+ 'binding',case when d.draft->>'caseId' is null then 'unbound' else 'case' end) summary
+ from private.jobin_quote_drafts d where d.owner_id=actor and (after_id is null or d.id>after_id)
+ and ((d.draft->'caseId'='null'::jsonb and d.draft->'recipientId'='null'::jsonb)
+ or (d.draft->>'caseId'=target::text and d.draft->>'recipientId'=c.requester_id::text))
+ order by d.id limit page_size) q),'[]'::jsonb);
+end $fn$;
+revoke all on function private.jobin_quote_draft_list_for_case(uuid,uuid,integer) from public,anon,authenticated,service_role;
