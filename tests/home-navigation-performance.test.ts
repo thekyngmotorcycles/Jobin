@@ -62,6 +62,14 @@ test("SDK 54 resolves the root in every phase and the authorized Home from each 
   if(phase==="checking")assert.equal(entry.props.href,undefined);
   if(phase==="signed-out")assert.equal(entry.props.href,"/login");
   if(phase==="onboarding")assert.equal(entry.props.href,"/choose-username");
+  for(const [url,expected] of [
+   ["jobin://post/"+a,"post/[id]"],["jobin:///jshop/item/"+b,"jshop/item/[id]"]
+  ]){
+   const path=url.replace(/^jobin:\/\/\/?/,"/");
+   const destination=getStateFromPath(path,config).routes[0].name;
+   if(phase==="signed-in")assert.equal(destination,expected);
+   else assert.notEqual(destination,expected);
+  }
   if(phase!=="signed-in"){
    assert.notEqual(getStateFromPath("/(tabs)",config).routes[0].name,"(tabs)");
    continue;
