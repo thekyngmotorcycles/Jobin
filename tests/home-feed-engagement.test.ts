@@ -129,3 +129,16 @@ test("Creator profiles show Acerca de, Todo, En vivo and Videos; private JCards 
  assert.ok(sections.includes('item.kind==="text"'));
  assert.ok(!own.includes("DEMO_VIDEOS.map"));
 });
+
+test("own Profile loads saved posts only on demand and revalidates the current view before displaying it",()=>{
+ const grid=source("src/components/ProfileOwnedPosts.tsx");
+ assert.match(grid,/if\(showSaved\)\{\s*const ids=await getSavedPostIds\(viewer,scope\)/);
+ assert.match(grid,/}\s*else\{\s*\[all,media\]=await Promise.all\(\[/);
+ assert.match(grid,/scope\.session!==authSession/);
+ assert.match(grid,/await assertMessageScope\(scope\);\s*if\(valid\(\)\)\{/);
+ assert.match(grid,/verifiedView===viewKey&&!loading&&!error/);
+ assert.match(grid,/\{canShow&&<ProfileMediaGrid/);
+ assert.match(grid,/canShow&&!!selected/);
+ assert.match(grid,/editable&&!showSaved&&recent\?\.viewKey===viewKey&&recent\.request===request/);
+ assert.match(grid,/quiet\?setTimeout\(\(\)=>\{if\(valid\(\)\)setShowIndicator\(true\);\},PROFILE_RETURN_INDICATOR_MS\)/);
+});

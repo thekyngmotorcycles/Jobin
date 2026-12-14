@@ -5,6 +5,7 @@ import {router,Stack,useFocusEffect,useLocalSearchParams} from "expo-router";
 import * as Linking from "expo-linking";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Alert,Image,Pressable,Text,View} from "react-native";
+import {useAuthSessionKey} from "../../../components/AuthGate";
 import {JShopButton,JShopEmpty,JShopIconButton,JShopPage,JShopPhoto,JShopTitle} from "../../../components/JShopUI";
 import {PublicProfileAvatar} from "../../../components/PublicProfileAvatar";
 import {JobeenShareSheet} from "../../../components/JCardShareSheet";
@@ -19,12 +20,17 @@ import {jobeenTokens} from "../../../theme/jobeen";
 
 export default function JShopItemDetail(){
  const {id}=useLocalSearchParams<{id:string}>();
+ const session=useAuthSessionKey();
+ return session&&typeof id==="string"?<JShopItemScreen key={session+":"+id} id={id} session={session}/>:null;
+}
+function JShopItemScreen({id,session}:{id:string;session:string}){
  const focused=useIsFocused();
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const scopeRef=useRef<MessageScope|null>(null);
  const [viewer,setViewer]=useState("");
  const [item,setItem]=useState<JShopListing|JShopDraft|null>(null);
  const [saved,setSaved]=useState(false);
+ const [favoriteState,setFavoriteState]=useState<"checking"|"ready"|"error">("checking");
  const [selectedPhoto,setSelectedPhoto]=useState(0);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -34,11 +40,12 @@ export default function JShopItemDetail(){
   scopeRef.current=null;setItem(null);setViewer("");setShareOpen(false);
  }),[]);
  useFocusEffect(useCallback(()=>{
-  let live=true;scopeRef.current=null;setLoading(true);setBusy(false);setItem(null);setViewer("");setSaved(false);setShareOpen(false);
+  let live=true;const controller=new AbortController();
+  scopeRef.current=null;setLoading(true);setError("");setBusy(false);setItem(null);setViewer("");setSaved(false);setFavoriteState("checking");setShareOpen(false);
   void(async()=>{
    try{
     const scope=await captureMessageScope();
-    if(!live)return;
+    if(!live||scope.session!==session)return;
     scopeRef.current=scope;
     const user=scope.owner;
     const drafts=await readJShopDrafts(user,scope).catch(async()=>{
@@ -52,14 +59,22 @@ export default function JShopItemDetail(){
      }
      found={...found,photos};
     }else found=await loadJShopListing(id,scope);
-    const favorites=found&&!("ownerId" in found)?await loadJShopFavoriteIds(user,scope):[];
     await assertMessageScope(scope);
-    if(live&&scopeRef.current===scope){setViewer(user);setItem(found);setSaved(favorites.includes(id));setSelectedPhoto(0);setError("");}
+    if(!live||scopeRef.current!==scope)return;
+    setViewer(user);setItem(found);setSelectedPhoto(0);setLoading(false);
+    // A favorite is not part of the authorization or the first paint.
+    if(found&&!("ownerId" in found)&&found.sellerId!==user){
+     void loadJShopFavoriteIds(user,scope,controller.signal).then(favorites=>{
+      if(live&&scopeRef.current===scope){setSaved(favorites.includes(id));setFavoriteState("ready");}
+     }).catch(()=>{
+      if(live&&scopeRef.current===scope)setFavoriteState("error");
+     });
+    }
    }catch(e){if(live){setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
    finally{if(live)setLoading(false);}
   })();
-  return()=>{live=false;scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
- },[id]));
+  return()=>{live=false;controller.abort();scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
+ },[id,session]));
  const listing=item&&!('ownerId' in item)?item:null;
  const draft=item&&'ownerId' in item?item:null;
  const openedId=listing?.id;
@@ -81,7 +96,7 @@ export default function JShopItemDetail(){
  }
  async function toggleFavorite(){
   const scope=scopeRef.current;
-  if(!scope||scope.owner!==viewer||!listing||owner||operation.current)return;
+  if(!scope||scope.owner!==viewer||!listing||owner||favoriteState!=="ready"||operation.current)return;
   operation.current=true;setBusy(true);
   try{await setJShopFavorite(viewer,listing.id,!saved,scope);await assertMessageScope(scope);
    if(scopeRef.current===scope){setSaved(!saved);setError("");}}
@@ -176,7 +191,7 @@ export default function JShopItemDetail(){
      <JShopButton title={busy?"Abriendo chat...":"Contactar vendedor"} icon="chatbubble-ellipses-outline" disabled={listing.status!=="published"||busy}
       onPress={()=>void contactSeller()}/>
      <View style={{flexDirection:"row",justifyContent:"space-around",gap:12}}>
-      <JShopIconButton icon={saved?"heart":"heart-outline"} label={saved?"Quitar de guardados":"Guardar artículo"} selected={saved} onPress={()=>void toggleFavorite()}/>
+      <JShopIconButton icon={saved?"heart":"heart-outline"} label={favoriteState==="checking"?"Comprobando guardados":favoriteState==="error"?"Guardados no disponibles":saved?"Quitar de guardados":"Guardar artículo"} disabled={favoriteState!=="ready"||busy} selected={saved} onPress={()=>void toggleFavorite()}/>
       <JShopIconButton icon="share-social-outline" label="Compartir artículo" onPress={()=>void share()}/>
       <JShopIconButton icon="flag-outline" label="Denunciar artículo"
        onPress={()=>router.push({pathname:"/jshop/report",params:{listing:listing.id}})}/>
