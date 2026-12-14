@@ -355,7 +355,9 @@ function ProfileScreen(){
     return {code:profession.profession_code,name:profession.label,icon:(matchedSeal?.icon??catalog?.icon??"briefcase-outline") as JCardSeal["icon"],months:experienceKnown?employmentMonths(matchingHistory):undefined,verified:matchedSeal?.verified??false};
   });
 
-  const heroReady=!!workspace.data?.card&&!!presentation.current&&!!ownHistory&&faceReady;
+  // Experience fills in from verified history; a slow private history read must
+  // not replace the already verified card and its cosmetic header with a skeleton.
+  const heroReady=!!workspace.data?.card&&!!presentation.current&&faceReady;
   // Fallback prefetch when Home was skipped; warmWallet coalesces same-session requests.
   useFocusEffect(useCallback(()=>{
    if(!heroReady||!ownerId||!workspaceSession||mode==="jcards")return;
@@ -363,8 +365,8 @@ function ProfileScreen(){
    const timer=setTimeout(()=>{void warmWallet(ownerId,scope).catch(()=>{});},WALLET_PRELOAD_DELAY_MS);
    return()=>clearTimeout(timer);
   },[heroReady,ownerId,workspaceSession,mode]));
-  const heroError=presentation.error||(historyError?"No se pudo cargar la experiencia. Reintenta.":"");
-  const retryHero=()=>{workspace.reload();presentation.reload();retryHistory();};
+  const heroError=presentation.error;
+  const retryHero=()=>{workspace.reload();presentation.reload();};
   const menuSessionVisible=!!ownerId&&workspace.scope?.owner===ownerId;
   const menuHasOrganization=!!workspace.data?.organization,menuHasReviewer=!!workspace.data?.reviewer;
   const menuHasManagement=menuHasOrganization||menuHasReviewer;
