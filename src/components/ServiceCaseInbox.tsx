@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import {Text,View} from "react-native";
 import {BottomSheet} from "./social-ui";
 import {QuoteVersionHistory} from "./QuoteVersionHistory";
+import type {QuoteDecisionAccess} from "../lib/quote-decision-flow";
 import {CaseDraftPicker,type CaseEditorAccess} from "./CaseDraftPicker";
 import type {QuoteVersionHistoryRepository} from "../lib/quote-version";
 import {SettingsMenuRow} from "./SettingsMenuRow";
@@ -11,9 +12,9 @@ import {CASE_SECTIONS,REQUEST_FILTERS,REQUEST_FILTER_LABELS,REQUEST_STATUS,reque
 import type {ServiceCase,CaseSummary,ServiceCaseRepository} from "../lib/service-case";
 import {loadServiceCasePage,mergeServiceCasePage} from "../lib/service-case-inbox";
 const filters=REQUEST_FILTERS.map(id=>({id,label:REQUEST_FILTER_LABELS[id]}));
-type Props={context:"panel"|"inbox";repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess};
+type Props={context:"panel"|"inbox";repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess};
 type PageStateValue={repository:ServiceCaseRepository;rows:CaseSummary[];nextCursor:string|null;loading:boolean;error:boolean};
-function CaseDetail({repository,quoteHistory,editorAccess,role,id,onClose}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;role:CaseSummary["role"];id:string;onClose:()=>void}){
+function CaseDetail({repository,quoteHistory,editorAccess,decisionAccess,role,id,onClose}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;role:CaseSummary["role"];id:string;onClose:()=>void}){
  const {s}=useUi();
  const [result,setResult]=useState<{repository:ServiceCaseRepository;id:string;value:ServiceCase|null;error:boolean}|null>(null);
  const [section,setSection]=useState<string|null>(null),[retry,setRetry]=useState(0);
@@ -36,13 +37,13 @@ function CaseDetail({repository,quoteHistory,editorAccess,role,id,onClose}:{repo
     <Text style={s.h3}>Descripción</Text><Text style={s.text}>{value.request.description}</Text>
     <Text style={s.h3}>Zona aproximada</Text><Text style={s.text}>{value.request.area||"Sin indicar"}</Text>
     <Text style={s.h3}>Preferencia horaria</Text><Text style={s.text}>{value.request.availability||"Sin indicar"}</Text>
-   </View>:selected?.id==="quotes"&&quoteHistory?<QuoteVersionHistory repository={quoteHistory} caseId={value.id}/>:selected?<PageState kind="info" title="En preparación" message={selected.description}/>:CASE_SECTIONS.map(item=><SettingsMenuRow key={item.id} title={item.title} icon={item.icon} onPress={()=>setSection(item.id)}/>)}
+   </View>:selected?.id==="quotes"&&quoteHistory?<QuoteVersionHistory repository={quoteHistory} caseId={value.id} decisionAccess={role==="requester"&&value.status==="sent"?decisionAccess:undefined} onDecisionReviewed={()=>setRetry(n=>n+1)}/>:selected?<PageState kind="info" title="En preparación" message={selected.description}/>:CASE_SECTIONS.map(item=><SettingsMenuRow key={item.id} title={item.title} icon={item.icon} onPress={()=>setSection(item.id)}/>)}
    {!editing&&!!selected&&<Button title="Volver al expediente" secondary onPress={()=>setSection(null)}/>}
   </>}
   {!editing&&<Button title="Cerrar" secondary onPress={onClose}/>}
  </View></BottomSheet>;
 }
-function CaseList({repository,quoteHistory,editorAccess,filter}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;filter:RequestFilter}){
+function CaseList({repository,quoteHistory,editorAccess,decisionAccess,filter}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;filter:RequestFilter}){
  const {s}=useUi();
  const [cursor,setCursor]=useState<string|null>(null),[retry,setRetry]=useState(0);
  const [state,setState]=useState<PageStateValue|null>(null),[opened,setOpened]=useState<{repository:ServiceCaseRepository;id:string;role:CaseSummary["role"]}|null>(null);
@@ -62,15 +63,15 @@ function CaseList({repository,quoteHistory,editorAccess,filter}:{repository:Serv
    {current.loading?<PageState kind="loading"/>:current.error?<PageState kind="error" message="No se pudieron verificar las solicitudes." actionLabel="Reintentar" onAction={()=>setRetry(n=>n+1)}/>:current.rows.length===0?<PageState kind="info" message="No hay solicitudes en esta sección."/>:null}
    {!current.loading&&!current.error&&current.nextCursor!==null&&<Button title="Cargar más" secondary onPress={()=>setCursor(current.nextCursor)}/>}
   </>}
-  {opened?.repository===repository&&<CaseDetail key={opened.id} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} role={opened.role} id={opened.id} onClose={()=>setOpened(null)}/>}
+  {opened?.repository===repository&&<CaseDetail key={opened.id} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess} role={opened.role} id={opened.id} onClose={()=>{setOpened(null);setCursor(null);setRetry(n=>n+1);}}/>}
  </View>;
 }
-/** Existing segmented selector and rows for both entry points. No write capability exposed here. */
-export function ServiceCaseInbox({context,repository,quoteHistory,editorAccess}:Props){
+/** Existing segmented selector and rows for both entry points. Optional decision capability requires the same verified session. */
+export function ServiceCaseInbox({context,repository,quoteHistory,editorAccess,decisionAccess}:Props){
  const {s}=useUi();
  const [filter,setFilter]=useState<RequestFilter>("all");
  return <View style={{gap:12}}>
   <ProfileSegmentedSelector<RequestFilter> options={filters} value={filter} onSelect={setFilter} label="Estado de las solicitudes" testID={"quote-requests-"+context}/>
-  <View style={s.panel}><CaseList key={filter} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} filter={filter}/></View>
+  <View style={s.panel}><CaseList key={filter} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess} filter={filter}/></View>
  </View>;
 }

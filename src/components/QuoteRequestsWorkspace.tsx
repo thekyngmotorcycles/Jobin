@@ -3,6 +3,7 @@ import {ServiceCaseInbox} from "./ServiceCaseInbox";
 import type {ServiceCaseRepository} from "../lib/service-case";
 import type {QuoteVersionHistoryRepository} from "../lib/quote-version";
 import type {CaseEditorAccess} from "./CaseDraftPicker";
+import type {QuoteDecisionAccess} from "../lib/quote-decision-flow";
 import {Text,TextInput,View} from "react-native";
 import {useIsFocused} from "@react-navigation/native";
 import {Ionicons} from "@expo/vector-icons";
@@ -73,13 +74,13 @@ function QuoteCasePreview({onClose}:{onClose:()=>void}){
  </BottomSheet>;
 }
 /** Same list surface in Panel and Messages. Real case access requires server authorization. */
-export function QuoteRequestsWorkspace({context,repository,quoteHistory,editorAccess}:{context:"panel"|"inbox";repository?:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess}){
+export function QuoteRequestsWorkspace({context,repository,quoteHistory,editorAccess,decisionAccess}:{context:"panel"|"inbox";repository?:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess}){
  const {s,colors}=useUi();
  const [filter,setFilter]=useState<RequestFilter>("all");
  const [preview,setPreview]=useState<"request"|"case"|null>(null);
  const focused=useIsFocused();
  useEffect(()=>{if(!focused)setPreview(null);},[focused]);
- if(repository)return focused?<ServiceCaseInbox context={context} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess}/>:null;
+ if(repository)return focused?<ServiceCaseInbox context={context} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess}/>:null;
  return <View style={{gap:12}}>
   <ProfileSegmentedSelector<RequestFilter> options={filters} value={filter} onSelect={setFilter} label="Estado de las solicitudes" testID={"quote-requests-"+context}/>
   <View style={s.panel}>
