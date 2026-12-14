@@ -39,11 +39,22 @@ test("Changed session discards late list and detail; never retries automatically
  await assert.rejects(repo.list(caseId,null,20),/Session changed/);
  await assert.rejects(repo.read(caseId,id),/Session changed/);assert.equal(calls,1);
 });
-test("History shares existing case section and has no write operations",()=>{
+test("History shares existing case section; only explicit authorized customer decision is delegated",()=>{
  const inbox=readFileSync("src/components/ServiceCaseInbox.tsx","utf8"),history=readFileSync("src/components/QuoteVersionHistory.tsx","utf8");
  assert.ok(inbox.includes('selected?.id==="quotes"&&quoteHistory?<QuoteVersionHistory'));
  assert.ok(history.includes("repository.list(caseId,cursor,PAGE_SIZE)"));
  assert.ok(history.includes("repository.read(caseId,id)"));
  assert.ok(history.includes("return ()=>{active=false;}"));
- assert.doesNotMatch(history,/\.send\(|\.decide\(|AsyncStorage|fetch\(/);
+ // The read-only history repository must never receive writes. Only the injected
+ // customer decision flow may execute the explicitly confirmed action.
+ assert.doesNotMatch(history,/\.send\(|AsyncStorage|fetch\(|\.rpc\(/);
+ assert.doesNotMatch(history,/repository\.(decide|save|update|insert|delete)\(/);
+ assert.equal((history.match(/\.decide\(/g)??[]).length,1);
+ assert.ok(history.includes("decisionAccess.flow.decide(v,choice,decisionAccess.operationId(),new Date().toISOString())"));
+ assert.ok(history.includes("if(!decisionAccess||!v||!choice||pending.current||blocked.current||!isPendingQuoteDecision(v,new Date().toISOString()))return;"));
+ assert.ok(history.includes('onPress={()=>{void confirm();}}'));
+ assert.ok(history.includes('current?.rows[0]?.id===detail.id?decisionAccess:undefined'));
+ assert.ok(inbox.includes('role==="requester"&&value.status==="sent"?decisionAccess:undefined'));
+ const reader=readFileSync("src/lib/quote-version-repository.ts","utf8");
+ assert.doesNotMatch(reader,/\.send\(|\.decide\(|\.rpc\(|AsyncStorage|fetch\(/);
 });

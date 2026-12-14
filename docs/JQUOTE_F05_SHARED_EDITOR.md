@@ -14,3 +14,6 @@ CI 49212103353 aprobado en 85b3978. Editor vinculado reutiliza vista cliente y h
 
 ## Decisión explícita del destinatario
 CI 49384111279 aprobado en 88e16d8. Flujo opcional compartido por Panel/Mensajes, sin inyección real. Solo cliente del expediente con versión vigente: revisa expediente, última versión y copia exacta, sesión verificada antes/después de cada operación, decisión separada y acuse confirmado. Historial no muestra acciones en versiones anteriores; no actualiza optimistamente ni reintenta una decisión incierta. Al salir vuelve a verificar estado del expediente. Cuatro pruebas dirigidas. CI pendiente. Próximo: creación y recuperación de borradores, conexión autorizada y conciliación de ramas. Sin SQL alojado, APK ni gastos.
+
+## FIX — contrato de historial
+CI 49410745603 en 4603b0e: lint, typecheck y database aprobados; 826/827 pruebas. Una aserción estática anterior prohibía toda llamada decide en la vista de historial. Se actualiza al contrato aprobado: repositorio de historial de solo lectura, única decisión explícita delegada al flujo opcional, guardas de destinatario, última versión, vigencia y doble pulsación. No se elimina la cobertura anterior ni se cambia código de aplicación. Nuevo CI pendiente. Sin merge, SQL alojado ni APK.
