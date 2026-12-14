@@ -34,12 +34,12 @@ function EditorSession({flow,initial,operationId,onClose,catalogRepository}:Prop
  const [context,setContext]=useState(initial),[draft,setDraft]=useState(initial.draft);
  const [saving,setSaving]=useState(false),[unconfirmed,setUnconfirmed]=useState(false),[closeConfirm,setCloseConfirm]=useState(false);
  const [sendOpen,setSendOpen]=useState(false),[expiryInput,setExpiryInput]=useState(""),[prepared,setPrepared]=useState<CaseQuoteReview|null>(null);
- const [reviewError,setReviewError]=useState(false),[sentVersion,setSentVersion]=useState<number|null>(null);
+ const [reviewError,setReviewError]=useState(false),[sentVersion,setSentVersion]=useState<number|null>(null),[sendUnknown,setSendUnknown]=useState(false);
  const pending=useRef(false),alive=useRef(true),blocked=useRef(false);
  useEffect(()=>{alive.current=true;return ()=>{alive.current=false;};},[]);
  const dirty=isCaseDraftDirty(context,draft);
  function change(value:SetStateAction<QuoteDraft>){
-  if(blocked.current||pending.current||sendOpen)return;
+  if(blocked.current||sendOpen)return;
   setDraft(old=>typeof value==="function"?value(old):value);
  }
  async function save(){
@@ -66,7 +66,7 @@ function EditorSession({flow,initial,operationId,onClose,catalogRepository}:Prop
   if(pending.current||blocked.current||!prepared||!canConfirmCaseQuoteReview(context,draft,prepared,new Date().toISOString()))return;
   pending.current=true;setSaving(true);
   try{const confirmed=await flow.send(prepared);blocked.current=true;if(alive.current){setSentVersion(confirmed.version);setSendOpen(false);setPrepared(null);}}
-  catch{blocked.current=true;if(alive.current){setUnconfirmed(true);setSendOpen(false);setPrepared(null);}}
+  catch{blocked.current=true;if(alive.current){setSendUnknown(true);setSendOpen(false);setPrepared(null);}}
   finally{pending.current=false;if(alive.current)setSaving(false);}
  }
  function cancelSend(){if(pending.current)return;setSendOpen(false);setPrepared(null);setReviewError(false);setExpiryInput("");}
@@ -76,7 +76,7 @@ function EditorSession({flow,initial,operationId,onClose,catalogRepository}:Prop
   onClose();
  }
  return <View style={{gap:12}}>
-  {sentVersion===null?<ManualQuoteEditor catalogRepository={catalogRepository} caseEditor={{draft,onChange:change,onSave:()=>{void save();},dirty,saving,unconfirmed,onRequestSend:()=>{if(!pending.current&&!blocked.current&&!dirty){setSendOpen(true);setCloseConfirm(false);}}}}/>:<PageState kind="info" message={"Presupuesto enviado · Versión "+sentVersion+". Vuelve al expediente para consultar su estado."}/>}
+  {sendUnknown?<PageState kind="info" message="No se pudo confirmar el envío. Vuelve al expediente y consulta el historial antes de intentar otra operación."/>:sentVersion===null?<ManualQuoteEditor catalogRepository={catalogRepository} caseEditor={{draft,onChange:change,onSave:()=>{void save();},dirty,saving,unconfirmed,onRequestSend:()=>{if(!pending.current&&!blocked.current&&!dirty){setSendOpen(true);setCloseConfirm(false);}}}}/>:<PageState kind="info" message={"Presupuesto enviado · Versión "+sentVersion+". Vuelve al expediente para consultar su estado."}/>}
   {sendOpen&&<BottomSheet visible title="Confirmar presupuesto" onClose={cancelSend}>
    <View style={{gap:12}}>
     {!prepared?<><Text style={s.formLabel}>Vencimiento (UTC)</Text><TextInput accessibilityLabel="Vencimiento UTC" style={s.formInput} value={expiryInput} editable={!saving} maxLength={16} placeholder="AAAA-MM-DD HH:mm" onChangeText={setExpiryInput}/><Text style={s.muted}>Indica fecha y hora UTC. Debe ser posterior al momento actual y coherente con la vigencia escrita.</Text>
