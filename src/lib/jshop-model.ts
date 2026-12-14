@@ -15,8 +15,8 @@ export type JShopDraft={
 export type JShopListing=Omit<JShopDraft,"ownerId">&{
  sellerId:string;sellerName:string;sellerHandle:string;locationLat?:number|null;locationLon?:number|null;photoPaths?:string[];status:"published"|"paused"|"sold";
 };
-export type JShopFilters={query:string;category:(typeof JSHOP_CATEGORIES)[number];condition:"Todas"|JShopCondition;location:string;minPrice:string;maxPrice:string;order:JShopOrder};
-export const DEFAULT_JSHOP_FILTERS:JShopFilters={query:"",category:"Todo",condition:"Todas",location:"",minPrice:"",maxPrice:"",order:"recent"};
+export type JShopFilters={query:string;category:(typeof JSHOP_CATEGORIES)[number];condition:"Todas"|JShopCondition;currency:JShopCurrency|null;minPrice:string;maxPrice:string;order:JShopOrder};
+export const DEFAULT_JSHOP_FILTERS:JShopFilters={query:"",category:"Todo",condition:"Todas",currency:null,minPrice:"",maxPrice:"",order:"recent"};
 export function formatJShopPrice(price:number|null,currency:JShopCurrency):string{
  if(price===null||!Number.isFinite(price)||price<=0)return "Precio sin definir";
  return currency+" "+new Intl.NumberFormat("es",{maximumFractionDigits:2}).format(price);
@@ -42,20 +42,27 @@ export function parseJShopPrice(text:string):number|null{
 
 export function filterJShopListings(items:readonly JShopListing[],filter:JShopFilters):JShopListing[]{
  const search=filter.query.trim().toLocaleLowerCase();
- const place=filter.location.trim().toLocaleLowerCase();
  const min=parseJShopPrice(filter.minPrice),max=parseJShopPrice(filter.maxPrice);
  const result=items.filter(item=>{
   if(filter.category!=="Todo"&&filter.category!==item.category)return false;
   if(filter.condition!=="Todas"&&filter.condition!==item.condition)return false;
-  if(place&&!item.location.toLocaleLowerCase().includes(place))return false;
-  if(search&&!(item.title+" "+item.description+" "+item.sellerName+" "+item.category).toLocaleLowerCase().includes(search))return false;
-  if(min!==null&&(item.price===null||item.price<min))return false;
-  if(max!==null&&(item.price===null||item.price>max))return false;
+  if(filter.currency&&item.currency!==filter.currency)return false;
+  if(search&&!(item.title+" "+item.description+" "+item.sellerName+" @"+item.sellerHandle+" "+item.category).toLocaleLowerCase().includes(search))return false;
+  if(filter.currency&&min!==null&&(item.price===null||item.price<min))return false;
+  if(filter.currency&&max!==null&&(item.price===null||item.price>max))return false;
   return true;
  });
  return result.sort((a,b)=>{
-  if(filter.order==="price_low")return (a.price??Number.MAX_SAFE_INTEGER)-(b.price??Number.MAX_SAFE_INTEGER);
-  if(filter.order==="price_high")return (b.price??-1)-(a.price??-1);
+  if(filter.currency&&filter.order==="price_low")return (a.price??Number.MAX_SAFE_INTEGER)-(b.price??Number.MAX_SAFE_INTEGER);
+  if(filter.currency&&filter.order==="price_high")return (b.price??-1)-(a.price??-1);
   return b.createdAt-a.createdAt;
  });
+}
+
+export function jshopFilterError(filter:JShopFilters):string|null{
+ const min=parseJShopPrice(filter.minPrice),max=parseJShopPrice(filter.maxPrice);
+ if((filter.minPrice.trim()&&min===null)||(filter.maxPrice.trim()&&max===null))return "Introduce precios mayores que cero.";
+ if(min!==null&&max!==null&&min>max)return "El precio mínimo debe ser menor que el máximo.";
+ if(!filter.currency&&(min!==null||max!==null||filter.order!=="recent"))return "Elige una moneda para filtrar u ordenar por precio.";
+ return null;
 }

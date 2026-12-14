@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Image,Modal,Pressable,Text,View,useWindowDimensions} from "react-native";
+import {Image,Modal,Platform,Pressable,Text,View,useWindowDimensions} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Gesture,GestureDetector,GestureHandlerRootView} from "react-native-gesture-handler";
@@ -9,7 +9,7 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/m
 import {watchAttachmentScope} from "../lib/private-attachment-android";
 import {useUi} from "./ui";
 
-type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean};
+type Props={photos:string[];altTexts?:string[];author:string;active?:boolean;viewer?:string;allowOpen?:boolean;deferWebPhotos?:boolean;feedWidth?:number};
 
 function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction:number)=>void}){
  const {colors}=useUi();
@@ -34,9 +34,9 @@ function ZoomPhoto({uri,label,onStep}:{uri:string;label:string;onStep:(direction
   </GestureDetector>
  </View>;
 }
-export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true}:Props){
+export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,allowOpen=true,deferWebPhotos=false,feedWidth}:Props){
  const {colors}=useUi();const {width}=useWindowDimensions();const safe=useSafeAreaInsets();
- const [galleryWidth,setGalleryWidth]=useState(0);
+ const [measuredWidth,setMeasuredWidth]=useState(0);
  const [selected,setSelected]=useState<number|null>(null);
  const scope=useRef<MessageScope|null>(null),generation=useRef(0);
  const close=useCallback(()=>{generation.current++;scope.current=null;setSelected(null);},[]);
@@ -55,17 +55,24 @@ export function PostPhotoGallery({photos,altTexts=[],author,active=true,viewer,a
  }
  const step=useCallback((direction:number)=>setSelected(current=>current===null?null:Math.max(0,Math.min(photos.length-1,current+direction))),[photos.length]);
  const margin=width<360?12:16;
+ const sharedWidth=feedWidth&&feedWidth>margin*2?feedWidth-margin*2:0;
+ const galleryWidth=sharedWidth||measuredWidth;
  const layout=feedPhotoTiles(photos.length,galleryWidth);
  const label=(i:number)=>altTexts[i]||"Fotografía "+(i+1)+" de "+author;
  if(!photos.length)return null;
  return <View style={{paddingHorizontal:margin}}>
-  <View onLayout={e=>setGalleryWidth(e.nativeEvent.layout.width)} style={{height:layout.height||undefined,aspectRatio:galleryWidth?undefined:4/3,borderRadius:16,overflow:"hidden",backgroundColor:colors.line}}>
+  <View onLayout={sharedWidth?undefined:e=>setMeasuredWidth(e.nativeEvent.layout.width)} style={{height:layout.height||undefined,aspectRatio:galleryWidth?undefined:4/3,borderRadius:16,overflow:"hidden",backgroundColor:colors.line}}>
    {layout.tiles.map(tile=>{
     const extra=tile.index===FEED_VISIBLE_PHOTOS-1?Math.max(0,photos.length-FEED_VISIBLE_PHOTOS):0;
     return <Pressable key={tile.index} disabled={!allowOpen||!active||!photos[tile.index]} accessibilityRole="button"
      accessibilityLabel={label(tile.index)+(extra?", "+extra+" fotografías adicionales":"")} onPress={()=>void open(tile.index)}
      style={{position:"absolute",left:tile.x,top:tile.y,width:tile.width,height:tile.height,overflow:"hidden",borderRadius:8,backgroundColor:colors.accent}}>
-     {photos[tile.index]?<Image source={{uri:photos[tile.index]}} resizeMode="cover" resizeMethod="resize" style={{width:"100%",height:"100%"}} accessibilityIgnoresInvertColors/>:<View style={{flex:1,justifyContent:"center",alignItems:"center"}}><Ionicons name="image-outline" size={28} color={colors.muted}/></View>}
+     {photos[tile.index]?(Platform.OS==="web"&&deferWebPhotos?
+      // The surrounding button provides the accessible photo label. The
+      // browser defers only faraway thumbnails, preserving the reserved tile.
+      <img src={photos[tile.index]} loading="lazy" decoding="async" alt="" draggable={false}
+       style={{display:"block",width:"100%",height:"100%",objectFit:"cover"}}/>:
+      <Image source={{uri:photos[tile.index]}} resizeMode="cover" resizeMethod="resize" style={{width:"100%",height:"100%"}} accessibilityIgnoresInvertColors/>):<View style={{flex:1,justifyContent:"center",alignItems:"center"}}><Ionicons name="image-outline" size={28} color={colors.muted}/></View>}
      {extra>0&&<View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:colors.mediaSoftSurface,justifyContent:"center",alignItems:"center"}}><Text style={{color:colors.mediaText,fontSize:28,fontWeight:"700"}}>+{extra}</Text></View>}
     </Pressable>;
    })}

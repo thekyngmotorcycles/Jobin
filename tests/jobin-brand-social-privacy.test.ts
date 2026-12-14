@@ -19,10 +19,31 @@ test("brand change preserves scoped sharing, inbox and private profile contracts
  const profile=read("src/app/(tabs)/profile.tsx");
  assert.ok(profile.includes("visible={cvShareOpen&&!!ownHistory}"));
  assert.ok(profile.includes('contentMessage={["Historial profesional de Jobin",...history.map('));
- const account=read("src/app/settings/cuenta.tsx");
+ const account=read("src/components/HomeSideMenu.tsx");
  assert.ok(account.includes("exitScope.current=await captureMessageScope()"));
  assert.ok(account.includes("await endJobinSession(scope)"));
  const card=read("src/components/JobinCard.tsx");
  assert.ok(card.includes('card.identityVerified?"Identidad verificada por Jobin.":"Identidad sin verificar."'));
- assert.ok(card.includes("Esto no significa que Jobin haya confirmado su relación laboral."));
+ assert.ok(read("src/lib/jcard.ts").includes("Esto no significa que Jobin haya confirmado su relación laboral."));
+});
+
+test("Refined Flash comments stay local to the authenticated demo session and sharing retains its scoped contract",()=>{
+ const feed=read("src/components/FeedVideo.tsx");
+ const social=read("src/state/SocialProvider.tsx");
+ const layout=read("src/app/_layout.tsx");
+ const auth=read("src/components/AuthGate.tsx");
+ assert.match(feed,/if\(!videoDemoEnabled\)return null/);
+ assert.match(feed,/const comments=social\.comments\[clip\.postId\]\|\|\[\]/);
+ assert.match(feed,/if\(!draft\.trim\(\)\)return;social\.addComment\(clip\.postId,name\|\|"You",draft\);setDraft\(""\)/);
+ assert.match(feed,/maxLength=\{500\}/);
+ assert.match(feed,/Conversación de ejemplo · tus comentarios permanecen en esta sesión de prueba/);
+ assert.match(social,/useState<Record<string,LocalComment\[\]>>\(\{\}\)/);
+ assert.match(social,/text:text\.trim\(\)\.slice\(0,500\)/);
+ assert.match(social,/setComments\(items=>\(\{\.\.\.items,\[id\]:\[\.\.\.\(items\[id\]\|\|\[\]\),makeComment\(author,text\)\]\}\)\)/);
+ assert.doesNotMatch(social,/AsyncStorage|supabase|fetch\(/);
+ assert.match(layout,/<AuthGate><AppProvider><SocialProvider>/);
+ assert.match(auth,/<Fragment key=\{sessionScope\?\?"signed-out"\}>/);
+ assert.match(feed,/contentTitle="Compartir video"/);
+ assert.match(feed,/contentMessage=\{"Video de prueba de @"\+clip\.handle\+" en Jobin \(solo desarrollo\)\."\}/);
+ assert.doesNotMatch(feed,/clip\.video|link=\{/);
 });

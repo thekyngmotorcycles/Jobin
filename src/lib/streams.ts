@@ -1,3 +1,5 @@
+import type {FeedTab} from "./feed.ts";
+import {matchesMediaCity,mediaQueryMatches} from "./video-search.ts";
 export const LIVE_CATEGORIES=["Popular","Nearby","Games","Shop"] as const;
 export type LiveCategory=typeof LIVE_CATEGORIES[number];
 export interface LiveStream {
@@ -15,10 +17,14 @@ export const LIVE_STREAMS:LiveStream[]=[
 ];
 // These are preview rooms and sample counts; no actual live broadcast is represented.
 export function browseStreams(category:LiveCategory,city:string,query=""):LiveStream[]{
- const q=query.trim().toLowerCase();
  return LIVE_STREAMS.filter(room=>
  (category!=="Nearby"||city==="Todas"||room.city===city)&&
  (category!=="Games"&&category!=="Shop"||room.category===category)&&
- (!q||(room.host+" "+room.title+" "+room.profession+" "+room.city).toLowerCase().includes(q)))
+ mediaQueryMatches(query,[room.host,room.handle,room.title,room.profession,room.city]))
  .sort((a,b)=>b.viewers-a.viewers);
+}
+
+/** Feed filters remain independent; do not infer city or follows. */
+export function visibleStreams(tab:FeedTab,following:readonly string[],city:string,query=""):LiveStream[]{
+ return browseStreams("Popular","Todas",query).filter(room=>tab==="Following"?following.includes(room.hostId):tab==="Local"?matchesMediaCity(room.city,city):true);
 }

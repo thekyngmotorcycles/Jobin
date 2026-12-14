@@ -21,7 +21,7 @@ test("Phone display normalizes ESP/ENG only; no custom labels are rewritten",()=
 });
 test("All business faces reuse one compact review row; geometry and privacy stay intact",()=>{
  const card=source("src/components/JobinCard.tsx"),review=source("src/components/BusinessReviewSummary.tsx");
- assert.equal((card.match(/<BusinessReviewSummary rating=\{rating\}/g)??[]).length,2);
+ assert.equal((card.match(/<BusinessReviewSummary (?:centered )?rating=\{rating\}/g)??[]).length,2);
  assert.ok(review.includes('flexDirection:"row"')&&review.includes("numberOfLines={1}"));
  assert.ok(card.includes("const cardHeight=surface.height;"));
  assert.ok(card.includes("visibility.business_show_phone")&&card.includes("visibility.business_show_email"));
@@ -30,13 +30,19 @@ test("Profile actions follow shared private dimensions and singular counter labe
  const counts=source("src/components/ProfileFollowCounts.tsx"),actions=source("src/components/ProfileCommunityActions.tsx"),card=source("src/components/JobinCard.tsx"),shared=source("src/components/ProfileSharedSections.tsx");
  assert.ok(counts.includes('counts?.followers===1?"Seguidor":"Seguidores"')&&counts.includes('counts?.contacts===1?"Contacto":"Contactos"'));
  assert.ok(!actions.includes("marginVertical:10")&&!actions.includes("minHeight:52"));
- for(const s of [actions,card]){
-  assert.ok(s.includes("minHeight:JOBEEN_CONTROL.touchTarget")&&s.includes("borderRadius:JOBEEN_CONTROL.buttonRadius"));
-  assert.ok(s.includes('gap:8,')&&s.includes('paddingVertical:10'));
+ const ownerRow=card.slice(card.indexOf("{showOwnerActions&&ownerQuickActions&&"),card.indexOf("{showOwnerActions&&!ownerQuickActions"));
+ const visitorRow=actions.slice(actions.indexOf(" return <View>"),actions.indexOf("  <Modal visible={menuOpen}"));
+ for(const s of [visitorRow,ownerRow]){
+  assert.equal(s.split("minHeight:actionHeight").length-1,3,"Every action retains a full touch target");
+  assert.equal(s.split("profileActionSurface(").length-1,3,"All actions share the independent compact painted surface");
+  assert.ok(s.includes("gap:PROFILE_CONTROL_RHYTHM.gap")&&s.includes("paddingVertical:10"));
+  assert.equal(s.split('pointerEvents="none"').length-1,3,"Decorative surfaces cannot consume touches");
  }
- assert.ok(shared.includes("gap:actionsInset>0?10:14")&&shared.includes("jcardSurfaceMetrics.maxWidth+2*actionsInset"));
+ assert.ok(shared.includes("const scale=jcardProfileScale(width),inset=actionsInset*scale")&&shared.includes("jcardSurfaceMetrics.maxWidth+2*inset"));
 });
-test("Opacity is increased for profile routes only, while navigation behavior is unchanged",()=>{
- assert.ok(source("src/components/PersistentBottomTabs.tsx").includes('profileOpaque={pathname==="/jcard"}'));
- assert.ok(source("src/app/(tabs)/_layout.tsx").includes('profileOpaque={pathname==="/profile"||pathname==="/(tabs)/profile"}'));
+test("Profile and other routes use the same satin material without route-specific opacity",()=>{
+ for(const path of ["src/components/PersistentBottomTabs.tsx","src/app/(tabs)/_layout.tsx"]){
+  const s=source(path);assert.ok(s.includes("<SharedBottomNavigation"));assert.ok(!s.includes("profileOpaque"));assert.ok(s.includes("bottomNavigationGeometry(inset.bottom)"));
+ }
+ const surface=source("src/components/NavigationFade.tsx");assert.ok(surface.includes("NAVIGATION_SATIN_STOPS"));assert.ok(surface.includes('overflow:"hidden"'));assert.ok(surface.includes('pointerEvents="none"'));
 });

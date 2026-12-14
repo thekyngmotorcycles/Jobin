@@ -35,6 +35,6 @@ test("Own and visitor profiles share inset; visitor save is menu-only and scoped
  assert.ok(menu.includes('title="Guardar contacto"')&&menu.includes("onSaveContact();")&&menu.includes("Guardar JCard empresarial"));
  assert.ok(visitor.includes("readJCardVisibility(target,origin.scope)")&&visitor.includes("readPublicBusinessCard(target,origin.scope)"));
  assert.ok(visitor.includes("loadVisiblePersonalContactDetails(target,origin.scope)"));
- assert.ok(visitor.includes("await assertMessageScope(origin.scope);\n   if(valid())await presentJCardContact(contact)"));
+ assert.match(visitor,/await assertMessageScope\(origin.scope\);\s*if\(valid\(\)\)await presentJCardContact\(contact,async\(\)=>{\s*await assertMessageScope\(origin.scope\);\s*return valid\(\);/);
  assert.ok(visitor.includes("contactTarget.current.side===current.side"));
 });

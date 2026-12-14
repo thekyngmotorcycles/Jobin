@@ -1,4 +1,4 @@
-name: Expo development OTA (manual approval only)
+name: Expo development OTA (compatible Android auto and explicit manual)
 on:
   workflow_dispatch:
     inputs:
@@ -26,8 +26,25 @@ on:
         options:
           - fingerprint
           - jobeen-native-20261123
-          - jobeen-native-20261123-feed-4425bdf1
+          - c2369c876ebc3a9a8edf3710fc19615653b3689d
         default: fingerprint
+  workflow_call:
+    inputs:
+      approved_commit:
+        required: true
+        type: string
+      confirm_ota:
+        required: true
+        type: boolean
+      platform:
+        required: true
+        type: string
+      android_runtime:
+        required: true
+        type: string
+    secrets:
+      EXPO_TOKEN:
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -36,14 +53,21 @@ concurrency:
 jobs:
   publish:
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'thekyngmotorcycles/Jobin' &&
       github.actor == 'thekyngmotorcycles' &&
       github.ref == 'refs/heads/development' &&
       inputs.confirm_ota == true &&
       inputs.approved_commit == github.sha &&
+      ((github.event_name == 'workflow_dispatch') ||
+       (github.event_name == 'push' &&
+        github.workflow_ref == 'thekyngmotorcycles/Jobin/.github/workflows/check.yml@refs/heads/development' &&
+        github.triggering_actor == 'thekyngmotorcycles' &&
+        github.run_attempt == '1' &&
+        inputs.platform == 'android' &&
+        inputs.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d')) &&
       (inputs.android_runtime == 'fingerprint' ||
        (inputs.android_runtime == 'jobeen-native-20261123' && inputs.platform == 'android') ||
-       (inputs.android_runtime == 'jobeen-native-20261123-feed-4425bdf1' && inputs.platform == 'android'))
+       (inputs.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d' && inputs.platform == 'android'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -76,10 +100,15 @@ jobs:
           }
           JS
       - run: npm ci --no-audit --no-fund
+      # Automatic calls have already passed both CI jobs on the identical commit.
       - run: npx expo install --check
+        if: github.event_name == 'workflow_dispatch'
       - run: npm run lint
+        if: github.event_name == 'workflow_dispatch'
       - run: npm run typecheck
+        if: github.event_name == 'workflow_dispatch'
       - run: npm test
+        if: github.event_name == 'workflow_dispatch'
       - name: Match the November 23 Android APK runtime
         if: inputs.android_runtime == 'jobeen-native-20261123'
         env:
@@ -108,8 +137,8 @@ jobs:
             process.exitCode = 1;
           });
           JS
-      - name: Match the consolidated feed APK runtime
-        if: inputs.android_runtime == 'jobeen-native-20261123-feed-4425bdf1'
+      - name: Verify consolidated lot B APK fingerprint
+        if: inputs.android_runtime == 'c2369c876ebc3a9a8edf3710fc19615653b3689d'
         env:
           OTA_PLATFORM: ${{ inputs.platform }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -117,13 +146,13 @@ jobs:
           set -euo pipefail
           test "$OTA_PLATFORM" = android
           test -n "$EXPO_TOKEN"
-          BASE=4425bdf1b39d3085033e77296dac2ec4a528f443
+          BASE=45d8ec7a421345ab64b6c51fc0994fcfacb9aba1
           git merge-base --is-ancestor "$BASE" HEAD
           git diff --exit-code "$BASE" HEAD -- app.json app.config.js app.config.ts eas.json package.json package-lock.json modules android ios plugins .gitignore .easignore .fingerprintignore fingerprint.config.js fingerprint.config.ts babel.config.js metro.config.js
           node --input-type=module <<'JS'
           const appId='a6befb1a-dc03-45a8-a18c-294643e99434';
-          const buildId='4497923f-9f26-47ae-bfd9-92864b677028';
-          const runtime='jobeen-native-20261123-feed-4425bdf1';
+          const buildId='41e50738-6514-4fd5-8b90-2a3a1f744829';
+          const runtime='c2369c876ebc3a9a8edf3710fc19615653b3689d';
           const response=await fetch('https://api.expo.dev/graphql',{
             method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.EXPO_TOKEN},
             body:JSON.stringify({query:'query VerifiedPreview($appId: String!) { app { byId(appId: $appId) { builds(offset: 0, limit: 20) { id status platform runtime { version } buildProfile artifacts { buildUrl applicationArchiveUrl } } } } }',variables:{appId}})
@@ -135,31 +164,32 @@ jobs:
             throw Error('The approved installed Android APK is not verified.');
           console.log('Verified APK '+buildId+' runtime '+runtime);
           JS
-          node <<'JS'
-          const {readFileSync,writeFileSync}=require('node:fs');
-          const {resolveRuntimeVersionAsync}=require('expo-updates/utils/build/resolveRuntimeVersionAsync');
-          const config=JSON.parse(readFileSync('app.json','utf8'));
-          const runtime='jobeen-native-20261123-feed-4425bdf1';
-          if(config.expo?.runtimeVersion?.policy!=='fingerprint'||config.expo.android?.package!=='com.thekyngmotorcycles.jobin')throw Error('Unexpected APK config');
-          config.expo.android.runtimeVersion = runtime;
-          writeFileSync('app.json',JSON.stringify(config,null,2)+'\n');
-          resolveRuntimeVersionAsync(process.cwd(),'android',{}, {workflowOverride:'managed'}).then(result=>{
-            if (result.runtimeVersion !== runtime) throw Error('Android runtime mismatch');
-            console.log('Android OTA runtime: '+result.runtimeVersion);
-          }).catch(error=>{console.error(error.message);process.exitCode=1;});
+          npx eas-cli@27.1.0 fingerprint:generate --platform android --environment preview --json > "$RUNNER_TEMP/lot-b-fingerprint.json"
+          node scripts/verify-eas-fingerprint.mjs "$RUNNER_TEMP/lot-b-fingerprint.json" 'c2369c876ebc3a9a8edf3710fc19615653b3689d'
+      - name: Verify the approved commit is still current development
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'JS'
+          const url='https://api.github.com/repos/thekyngmotorcycles/Jobin/git/ref/heads/development';
+          const res=await fetch(url,{headers:{Authorization:'Bearer '+process.env.GH_READ_TOKEN,Accept:'application/vnd.github+json'}});
+          if(!res.ok)throw Error('Unable to verify current development HEAD');
+          const ref=await res.json();
+          if(ref.object?.sha!==process.env.GITHUB_SHA)throw Error('Development advanced; stale OTA refused.');
           JS
       - name: Publish only the explicitly approved OTA (no builds, Git pushes or channel changes)
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           OTA_PLATFORM: ${{ inputs.platform }}
         run: |
+          set -euo pipefail
           test -n "$EXPO_TOKEN" || { echo "::error::Missing EXPO_TOKEN"; exit 1; }
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "::error::Commit mismatch"; exit 1; }
           case "$OTA_PLATFORM" in
             android|all) ;;
             *) echo "::error::Invalid OTA platform"; exit 1 ;;
           esac
-          npx eas-cli@27.1.0 update --branch development --environment preview --platform "$OTA_PLATFORM" --message "Jobeen approved OTA $GITHUB_SHA" --non-interactive --json > "$RUNNER_TEMP/expo-update.json"
+          npx eas-cli@27.1.0 update --branch development --environment preview --platform "$OTA_PLATFORM" --message "Jobin approved OTA $GITHUB_SHA" --non-interactive --json > "$RUNNER_TEMP/expo-update.json"
           jq -c 'if type == "array" then .[] | {id, group, runtimeVersion, platform} else empty end' "$RUNNER_TEMP/expo-update.json"
       - uses: actions/upload-artifact@v4
         with:

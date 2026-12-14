@@ -1,5 +1,6 @@
 import {Pressable,Text,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
 import {JobinLoadingGears} from "./JobinLoadingGears";
@@ -36,8 +37,9 @@ export function JCardOfflineNotice({retry,cached=false}:{retry:()=>void;cached?:
 }
 
 export function JCardLoadState({loading,error,retry,profileInset}:{loading:boolean;error:string;retry:()=>void;profileInset:number}){
+ const {top}=useSafeAreaInsets();
  if(loading)return <JCardLoadingSkeleton profileInset={profileInset}/>;
- return <View style={{paddingHorizontal:profileInset,paddingTop:NAVIGATION_ROW_HEIGHT+12}}>
+ return <View style={{paddingHorizontal:profileInset,paddingTop:top+NAVIGATION_ROW_HEIGHT+12}}>
   {error&&isJCardConnectivityError(error)?<JCardOfflineNotice retry={retry}/>:<ProfessionalStatus loading={false} error={error} retry={retry}/>}
  </View>;
 }

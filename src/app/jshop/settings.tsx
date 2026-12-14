@@ -67,11 +67,6 @@ export default function JShopSettings(){
      {row("cash-outline","Moneda predeterminada",loading?"Cargando…":currency,
       ()=>setCurrencyOpen(true),loading,"action")}
     </>)}
-    {section("Actividad",<>
-     {row("albums-outline","Mis anuncios",undefined,()=>router.replace("/jshop/mine"))}
-     {row("notifications-outline","Notificaciones",undefined,()=>router.push("/notifications"))}
-    </>)}
-    {section("Ayuda",row("document-text-outline","Guía para publicar",undefined,()=>router.push("/jshop/guide")))}
     {!!error&&<Text accessibilityLiveRegion="polite" style={{fontSize:12,color:t.ink}}>{error}</Text>}
    </View>
   </JShopPage>

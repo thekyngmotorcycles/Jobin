@@ -14,7 +14,7 @@ test("The personal editor refuses to save until real privacy and contact values 
 });
 test("Multi-step professional and contact updates retain the original editor scope",()=>{
  const editor=read("src/app/professional.tsx");
- for(const call of ["loadWorkspace(origin)","savePersonalContactDetails(personalContacts,owner,origin)","saveContactPreferences({show_email:showEmail,show_phone:showPhone},owner,origin)","saveJCardVisibility(visibility,owner,origin)","saveProfessionSpecialties(profession,specialties,origin)","replacePrimaryProfession(editingProfession,profession,training,institution,origin)","replaceSecondaryProfession(editingProfession,profession,training,institution,origin)"])assert.ok(editor.includes(call),call);
+ for(const call of ["loadWorkspace(origin)","savePersonalContactDetails(personalContacts,owner,origin)","saveContactPreferences({show_email:showEmail,show_phone:showPhone},owner,origin)","saveJCardVisibility(visibility,owner,origin,","saveProfessionSpecialties(profession,specialties,origin)","replacePrimaryProfession(editingProfession,profession,training,institution,origin)","replaceSecondaryProfession(editingProfession,profession,training,institution,origin)"])assert.ok(editor.includes(call),call);
  assert.ok(editor.includes('professionalMutation("jobin_remove_unverified_profession",{profession:code},origin)'));
  assert.ok(editor.includes("editorScopeRef.current!==origin"));
  const contact=read("src/lib/jcard-contact.ts"),visibility=read("src/lib/jcard-visibility.ts");

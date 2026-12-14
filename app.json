@@ -21,6 +21,11 @@
       "edgeToEdgeEnabled": true,
       "permissions": [
         "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
     },
     "web": {
@@ -65,9 +70,20 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Permite a Jobeen seleccionar y guardar contactos desde las JCards."
+          "contactsPermission": "Permite a Jobin abrir el formulario para guardar un contacto desde una JCard."
         }
       ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Permite a Jobin grabar audio en tus videos y transmisiones.",
+          "enableBackgroundRecording": false
+        }
+      ],
+      "expo-iap",
+      "expo-screen-orientation",
       [
         "@rnmapbox/maps",
         {

@@ -1,0 +1,314 @@
+[
+  {
+    "device": "jelly",
+    "viewport": [
+      320,
+      569
+    ],
+    "theme": "light",
+    "version": "before",
+    "cold": {
+      "ms": 868,
+      "requests": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 309.70000000018626,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 21024560,
+    "frames": 16.700000000000045,
+    "slow": 0
+  },
+  {
+    "device": "jelly",
+    "viewport": [
+      320,
+      569
+    ],
+    "theme": "light",
+    "version": "after",
+    "cold": {
+      "ms": 773.5999999996275,
+      "requests": 9,
+      "hits": 0,
+      "wire": 104492,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 345.40000000037253,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 20529904,
+    "frames": 16.700000000000045,
+    "slow": 0
+  },
+  {
+    "device": "jelly",
+    "viewport": [
+      320,
+      569
+    ],
+    "theme": "dark",
+    "version": "before",
+    "cold": {
+      "ms": 686.5999999996275,
+      "requests": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 396,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 21602560,
+    "frames": 16.700000000000045,
+    "slow": 0
+  },
+  {
+    "device": "jelly",
+    "viewport": [
+      320,
+      569
+    ],
+    "theme": "dark",
+    "version": "after",
+    "cold": {
+      "ms": 748.7999999998137,
+      "requests": 9,
+      "hits": 0,
+      "wire": 104492,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 310.70000000018626,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 21698564,
+    "frames": 16.700000000000045,
+    "slow": 0
+  },
+  {
+    "device": "galaxy",
+    "viewport": [
+      360,
+      780
+    ],
+    "theme": "light",
+    "version": "before",
+    "cold": {
+      "ms": 789.6999999992549,
+      "requests": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 376.6000000005588,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 20396888,
+    "frames": 16.699999999999818,
+    "slow": 0
+  },
+  {
+    "device": "galaxy",
+    "viewport": [
+      360,
+      780
+    ],
+    "theme": "light",
+    "version": "after",
+    "cold": {
+      "ms": 759.5,
+      "requests": 9,
+      "hits": 0,
+      "wire": 104492,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 345.90000000037253,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 20752772,
+    "frames": 16.699999999999818,
+    "slow": 0
+  },
+  {
+    "device": "galaxy",
+    "viewport": [
+      360,
+      780
+    ],
+    "theme": "dark",
+    "version": "before",
+    "cold": {
+      "ms": 784,
+      "requests": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 371.79999999981374,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 21496596,
+    "frames": 16.699999999999818,
+    "slow": 0
+  },
+  {
+    "device": "galaxy",
+    "viewport": [
+      360,
+      780
+    ],
+    "theme": "dark",
+    "version": "after",
+    "cold": {
+      "ms": 710.0999999996275,
+      "requests": 9,
+      "hits": 0,
+      "wire": 104492,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 329.8999999994412,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 21528016,
+    "frames": 16.699999999999932,
+    "slow": 0
+  },
+  {
+    "device": "iphone",
+    "viewport": [
+      402,
+      874
+    ],
+    "theme": "light",
+    "version": "before",
+    "cold": {
+      "ms": 653.5999999996275,
+      "requests": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 396.1000000005588,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 20280292,
+    "frames": 16.699999999999932,
+    "slow": 0
+  },
+  {
+    "device": "iphone",
+    "viewport": [
+      402,
+      874
+    ],
+    "theme": "light",
+    "version": "after",
+    "cold": {
+      "ms": 722.5,
+      "requests": 9,
+      "hits": 0,
+      "wire": 104492,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 295.80000000074506,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 20315352,
+    "frames": 16.700000000000045,
+    "slow": 0
+  },
+  {
+    "device": "iphone",
+    "viewport": [
+      402,
+      874
+    ],
+    "theme": "dark",
+    "version": "before",
+    "cold": {
+      "ms": 607.7000000001863,
+      "requests": 9,
+      "hits": 0,
+      "wire": 102738,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 312.90000000037253,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 26322648,
+    "frames": 16.699999999999932,
+    "slow": 0
+  },
+  {
+    "device": "iphone",
+    "viewport": [
+      402,
+      874
+    ],
+    "theme": "dark",
+    "version": "after",
+    "cold": {
+      "ms": 804.7999999998137,
+      "requests": 9,
+      "hits": 0,
+      "wire": 104492,
+      "rgba": 6180480
+    },
+    "warm": {
+      "ms": 396.29999999981374,
+      "requests": 9,
+      "hits": 9,
+      "wire": 0,
+      "rgba": 6180480
+    },
+    "heap": 21183932,
+    "frames": 16.699999999999818,
+    "slow": 0
+  }
+]

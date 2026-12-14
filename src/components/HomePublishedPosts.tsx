@@ -2,8 +2,8 @@ import {JobinLoadingIndicator} from "./JobinLoadingGears";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import * as Linking from "expo-linking";
-import {useCallback,useEffect,useRef,useState} from "react";
-import {ActivityIndicator,AppState,Pressable,Text,TextInput,View} from "react-native";
+import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
+import {ActivityIndicator,AppState,Pressable,Text,TextInput,View,type LayoutChangeEvent} from "react-native";
 import {BottomSheet} from "./social-ui";
 import {PhotoCarousel,PostEngagementRow} from "./PostCard";
 import {PostCaption} from "./PostCaption";
@@ -14,13 +14,17 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/m
 import {getHiddenPostIds,getSavedPostIds,setSavedPost} from "../lib/feed-preferences";
 import {requireSupabase} from "../lib/supabase";
 import type {HomeFeedFilter} from "./HomeFeedFilters";
+import {HOME_FEED_INITIAL_ROWS,HOME_FEED_NEXT_ROWS,type HomeFeedWindow} from "../lib/home-feed-window";
 import {FeedPostOptions} from "./FeedPostOptions";
 import {JobeenShareSheet} from "./JCardShareSheet";
 import {formatCount} from "../lib/feed";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
+import {warmOwnBusinessCard} from "../lib/business-card-cache";
+import {warmWallet} from "../lib/saved-jcards";
+import {WALLET_PRELOAD_DELAY_MS} from "../lib/wallet-warm-policy";
 
-export function HomePostCard({post,viewer,onHide,savedByViewer,originScope}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope}){
+export function HomePostCard({post,viewer,onHide,savedByViewer,originScope,deferWebPhotos,feedWidth,engagementLoading=false}:{post:FeedPost;viewer:string;onHide:(id:string)=>void;savedByViewer?:boolean;originScope?:MessageScope;deferWebPhotos?:boolean;feedWidth?:number;engagementLoading?:boolean}){
  const {theme}=useTheme();const t=jobeenTokens(theme);const {s,colors}=useUi();
  const [liked,setLiked]=useState(post.likedByViewer);
  const [likes,setLikes]=useState(post.likes);
@@ -106,7 +110,7 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope}:{pos
    {!!post.authorHandle&&<Text numberOfLines={1} style={s.muted}>{"@"+post.authorHandle}</Text>}
   </Pressable>
   <Pressable accessibilityRole="button" accessibilityLabel="Opciones de publicación"
-   accessibilityState={{expanded:optionsOpen}} onPress={()=>{if(ready)setOptionsOpen(true);}}
+   accessibilityState={{expanded:optionsOpen}} onPress={()=>{if(ready&&!engagementLoading)setOptionsOpen(true);}}
    style={{width:44,height:44,alignItems:"center",justifyContent:"center"}}>
    <Ionicons name="ellipsis-horizontal" size={20} color={colors.ink}/>
   </Pressable>
@@ -114,14 +118,14 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope}:{pos
  return <View style={{gap:10}}>
   {authorRow}
   <PostCaption text={post.body} mentions={post.mentions}/>
-  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}}/>}
+  {post.kind==="photos"&&<PhotoCarousel key={identity} active={ready} viewer={viewer} post={{author:post.authorName,photos:post.photoUrls,altTexts:post.photoAltTexts}} deferWebPhotos={deferWebPhotos&&post.publicPhotoBucket} feedWidth={feedWidth}/>}
   {(post.kind==="video"||post.kind==="live")&&<Pressable accessibilityRole="button" accessibilityLabel="Ver contenido profesional"
    onPress={()=>post.mediaId&&router.push({pathname:"/work-media/[id]",params:{id:post.mediaId}})}
    style={{minHeight:210,backgroundColor:colors.accent,alignItems:"center",justifyContent:"center",gap:10}}>
    <Ionicons name={post.kind==="live"?"radio-outline":"play-circle-outline"} size={52} color={colors.ink}/>
    <Text style={[s.text,{fontWeight:"700"}]}>{post.kind==="live"?"Ver grabación de Live":"Ver video aprobado"}</Text>
   </Pressable>}
-  <PostEngagementRow likes={likes} comments={commentsCount} shares={shares} liked={liked}
+  <PostEngagementRow likes={likes} comments={commentsCount} shares={shares} liked={liked} statsLoading={engagementLoading}
    likeDisabled={pending||!ready} onLike={()=>void toggleLike()} onComments={()=>void openComments()} onShare={()=>void share()}
    saved={saved} onSave={()=>void toggleSaved()} saveDisabled={saving||!ready}/>
   {!!error&&!commentsOpen&&<Text accessibilityLiveRegion="polite" style={{paddingHorizontal:16,color:t.ink2,fontSize:12}}>{error}</Text>}
@@ -156,7 +160,7 @@ export function HomePostCard({post,viewer,onHide,savedByViewer,originScope}:{pos
  </View>;
 }
 
-export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:HomeFeedFilter;featuredPostId?:string}){
+export function HomePublishedPosts({filter="all",featuredPostId="",feedWindow,children}:{filter?:HomeFeedFilter;featuredPostId?:string;feedWindow?:HomeFeedWindow;children?:ReactNode}){
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const [posts,setPosts]=useState<FeedPost[]>([]);
  const [scope,setScope]=useState<MessageScope|null>(null);
@@ -168,14 +172,24 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
  const [request,setRequest]=useState(0);
  const revision=useRef(0);
  const refreshRevision=useRef(0);
+ const activeFilter=useRef(filter);
+ activeFilter.current=filter;
+ // Layout only. Never retain a post, image URL, or authorization on blur.
+ const [feedWidth,setFeedWidth]=useState(0);
+ const [rendered,setRendered]=useState({session:"",filter:"",limit:HOME_FEED_INITIAL_ROWS});
+ const onFeedLayout=useCallback((e:LayoutChangeEvent)=>{
+  const {width}=e.nativeEvent.layout;
+  if(width>0)setFeedWidth(previous=>previous===width?previous:width);
+ },[]);
  const reload=useCallback(()=>{
   const generation=++revision.current;
   let active=true;
   const live=()=>active&&revision.current===generation&&request===refreshRevision.current;
+  feedWindow?.clear();
   setLoading(true);setError("");setPosts([]);setScope(null);setSavedIds([]);
   const timeout=setTimeout(()=>{
    if(!live())return;
-   active=false;setLoading(false);setError("No se pudieron cargar las publicaciones. Vuelve a intentarlo.");
+   active=false;setPosts([]);setScope(null);setLoading(false);setError("No se pudieron cargar las publicaciones. Vuelve a intentarlo.");
   },20_000);
   void(async()=>{
    try{
@@ -183,28 +197,59 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
     if(!live())return;
     // Fetch the current page on every focus. RLS may have revoked a previously
     // visible post or private image while the viewer was on another screen.
-    const [loaded,hidden,savedPosts]=await Promise.all([loadHomePosts(user,undefined,undefined,undefined,0,origin),getHiddenPostIds(user,origin),getSavedPostIds(user,origin)]);
+    const hiddenRequest=getHiddenPostIds(user,origin);
+    const visiblePosts=(rows:FeedPost[],hidden:string[])=>{
+     const ids=new Set(hidden);return rows.filter(post=>!ids.has(post.id));
+    };
+    const [loaded,hidden,savedPosts]=await Promise.all([loadHomePosts(user,undefined,undefined,undefined,0,origin,false,async preview=>{
+     const hidden=await hiddenRequest;
+     await assertMessageScope(origin);
+     if(live()&&activeFilter.current==="all"){
+      const visible=visiblePosts(preview,hidden);
+      if(visible.length){setPosts(visible);setScope(origin);}
+     }
+    }),hiddenRequest,getSavedPostIds(user,origin)]);
     await assertMessageScope(origin);
     if(live()){
-     const hiddenIds=new Set(hidden);
-     setPosts(loaded.filter(post=>!hiddenIds.has(post.id)));
+     setPosts(visiblePosts(loaded,hidden));
      setSavedIds(savedPosts);setScope(origin);
     }
-   }catch(e){if(live())setError(e instanceof Error?e.message:"No se pudieron cargar las publicaciones.");}
+   }catch(e){if(live()){setPosts([]);setScope(null);setError(e instanceof Error?e.message:"No se pudieron cargar las publicaciones.");}}
    finally{clearTimeout(timeout);if(live())setLoading(false);}
   })();
   let wasBackground=AppState.currentState==="background";
   const app=AppState.addEventListener("change",state=>{
    if(state==="background"){
-    wasBackground=true;active=false;clearTimeout(timeout);
+    wasBackground=true;active=false;clearTimeout(timeout);feedWindow?.clear();
     setScope(null);setPosts([]);setSavedIds([]);
    }else if(state==="active"&&wasBackground){
     wasBackground=false;setRequest(++refreshRevision.current);
    }
   });
-  return()=>{app.remove();active=false;clearTimeout(timeout);revision.current++;setScope(null);setPosts([]);setSavedIds([]);};
- },[request]);
+  return()=>{app.remove();active=false;clearTimeout(timeout);revision.current++;setScope(null);setPosts([]);setSavedIds([]);feedWindow?.clear();};
+ },[request,feedWindow]);
  useFocusEffect(reload);
+ // Foreground feed first; then one speculative operation at a time. Cancel the
+ // remaining sequence when Home loses focus, and never run Wallet maintenance here.
+ useFocusEffect(useCallback(()=>{
+  if(loading||!scope)return;
+  let live=true;
+  // Read AppState anew after every await: the app can enter the background
+  // while either session validation or the business request is in flight.
+  const canPrefetch=()=>live&&AppState.currentState!=="background";
+  const timer=setTimeout(()=>{void(async()=>{
+   try{
+    if(!canPrefetch())return;
+    await assertMessageScope(scope);
+    if(!canPrefetch())return;
+    await warmOwnBusinessCard(scope).catch(()=>{});
+    if(!canPrefetch())return;
+    await assertMessageScope(scope);
+    if(canPrefetch())await warmWallet(scope.owner,scope);
+   }catch{/* Speculative prefetch must never block Home. */}
+  })();},WALLET_PRELOAD_DELAY_MS);
+  return()=>{live=false;clearTimeout(timer);};
+ },[loading,scope]));
 
  useFocusEffect(useCallback(()=>{
   setAudience(null);setFilterError("");
@@ -251,22 +296,44 @@ export function HomePublishedPosts({filter="all",featuredPostId=""}:{filter?:Hom
  const authors=new Set(audienceReady?audience.authors:[]);
  const visible=scope?posts.filter(post=>filter==="all"||authors.has(post.authorId))
   .sort((a,b)=>a.id===featuredPostId?-1:b.id===featuredPostId?1:0):[];
- if(!posts.length&&!loading&&!error&&filter==="all")return null;
- return <View style={{gap:14}}>
+ // Filter and feature the full, freshly authorized result before deciding what to mount.
+ const session=scope?.session;
+ const limit=rendered.session===session&&rendered.filter===filter?rendered.limit:HOME_FEED_INITIAL_ROWS;
+ const mounted=feedWindow?visible.slice(0,limit):visible;
+ const more=!!feedWindow&&mounted.length<visible.length;
+ const layoutRevision=revision.current;
+ const onLayout=(event:LayoutChangeEvent)=>{
+  onFeedLayout(event);
+  if(!feedWindow)return;
+  if(!session||loading||waitingAudience||error||filterError||layoutRevision!==revision.current){feedWindow.clear();return;}
+  const {y,height}=event.nativeEvent.layout;
+  if(height<=0)return;
+  feedWindow.measure(JSON.stringify([session,filter]),y+height,more?()=>{
+   if(layoutRevision!==revision.current)return;
+   setRendered(old=>old.session===session&&old.filter===filter&&old.limit>limit?old:
+    {session,filter,limit:Math.min(visible.length,limit+HOME_FEED_NEXT_ROWS)});
+  }:undefined);
+ };
+ if(!posts.length&&!loading&&!error&&filter==="all")return children??null;
+ return <><View style={{gap:14}} collapsable={feedWindow?false:undefined} onLayout={onLayout}>
   <View style={{paddingHorizontal:16,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
    <Text style={{color:t.ink,fontSize:18,fontWeight:"800"}}>{filter==="following"?"De las cuentas que sigues":filter==="companies"?"Publicaciones de empresas":"Publicaciones recientes"}</Text>
    <Pressable accessibilityRole="button" accessibilityLabel="Actualizar publicaciones" onPress={()=>setRequest(++refreshRevision.current)} style={{padding:8}}>
     <Ionicons name="refresh-outline" size={20} color={t.ink}/>
    </Pressable>
   </View>
-  {(loading||waitingAudience)&&<JobinLoadingIndicator size={28} label="Cargando publicaciones"/>}
+  {((loading&&!posts.length)||waitingAudience)&&<JobinLoadingIndicator size={28} label="Cargando publicaciones"/>}
   {!!(error||filterError)&&<Text accessibilityLiveRegion="polite" style={{color:t.ink2,paddingHorizontal:16}}>{error||filterError}</Text>}
   {!loading&&!waitingAudience&&!error&&!filterError&&filter!=="all"&&!visible.length&&<Text style={{color:t.ink2,fontSize:13,paddingHorizontal:16}}>
    {filter==="following"?"Aún no hay publicaciones recientes de las cuentas que sigues.":"Aún no hay publicaciones recientes de empresas."}
   </Text>}
-  {scope&&visible.map(post=><View key={post.id}>
-   {post.id===featuredPostId&&<Text style={{color:t.ink2,fontSize:12,fontWeight:"700",paddingHorizontal:16,paddingBottom:8}}>Tu publicación reciente</Text>}
-   <HomePostCard post={post} viewer={scope.owner} originScope={scope} savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
-  </View>)}
- </View>;
+  {scope&&mounted.map(post=>{
+   const content=<>
+    {post.id===featuredPostId&&<Text style={{color:t.ink2,fontSize:12,fontWeight:"700",paddingHorizontal:16,paddingBottom:8}}>Tu publicación reciente</Text>}
+    <HomePostCard post={post} viewer={scope.owner} originScope={scope} deferWebPhotos feedWidth={feedWidth}
+     engagementLoading={loading} savedByViewer={savedIds.includes(post.id)} onHide={id=>setPosts(items=>items.filter(post=>post.id!==id))}/>
+   </>;
+   return <View key={post.id}>{content}</View>;
+  })}
+ </View>{(!feedWindow||!loading&&!waitingAudience&&!more)&&children}</>;
 }

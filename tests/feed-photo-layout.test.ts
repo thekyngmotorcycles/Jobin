@@ -23,7 +23,7 @@ test("Shared gallery keeps uncropped viewer, zoom and scope protection",()=>{
  assert.ok(s.includes("await assertMessageScope(captured)"));assert.ok(s.includes("captured.owner!==viewer"));
  assert.ok(s.includes("photos.length-FEED_VISIBLE_PHOTOS"));
  const p=read("src/components/HomePublishedPosts.tsx");assert.ok(p.includes("key={identity} active={ready} viewer={viewer}"));
- const nav=read("src/components/NavigationFade.tsx");assert.ok(nav.includes("bottomNavigationFade(NAVIGATION_ROW_HEIGHT,inset.bottom,colors.navigationOpacity,profileOpaque)"));assert.ok(nav.includes('pointerEvents="none"'));assert.ok(nav.includes("stopOpacity={opacity}"));
+ const nav=read("src/components/NavigationFade.tsx");assert.ok(nav.includes("bottomNavigationGeometry(inset.bottom)"));assert.ok(nav.includes('pointerEvents="none"'));assert.ok(nav.includes("stopOpacity={opacity}"));assert.ok(nav.includes('overflow:"hidden"'));assert.ok(nav.includes("bottom={g.bottom}"));
 });
 test("Photo limit and per-photo progress agree in client, picker and schema",()=>{
  const editor=read("src/app/post/create.tsx"),api=read("src/lib/social-content.ts");
@@ -44,4 +44,28 @@ test("Photo viewer uses centralized media palette and legacy mentions remain rea
  assert.ok(caption.includes("expanded&&mentions.length>0"));
  assert.ok(caption.includes("Profesionales y empresas etiquetados"));
  assert.ok(!caption.includes("<BottomSheet"));
+});
+
+test("only the Casa feed opts into browser-managed thumbnail loading",()=>{
+ const feed=read("src/components/HomePublishedPosts.tsx");
+ const gallery=read("src/components/PostPhotoGallery.tsx");
+ assert.match(feed,/<HomePostCard post=\{post\}[^>]+deferWebPhotos/);
+ assert.match(feed,/deferWebPhotos=\{deferWebPhotos&&post\.publicPhotoBucket\}/);
+ assert.match(read("src/lib/social-content.ts"),/publicPhotoBucket:row\.photo_bucket===POSTS_BUCKET/);
+ assert.match(gallery,/Platform\.OS==="web"&&deferWebPhotos\?/);
+ assert.match(gallery,/<img src=\{photos\[tile\.index\]\} loading="lazy" decoding="async" alt=""/);
+ assert.match(gallery,/deferWebPhotos=false/);
+ assert.doesNotMatch(read("src/app/post/[id].tsx"),/deferWebPhotos/);
+ assert.match(gallery,/<ZoomPhoto key=\{selected\} uri=\{photos\[selected\]\}/);
+});
+
+test("Casa reuses measured feed geometry on refocus without retaining any feed result",()=>{
+ const feed=read("src/components/HomePublishedPosts.tsx");
+ const gallery=read("src/components/PostPhotoGallery.tsx");
+ assert.match(feed,/const \[feedWidth,setFeedWidth\]=useState\(0\)/);
+ assert.match(feed,/setFeedWidth\(previous=>previous===width\?previous:width\)/);
+ assert.match(feed,/originScope=\{scope\} deferWebPhotos feedWidth=\{feedWidth\}/);
+ assert.match(feed,/return\(\)=>\{app.remove\(\);active=false;clearTimeout\(timeout\);revision.current\+\+;setScope\(null\);setPosts\(\[\]\);setSavedIds\(\[\]\);feedWindow\?\.clear\(\);\}/);
+ assert.match(gallery,/feedWidth-margin\*2/);
+ assert.match(gallery,/onLayout=\{sharedWidth\?undefined:e=>setMeasuredWidth/);
 });

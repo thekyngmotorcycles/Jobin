@@ -71,15 +71,6 @@ export default function MyJShop(){
    headerStyle:{backgroundColor:t.bg},
    headerTintColor:t.ink,
    headerTitleStyle:{fontWeight:"700"},
-   headerRight:()=>(
-    <Pressable accessibilityRole="button" accessibilityLabel="Configuración de JShop"
-     accessibilityHint="Configurar ubicación y preferencias de venta"
-     onPress={()=>router.push("/jshop/settings")}
-     style={({pressed})=>({width:44,height:44,borderRadius:14,borderWidth:1,borderColor:t.line,
-      backgroundColor:pressed?t.cream:t.surface,alignItems:"center",justifyContent:"center"})}>
-     <Ionicons name="settings-outline" size={21} color={t.ink}/>
-    </Pressable>
-   )
   }}/>
   <JShopPage>
    <View style={{width:"100%",maxWidth:720,alignSelf:"center",gap:14}}>

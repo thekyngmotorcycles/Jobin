@@ -11,15 +11,18 @@ test("JShop uses one shared responsive shimmer and never renders an empty catalo
  assert.ok(skeleton.includes("Math.min(4"));
  assert.ok(cards.includes("jshopItemGeometry(width)"));
  assert.ok(skeleton.includes("jshopItemGeometry(width)"));
- assert.ok(shop.includes("loading?<JShopListingSkeleton/>:error?null:<JShopEmpty"));
+ assert.ok(shop.includes("loading?<JShopListingSkeleton grid={grid} count={grid?4:3}/>:error?"));
  assert.ok(!shop.includes("ActivityIndicator"));
+ assert.ok(shop.includes("if(!focused)return"));
+ assert.ok(shop.includes("jshopCatalogueRows(items,grid)"));
+ assert.ok(skeleton.includes("jshopCatalogueRows(Array.from"));
  assert.ok(source("src/app/jshop/favorites.tsx").includes("loading?<JShopListingSkeleton/>"));
  assert.ok(source("src/app/jshop/mine.tsx").includes("loading?<JShopListingSkeleton withFavorite={false}/>"));
  assert.ok(!skeleton.includes("fetch("));
 });
 test("Page-level gear indicators are limited to their waiting states and not repeated in photo rows",()=>{
  const feed=source("src/components/HomePublishedPosts.tsx"),messages=source("src/app/(tabs)/inbox.tsx"),search=source("src/app/search.tsx");
- assert.ok(feed.includes('(loading||waitingAudience)&&<JobinLoadingIndicator size={28}'));
+ assert.ok(feed.includes('((loading&&!posts.length)||waitingAudience)&&<JobinLoadingIndicator size={28}'));
  assert.ok(messages.includes('loading&&<JobinLoadingIndicator size={26}'));
  assert.ok(search.includes('loading&&<JobinLoadingIndicator size={24}'));
  assert.equal((feed.match(/<JobinLoadingIndicator/g)??[]).length,1);

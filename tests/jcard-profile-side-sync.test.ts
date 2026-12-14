@@ -18,7 +18,9 @@ test("Both profiles share one selection for the card and About and reset on iden
  assert.ok(own.includes('selectedSide={aboutSide} onActiveSideChange={setAboutSide}'));
  assert.ok(own.includes('<ProfileAboutSelector side={aboutSide} onSelect={setAboutSide}'));
  assert.ok(own.includes('if(aboutSide==="business")editBusiness();'));
- assert.ok(own.includes('[card,ownerId,workspaceSession]'));
+ assert.ok(own.includes('useOwnJCardFace(readScope??workspace.scope,authSession,card)'));
+ const preference=readFileSync("src/state/useOwnJCardFace.ts","utf8");
+ assert.ok(preference.includes('scope?.session===authSession')&&preference.includes('selection?.key===key'));
  assert.ok(visitor.includes('selectedSide={activeCardSide} onActiveSideChange={setActiveCardSide}'));
  assert.ok(visitor.includes('<ProfileAboutSelector side={activeCardSide} onSelect={setActiveCardSide}'));
  assert.ok(visitor.includes('resolveProfileCardSide(requestedCardSide,cardVisibility.personal_enabled,!!publicBusiness)'));

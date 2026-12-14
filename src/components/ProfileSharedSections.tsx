@@ -1,23 +1,32 @@
 import {Ionicons} from "@expo/vector-icons";
-import {Animated,Image,Linking,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
-import {useCallback,useEffect,useRef,useState} from "react";
-import {useReducedMotion} from "react-native-reanimated";
+import Svg,{Path} from "react-native-svg";
+import {Image,Linking,Pressable,Text,View,useWindowDimensions} from "react-native";
+import {useCallback,useState,useSyncExternalStore} from "react";
+import {BottomSheet} from "./social-ui";
+import {languageProgress} from "../lib/profile-progress";
+import {profileProgressColors} from "../theme/profile-progress";
+import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
 import type {ReactNode,ComponentProps,Ref} from "react";
 import {ProfileFollowCounts,type ProfileContactsHandle} from "./ProfileFollowCounts";
+import type {OwnCounts} from "../lib/own-profile-memory";
 import {MediaThumbnail} from "./MediaThumbnail";
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
-import {JOBEEN_TYPE} from "../theme/typography";
-import {JOBEEN_CONTROL} from "../theme/control-metrics";
-import {jcardSurfaceMetrics} from "../theme/jcard";
-import type {BusinessCardData,CardData} from "../lib/jcard";
+import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
+import {JOBEEN_CONTROL,PROFILE_SEGMENTED,PROFILE_CONTROL_RHYTHM} from "../theme/control-metrics";
+import {jcardProfileScale,jcardSurfaceMetrics} from "../theme/jcard";
+import {sectionSatinGeometry,sectionSatinPath} from "../theme/navigation-fade";
+import {jcardAvailability,type BusinessCardData,type CardData} from "../lib/jcard";
+import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {LanguageRing, languageLabel} from "./LanguageRing";
+import {ProfileBusinessReviews} from "./ProfileBusinessReviews";
 import {BusinessAwards} from "./JobinCard";
 import {readBusinessExcellence} from "../lib/jcard-cloud";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {useFocusEffect} from "expo-router";
 import {loadVisiblePersonalContactDetails,type PersonalContactDetails} from "../lib/jcard-contact";
 import {personalProfileContactRows} from "../lib/jcard-profile-contacts";
+import type {ProfilePin} from "../lib/profile-section-scroll";
 
 export type ProfileSection="grid"|"jcards"|"cv"|"videos"|"live";
 const tabs=[
@@ -29,69 +38,44 @@ const tabs=[
 ] as const;
 const visitorTabs=tabs.filter(tab=>tab.id!=="jcards");
 
-/** Accessible horizontally scrollable tabs, pinned by the parent ScrollView. */
-export function ProfileSectionTabs({section,onSelect,pinned=false,showPrivateJCards=false}:{section:ProfileSection;onSelect:(section:ProfileSection)=>void;pinned?:boolean;showPrivateJCards?:boolean}){
- const {theme}=useTheme();const jt=jobeenTokens(theme);
- const {width}=useWindowDimensions();const reducedMotion=useReducedMotion();
- const [viewportWidth,setViewportWidth]=useState(width);
- const compact=viewportWidth<380;
- const scroller=useRef<ScrollView|null>(null);
- const tabLayouts=useRef<Partial<Record<ProfileSection,{x:number;width:number}>>>({});
- const scrollToSection=useCallback((id:ProfileSection)=>{
-  const layout=tabLayouts.current[id];
-  if(layout)scroller.current?.scrollTo({x:Math.max(0,layout.x+layout.width/2-viewportWidth/2),animated:!reducedMotion});
- },[viewportWidth,reducedMotion]);
- useEffect(()=>{scrollToSection(section);},[section,scrollToSection]);
- return <View style={{backgroundColor:jt.bg,borderBottomWidth:1,borderBottomColor:jt.line,
-  elevation:pinned?3:0,shadowColor:jt.ink,shadowOffset:{width:0,height:2},shadowOpacity:pinned?0.09:0,
-  shadowRadius:pinned?5:0,zIndex:5}}>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
-   onLayout={event=>setViewportWidth(event.nativeEvent.layout.width)} ref={scroller} contentContainerStyle={{flexGrow:1,alignItems:"center",paddingHorizontal:4,gap:compact?0:4}}>
-   {(showPrivateJCards?tabs:visitorTabs).map(tab=>{
-    const selected=section===tab.id;
-    return <Pressable key={tab.id} accessibilityRole="tab" accessibilityLabel={tab.label}
-      accessibilityState={{selected}} aria-selected={selected} onPress={()=>onSelect(tab.id)}
-      onLayout={event=>{tabLayouts.current[tab.id]=event.nativeEvent.layout;if(selected)scrollToSection(tab.id);}}
-      style={{minHeight:50,minWidth:compact?JOBEEN_CONTROL.touchTarget:54,flexGrow:1,flexShrink:0,
-       paddingHorizontal:compact?4:9,alignItems:"center",justifyContent:"center",
-       borderBottomWidth:3,borderBottomColor:selected?jt.yellow:jt.bg}}>
-     <Text style={{fontSize:compact?JOBEEN_TYPE.input-1:JOBEEN_TYPE.input,fontWeight:selected?"700":"600",color:jt.ink,textAlign:"center"}}>{tab.label}</Text>
-    </Pressable>;
-   })}
-  </ScrollView>
+/** The header starts at the screen edge, while the pinned menu clears the status bar. */
+export function ProfileSectionTopInset({height,pin}:{height:number;pin:ProfilePin}){
+ const pinned=useSyncExternalStore(pin.subscribe,pin.getSnapshot,pin.getSnapshot);
+ const {theme}=useTheme();
+ return <View pointerEvents="none" style={{height,backgroundColor:pinned?jobeenTokens(theme).bg:undefined}}/>;
+}
+
+/** The shared selector sits inside the full-width envelope of the pinned accordion. */
+export function ProfileSectionTabs({section,onSelect,showPrivateJCards=false}:{section:ProfileSection;onSelect:(section:ProfileSection)=>void;showPrivateJCards?:boolean}){
+ const {theme}=useTheme(),{width}=useWindowDimensions();
+ const [measuredWidth,setMeasuredWidth]=useState(0);
+ const margin=width<380?5:10;
+ const height=PROFILE_SEGMENTED.touchHeight,trackInset=PROFILE_SEGMENTED.trackInset;
+ const envelope=sectionSatinGeometry(margin,trackInset);
+ const envelopeWidth=measuredWidth||width;
+ return <View onLayout={event=>setMeasuredWidth(event.nativeEvent.layout.width)} style={{width:"100%",zIndex:5,paddingHorizontal:margin}}>
+  <View pointerEvents="none" accessible={false} testID="profile-section-envelope" style={{position:"absolute",...envelope}}>
+   <Svg width="100%" height="100%" viewBox={`0 ${envelope.top} ${Math.max(1,envelopeWidth)} ${height-envelope.top}`} preserveAspectRatio="none" accessible={false}>
+    <Path d={sectionSatinPath(envelopeWidth,height,margin,trackInset)} fill={jobeenTokens(theme).bg}/>
+   </Svg>
+  </View>
+  <ProfileSegmentedSelector options={showPrivateJCards?tabs:visitorTabs} value={section} onSelect={onSelect} label="Secciones del perfil" testID="profile-section"/>
  </View>;
 }
 
-
 export type ProfileAboutSide="personal"|"business";
+const aboutOptions=[{id:"personal",label:"Personal"},{id:"business",label:"Negocio"}] as const;
 
-/** Controlled selector: the profile uses the same authorized side for About and the rotating JCard. */
+/** About and Appearance use the same selector for the two authorized faces. */
 export function ProfileAboutSelector({side,onSelect,personalAvailable=true,businessAvailable=true}:{side:ProfileAboutSide;onSelect:(side:ProfileAboutSide)=>void;personalAvailable?:boolean;businessAvailable?:boolean}){
- const {theme}=useTheme(),jt=jobeenTokens(theme),reducedMotion=useReducedMotion();
- const [width,setWidth]=useState(0);
- const position=useRef(new Animated.Value(side==="business"?1:0)).current;
- const destination=side==="business"?1:0;
- useEffect(()=>{
-  if(reducedMotion||!width){position.setValue(destination);return;}
-  const transition=Animated.timing(position,{toValue:destination,duration:180,useNativeDriver:true});
-  transition.start();return()=>transition.stop();
- },[destination,position,reducedMotion,width]);
  if(!personalAvailable||!businessAvailable)return null;
- const half=Math.max(0,(width-8)/2);
- return <View accessibilityRole="tablist" onLayout={event=>setWidth(Math.round(event.nativeEvent.layout.width))}
-  style={{flexDirection:"row",padding:4,minHeight:JOBEEN_CONTROL.touchTarget+8,borderRadius:28,backgroundColor:jt.surface,borderWidth:1,borderColor:jt.line}}>
-  {half>0&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-   style={{position:"absolute",left:4,top:4,bottom:4,width:half,borderRadius:24,backgroundColor:jt.ink,transform:[{translateX:position.interpolate({inputRange:[0,1],outputRange:[0,half]})}]}}/>}
-  {(["personal","business"] as const).map(option=><Pressable key={option} accessibilityRole="tab" accessibilityState={{selected:side===option}}
-   onPress={()=>onSelect(option)} style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:24,backgroundColor:half===0&&side===option?jt.ink:undefined}}>
-   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontSize:JOBEEN_TYPE.input,fontWeight:side===option?"700":"600",color:side===option?jt.surface:jt.ink}}>{option==="personal"?"Personal":"Negocio"}</Text>
-  </Pressable>)}
- </View>;
+ return <ProfileSegmentedSelector options={aboutOptions} value={side} onSelect={onSelect} label="Cara de JCard" testID="profile-about-selector"/>;
 }
 
 /** Only manually published contact fields; no private profile or auth fallback. */
 export function ProfilePersonalContact({target,scope}:{target:string;scope?:MessageScope|null}){
  const {theme}=useTheme(),jt=jobeenTokens(theme);
+ const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
  const [loaded,setLoaded]=useState<{target:string;scope:MessageScope;details:PersonalContactDetails}|null>(null);
  useFocusEffect(useCallback(()=>{
   let active=true;setLoaded(null);
@@ -108,37 +92,82 @@ export function ProfilePersonalContact({target,scope}:{target:string;scope?:Mess
  const rows=current?personalProfileContactRows(current):[];
  if(!rows.length)return null;
  return <View style={{gap:6,padding:14,borderWidth:1,borderColor:jt.line,borderRadius:14,backgroundColor:jt.surface}}>
-  <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.input,fontWeight:"700",color:jt.ink}}>Información personal</Text>
+  <Text accessibilityRole="header" style={{fontSize:adaptive?JOBEEN_TYPE.sectionTitle:JOBEEN_TYPE.input,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}:{}),fontWeight:adaptive?"600":"700",color:jt.ink}}>Información personal</Text>
   {rows.map(row=><Pressable key={row.key} accessibilityRole={row.uri?"link":undefined} accessibilityLabel={row.label+": "+row.value}
    disabled={!row.uri} onPress={()=>{if(row.uri)void Linking.openURL(row.uri).catch(()=>{});}}
    style={{flexDirection:"row",alignItems:"center",gap:10,minHeight:JOBEEN_CONTROL.touchTarget,paddingVertical:5}}>
    <Ionicons name={row.kind==="email"?"mail-outline":"call-outline"} size={21} color={jt.ink}/>
    <View style={{flex:1,minWidth:0,gap:2}}>
-    <Text style={{color:jt.ink2,fontSize:11}}>{row.label}</Text>
-    <Text selectable={!row.uri} style={{color:jt.ink,fontSize:JOBEEN_TYPE.input}}>{row.value}</Text>
+    <Text style={{color:jt.ink2,fontSize:adaptive?JOBEEN_TYPE.micro:11}}>{row.label}</Text>
+    <Text selectable={!row.uri} style={{color:jt.ink,fontSize:JOBEEN_TYPE.body,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.body}:{})}}>{row.value}</Text>
    </View>
   </Pressable>)}
  </View>;
 }
 
-export function ProfilePersonalLanguages({languages}:{languages:CardData["languages"]}){
+export function ProfilePersonalAvailability({status}:{status:CardData["status"]}){
  const {theme}=useTheme(),jt=jobeenTokens(theme);
+ const {type,lineHeight}=useRoyalHiveTypography();
+ const [open,setOpen]=useState(false);
+ const availability=jcardAvailability(status);
+ const close=()=>setOpen(false);
+ return <View style={{paddingHorizontal:14,borderWidth:1,borderColor:jt.line,borderRadius:14,backgroundColor:jt.surface}}>
+  <Pressable accessibilityRole="button" accessibilityLabel={availability.label+". Información sobre disponibilidad"}
+   onPress={()=>setOpen(true)} style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:8,paddingVertical:6}}>
+   <View style={{width:6,height:6,borderRadius:3,backgroundColor:availability.working?jt.ink2:jt.okDot}}/>
+   <Text style={{fontSize:type.body,lineHeight:lineHeight.body,color:jt.ink,flex:1}}>{availability.label}</Text>
+   <Ionicons name="information-circle-outline" size={18} color={jt.ink2}/>
+  </Pressable>
+  <JobeenNoticeDialog visible={open} title={availability.title} description={availability.description}
+   confirmLabel="Entendido" singleAction onConfirm={close} onCancel={close}/>
+ </View>;
+}
+
+export function ProfilePersonalLanguages({languages,own=false}:{languages:CardData["languages"];own?:boolean}){
+ const {theme}=useTheme(),jt=jobeenTokens(theme);
+ const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
+ const [learning,setLearning]=useState<string|null>(null);
+ const current=own?languages.find(l=>l.name===learning&&languageProgress(l.fluency)<100):undefined;
  if(!languages.length)return null;
- return <View style={{gap:8,padding:14,borderWidth:1,borderColor:jt.line,borderRadius:14,backgroundColor:jt.surface}}>
-  <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.input,fontWeight:"700",color:jt.ink}}>Idiomas</Text>
-  {languages.map(({name,fluency},index)=><View key={name+index} style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:JOBEEN_CONTROL.touchTarget}}>
-   <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <LanguageRing name={name} value={fluency} color={jt.ink} track={jt.line} size={32}/>
-   </View>
-   <Text style={{flex:1,fontSize:JOBEEN_TYPE.input,color:jt.ink}}>{name}</Text>
-   <Text style={{flexShrink:1,textAlign:"right",color:jt.ink2}}>{languageLabel(fluency)} · {Math.round(fluency)}%</Text>
-  </View>)}
+ const {gold,blue}=profileProgressColors(theme);
+ return <View style={{gap:12,padding:14,borderWidth:1,borderColor:jt.line,borderRadius:14,backgroundColor:jt.surface}}>
+  <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle,fontWeight:adaptive?"600":"700",color:jt.ink}}>Idiomas</Text>
+  {languages.map(({name,fluency},index)=>{
+   const percent=languageProgress(fluency),complete=percent===100,fill=complete?gold:blue;
+   return <View key={name+index} style={{flexDirection:"row",alignItems:"flex-start",gap:9,minHeight:JOBEEN_CONTROL.touchTarget}}>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+     <LanguageRing name={name} value={percent} color={jt.ink} track={jt.line} size={32} accentColor={complete?gold:blue}/>
+    </View>
+    <View style={{flex:1,minWidth:0,gap:6}}>
+     <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+      <Text style={{flex:1,minWidth:0,fontSize:JOBEEN_TYPE.body,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.body}:{}),fontWeight:"600",color:jt.ink}}>{name}</Text>
+      {complete&&<Ionicons name="ribbon-outline" size={17} color={gold} accessibilityLabel="Nivel declarado completo"/>}
+      <Text style={{fontWeight:adaptive?"600":"700",color:jt.ink,fontSize:JOBEEN_TYPE.body}}>{percent}%</Text>
+     </View>
+     <View accessible accessibilityRole="progressbar" accessibilityLabel={name+", dominio declarado"} accessibilityValue={{min:0,max:100,now:percent}} style={{height:8,borderRadius:8,overflow:"hidden",backgroundColor:jt.line}}>
+      <View style={{height:"100%",width:`${percent}%`,backgroundColor:fill,borderRadius:8}}/>
+     </View>
+     <Text style={{fontSize:JOBEEN_TYPE.caption,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.caption}:{}),color:jt.ink2}}>{languageLabel(percent)} · Nivel declarado</Text>
+     {own&&!complete&&<Pressable accessibilityRole="button" accessibilityLabel={"Seguir avanzando en "+name} onPress={()=>setLearning(name)} style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",justifyContent:"flex-end",gap:4}}>
+      <Text style={{fontSize:adaptive?JOBEEN_TYPE.action:JOBEEN_TYPE.secondary,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.action}:{}),fontWeight:adaptive?"500":"600",color:blue}}>Seguir avanzando</Text><Ionicons name="arrow-forward" size={16} color={blue}/>
+     </Pressable>}
+    </View>
+   </View>;
+  })}
+  <BottomSheet visible={!!current} title={current?"Seguir avanzando · "+current.name:"Seguir avanzando"} onClose={()=>setLearning(null)}>
+   {!!current&&<View style={{gap:12}}>
+    <Text style={{color:jt.ink,fontWeight:"600"}}>Tu nivel declarado: {languageProgress(current.fluency)}%</Text>
+    <Text style={{color:jt.ink2}}>Practica comprensión, conversación, lectura y vocabulario de tu profesión. Actualiza tu nivel en Mi perfil cuando hayas mejorado; completar la barra no acredita un certificado.</Text>
+    <Text style={{color:jt.ink2}}>Los cursos de idiomas de JAcademy todavía no están disponibles.</Text>
+   </View>}
+  </BottomSheet>
  </View>;
 }
 
 /** Business fields come from the authorized face. Review aggregates load only here. */
 export function ProfileBusinessAbout({business,onEdit,target,scope}:{business?:BusinessCardData|null;onEdit?:()=>void;target?:string;scope?:MessageScope|null}){
  const {theme}=useTheme(),jt=jobeenTokens(theme);
+ const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();
  const [awardState,setAwardState]=useState<{target:string;scope:MessageScope;data:Awaited<ReturnType<typeof readBusinessExcellence>>}|null>(null);
  const [awardLoading,setAwardLoading]=useState(false);
  useFocusEffect(useCallback(()=>{
@@ -155,14 +184,16 @@ export function ProfileBusinessAbout({business,onEdit,target,scope}:{business?:B
  const aggregate=awardState&&awardState.target===target&&awardState.scope.owner===scope?.owner&&awardState.scope.session===scope?.session?awardState.data:null;
  const services=business?.services?.map(service=>service.trim()).filter(Boolean)??[];
  return <View style={{gap:12,padding:14,borderWidth:1,borderColor:jt.line,borderRadius:14,backgroundColor:jt.surface}}>
-  {!!business?.name.trim()&&<Text style={{fontWeight:"700",fontSize:JOBEEN_TYPE.input,color:jt.ink}}>{business.name}</Text>}
-  {!!business?.category?.trim()&&<Text style={{color:jt.ink2,fontSize:JOBEEN_TYPE.input}}>{business.category}</Text>}
-  {services.length>0&&<View style={{gap:6}}><Text style={{color:jt.ink,fontWeight:"700"}}>Servicios</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
-   {services.map((service,index)=><View key={index} style={{maxWidth:"100%",paddingHorizontal:10,paddingVertical:7,borderRadius:14,borderWidth:1,borderColor:jt.line}}><Text style={{color:jt.ink}}>{service}</Text></View>)}
+  {!!business?.name.trim()&&<Text style={{fontWeight:adaptive?"600":"700",fontSize:adaptive?JOBEEN_TYPE.sectionTitle:JOBEEN_TYPE.input,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}:{}),color:jt.ink}}>{business.name}</Text>}
+  {!!business?.category?.trim()&&<Text style={{color:jt.ink2,fontSize:JOBEEN_TYPE.body,...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.body}:{})}}>{business.category}</Text>}
+  {services.length>0&&<View style={{gap:6}}><Text style={{color:jt.ink,fontWeight:adaptive?"600":"700",...(adaptive?{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}:{})}}>Servicios</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
+   {services.map((service,index)=><View key={index} style={{maxWidth:"100%",paddingHorizontal:10,paddingVertical:7,borderRadius:14,borderWidth:1,borderColor:jt.line}}><Text style={{color:jt.ink,...(adaptive?{fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body}:{})}}>{service}</Text></View>)}
   </View></View>}
   {!business?.name.trim()&&!services.length&&<Text style={{color:jt.ink2}}>Información del negocio no disponible.</Text>}
-  {!!business?.name.trim()&&<View style={{gap:8}}><Text style={{color:jt.ink,fontWeight:"700"}}>Sellos del negocio</Text>{awardLoading?<Text accessibilityLiveRegion="polite" style={{color:jt.ink2}}>Cargando sellos…</Text>:<BusinessAwards theme={theme} standalone business={aggregate?{...business,...aggregate,reviewCount:aggregate.excellenceReviewCount}:undefined}/>}</View>}
-  {onEdit&&<Pressable accessibilityRole="button" onPress={onEdit} style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",alignItems:"center",borderRadius:JOBEEN_CONTROL.buttonRadius,borderWidth:1,borderColor:jt.outline}}><Text style={{color:jt.ink,fontWeight:"700"}}>Editar negocio</Text></Pressable>}
+  {!!business?.name.trim()&&target&&scope&&<ProfileBusinessReviews key={target+":"+scope.owner+":"+scope.session}
+   target={target} scope={scope} rating={business.rating} count={business.reviewCount}/>}
+  {!!business?.name.trim()&&<View style={{gap:8}}><Text style={{color:jt.ink,fontWeight:adaptive?"600":"700",...(adaptive?{fontSize:JOBEEN_TYPE.sectionTitle,lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}:{})}}>Sellos del negocio</Text>{awardLoading?<Text accessibilityLiveRegion="polite" style={{color:jt.ink2}}>Cargando sellos…</Text>:<BusinessAwards theme={theme} standalone business={aggregate?{...business,...aggregate,reviewCount:aggregate.excellenceReviewCount}:undefined}/>}</View>}
+  {onEdit&&<Pressable accessibilityRole="button" onPress={onEdit} style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",alignItems:"center",borderRadius:JOBEEN_CONTROL.buttonRadius,borderWidth:1,borderColor:jt.outline}}><Text style={{color:jt.ink,fontWeight:adaptive?"500":"700",...(adaptive?{fontSize:JOBEEN_TYPE.action,lineHeight:JOBEEN_LINE_HEIGHT.action}:{})}}>Editar negocio</Text></Pressable>}
  </View>;
 }
 
@@ -206,12 +237,14 @@ export function ProfileMediaGrid({items,emptyMessage}:{items:ProfileTile[];empty
 }
 
 /** Hero moves out of view while ProfileSectionTabs remain pinned. */
-export function ProfileIdentityHeader({card,actions,trust,profileUserId,contactsMenuRef,countsInCard=false,expectedScope,actionsInset=0}:{
- card:ReactNode;actions?:ReactNode;trust?:ReactNode;profileUserId?:string;contactsMenuRef?:Ref<ProfileContactsHandle>;countsInCard?:boolean;expectedScope?:MessageScope|null;actionsInset?:number;
+export function ProfileIdentityHeader({card,actions,trust,profileUserId,contactsMenuRef,countsInCard=false,expectedScope,actionsInset=0,ownCounts,onOwnCountsChange}:{
+ card:ReactNode;actions?:ReactNode;trust?:ReactNode;profileUserId?:string;contactsMenuRef?:Ref<ProfileContactsHandle>;countsInCard?:boolean;expectedScope?:MessageScope|null;actionsInset?:number;ownCounts?:OwnCounts;onOwnCountsChange?:(counts:OwnCounts,scope:MessageScope)=>void;
 }){
- return <View style={{gap:actionsInset>0?10:14}}>
-  {countsInCard&&profileUserId?<ProfileFollowCounts userId={profileUserId} contactsMenuRef={contactsMenuRef} expectedScope={expectedScope} countsInCard>{card}</ProfileFollowCounts>:<>{card}{!!profileUserId&&<ProfileFollowCounts userId={profileUserId} contactsMenuRef={contactsMenuRef}/>}</>}
-  {actions&&actionsInset>0?<View style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth+2*actionsInset,alignSelf:"center",paddingHorizontal:actionsInset}}>{actions}</View>:actions}
+ const {width}=useWindowDimensions();
+ const scale=jcardProfileScale(width),inset=actionsInset*scale;
+ return <View style={{gap:(actionsInset>0?PROFILE_CONTROL_RHYTHM.cardActionGap:PROFILE_CONTROL_RHYTHM.gap)*scale}}>
+  {countsInCard&&profileUserId?<ProfileFollowCounts userId={profileUserId} contactsMenuRef={contactsMenuRef} expectedScope={expectedScope} ownCounts={ownCounts} onOwnCountsChange={onOwnCountsChange} countsInCard>{card}</ProfileFollowCounts>:<>{card}{!!profileUserId&&<ProfileFollowCounts userId={profileUserId} contactsMenuRef={contactsMenuRef}/>}</>}
+  {actions&&actionsInset>0?<View style={{width:"100%",maxWidth:jcardSurfaceMetrics.maxWidth+2*inset,alignSelf:"center",paddingHorizontal:inset}}>{actions}</View>:actions}
   {trust}
  </View>;
 }

@@ -84,7 +84,7 @@ test("Composer keeps draft and media preview behavior while using compact action
 test("Shared buttons and compact action windows retain semantic states and account-bound destructive actions",()=>{
  const ui=src("src/components/ui.tsx");
  const notice=src("src/components/JobeenNoticeDialog.tsx");
- const chat=src("src/app/message.tsx");
+ const chat=src("src/components/ConversationPane.tsx");
  const contacts=src("src/components/ProfileFollowCounts.tsx");
  const shop=src("src/app/jshop/settings.tsx");
  const row=src("src/components/SettingsMenuRow.tsx");

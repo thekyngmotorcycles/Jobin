@@ -36,3 +36,42 @@ test("The neutral entry is public and all account routes are phase protected",()
  assert.ok(gate.includes("verified.data.user?.id!==owner"));
  assert.ok(!gate.includes("router.replace("));
 });
+
+test("Verified cold web links restore only the supported browsing destinations",async()=>{
+ const {webBrowseEntry}=await import("../src/lib/web-browse-entry.ts");
+ const user="fcaca606-a03d-45e2-a4d8-792145bb378e";
+ assert.deepEqual(webBrowseEntry("/jcard","?user="+user+"&card=business&next=https://example.com"),
+  {pathname:"/jcard",params:{user,card:"business"}});
+ assert.equal(webBrowseEntry("/jcard","?user="+user+"&user="+user),null);
+ assert.equal(webBrowseEntry("/jcard","?user=invalid"),null);
+ assert.equal(webBrowseEntry("/jshop/map","?next=https://example.com"),"/jshop/map");
+ assert.equal(webBrowseEntry("/jshop/recent",""),"/jshop/recent");
+ assert.equal(webBrowseEntry("/panel-module","?module=team"),null);
+ assert.equal(webBrowseEntry("//example.com/jcard","?user="+user),null);
+});
+
+test("Cold web navigation restores only exact shared post and JShop detail IDs",async()=>{
+ const {webBrowseEntry}=await import("../src/lib/web-browse-entry.ts");
+ const id="fcaca606-a03d-45e2-a4d8-792145bb378e";
+ assert.deepEqual(webBrowseEntry("/post/"+id.toUpperCase(),"?next=https://example.com"),{pathname:"/post/[id]",params:{id}});
+ assert.deepEqual(webBrowseEntry("/jshop/item/"+id,"?id=wrong"),{pathname:"/jshop/item/[id]",params:{id}});
+ for(const path of ["/post/create","/post/"+id+"/extra","/post/"+id+"/","/post/%2F"+id,"/jshop/item/not-an-id","//evil.test/post/"+id,"/jshop/item/"+id+"/extra"]){
+  assert.equal(webBrowseEntry(path,""),null,path);
+ }
+});
+
+test("Android launch intent restores only canonical Jobin post and JShop detail routes",async()=>{
+ const {androidSharedDetailEntry}=await import("../src/lib/web-browse-entry.ts");
+ const id="fcaca606-a03d-45e2-a4d8-792145bb378e";
+ for(const prefix of ["jobin://","jobin:///"]){
+  assert.deepEqual(androidSharedDetailEntry(prefix+"post/"+id.toUpperCase()),{pathname:"/post/[id]",params:{id}});
+  assert.deepEqual(androidSharedDetailEntry(prefix+"jshop/item/"+id),{pathname:"/jshop/item/[id]",params:{id}});
+ }
+ for(const url of [null,"jobin://","jobin:///?code=fixture","jobin://post/create",
+  "jobin://jshop/map","jobin:///panel-module","https://example.test/post/"+id,
+  "jobin://evil.test/post/"+id,"jobin://post/"+id+"?id=other","jobin://post/"+id+"#fragment",
+  "jobin://post/"+id+"\n","jobin:////post/"+id,"jobin://post/"+id+"/",
+  "jobin://post/%2F"+id,"jobin://jshop/item/not-an-id"]){
+  assert.equal(androidSharedDetailEntry(url),null,String(url));
+ }
+});

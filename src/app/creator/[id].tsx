@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { Avatar } from "../../components/social-ui";
 import { Screen, useUi } from "../../components/ui";
 import { FEED_POSTS } from "../../lib/feed";
+import {videoDemoEnabled} from "../../lib/video-demo-runtime";
 import { professionals } from "../../lib/data";
 import { useSocial } from "../../state/SocialProvider";
 
@@ -10,7 +11,7 @@ export default function CreatorProfile(){
  const {id}=useLocalSearchParams<{id:string}>();
  const {s,colors}=useUi();const social=useSocial();
  const clip=FEED_POSTS.find(p=>p.creatorId===id);
- if(!clip)return <Screen title="Perfil" subtitle="Creador"><Text style={s.muted}>Perfil no disponible.</Text></Screen>;
+ if(!videoDemoEnabled||!clip)return <Screen title="Perfil" subtitle="Creador"><Text style={s.muted}>Perfil no disponible.</Text></Screen>;
  const following=social.following.includes(clip.creatorId);
  const rating=professionals.find(p=>p.id===clip.creatorId)?.rating;
  return <Screen title="Perfil del creador" subtitle="Información del creador">

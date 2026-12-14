@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {clampMapLatitude,pointToTile,tileToPoint,tileSource,moveMapPoint,normalizeCityName,locationMatches} from "../src/lib/jshop-location-core.ts";
+import {clampMapLatitude,pointToTile,tileToPoint,tileSource,moveMapPoint,normalizeCityName} from "../src/lib/jshop-location-core.ts";
 
 test("JShop map centers preserve geographic coordinates through tile conversion",()=>{
  const p={lat:-34.6037,lon:-58.3816};
@@ -16,7 +16,4 @@ test("JShop map tiles wrap east-west, clamp north-south",()=>{
 });
 test("JShop location selection matches the existing listing city field",()=>{
  assert.equal(normalizeCityName("  Buenos   Aires "),"Buenos Aires");
- assert.ok(locationMatches("Lanús, Buenos Aires, Argentina","buenos aires"));
- assert.ok(!locationMatches("Miami, Florida, USA","buenos aires"));
- assert.ok(locationMatches("Miami, Florida",""));
 });

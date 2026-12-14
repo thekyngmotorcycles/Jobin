@@ -9,12 +9,15 @@ test("JShop seller settings offers only wired actions and keeps buyer filters se
  const mine=read("src/app/jshop/mine.tsx");
  assert.ok(settings.includes("Mi ubicación de venta"));
  assert.ok(settings.includes("writeSellerCurrency("));
- assert.ok(settings.includes('router.push("/notifications")'));
- assert.ok(settings.includes('router.push("/jshop/guide")'));
+ assert.ok(shop.includes('route:"/notifications"'));
+ assert.ok(!settings.includes('/notifications'));
+ assert.ok(shop.includes('route:"/jshop/guide"'));
+ assert.ok(!settings.includes('/jshop/guide'));
  assert.ok(settings.includes('pathname:"/jshop/sale-location"'));
  assert.ok(shop.includes('router.push("/jshop/location")'));
  assert.ok(!settings.includes("Ubicación de búsqueda se cambia"));
- assert.ok(mine.includes('router.push("/jshop/settings")'));
+ assert.ok(shop.includes('route:"/jshop/settings"'));
+ assert.ok(!mine.includes('/jshop/settings'));
 });
 test("Seller selected currency is preserved for new drafts and unchanged for existing ones",()=>{
  const pref=read("src/lib/jshop-selling-preferences.ts");

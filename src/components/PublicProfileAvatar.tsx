@@ -23,5 +23,5 @@ export function PublicProfileAvatar({userId,name,size=52,height=size,shape="circ
   })();
   return()=>{live=false;};
  },[userId,respectJCardVisibility,batched]);
- return <Avatar uri={batched?personalAvatarUrl(avatarPath):uri} name={name} size={size} height={height} shape={shape} framed={framed}/>;
+ return <Avatar uri={batched?personalAvatarUrl(avatarPath):uri} name={name} size={size} height={height} shape={shape} framed={framed} optimized/>;
 }

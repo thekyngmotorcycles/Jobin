@@ -89,7 +89,10 @@ test("Saved-card actions and collections are bound to the account, session and t
  assert.ok(api.includes("await assertMessageScope(scope)"));
  assert.ok(api.includes("r.saver_id===uid"));
  assert.ok(!api.includes("AsyncStorage"));
- assert.ok(gallery.includes("listSavedJCards(owner,scope)"));
+ assert.ok(gallery.includes("await warmWallet(owner,scope)"));
+ assert.ok(api.includes("const rows=await listSavedJCards(owner,scope)"));
+ assert.ok(gallery.includes("scope.session!==expectedSession"));
+ assert.ok(api.includes("walletPresentation.read(scope)"));
  assert.ok(gallery.includes("removeSavedJCard(item.targetId,item.side,owner,scope)"));
  assert.ok(gallery.includes("revision.current===generation"));
  assert.ok(gallery.includes("scopeRef.current===scope"));

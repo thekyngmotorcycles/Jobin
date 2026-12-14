@@ -9,8 +9,8 @@ test("JCard and skeleton share the same responsive dimensions for small screens 
  assert.ok(metrics.includes("export function jcardSurfaceSize("));
  assert.ok(metrics.includes("lightHeight:330, darkHeight:400"));
  assert.ok(metrics.includes("compactHeightExtra:8"));
- assert.ok(skeleton.includes("jcardSurfaceSize({screenWidth,measuredWidth,fontScale,theme,profile:true,horizontalInset:profileInset})"));
- assert.match(card,/jcardSurfaceSize\(\{screenWidth:width,measuredWidth:measuredCardWidth,fontScale,theme:cardTheme,\s*profile:awardsInAbout,horizontalInset:awardsInAbout\?profileInset:undefined\}\)/);
+ assert.ok(skeleton.includes("jcardSurfaceSize({screenWidth:containerWidth||screenWidth,fontScale,theme,profile:true,horizontalInset:profileInset})"));
+ assert.match(card,/jcardSurfaceSize\(\{screenWidth:containerWidth\|\|width,.*fontScale,theme:cardTheme,\s*profile:awardsInAbout,horizontalInset:awardsInAbout\?profileInset:undefined\}\)/);
  assert.ok(skeleton.includes("onLayout={event"));
  assert.ok(card.includes("onLayout={event"));
  assert.ok(!skeleton.includes("height:450"));

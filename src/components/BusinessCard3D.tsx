@@ -1,11 +1,15 @@
 import {JCARD_FLIP_GLARE} from "../theme/jobeen";
 import {jcardCommon, jcardFlipShadow} from "../theme/jcard";
+import {JCARD_PAPER_DEPTH,JCARD_PAPER_PERSPECTIVE,paperEdgeProjection,perforationView,type JCardPaperMaterial} from "../theme/jcard-paper-depth";
+import {JCardOpticalAngle} from "../lib/jcard-optical-motion";
+import {JCARD_PERFORATION_CLEAR} from "../theme/jcard-material-finish";
 import {createContext, useCallback, useEffect, useRef, type ReactNode} from "react";
 import {Platform, StyleSheet,View} from "react-native";
 import Svg,{Path,Circle} from "react-native-svg";
 import {Gesture, GestureDetector} from "react-native-gesture-handler";
-import Animated, {cancelAnimation, interpolate, runOnJS, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming} from "react-native-reanimated";
+import Animated, {cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming,type SharedValue} from "react-native-reanimated";
 import {LinearGradient} from "expo-linear-gradient";
+import {Image} from "expo-image";
 import * as Haptics from "expo-haptics";
 
 /** Keeps the existing JCard faces, QR and editable/contact actions intact. */
@@ -22,6 +26,12 @@ export interface BusinessCardProps {
   topInset?:number;
   frontPortrait?:ReactNode;
   backPortrait?:ReactNode;
+  frontPaper?:JCardPaperMaterial;
+  backPaper?:JCardPaperMaterial;
+  frontBackplate?:number;
+  backBackplate?:number;
+  cardWidth?:number;
+  faceRadius?:number;
 }
 
 /** Child action controls mark their touches so the card flip never steals a link/button tap. */
@@ -32,14 +42,39 @@ function lightImpact(){
   if(Platform.OS!=="web")void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{});
 }
 
-export function BusinessCard3D({front,back,height,enabled=true,initialSide="personal",side,onSideChange,shadowColor=jcardCommon.cardShadowColor,ghostPreview=false,topInset=0,frontPortrait,backPortrait}:BusinessCardProps){
+function PerforatedBacking({source,paper,width,height,depth,top,radius,angle,previewAngle}:{
+  source:number;paper:JCardPaperMaterial;width:number;height:number;depth:number;top:number;radius:number;
+  angle:SharedValue<number>;previewAngle:SharedValue<number>;
+}){
+  const projection=useDerivedValue(()=>perforationView(angle.value+previewAngle.value,width,depth));
+  const exitStyle=useAnimatedStyle(()=>({transform:[{translateX:projection.value.exitOffset}]}));
+  const boreStyle=useAnimatedStyle(()=>({
+    backgroundColor:interpolateColor(projection.value.occlusion,[0,1],[JCARD_PERFORATION_CLEAR,paper.edge]),
+  }));
+  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants"
+    style={[styles.paperRest,{height:height+depth,top,borderRadius:radius,boxShadow:paper.shadow}]}>
+    <View style={[StyleSheet.absoluteFill,{borderRadius:radius,overflow:"hidden"}]}>
+      <Animated.View style={[{height},boreStyle]}>
+        <Animated.View style={[StyleSheet.absoluteFill,exitStyle]}>
+          <Image source={source} testID="jcard-perforated-backing" accessible={false} style={StyleSheet.absoluteFill}
+            contentFit="fill" cachePolicy="memory-disk" transition={0}/>
+        </Animated.View>
+      </Animated.View>
+      <View style={{height:depth,backgroundColor:paper.edge}}/>
+    </View>
+  </View>;
+}
+
+export function BusinessCard3D({front,back,height,enabled=true,initialSide="personal",side,onSideChange,shadowColor=jcardCommon.cardShadowColor,ghostPreview=false,topInset=0,frontPortrait,backPortrait,frontPaper,backPaper,frontBackplate,backBackplate,cardWidth=0,faceRadius}:BusinessCardProps){
   const totalHeight=height+topInset;
+  const paperEdge=frontPaper??backPaper;
   const interactiveTouch=useRef(false);
   const reducedMotion=useReducedMotion();
   const previewAngle=useSharedValue(0);
   const lastGestureSide=useRef<"personal"|"business"|null>(null);
   const markInteractive=useCallback(()=>{interactiveTouch.current=true;},[]);
   const angle=useSharedValue(initialSide==="business"?180:0);
+  const opticalAngle=useDerivedValue(()=>angle.value+previewAngle.value);
   const lift=useSharedValue(1);
   const panStart=useSharedValue(0);
   const moving=useSharedValue(false);
@@ -133,29 +168,51 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
   }));
   const frontStyle=useAnimatedStyle(()=>{
     const combined=angle.value+previewAngle.value;
-    return {opacity:combined<90?1:0,transform:[{perspective:1000},{rotateY:`${combined}deg`}]};
+    return {opacity:combined<90?1:0,transform:[{perspective:JCARD_PAPER_PERSPECTIVE},{rotateY:`${combined}deg`}]};
   });
   const backStyle=useAnimatedStyle(()=>{
     const combined=angle.value+previewAngle.value;
-    return {opacity:combined>90?1:0,transform:[{perspective:1000},{rotateY:`${combined+180}deg`}]};
+    return {opacity:combined>90?1:0,transform:[{perspective:JCARD_PAPER_PERSPECTIVE},{rotateY:`${combined+180}deg`}]};
+  });
+  const paperSideStyle=useAnimatedStyle(()=>{
+    const combined=angle.value+previewAngle.value;
+    const finish=(combined<90?frontPaper:backPaper)??paperEdge;
+    const geometry=paperEdgeProjection(combined,cardWidth,height,topInset,finish?.depth,faceRadius??finish?.radius);
+    return {...geometry,borderRadius:(finish?.depth??JCARD_PAPER_DEPTH)/2,backgroundColor:finish?.edge};
+  });
+  const paperRestStyle=useAnimatedStyle(()=>{
+    const radians=(angle.value+previewAngle.value)*Math.PI/180;
+    return {opacity:Math.pow(Math.abs(Math.cos(radians)),2)};
   });
   const glareStyle=useAnimatedStyle(()=>{
     const combined=angle.value+previewAngle.value;
     const radians=combined*Math.PI/180;
     return {
-      opacity:Math.min(0.18,Math.abs(Math.sin(radians))*0.16),
+      opacity:(combined<90?frontPaper:backPaper)?0:Math.min(0.18,Math.abs(Math.sin(radians))*0.16),
       transform:[{translateX:interpolate(Math.max(0,Math.min(180,combined)),[0,90,180],[-260,0,260])},{rotate:"-24deg"}],
     };
   });
-  return <CardFlipInteractionContext.Provider value={markInteractive}><GestureDetector gesture={gesture}>
-    <Animated.View onStartShouldSetResponderCapture={()=>{interactiveTouch.current=false;return false;}} style={[styles.shell,{height:totalHeight},outerStyle]}>
-      <Animated.View pointerEvents={side==="personal"?"auto":"none"} accessibilityElementsHidden={side!=="personal"} importantForAccessibility={side==="personal"?"auto":"no-hide-descendants"} style={[styles.face,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor},frontStyle]}>
-        {topInset>0?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor}]}>{front}</View>{frontPortrait}</>:front}
+  function restingBackplate(paper:JCardPaperMaterial,source?:number){
+    const depth=paper.depth??JCARD_PAPER_DEPTH;
+    const radius=faceRadius??paper.radius??30;
+    if(source)return <PerforatedBacking source={source} paper={paper} width={cardWidth} height={height}
+      depth={depth} top={topInset} radius={radius} angle={angle} previewAngle={previewAngle}/>;
+    return <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants"
+      style={[styles.paperRest,{height,top:topInset+depth,borderRadius:radius,
+        backgroundColor:paper.edge,boxShadow:paper.shadow},paperRestStyle]}/>;
+  }
+  return <JCardOpticalAngle.Provider value={opticalAngle}><CardFlipInteractionContext.Provider value={markInteractive}><GestureDetector gesture={gesture}>
+    <Animated.View onStartShouldSetResponderCapture={()=>{interactiveTouch.current=false;return false;}} style={[styles.shell,{height:totalHeight,borderRadius:faceRadius??30},outerStyle]}>
+      <Animated.View pointerEvents={side==="personal"?"auto":"none"} accessibilityElementsHidden={side!=="personal"} importantForAccessibility={side==="personal"?"auto":"no-hide-descendants"} style={[styles.face,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor,borderRadius:faceRadius??30},frontPaper&&styles.portraitFace,frontStyle]}>
+        {frontPaper&&restingBackplate(frontPaper,frontBackplate)}
+        {topInset>0||frontPaper?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor,borderRadius:faceRadius??frontPaper?.radius??30},frontPaper&&styles.paperFaceContent]}>{front}</View>{frontPortrait}</>:front}
       </Animated.View>
-      <Animated.View pointerEvents={side==="business"?"auto":"none"} accessibilityElementsHidden={side!=="business"} importantForAccessibility={side==="business"?"auto":"no-hide-descendants"} style={[styles.face,styles.reverse,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor},backStyle]}>
-        {topInset>0?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor}]}>{back}</View>{backPortrait}</>:back}
+      <Animated.View pointerEvents={side==="business"?"auto":"none"} accessibilityElementsHidden={side!=="business"} importantForAccessibility={side==="business"?"auto":"no-hide-descendants"} style={[styles.face,styles.reverse,topInset>0&&styles.portraitFace,{height:totalHeight,shadowColor,borderRadius:faceRadius??30},backPaper&&styles.portraitFace,backStyle]}>
+        {backPaper&&restingBackplate(backPaper,backBackplate)}
+        {topInset>0||backPaper?<><View style={[styles.faceContent,{height,marginTop:topInset,shadowColor,borderRadius:faceRadius??backPaper?.radius??30},backPaper&&styles.paperFaceContent]}>{back}</View>{backPortrait}</>:back}
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,styles.glareMask,{top:topInset}]}>
+      {paperEdge&&cardWidth>0&&<Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.paperSide,paperSideStyle]}/>}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,styles.glareMask,{top:topInset,borderRadius:faceRadius??30}]}>
         <Animated.View style={[styles.glare,glareStyle]}>
           <LinearGradient colors={JCARD_FLIP_GLARE} locations={[0,0.5,1]} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
         </Animated.View>
@@ -169,7 +226,7 @@ export function BusinessCard3D({front,back,height,enabled=true,initialSide="pers
        </Svg>
       </Animated.View>}
     </Animated.View>
-  </GestureDetector></CardFlipInteractionContext.Provider>;
+  </GestureDetector></CardFlipInteractionContext.Provider></JCardOpticalAngle.Provider>;
 }
 
 const styles=StyleSheet.create({
@@ -177,6 +234,9 @@ const styles=StyleSheet.create({
   face:{width:"100%",borderRadius:30,backfaceVisibility:"hidden",boxShadow:jcardFlipShadow.rest,overflow:"hidden"},
   portraitFace:{overflow:"visible",boxShadow:undefined},
   faceContent:{width:"100%",borderRadius:30,overflow:"hidden",boxShadow:jcardFlipShadow.rest},
+  paperRest:{position:"absolute",left:0,right:0,borderRadius:30},
+  paperFaceContent:{boxShadow:undefined},
+  paperSide:{position:"absolute",borderRadius:JCARD_PAPER_DEPTH/2},
   reverse:{position:"absolute",top:0,left:0,right:0},
   glareMask:{borderRadius:30,overflow:"hidden"},
   glare:{position:"absolute",top:-80,bottom:-80,width:110,left:"50%"},

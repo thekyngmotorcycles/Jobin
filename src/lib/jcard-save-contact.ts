@@ -1,11 +1,10 @@
-// Native contact editor requires a fresh Android APK.
-import {Alert,Platform} from "react-native";
+import {Alert,PermissionsAndroid,Platform} from "react-native";
 import * as Contacts from "expo-contacts";
 
 export type JCardContact={name:string;phone?:string|null;email?:string|null};
 
 /** Open the OS's new-contact form. The user reviews and confirms; no silent writes. */
-export async function presentJCardContact(data:JCardContact):Promise<void>{
+export async function presentJCardContact(data:JCardContact,canOpenAfterPermission?:()=>Promise<boolean>):Promise<void>{
  const name=data.name.trim();
  const phone=data.phone?.trim()??"";
  const email=data.email?.trim()??"";
@@ -18,6 +17,14 @@ export async function presentJCardContact(data:JCardContact):Promise<void>{
   return;
  }
  try{
+  if(Platform.OS==="android"){
+   const permission=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+   if(permission!==PermissionsAndroid.RESULTS.GRANTED){
+    Alert.alert("No se pudo abrir Contactos","Permite el acceso a Contactos para abrir el formulario.");
+    return;
+   }
+   if(canOpenAfterPermission&&!await canOpenAfterPermission())return;
+  }
   const contact={
    name,
    ...(phone?{phoneNumbers:[{number:phone,label:"mobile"}]}:{}),

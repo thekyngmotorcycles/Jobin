@@ -111,14 +111,15 @@ test("Creator profiles show Acerca de, Todo, En vivo and Videos; private JCards 
  const api=source("src/lib/social-content.ts");
  const order=['id:"cv"','id:"grid"','id:"live"','id:"videos"','id:"jcards"'].map(key=>sections.indexOf(key));
  assert.ok(order.every((position,index)=>position>0&&(index===0||position>order[index-1])));
- assert.ok(own.includes('useState<Mode>("grid")'));
- assert.ok(visitor.includes('useState<ProfileSection>("grid")'));
+ assert.ok(own.includes('useProfileSectionNavigation('));
+ assert.ok(visitor.includes('useProfileSectionNavigation('));
  assert.ok(own.includes('<ProfileOwnedPosts filter="all"/>'));
  assert.ok(own.includes('<ProfileOwnedPosts filter="videos"/>'));
  assert.ok(visitor.includes("<ProfilePublicPosts userId={resource.data.id}"));
- assert.ok(sections.includes("<ScrollView horizontal"));
- assert.ok(own.includes("stickyHeaderIndices={[1]}"));
- assert.ok(visitor.includes("stickyHeaderIndices={resource.data?[1]:undefined}"));
+ assert.ok(sections.includes("<ProfileSegmentedSelector options={showPrivateJCards?tabs:visitorTabs}"));
+ assert.match(source("src/components/ProfileSegmentedSelector.tsx"),/<ScrollView[^>]* horizontal /);
+ assert.ok(own.includes("stickyHeaderIndices={androidSticky?undefined:[1]}"));
+ assert.ok(visitor.includes("stickyHeaderIndices={!androidSticky&&resource.data?[1]:undefined}"));
  assert.ok(grid.includes("loadAllProfilePosts(viewer,target,scope)"));
  assert.ok(grid.includes("loadPublishedMedia(scope)"));
  assert.ok(grid.includes('filter==="videos"?"video":"live"'));
@@ -127,4 +128,17 @@ test("Creator profiles show Acerca de, Todo, En vivo and Videos; private JCards 
  assert.ok(sections.includes('item.kind==="photos"'));
  assert.ok(sections.includes('item.kind==="text"'));
  assert.ok(!own.includes("DEMO_VIDEOS.map"));
+});
+
+test("own Profile loads saved posts only on demand and revalidates the current view before displaying it",()=>{
+ const grid=source("src/components/ProfileOwnedPosts.tsx");
+ assert.match(grid,/if\(showSaved\)\{\s*const ids=await getSavedPostIds\(viewer,scope\)/);
+ assert.match(grid,/}\s*else\{\s*\[all,media\]=await Promise.all\(\[/);
+ assert.match(grid,/scope\.session!==authSession/);
+ assert.match(grid,/await assertMessageScope\(scope\);\s*if\(valid\(\)\)\{/);
+ assert.match(grid,/verifiedView===viewKey&&!loading&&!error/);
+ assert.match(grid,/\{canShow&&<ProfileMediaGrid/);
+ assert.match(grid,/canShow&&!!selected/);
+ assert.match(grid,/editable&&!showSaved&&recent\?\.viewKey===viewKey&&recent\.request===request/);
+ assert.match(grid,/quiet\?setTimeout\(\(\)=>\{if\(valid\(\)\)setShowIndicator\(true\);\},PROFILE_RETURN_INDICATOR_MS\)/);
 });

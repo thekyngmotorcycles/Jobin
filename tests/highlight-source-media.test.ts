@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {ownedEndedLive,highlightSourceId} from "../src/lib/highlight-source.ts";
+const id="12345678-1234-1234-1234-123456789abc";
+const row={id,creator_id:"A",kind:"live",status:"ended",title:"Mi Live"};
+test("only owned ended Live records can be opened as a Highlight source",()=>{
+ assert.equal(ownedEndedLive([row],id,"A"),row);
+ assert.equal(ownedEndedLive([row],id,"B"),null);
+ assert.equal(ownedEndedLive([row],id,""),null);
+ assert.equal(ownedEndedLive([],id,"A"),null);
+ for(const status of ["live","pending","published","held","blocked","failed"])assert.equal(ownedEndedLive([{...row,status}],id,"A"),null);
+ assert.equal(ownedEndedLive([{...row,kind:"video"}],id,"A"),null);
+ for(const input of [undefined,null,[""+id],{},42,"https://private.example",id+"/extra"])assert.equal(highlightSourceId(input),false);
+});
+test("source button uses existing verified management list; deep link rechecks ownership and session before mounting editor",()=>{
+ const media=readFileSync("src/components/MyWorkMedia.tsx","utf8");
+ const panel=readFileSync("src/app/panel-module.tsx","utf8");
+ assert.match(media,/focused&&scopeMatches&&!resource.error&&resource.scope&&ownedEndedLive\(\[m\],m.id,resource.scope.owner\)/);
+ assert.match(media,/pathname:"\/panel-module",params:\{module:"highlights",live:m.id\}/);
+ assert.match(panel,/allowedPanelModule\(workspace.data,workspace.scope,id\)/);
+ assert.match(panel,/if\(!focused\)return null/);
+ assert.match(panel,/if\(!highlightSourceId\(live\)\)/);
+ assert.match(panel,/await loadMyMedia\(expected\);\s*await assertMessageScope\(expected\)/);
+ assert.match(panel,/return ownedEndedLive\(rows,live,owner\)/);
+ assert.match(panel,/resource.scope\?\.owner!==owner\|\|resource.scope\?\.session!==session\|\|!resource.data/);
+ assert.match(panel,/<HighlightsEditorEntry sourceTitle=\{resource.data.title\}/);
+ assert.match(panel,/open&&<MediaEditorSurface mode="highlight"\/>/);
+ assert.doesNotMatch(panel,/loadMedia\(|playbackUrl|publisherUrl|createWorkVideoUpload/);
+});

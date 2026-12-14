@@ -36,3 +36,21 @@ export function jobeenPageLayout(width:number,kind:JobeenPageKind){
  const maxWidth=kind==="settings"||kind==="form"?720:980;
  return {padding:margin,gap:16,maxWidth,width:"100%",alignSelf:"center",paddingBottom:32} as const;
 }
+
+/** Shared geometry for all Profile and Appearance segmented controls. */
+export const PROFILE_SEGMENTED={
+ touchHeight:50,trackHeight:46,pillHeight:38,trackRadius:23,pillRadius:19,
+ trackInset:2,innerGap:4,borderWidth:1,duration:180,activeWeight:"600",inactiveWeight:"500",
+} as const;
+
+/** Approved option 2: unified profile control rhythm. No global control changes. */
+export const PROFILE_CONTROL_RHYTHM={
+ gap:8,sectionGap:16,horizontalInset:16,actionInset:4,actionRadius:20,icon:18,
+ // W2.2: gaps measured between painted surfaces, not touch bounds.
+ actionTouchHeight:60,
+ cardActionGap:16,heroBottom:7,aboutTop:9,contentTop:11,
+} as const;
+export function profileActionSurface(backgroundColor:string,borderColor?:string,scale=1){
+ return {position:"absolute",left:0,right:0,top:PROFILE_CONTROL_RHYTHM.actionInset*scale,bottom:PROFILE_CONTROL_RHYTHM.actionInset*scale,
+  borderRadius:PROFILE_CONTROL_RHYTHM.actionRadius*scale,backgroundColor,...(borderColor?{borderColor,borderWidth:1}:{})} as const;
+}

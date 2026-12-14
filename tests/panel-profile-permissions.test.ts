@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {panelAccess,panelSections,allowedPanelModule,panelPreview,assertPanelEngagement,panelPostsInPeriod,panelPostTotals,type PanelIdentity} from "../src/lib/panel-workspace.ts";
 const scope={owner:"a",session:"s"};
 const personal:PanelIdentity={card:{id:"a",accountType:"personal"},organization:null,reviewer:false};
@@ -23,7 +24,17 @@ test("Panel orders management areas and exposes only authorized role entries",()
  assert.equal(allowedPanelModule(personal,scope,"content")?.ready,true);
  assert.equal(allowedPanelModule(personal,scope,"drafts")?.ready,true);
  assert.equal(allowedPanelModule(personal,scope,"quotes")?.ready,false);
- for(const section of panelSections(p))for(const item of section.items)if(!item.ready)assert.ok(panelPreview[item.id]?.length);
+ // Courses has its own preparation screen, not a second generic preview in Panel.
+ assert.equal(allowedPanelModule(personal,scope,"courses")?.ready,false);
+ assert.equal(allowedPanelModule(personal,{owner:"b",session:"s"},"courses"),null);
+ assert.equal(panelPreview.courses,undefined);
+ const screen=readFileSync("src/app/panel-module.tsx","utf8");
+ const guard=screen.indexOf("if(!item||!workspace.scope)");
+ const redirect=screen.indexOf('if(item.id==="courses")return <Redirect href={{pathname:"/(tabs)/academy",params:{view:"courses"}}}/>');
+ assert.ok(guard>=0&&redirect>guard);
+ const academy=readFileSync("src/app/(tabs)/academy.tsx","utf8");
+ assert.ok(academy.includes("Aprendizaje en preparación"));
+ for(const section of panelSections(p))for(const item of section.items)if(!item.ready&&item.id!=="courses")assert.ok(panelPreview[item.id]?.length);
 });
 
 test("administrative statistics refuse missing and invalid counts rather than inventing zero",()=>{

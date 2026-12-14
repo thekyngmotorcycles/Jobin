@@ -21,7 +21,17 @@ test("Business caches are account-scoped and legacy shared data is never importe
  assert.ok(!editor.includes('AsyncStorage.getItem("jobin.business.card.v1")'));
  assert.ok(!editor.includes('AsyncStorage.setItem("jobin.business.card.v1")'));
  assert.ok(profile.includes("readScopedBusinessCard(owner,scope)"));
- assert.ok(profile.includes("writeScopedBusinessCard(owner,current,scope)"));
+ assert.ok(profile.includes("const current=await refreshScopedBusinessCard(owner,scope)"));
+ const refresh=cache.slice(cache.indexOf("export async function refreshScopedBusinessCard"),cache.indexOf("export async function warmOwnBusinessCard"));
+ assert.ok(refresh.includes("if(owner!==scope.owner)throw"));
+ assert.ok(refresh.includes("pending?.scope.owner===owner&&pending.scope.session===scope.session"));
+ const remote=refresh.indexOf("await readCloudBusiness(owner,scope)");
+ const guard=refresh.lastIndexOf("await assertMessageScope(scope)");
+ const revision=refresh.indexOf("if(generation!==revision)");
+ const store=refresh.indexOf("memory.write(scope,card)");
+ assert.ok(remote>=0&&guard>remote&&revision>guard&&store>revision);
+ assert.ok(cache.includes("sessionExitFence.subscribe"));
+ assert.ok(cache.includes("revision++;pending=null;memory.write(scope,card)"));
  assert.ok(!editor.includes("writeScopedBusinessCard("));
  assert.ok(!editor.includes("readScopedBusinessCard("));
  assert.ok(!avatar.includes('AsyncStorage.getItem("jobin.business.card.v1")'));
@@ -31,11 +41,14 @@ test("Business caches are account-scoped and legacy shared data is never importe
 });
 test("Missing business cloud records cannot trigger uploads from previous accounts",()=>{
  assert.ok(!profile.includes("await writeCloudBusiness(local)"));
- assert.ok(profile.includes("const current={...EMPTY_BUSINESS_CARD,...(row??{})}"));
+ const refresh=cache.slice(cache.indexOf("export async function refreshScopedBusinessCard"),cache.indexOf("export async function warmOwnBusinessCard"));
+ assert.ok(refresh.includes("const card={...EMPTY_BUSINESS_CARD,...(row??{})}"));
+ assert.ok(!refresh.includes("writeCloudBusiness("),"Missing rows must never upload any snapshot");
+ assert.ok(!refresh.includes("memory.read("),"A missing row cannot restore stale business fields");
  assert.ok(profile.includes("scope={owner,session:await assertAccountOwner(owner,workspaceSession)}"));
  assert.ok(profile.includes("await assertMessageScope(scope)"));
  assert.ok(profile.includes("businessScope.current=scope"));
- assert.ok(profile.includes("businessOwner===workspace.data.card.id?business:EMPTY_BUSINESS_CARD"));
+ assert.ok(profile.includes("businessOwner===workspace.data.card.id&&businessSession===workspaceSession?business:EMPTY_BUSINESS_CARD"));
  assert.ok(editor.includes("captureMessageScope(originRef.current??undefined)"));
  assert.ok(editor.includes("await assertMessageScope(origin)"));
  assert.ok(editor.includes("originRef.current!==origin"));

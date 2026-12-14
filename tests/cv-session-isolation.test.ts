@@ -31,3 +31,15 @@ test("CV owner and notification actions keep the session that displayed the requ
  assert.ok(notifications.includes("respondCV(id,approve,scope)"));
  assert.ok(notifications.includes("r.owner_id===scope.owner&&r.status===\"pending\""));
 });
+
+test("CV requester display uses only the incoming public projection with fail-closed identity",()=>{
+ const api=source("src/lib/cv-access.ts"),own=source("src/app/(tabs)/profile.tsx");
+ assert.ok(api.includes("rows.filter(row=>row.owner_id===scope.owner)"));
+ assert.ok(api.includes("loadPublicCard(id,scope)"));
+ assert.ok(api.includes("card.id!==id"));
+ assert.ok(api.includes("await assertMessageScope(scope)"));
+ assert.ok(own.includes("identifyCVRequesters(await cvRequests(scope),scope)"));
+ assert.ok(own.includes("cvStatusLabel[req.status]"));
+ assert.ok(own.includes("Solicitante no disponible"));
+ assert.ok(!own.includes("requester_id.slice"));
+});

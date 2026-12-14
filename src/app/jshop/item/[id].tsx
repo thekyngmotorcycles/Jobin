@@ -1,15 +1,18 @@
 import {previewSecuredPhoto,watchAttachmentScope} from "../../../lib/private-attachment-android";
+import {useIsFocused} from "@react-navigation/native";
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect,useLocalSearchParams} from "expo-router";
 import * as Linking from "expo-linking";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Alert,Image,Pressable,Text,View} from "react-native";
+import {ActivityIndicator,Alert,AppState,Image,Pressable,Text,View} from "react-native";
+import {useAuthSessionKey} from "../../../components/AuthGate";
 import {JShopButton,JShopEmpty,JShopIconButton,JShopPage,JShopPhoto,JShopTitle} from "../../../components/JShopUI";
 import {PublicProfileAvatar} from "../../../components/PublicProfileAvatar";
 import {JobeenShareSheet} from "../../../components/JCardShareSheet";
 import {deleteJShopDraft,readJShopDrafts} from "../../../lib/jshop-local";
 import {deleteJShopListing,loadJShopFavoriteIds,loadJShopListing,setJShopFavorite,setJShopListingStatus} from "../../../lib/jshop-api";
 import {formatJShopPrice,type JShopDraft,type JShopListing} from "../../../lib/jshop-model";
+import {recordJShopView} from "../../../lib/jshop-session";
 import {startJShopConversation} from "../../../lib/jshop-messaging";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../../../lib/message-session";
 import {useTheme} from "../../../state/ThemeProvider";
@@ -17,25 +20,44 @@ import {jobeenTokens} from "../../../theme/jobeen";
 
 export default function JShopItemDetail(){
  const {id}=useLocalSearchParams<{id:string}>();
+ const session=useAuthSessionKey();
+ return session&&typeof id==="string"?<JShopItemScreen key={session+":"+id} id={id} session={session}/>:null;
+}
+function JShopItemScreen({id,session}:{id:string;session:string}){
+ const focused=useIsFocused();
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const scopeRef=useRef<MessageScope|null>(null);
  const [viewer,setViewer]=useState("");
  const [item,setItem]=useState<JShopListing|JShopDraft|null>(null);
  const [saved,setSaved]=useState(false);
+ const [favoriteState,setFavoriteState]=useState<"checking"|"ready"|"error">("checking");
  const [selectedPhoto,setSelectedPhoto]=useState(0);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [shareOpen,setShareOpen]=useState(false);
  const [busy,setBusy]=useState(false);
+ const [resume,setResume]=useState(0);
+ const resumeRevision=useRef(0);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current,()=>{
   scopeRef.current=null;setItem(null);setViewer("");setShareOpen(false);
  }),[]);
  useFocusEffect(useCallback(()=>{
-  let live=true;scopeRef.current=null;setLoading(true);setBusy(false);setItem(null);setViewer("");setSaved(false);setShareOpen(false);
-  void(async()=>{
+  let live=AppState.currentState!=="background";const controller=new AbortController();
+  const current=()=>live&&resume===resumeRevision.current;
+  scopeRef.current=null;setLoading(true);setError("");setBusy(false);setItem(null);setViewer("");setSaved(false);setFavoriteState("checking");setShareOpen(false);
+  let background=!live;
+  const app=AppState.addEventListener("change",state=>{
+   if(state==="background"){
+    background=true;live=false;controller.abort();scopeRef.current=null;
+    setItem(null);setViewer("");setShareOpen(false);setLoading(true);
+   }else if(state==="active"&&background){
+    background=false;setResume(++resumeRevision.current);
+   }
+  });
+  if(live)void(async()=>{
    try{
     const scope=await captureMessageScope();
-    if(!live)return;
+    if(!current()||scope.session!==session)return;
     scopeRef.current=scope;
     const user=scope.owner;
     const drafts=await readJShopDrafts(user,scope).catch(async()=>{
@@ -49,16 +71,30 @@ export default function JShopItemDetail(){
      }
      found={...found,photos};
     }else found=await loadJShopListing(id,scope);
-    const favorites=found&&!("ownerId" in found)?await loadJShopFavoriteIds(user,scope):[];
     await assertMessageScope(scope);
-    if(live&&scopeRef.current===scope){setViewer(user);setItem(found);setSaved(favorites.includes(id));setSelectedPhoto(0);setError("");}
-   }catch(e){if(live){setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
-   finally{if(live)setLoading(false);}
+    if(!current()||scopeRef.current!==scope)return;
+    setViewer(user);setItem(found);setSelectedPhoto(0);setLoading(false);
+    // A favorite is not part of the authorization or the first paint.
+    if(found&&!("ownerId" in found)&&found.sellerId!==user){
+     void loadJShopFavoriteIds(user,scope,controller.signal).then(favorites=>{
+      if(current()&&scopeRef.current===scope){setSaved(favorites.includes(id));setFavoriteState("ready");}
+     }).catch(()=>{
+      if(current()&&scopeRef.current===scope)setFavoriteState("error");
+     });
+    }
+   }catch(e){if(current()){setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
+   finally{if(current())setLoading(false);}
   })();
-  return()=>{live=false;scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
- },[id]));
+  return()=>{app.remove();live=false;controller.abort();scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
+ },[id,session,resume]));
  const listing=item&&!('ownerId' in item)?item:null;
  const draft=item&&'ownerId' in item?item:null;
+ const openedId=listing?.id;
+ useEffect(()=>{
+  const scope=scopeRef.current;
+  if(!focused||!scope||loading||!openedId||openedId!==id)return;
+  try{recordJShopView(scope,openedId);}catch{/* The session closed while leaving the detail. */}
+ },[focused,id,loading,openedId]);
  const owner=!!listing&&viewer===listing.sellerId;
  const operation=useRef(false);
  async function changeStatus(status:"published"|"paused"|"sold"){
@@ -72,7 +108,7 @@ export default function JShopItemDetail(){
  }
  async function toggleFavorite(){
   const scope=scopeRef.current;
-  if(!scope||scope.owner!==viewer||!listing||owner||operation.current)return;
+  if(!scope||scope.owner!==viewer||!listing||owner||favoriteState!=="ready"||operation.current)return;
   operation.current=true;setBusy(true);
   try{await setJShopFavorite(viewer,listing.id,!saved,scope);await assertMessageScope(scope);
    if(scopeRef.current===scope){setSaved(!saved);setError("");}}
@@ -113,7 +149,7 @@ export default function JShopItemDetail(){
   <JShopPage>
    {loading?<ActivityIndicator color={t.yellow}/>:item?<>
     {draft&&<JShopTitle title="Vista previa" subtitle="Borrador privado, visible solo desde esta cuenta."/>}
-    <JShopPhoto uri={item.photos[selectedPhoto]} large/>
+    <JShopPhoto uri={item.photos[selectedPhoto]} large publicThumbnail={listing?.status==="published"&&selectedPhoto===0}/>
     {item.photos.length>1&&<View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
      {item.photos.map((photo,index)=><Pressable key={photo+"-"+index} accessibilityRole="button" accessibilityLabel={"Ver foto "+(index+1)} accessibilityState={{selected:selectedPhoto===index}}
       onPress={()=>setSelectedPhoto(index)} style={{width:65,height:65,borderWidth:selectedPhoto===index?2:1,borderColor:selectedPhoto===index?t.yellow:t.line,borderRadius:12,overflow:"hidden"}}>
@@ -167,7 +203,7 @@ export default function JShopItemDetail(){
      <JShopButton title={busy?"Abriendo chat...":"Contactar vendedor"} icon="chatbubble-ellipses-outline" disabled={listing.status!=="published"||busy}
       onPress={()=>void contactSeller()}/>
      <View style={{flexDirection:"row",justifyContent:"space-around",gap:12}}>
-      <JShopIconButton icon={saved?"heart":"heart-outline"} label={saved?"Quitar de guardados":"Guardar artículo"} selected={saved} onPress={()=>void toggleFavorite()}/>
+      <JShopIconButton icon={saved?"heart":"heart-outline"} label={favoriteState==="checking"?"Comprobando guardados":favoriteState==="error"?"Guardados no disponibles":saved?"Quitar de guardados":"Guardar artículo"} disabled={favoriteState!=="ready"||busy} selected={saved} onPress={()=>void toggleFavorite()}/>
       <JShopIconButton icon="share-social-outline" label="Compartir artículo" onPress={()=>void share()}/>
       <JShopIconButton icon="flag-outline" label="Denunciar artículo"
        onPress={()=>router.push({pathname:"/jshop/report",params:{listing:listing.id}})}/>

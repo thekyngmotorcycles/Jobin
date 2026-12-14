@@ -3,11 +3,14 @@ import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {usePreventRemove} from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
-import {VideoView,useVideoPlayer} from "expo-video";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,AppState,Pressable,ScrollView,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {BottomSheet} from "./social-ui";
+import {MediaEditorSurface} from "./MediaEditorSurface";
+import {Button,useUi} from "./ui";
+import {JOBEEN_CONTROL,royalHiveLayout} from "../theme/control-metrics";
+import {useWindowDimensions} from "react-native";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {serializePrivateWrite} from "../lib/private-write-queue";
 import {useTheme} from "../state/ThemeProvider";
@@ -17,15 +20,10 @@ type FlashDraft={title:string;videoUri:string;savedAt:number};
 const key=(id:string)=>"jobeen.flash.draft.v1."+id;
 const localVideo=(uri:string)=>/^(file:|content:|ph:|assets-library:|blob:)/i.test(uri);
 
-function FlashPreview({uri}:{uri:string}){
- const player=useVideoPlayer({uri,useCaching:false});
- useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(state!=="active")player.pause();});return()=>sub.remove();},[player]);
- return <VideoView player={player} style={{width:"100%",aspectRatio:9/14,borderRadius:18}} nativeControls contentFit="contain"/>;
-}
-
 /** Flash is a distinct local draft flow until server-side Flash moderation/publishing exists. */
 export function FlashComposer(){
- const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {theme}=useTheme();const t=jobeenTokens(theme);const {s,colors}=useUi();const {width}=useWindowDimensions();const layout=royalHiveLayout(width);
+ const [step,setStep]=useState<"edit"|"details">("edit");
  const [userId,setUserId]=useState("");
  const [title,setTitle]=useState("");
  const [uri,setUri]=useState("");
@@ -57,6 +55,7 @@ export function FlashComposer(){
  }
  function home(){suppressAutosave.current=true;setExitOpen(false);setExitAllowed(true);setGoHome(true);}
  function requestExit(){
+  if(step==="details"){setStep("edit");return;}
   if(snapshotRef.current.uri||snapshotRef.current.title.trim())setExitOpen(true);
   else home();
  }
@@ -85,7 +84,7 @@ export function FlashComposer(){
   finally{saving.current=false;}
  }
  useFocusEffect(useCallback(()=>{
-  let active=true;scopeRef.current=null;suppressAutosave.current=true;setNotice("");setLoading(true);setUserId("");setTitle("");setUri("");setSavedAt(null);
+  let active=true;scopeRef.current=null;suppressAutosave.current=true;setNotice("");setLoading(true);setUserId("");setTitle("");setUri("");setSavedAt(null);setStep("edit");
   void(async()=>{
    try{
     const scope=await captureMessageScope();
@@ -114,7 +113,7 @@ export function FlashComposer(){
    const opts:ImagePicker.ImagePickerOptions={mediaTypes:["videos"],allowsEditing:false};
    const result=camera?await ImagePicker.launchCameraAsync(opts):await ImagePicker.launchImageLibraryAsync(opts);
    await assertMessageScope(scope);if(scopeRef.current!==scope)return;
-   if(!result.canceled&&result.assets[0]){if(!localVideo(result.assets[0].uri))throw Error("Selecciona un video local.");setUri(result.assets[0].uri);setSavedAt(null);setNotice("");}
+   if(!result.canceled&&result.assets[0]){if(!localVideo(result.assets[0].uri))throw Error("Selecciona un video local.");setUri(result.assets[0].uri);setStep("edit");setSavedAt(null);setNotice("");}
   }catch(e){if(scopeRef.current===scope)setNotice(e instanceof Error?e.message:"No se pudo abrir el video.");}
   finally{picking.current=false;}
  }
@@ -130,46 +129,36 @@ export function FlashComposer(){
   }catch(e){if(scopeRef.current===scope)setNotice(e instanceof Error?e.message:"No se pudo guardar el borrador.");}
   finally{saving.current=false;if(scopeRef.current===scope)setBusy(false);}
  }
- return <SafeAreaView edges={["top","left","right"]} style={{flex:1,backgroundColor:t.bg}}>
-  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:18,paddingBottom:60,gap:18}} showsVerticalScrollIndicator={false}>
-   <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={requestExit} style={{minHeight:48,minWidth:48,alignItems:"center",justifyContent:"center"}}>
-     <Ionicons name="arrow-back" size={24} color={t.ink}/>
+ return <SafeAreaView edges={["top","left","right","bottom"]} style={s.screen}>
+  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:layout.margin,paddingBottom:60,gap:16,maxWidth:720,width:"100%",alignSelf:"center"}} showsVerticalScrollIndicator={false}>
+   <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={requestExit} style={{minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
+     <Ionicons name="arrow-back" size={JOBEEN_CONTROL.icon} color={colors.ink}/>
     </Pressable>
-    <View style={{flex:1,gap:2}}><Text accessibilityRole="header" style={{fontSize:22,fontWeight:"800",color:t.ink}}>Crear Flash</Text>
-     <Text style={{fontSize:13,color:t.ink2}}>Video corto de contenido profesional</Text>
-    </View>
+    <Text accessibilityRole="header" style={[s.h3,{flex:1,textAlign:"center"}]}>{step==="details"?"Detalles del Flash":uri?"Editar Flash":"Crear Flash"}</Text>
+    <View style={{width:JOBEEN_CONTROL.touchTarget}}/>
    </View>
-   {loading?<ActivityIndicator color={t.yellow}/>:<>
-    <View style={{gap:10}}>
-     <View style={{flexDirection:"row",gap:10}}>
-      <Pressable accessibilityRole="button" onPress={()=>void pick(true)} style={{flex:1,minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderRadius:18,backgroundColor:t.ink}}>
-       <Ionicons name="videocam-outline" size={20} color={t.bg}/><Text style={{color:t.bg,fontWeight:"700"}}>Grabar</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={()=>void pick(false)} style={{flex:1,minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,borderRadius:18,borderWidth:1,borderColor:t.line,backgroundColor:t.surface}}>
-       <Ionicons name="images-outline" size={20} color={t.ink}/><Text style={{color:t.ink,fontWeight:"700"}}>Galería</Text>
-      </Pressable>
+   {loading?<ActivityIndicator accessibilityLabel="Recuperando borrador" color={t.yellow}/>:!userId?<Text style={s.text}>No se pudo verificar el borrador de tu cuenta.</Text>:<>
+    {step==="edit"?<>
+     <View style={{flexDirection:"row",gap:8}}>
+      <Button title="Grabar" secondary style={{flex:1}} disabled={busy} onPress={()=>void pick(true)}/>
+      <Button title="Galería" secondary style={{flex:1}} disabled={busy} onPress={()=>void pick(false)}/>
      </View>
-     {uri?<FlashPreview key={uri} uri={uri}/>:<View style={{height:205,borderRadius:20,borderWidth:1,borderColor:t.line,backgroundColor:t.cream,alignItems:"center",justifyContent:"center",gap:8}}>
-      <Ionicons name="flash-outline" size={42} color={t.ink}/><Text style={{color:t.ink2}}>Selecciona o graba tu Flash</Text>
-     </View>}
-    </View>
-    <View style={{gap:8}}>
-     <Text style={{color:t.ink,fontWeight:"700"}}>Título</Text>
-     <TextInput accessibilityLabel="Título de Flash" value={title} onChangeText={setTitle} placeholder="¿Qué estás mostrando de tu trabajo?" placeholderTextColor={t.ink2} maxLength={100}
-      style={{color:t.ink,backgroundColor:t.surface,minHeight:50,borderWidth:1,borderColor:t.line,borderRadius:16,paddingHorizontal:14}}/>
-    </View>
-    <View style={{backgroundColor:t.cream,borderRadius:18,padding:14,gap:6}}>
-     <Text style={{color:t.ink,fontWeight:"800"}}>Flash en preparación</Text>
-     <Text style={{color:t.ink2,fontSize:13,lineHeight:20}}>El formato Flash necesita su propia duración máxima, clasificación y moderación del servidor. Por ahora puedes preparar y guardar un borrador local, pero no publicarlo. No se enviará como un video normal.</Text>
-    </View>
-    {!!savedAt&&<Text style={{color:t.ink2,fontSize:12}}>Borrador local guardado: {new Date(savedAt).toLocaleString("es")}</Text>}
-    {!!notice&&<Text accessibilityLiveRegion="polite" style={{fontSize:13,color:t.ink}}>{notice}</Text>}
-    <Pressable accessibilityRole="button" accessibilityLabel="Guardar borrador Flash" disabled={busy||!userId} onPress={()=>void save()} style={({pressed})=>({minHeight:50,borderRadius:18,backgroundColor:t.ink,alignItems:"center",justifyContent:"center",opacity:busy||!userId?0.4:pressed?0.7:1})}>
-     <Text style={{color:t.bg,fontWeight:"700"}}>{busy?"Guardando...":"Guardar borrador"}</Text>
-    </Pressable>
-    <Text style={{color:t.ink2,fontSize:12,lineHeight:18}}>Los archivos seleccionados pueden dejar de estar disponibles si el sistema elimina sus copias temporales. Los borradores no se sincronizan entre dispositivos.</Text>
+     <MediaEditorSurface mode="flash" uri={uri} enabled={!busy&&!!userId} onNext={()=>setStep("details")}/>
+     <TextInput accessibilityLabel="Título de Flash" value={title} onChangeText={setTitle} placeholder="Título (opcional por ahora)" placeholderTextColor={colors.muted} maxLength={100} style={s.formInput}/>
+    </>:<>
+     <Text style={s.formLabel}>Título</Text>
+     <TextInput accessibilityLabel="Título de Flash" value={title} onChangeText={setTitle} placeholder="¿Qué estás mostrando de tu trabajo?" placeholderTextColor={colors.muted} maxLength={100} style={s.formInput}/>
+     <Text style={s.muted}>La publicación de Flashes aún está en preparación. No se enviará como un video normal.</Text>
+     <Button title="Publicar" disabled onPress={()=>undefined}/>
+     <Button variant="tertiary" title="Volver a editar" onPress={()=>setStep("edit")}/>
+    </>}
+    {!!savedAt&&<Text style={s.muted}>Borrador local guardado: {new Date(savedAt).toLocaleString("es")}</Text>}
+    {!!notice&&<Text accessibilityLiveRegion="polite" style={s.text}>{notice}</Text>}
+    <Button title="Guardar borrador" label="Guardar borrador Flash" busy={busy} busyLabel="Guardando…" disabled={!userId||!uri||!title.trim()} onPress={()=>void save()}/>
+    <Text style={s.muted}>Borrador de este dispositivo. Los archivos temporales pueden dejar de estar disponibles.</Text>
    </>}
+   {!loading&&!userId&&!!notice&&<Text accessibilityRole="alert" style={s.text}>{notice}</Text>}
   </ScrollView>
  <BottomSheet visible={exitOpen} onClose={()=>setExitOpen(false)} title="¿Qué deseas hacer con tu Flash?">
   <View style={{gap:11,paddingTop:9}}>
@@ -182,7 +171,7 @@ export function FlashComposer(){
     style={{backgroundColor:t.cream,minHeight:50,borderRadius:15,alignItems:"center",justifyContent:"center"}}>
     <Text style={{color:t.ink,fontWeight:"700"}}>Descartar cambios</Text>
    </Pressable>
-   <Pressable accessibilityRole="button" onPress={()=>setExitOpen(false)} style={{minHeight:44,alignItems:"center",justifyContent:"center"}}>
+   <Pressable accessibilityRole="button" onPress={()=>setExitOpen(false)} style={{minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
     <Text style={{color:t.ink2,fontWeight:"600"}}>Continuar editando</Text>
    </Pressable>
   </View>

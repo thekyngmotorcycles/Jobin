@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 const read=(path:string)=>readFileSync(path,"utf8");
 
 test("Unknown professionals must create one initial message request before direct replies",()=>{
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  const api=read("src/lib/message-requests.ts");
  assert.ok(chat.includes('contactAccess.kind==="none"'));
  assert.ok(chat.includes("await sendContactRequest(user!,body,me,scope)"));
@@ -13,11 +13,13 @@ test("Unknown professionals must create one initial message request before direc
  assert.ok(api.includes('from("jobeen_message_requests"'));
  assert.ok(api.includes("Ya enviaste una solicitud"));
 });
-test("Inbox preserves JShop separation, personal Chats and request/Spam entries",()=>{
+test("Inbox preserves JShop separation, personal messages and request/Spam entries",()=>{
  const inbox=read("src/app/(tabs)/inbox.tsx");
  const requestPage=read("src/app/message-requests.tsx");
- assert.ok(inbox.includes('label:"Chats"'));
+ assert.ok(inbox.includes('label:"Personal"'));
+ assert.ok(inbox.includes('label:"Comercial"'));
  assert.ok(inbox.includes('label:"JShop"'));
+ assert.ok(inbox.includes('label:"Servicios"'));
  assert.ok(inbox.includes(">Solicitudes de mensajes</Text>"));
  assert.ok(inbox.includes('router.push("/message-requests")'));
  assert.ok(inbox.includes('Spam de JShop'));
@@ -47,13 +49,15 @@ test("Privacy uses following-relationship options and recipient-controlled reque
 });
 test("Accepted requests or professional contacts permit normal chats; JShop remains item-scoped and can be spammed",()=>{
  const migration=read("supabase/migrations/20261117190500_jobeen_requests_spam_privacy.sql");
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  assert.ok(migration.includes("r.status='accepted'"));
  assert.ok(migration.includes("jshop_conversation_id is null and exists"));
  assert.ok(migration.includes("jshop_conversation_id is not null and exists"));
  assert.ok(migration.includes("jobeen_jshop_spam"));
  assert.ok(migration.includes("jobeen_jshop_auto_spam"));
- assert.ok(chat.includes("markJShopSpam(conversation,!jshopSpam,scope)"));
+ assert.ok(chat.includes("const flag=!jshopSpam"));
+ assert.ok(chat.includes("markJShopSpam(conversation,flag,scope)"));
+ assert.ok(chat.includes("spamInInbox??(await loadJShopSpamIds(scope))"));
  assert.ok(chat.includes("reportMessageUser"));
  assert.ok(chat.includes("blockMessageUser"));
 });
@@ -74,7 +78,7 @@ test("Messaging reads and actions carry the original authenticated session",()=>
  const scope=read("src/lib/message-session.ts");
  const guard=read("src/lib/session-continuity.ts");
  const api=read("src/lib/message-requests.ts");
- const chat=read("src/app/message.tsx");
+ const chat=read("src/components/ConversationPane.tsx");
  const requests=read("src/app/message-requests.tsx");
  assert.ok(guard.includes("expected.session!==session"));
  assert.ok(guard.includes("await assertCurrent(owner,session)"));
@@ -84,4 +88,18 @@ test("Messaging reads and actions carry the original authenticated session",()=>
  assert.ok(chat.includes("scopeRef.current=scope;setMe(scope.owner)"));
  assert.ok(requests.includes('decideMessageRequest(request.id,"accepted",scope)'));
  assert.ok(requests.includes("if(scopeRef.current!==scope)return;"));
+});
+
+test("The inbox loads and applies blocks only for the verified account",()=>{
+ const api=read("src/lib/message-requests.ts");
+ const inbox=read("src/app/(tabs)/inbox.tsx");
+ const query=api.slice(api.indexOf("export async function loadBlockedMessagePeers"),api.indexOf("export async function blockMessageUser"));
+ assert.equal(query.match(/await assertMessageScope\(scope\)/g)?.length,2);
+ assert.ok(query.includes('.eq("blocker_id",scope.owner)'));
+ assert.ok(query.includes("row.blocker_id===scope.owner"));
+ assert.ok(inbox.includes("loadBlockedMessagePeers(scope)"));
+ assert.ok(inbox.includes("scope.owner!==change.scope.owner||scope.session!==change.scope.session"));
+ assert.ok(inbox.includes("inboxScope.current=null"));
+ assert.ok(inbox.includes("!blockedPeers.has(thread.id)"));
+ assert.ok(inbox.includes("!blockedPeers.has(thread.otherId)"));
 });

@@ -1,6 +1,7 @@
 import {useMemo,useState} from "react";
-import {JOBIN_SETTINGS_GROUPS,SETTINGS_LOGOUT_ROUTE,matchesLogout} from "../../lib/jobin-settings-catalog";
+import {JOBIN_SETTINGS_GROUPS} from "../../lib/jobin-settings-catalog";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
+import {WalletAvailabilitySetting} from "../../components/WalletAvailabilitySetting";
 import {menuChrome} from "../../theme/menu-chrome";
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useLocalSearchParams} from "expo-router";
@@ -31,12 +32,12 @@ export default function MenuSection(){
      {group.items.map(entry=><SettingsMenuRow key={entry.id} icon={entry.icon} title={entry.title}
       onPress={()=>{if(entry.route){router.push(entry.route as any);}else{router.push({pathname:"/settings/[item]",params:{item:entry.id}});}}}/>)}
     </View>)}
-    {matchesLogout(query)&&<SettingsMenuRow variant="action" tone="danger" icon="log-out-outline" title="Cerrar sesión" onPress={()=>router.push(SETTINGS_LOGOUT_ROUTE as never)}/>}
-    {filtered.length===0&&!matchesLogout(query)&&<PageState kind="empty" message="No encontramos opciones con ese nombre."/>}
+    {filtered.length===0&&<PageState kind="empty" message="No encontramos opciones con ese nombre."/>}
    </View>}
    {section==="centro-privacidad"&&<View style={{gap:2}}>
     <SettingsMenuRow title="Privacidad de la JCard" icon="id-card-outline" onPress={()=>router.push("/professional")}/>
     <SettingsMenuRow title="Solicitudes de mensajes" icon="chatbubble-outline" onPress={()=>router.push("/message-requests")}/>
+    <WalletAvailabilitySetting/>
    </View>}
    {section==="normas-politicas"&&<View style={{gap:2}}>
     <SettingsMenuRow title="Términos y condiciones (borrador)" icon="document-text-outline" onPress={()=>router.push("/terms")}/>
