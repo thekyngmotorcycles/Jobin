@@ -49,3 +49,13 @@ test("Verified cold web links restore only the supported browsing destinations",
  assert.equal(webBrowseEntry("/panel-module","?module=team"),null);
  assert.equal(webBrowseEntry("//example.com/jcard","?user="+user),null);
 });
+
+test("Cold web navigation restores only exact shared post and JShop detail IDs",async()=>{
+ const {webBrowseEntry}=await import("../src/lib/web-browse-entry.ts");
+ const id="fcaca606-a03d-45e2-a4d8-792145bb378e";
+ assert.deepEqual(webBrowseEntry("/post/"+id.toUpperCase(),"?next=https://example.com"),{pathname:"/post/[id]",params:{id}});
+ assert.deepEqual(webBrowseEntry("/jshop/item/"+id,"?id=wrong"),{pathname:"/jshop/item/[id]",params:{id}});
+ for(const path of ["/post/create","/post/"+id+"/extra","/post/"+id+"/","/post/%2F"+id,"/jshop/item/not-an-id","//evil.test/post/"+id,"/jshop/item/"+id+"/extra"]){
+  assert.equal(webBrowseEntry(path,""),null,path);
+ }
+});

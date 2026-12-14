@@ -21,6 +21,8 @@ import {findAllAccounts,findProfessionals,findPeople,loadCatalog,loadSpecialtyCa
 import {useProfessionalData} from "../state/useProfessionalData";
 import {ProfessionalMapExplorer} from "../components/ProfessionalMapExplorer";
 
+const jobinSearchCities=["Miami","Miami Beach","Orlando","Fort Lauderdale","New York","Los Angeles","Chicago","Houston","Dallas","Tampa","Buenos Aires","Ciudad de México","Lima","Bogotá","Medellín","Santiago","Madrid","Barcelona"];
+
 export default function Search(){
  
  const {mode,view}=useLocalSearchParams<{mode?:string;view?:string}>();
@@ -71,7 +73,6 @@ export default function Search(){
   if(!scope||scope.owner!==historyOwner)return;
   try{await clearRecentSearches(scope.owner,scope);if(scopeRef.current===scope&&historyRevision.current===generation)setRecent([]);}catch{}
  }
- const intent=interpretJobinSearch(query,["Miami","Miami Beach","Orlando","Fort Lauderdale","New York","Los Angeles","Chicago","Houston","Dallas","Tampa","Buenos Aires","Ciudad de México","Lima","Bogotá","Medellín","Santiago","Madrid","Barcelona"],catalog.data,specialtyCatalog.data??undefined);
  const posts=useMemo(()=>videoDemoEnabled&&kind==="Flashes"?visiblePosts("Para ti",[],query):[],[kind,query]);
  const streams=useMemo(()=>videoDemoEnabled&&kind==="Streams"?browseStreams("Popular","Todas",query):[],[kind,query]);
  const courses=useMemo(()=>kind==="JAcademy"?academySearchResults(query):[],[kind,query]);
@@ -112,7 +113,8 @@ export default function Search(){
     if(scopeRef.current===scope&&historyRevision.current===revision)setRecent(entries);
    }
    if(!valid()||mediaMode)return;
-   const currentIntent=nextQuery===query?intent:interpretJobinSearch(nextQuery,["Miami","Miami Beach","Orlando","Fort Lauderdale","New York","Los Angeles","Chicago","Houston","Dallas","Tampa","Buenos Aires","Ciudad de México","Lima","Bogotá","Medellín","Santiago","Madrid","Barcelona"],catalog.data,specialtyCatalog.data??undefined);
+   // Fuzzy matching is only used by a submitted search, not by keystrokes or rerenders.
+   const currentIntent=interpretJobinSearch(nextQuery,jobinSearchCities,catalog.data,specialtyCatalog.data??undefined);
    if(effectiveKind==="Todo"){const rows=await findAllAccounts(term,city||currentIntent.city,scope);if(valid())setAllAccounts(rows);}
    else if(effectiveKind==="Personas"){const rows=await findPeople(term,city||currentIntent.city,scope);if(valid())setPeople(rows);}
    else{const rows=await findProfessionals(term,city||currentIntent.city,currentIntent.professionCode,specialty||currentIntent.specialty,scope);if(valid())setResults(rows);}
