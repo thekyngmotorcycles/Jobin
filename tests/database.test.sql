@@ -111,3 +111,4 @@ rollback;
 \ir jquote-draft-storage.test.sql
 \ir jquote-library-storage.test.sql
 \ir jquote-service-case-storage.test.sql
+\ir jquote-version-storage.test.sql
