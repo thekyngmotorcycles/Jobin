@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createQuoteEditorDraft} from "../src/lib/quote-draft.ts";
-import type {CaseEditorContext} from "../src/lib/quote-case-editor-flow.ts";
-import {isCaseDraftDirty,preserveCaseDraftEdits} from "../src/lib/quote-case-editor-state.ts";
+import {createQuoteEditorDraft,reviewQuoteDraft} from "../src/lib/quote-draft.ts";
+import type {CaseEditorContext,CaseQuoteReview} from "../src/lib/quote-case-editor-flow.ts";
+import {isCaseDraftDirty,preserveCaseDraftEdits,parseQuoteExpiryInput,canConfirmCaseQuoteReview} from "../src/lib/quote-case-editor-state.ts";
 const caseId="11111111-1111-4111-8111-111111111111",client="22222222-2222-4222-8222-222222222222",provider="33333333-3333-4333-8333-333333333333",draftId="44444444-4444-4444-8444-444444444444",now="2026-12-13T10:00:00Z";
 const raw=createQuoteEditorDraft();
 const draft={...raw,caseId,recipientId:client};
@@ -32,5 +32,25 @@ test("Existing editor uses controlled draft and locks recipient only in the case
  assert.ok(wrapper.includes("pending.current||blocked.current||!dirty"));
  assert.ok(wrapper.includes("flow.save(context,submitted,operationId())"));
  assert.ok(wrapper.includes("preserveCaseDraftEdits(edited,submitted,confirmed)"));
- assert.doesNotMatch(wrapper,/\.send\(|AsyncStorage|fetch\(/);
+ assert.ok(wrapper.includes("flow.send(prepared)"));
+ assert.ok(wrapper.includes("canConfirmCaseQuoteReview(context,draft,prepared,new Date().toISOString())"));
+ assert.ok(wrapper.includes("pending.current||blocked.current||!prepared"));
+ assert.doesNotMatch(wrapper,/AsyncStorage|fetch\(/);
+});
+
+test("Expiry requires an explicit future UTC minute without calendar rollover",()=>{
+ assert.equal(parseQuoteExpiryInput("2026-12-20 09:30",now),"2026-12-20T09:30:00.000Z");
+ for(const invalid of ["","2026-02-30 09:30","2026-12-13 10:00","2026-12-20 24:00","2026-12-20T09:30","2026-12-20 9:30"])assert.equal(parseQuoteExpiryInput(invalid,now),null);
+});
+test("Confirm only the exact saved quote, case revision and unexpired displayed projection",()=>{
+ const edited={...draft,lines:[{id:1,description:"Motor",quantity:"1",unit:"unidad" as const,price:"300",showPrice:false}]};
+ const saved={...context,draft:edited,stored:{id:draftId,revision:2,draft:edited}};
+ const customer=reviewQuoteDraft(edited)!.customer;
+ const review:CaseQuoteReview={command:{operationId:provider,caseId,draftId,expectedCaseRevision:2,expectedDraftRevision:2,expectedLatestVersion:0,expiresAt:"2026-12-20T10:00:00Z"},customer,caseRecord:saved.caseRecord,storedDraft:saved.stored,latestVersion:0,observedAt:now};
+ assert.equal(canConfirmCaseQuoteReview(saved,edited,review,now),true);
+ assert.equal(canConfirmCaseQuoteReview(saved,{...edited,warranty:"changed"},review,now),false);
+ assert.equal(canConfirmCaseQuoteReview({...saved,stored:{...saved.stored,revision:3}},edited,review,now),false);
+ assert.equal(canConfirmCaseQuoteReview(saved,edited,{...review,customer:{...customer,total:"USD 1.00"}},now),false);
+ assert.equal(canConfirmCaseQuoteReview(saved,edited,review,review.command.expiresAt),false);
+ assert.equal("unitPrice" in customer.lines[0],false);
 });

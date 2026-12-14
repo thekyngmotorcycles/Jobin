@@ -49,7 +49,7 @@ function LineEditor({line,currency,onSave,onRemove,onClose}:{line:QuoteLine;curr
  </BottomSheet>;
 }
 /** Mount only within the verified Panel. Losing focus destroys all local example data. */
-export type CaseEditorControls={draft:QuoteDraft;onChange:(value:SetStateAction<QuoteDraft>)=>void;onSave:()=>void;dirty:boolean;saving:boolean;unconfirmed:boolean};
+export type CaseEditorControls={draft:QuoteDraft;onChange:(value:SetStateAction<QuoteDraft>)=>void;onSave:()=>void;dirty:boolean;saving:boolean;unconfirmed:boolean;onRequestSend?:()=>void};
 type EditorProps={initialRecipient?:string;initialSeed?:TemplateSeed;sharedLibrary?:TemplateLibrary;catalogRepository?:PrivateQuoteLibraryRepository;onNew?:()=>void;caseEditor?:CaseEditorControls};
 export function ManualQuoteEditor(props:EditorProps={}){
  const focused=useIsFocused();
@@ -113,7 +113,7 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,catal
  function toggleLine(id:number){setLines(old=>old.map(line=>line.id===id?{...line,showPrice:!linePriceVisible(line)}:line));}
  const preview=customer&&lines.length>0?<View style={{gap:12}}>
   {split&&<Text accessibilityRole="header" style={s.h3}>Vista cliente</Text>}
-  <Text style={s.muted}>{caseEditor?"Vista cliente · el envío aún no está habilitado.":"Vista cliente · ejemplo sin envío ni almacenamiento."}</Text>
+  <Text style={s.muted}>{caseEditor?(caseEditor.onRequestSend?"Vista cliente · confirma antes de enviar.":"Vista cliente · el envío aún no está habilitado."):"Vista cliente · ejemplo sin envío ni almacenamiento."}</Text>
   <View style={s.panel}>
    <Text style={s.h3}>{caseEditor?"Destinatario":"Destinatario de ejemplo"}</Text><Text style={s.text}>{caseEditor?"Cliente del expediente":recipient.trim()||"Pendiente"}</Text>
    {heading}
@@ -127,7 +127,7 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,catal
    <Text style={s.h3}>Total estimado</Text><Text style={s.h2}>{customer.total}</Text>
   </View>
   {(!split||review)&&<Button title="Editar" secondary onPress={()=>setReview(false)}/>}
-  {ready&&<Button title="Enviar presupuesto · En preparación" disabled onPress={()=>{}}/>}
+  {ready&&(caseEditor?.onRequestSend?<Button title="Preparar envío" onPress={caseEditor.onRequestSend}/>:<Button title="Enviar presupuesto · En preparación" disabled onPress={()=>{}}/>)}
   {!ready&&<Text style={s.muted}>Vista parcial. Completa el presupuesto antes de revisarlo.</Text>}
  </View>:<View style={s.panel}><PageState kind="info" title="Vista cliente" message="Añade partidas válidas para ver el presupuesto. No se calculan importes con datos inválidos."/></View>;
  const editor=<View style={{gap:12}}>
