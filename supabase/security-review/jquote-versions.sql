@@ -219,3 +219,69 @@ begin
  order by x.version desc limit page_size) q),'[]'::jsonb);
 end $fn$;
 revoke all on function private.jobin_quote_version_list(uuid,bigint,integer) from public,anon,authenticated,service_role;
+
+-- Bound drafts are still private to their owner. Ordinary F01 saves may not
+-- unbind them or move their content to another customer. No new execute grants.
+create function private.jobin_quote_draft_binding_immutable() returns trigger
+language plpgsql security invoker set search_path='' as $fn$
+begin
+ if (old.draft->'caseId'<>'null'::jsonb or old.draft->'recipientId'<>'null'::jsonb)
+ and (new.draft->'caseId' is distinct from old.draft->'caseId'
+ or new.draft->'recipientId' is distinct from old.draft->'recipientId')
+ then raise exception 'Draft binding immutable' using errcode='42501';end if;
+ return new;
+end $fn$;
+revoke all on function private.jobin_quote_draft_binding_immutable() from public,anon,authenticated,service_role;
+create trigger jobin_quote_draft_binding_immutable before update of draft on private.jobin_quote_drafts
+ for each row execute function private.jobin_quote_draft_binding_immutable();
+
+-- Explicitly save a previously stored draft against one reviewed case. The
+-- recipient is checked against the actual requester, never an independent choice.
+-- Lock order matches send: case before draft; reuse F01 owner operation lock.
+create function private.jobin_quote_draft_save_for_case(op uuid,target uuid,expected bigint,target_case uuid,expected_case bigint,payload jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $fn$
+declare actor uuid:=private.jobin_quote_draft_actor(); c private.jobin_service_cases%rowtype;
+ saved private.jobin_quote_drafts%rowtype; prior private.jobin_quote_draft_operations%rowtype; cmd jsonb; answer jsonb;
+begin
+ if op is null or op='00000000-0000-0000-0000-000000000000'::uuid or target is null
+ or target_case is null or expected is null or expected not between 1 and 9007199254740990
+ or expected_case is null or expected_case not between 1 and 9007199254740991
+ or jsonb_typeof(payload) is distinct from 'object' or octet_length(payload::text)>131072
+ or jsonb_typeof(payload->'caseId') is distinct from 'string'
+ or jsonb_typeof(payload->'recipientId') is distinct from 'string'
+ then raise exception 'Invalid bound draft command' using errcode='22023';end if;
+ -- Preserve the strict F01 shape and all bounds. Validate binding separately.
+ perform private.jobin_quote_draft_validate(payload||'{"caseId":null,"recipientId":null}'::jsonb);
+ select * into c from private.jobin_service_cases x where x.id=target_case and x.recipient_id=actor for share;
+ if not found then raise exception 'Case unavailable' using errcode='42501';end if;
+ perform pg_advisory_xact_lock(hashtextextended('jobin_quote_draft:'||actor::text,0));
+ perform private.jobin_quote_draft_actor();
+ if not private.jobin_service_case_pair_ok(c.requester_id,c.recipient_id)
+ or not private.jobin_service_provider_eligible(actor)
+ or c.status not in ('review','sent','accepted','rejected','expired')
+ or payload->>'caseId' is distinct from c.id::text
+ or payload->>'recipientId' is distinct from c.requester_id::text
+ then raise exception 'Case unavailable' using errcode='42501';end if;
+ if c.revision<>expected_case then raise exception 'Case revision conflict' using errcode='40001';end if;
+ select * into saved from private.jobin_quote_drafts x where x.id=target and x.owner_id=actor for update;
+ if not found then raise exception 'Draft unavailable' using errcode='42501';end if;
+ if (saved.draft->'caseId'<>'null'::jsonb or saved.draft->'recipientId'<>'null'::jsonb)
+ and (saved.draft->>'caseId' is distinct from c.id::text or saved.draft->>'recipientId' is distinct from c.requester_id::text)
+ then raise exception 'Draft binding immutable' using errcode='42501';end if;
+ cmd:=jsonb_build_object('kind','save_for_case','id',target,'expected',expected,'caseId',target_case,'expectedCase',expected_case);
+ select * into prior from private.jobin_quote_draft_operations x where x.owner_id=actor and x.operation_id=op;
+ if found then
+  if prior.result->>'deleted'='true' then raise exception 'Draft unavailable' using errcode='42501';end if;
+  if prior.command<>cmd or prior.result->'draft' is distinct from payload then raise exception 'Operation reused' using errcode='22023';end if;
+  if saved.revision<>expected+1 or saved.draft is distinct from payload then raise exception 'Draft revision conflict' using errcode='40001';end if;
+  return prior.result;
+ end if;
+ if saved.revision<>expected then raise exception 'Draft revision conflict' using errcode='40001';end if;
+ perform private.jobin_quote_draft_actor();
+ update private.jobin_quote_drafts x set draft=payload,revision=x.revision+1,updated_at=greatest(x.updated_at,clock_timestamp())
+ where x.id=target and x.owner_id=actor returning * into saved;
+ answer:=jsonb_build_object('id',saved.id,'revision',saved.revision,'draft',saved.draft);
+ insert into private.jobin_quote_draft_operations(owner_id,operation_id,command,result) values(actor,op,cmd,answer);
+ return answer;
+end $fn$;
+revoke all on function private.jobin_quote_draft_save_for_case(uuid,uuid,bigint,uuid,bigint,jsonb) from public,anon,authenticated,service_role;
