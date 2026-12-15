@@ -47,7 +47,7 @@ export default function Home() {
   },[focused,feedWindow]);
   const cards = [
     ...(videoDemoEnabled?FEED_POSTS.slice(0, 2):[]).map(p => ({ kind: "video" as const, key: p.postId, post: p })),
-    ...PHOTO_POSTS.map(p => ({ kind: "photo" as const, key: p.id, post: p })),
+    ...(videoDemoEnabled?PHOTO_POSTS:[]).map(p => ({ kind: "photo" as const, key: p.id, post: p })),
     ...(videoDemoEnabled?FEED_POSTS.slice(2):[]).map(p => ({ kind: "video" as const, key: p.postId, post: p })),
   ];
   return (
@@ -57,7 +57,7 @@ export default function Home() {
         <HomeFeedFilters value={filter} onChange={setFilter}/>
         <HomePublishedPosts filter={filter} featuredPostId={newlyPublished||(published??"")} androidPhotos={androidPhotos} feedWindow={feedWindow}>
         {filter==="all"&&<PublishedWorkMedia kind="video"/>}
-        {filter==="all"&&<Text style={[s.muted,{paddingHorizontal:16,fontSize:12}]}>Contenido de ejemplo</Text>}
+        {filter==="all"&&videoDemoEnabled&&cards.length>0&&<Text style={[s.muted,{paddingHorizontal:16,fontSize:12}]}>Contenido de ejemplo</Text>}
         {filter==="all"&&cards.map(card => (
           <View key={card.key}>
             {card.kind === "video" ? (

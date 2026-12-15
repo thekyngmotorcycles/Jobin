@@ -39,6 +39,14 @@ Cinco contextos de navegador nuevos por versión, en orden alternado, con iguale
 
 La exportación web, TypeScript, lint sin errores y las 741 pruebas locales pasaron. [CI del candidato](https://github.com/thekyngmotorcycles/Jobin/actions?query=branch%3Afix%2Fdesktop-05-validation)
 
+## UI-FINAL-03 — Casa, publicaciones, historias, búsqueda y notificaciones (2026-12-15)
+
+- **NAV-02 y NAV-05:** Casa muestra un estado vacío real y permite actualizar. Fotos, acciones y etiqueta de ejemplo se limitan a la política vigente de demostraciones de desarrollo. Las acciones de publicaciones usan el objetivo táctil compartido de 48 dp; la comprobación en Chromium compacto midió 48 × 48 px en Guardar, sin cambiar el orden de acciones.
+- **Historias:** en la web, los avisos nativos no abrían las confirmaciones de Publicar o Eliminar. Se reutiliza el diálogo Royal Hive sin cambiar autoría, sesión, consentimiento, caducidad ni la moderación de video. El visor tiene salida a Casa solo cuando no hay historia de navegación.
+- **Rutas comprobadas:** aviso de comentario → publicación exacta → regreso leído, sin mostrar aviso de otra cuenta; búsqueda por envío → perfil exacto → regreso y borrar búsqueda. Conservar el motor y filtros existentes, sin rehacer las auditorías vigentes de búsqueda, alertas o publicación.
+- **Evidencia:** 872 pruebas Node, TypeScript, ESLint sin errores y exportación local web/Android. Chromium con backend ficticio: 320 px con red simulada para contenido legítimo, vacío sin demostraciones y error distinto de vacío; 390 px para publicar/eliminar historia de texto y cancelar sin escribir, además del recorrido de aviso y búsqueda. Falta validación física y de flujo de fotos/video con permisos e infraestructura real; no activar servicios ni modificar Supabase.
+- **Estado y siguiente:** candidato pendiente de integración. Avanzar con UI-FINAL-04, reutilizando los recorridos ya verificados en JShop y revisando solo accesos aún pendientes.
+
 ## STARTUP-02 — escala y recorrido del ensamblaje (2026-12-12)
 
 Candidato `feat/startup-02` sobre `42f6043188f18f0a8cb64581faf02d523cc953fc`. El logotipo de arranque mide el 48 % del ancho disponible, con un máximo de 180 dp. Cada pieza conserva la proporción de recorrido de STARTUP-01 (112/240 del ancho del logotipo). En Jelly 2 de referencia son 153,6 dp de ancho y 71,68 dp de recorrido por pieza. Desde 375 dp se aplican los topes de 180 y 84 dp. Se reutilizan los vectores oficiales, centrados, y los tiempos de 700 ms de recorrido y 110 ms de opacidad. La superficie cede el paso cuando la ruta está lista y muestra el logo ensamblado con movimiento reducido.
