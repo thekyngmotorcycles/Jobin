@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createQuoteEditorDraft,type StoredQuoteDraft} from "../src/lib/quote-draft.ts";
+import type {ServiceCase} from "../src/lib/service-case.ts";
+import {prepareQuoteVersion,decideQuoteVersion,previousVersionStatus,parseSendQuoteVersion,parseDecideQuoteVersion,type QuoteVersion,type SendQuoteVersion,type DecideQuoteVersion} from "../src/lib/quote-version.ts";
+const client="11111111-1111-4111-8111-111111111111",provider="22222222-2222-4222-8222-222222222222",caseId="33333333-3333-4333-8333-333333333333",draftId="44444444-4444-4444-8444-444444444444",op="55555555-5555-4555-8555-555555555555",versionId="66666666-6666-4666-8666-666666666666";
+const now="2026-12-13T10:00:00Z",expiry="2026-12-20T10:00:00Z";
+const caseRecord:ServiceCase={id:caseId,revision:2,requesterId:client,request:{recipientId:provider,kind:"repair",source:"panel",description:"Motor",area:"",availability:""},status:"review",createdAt:now,updatedAt:now};
+const draft=():StoredQuoteDraft=>({id:draftId,revision:4,draft:{...createQuoteEditorDraft(),recipientId:client,caseId,lines:[{id:1,description:"Motor",quantity:"2",price:"350",unit:"unidad",showPrice:false}],warranty:"30 días"}});
+const command:SendQuoteVersion={operationId:op,caseId,expectedCaseRevision:2,draftId,expectedDraftRevision:4,expectedLatestVersion:0,expiresAt:expiry};
+const candidate=()=>({command,storedDraft:draft(),caseRecord,actorId:provider,latestVersion:0,serverNow:now});
+test("Version copies exact reviewed content and omits hidden unit prices and breakdown",()=>{
+ const input=candidate(),v=prepareQuoteVersion(input)!;
+ assert.equal(v.version,1);assert.equal(v.customer.total,"USD 700.00");assert.equal(v.customer.warranty,"30 días");
+ assert.ok(!("unitPrice" in v.customer.lines[0]));assert.ok(!("breakdown" in v.customer));
+ input.storedDraft.draft.lines[0].price="500";input.storedDraft.draft.warranty="changed";
+ assert.equal(v.customer.total,"USD 700.00");assert.equal(v.customer.warranty,"30 días");
+});
+test("Rejects incomplete draft, mismatched participant, case, revision and expiry",()=>{
+ const input=candidate();
+ assert.equal(prepareQuoteVersion({...input,actorId:client}),null);
+ assert.equal(prepareQuoteVersion({...input,storedDraft:{...draft(),revision:5}}),null);
+ assert.equal(prepareQuoteVersion({...input,caseRecord:{...caseRecord,revision:3}}),null);
+ assert.equal(prepareQuoteVersion({...input,caseRecord:{...caseRecord,status:"new"}}),null);
+ assert.equal(prepareQuoteVersion({...input,serverNow:expiry}),null);
+ const incomplete=draft();incomplete.draft.lines[0].quantity="";
+ assert.equal(prepareQuoteVersion({...input,storedDraft:incomplete}),null);
+ const wrong=draft();wrong.draft.recipientId=provider;
+ assert.equal(prepareQuoteVersion({...input,storedDraft:wrong}),null);
+});
+test("New version requires exact latest number; prior acceptance remains historical",()=>{
+ const input=candidate();
+ const revised={...input,caseRecord:{...caseRecord,status:"accepted" as const},latestVersion:1,command:{...command,expectedLatestVersion:1}};
+ assert.equal(prepareQuoteVersion(revised)?.version,2);
+ assert.equal(prepareQuoteVersion({...revised,command}),null);
+ assert.equal(previousVersionStatus("accepted"),"accepted");
+ assert.equal(previousVersionStatus("rejected"),"rejected");
+ assert.equal(previousVersionStatus("sent"),"superseded");
+});
+test("Only client decides the exact current version before its deadline",()=>{
+ const customer=prepareQuoteVersion(candidate())!.customer;
+ const current:QuoteVersion={id:versionId,caseId,version:1,status:"sent",sentAt:now,expiresAt:expiry,decidedAt:null,customer};
+ const decision:DecideQuoteVersion={operationId:op,caseId,versionId,expectedCaseRevision:3,expectedVersion:1,decision:"accept"};
+ const input={command:decision,caseRecord:{...caseRecord,revision:3,status:"sent" as const},current,actorId:client,serverNow:now};
+ assert.equal(decideQuoteVersion(input),"accepted");
+ assert.equal(decideQuoteVersion({...input,command:{...decision,decision:"reject"}}),"rejected");
+ assert.equal(decideQuoteVersion({...input,actorId:provider}),null);
+ assert.equal(decideQuoteVersion({...input,serverNow:expiry}),null);
+ assert.equal(decideQuoteVersion({...input,current:{...current,version:2}}),null);
+ assert.equal(decideQuoteVersion({...input,current:{...current,status:"superseded"}}),null);
+ assert.equal(decideQuoteVersion({...input,caseRecord:{...input.caseRecord,revision:4}}),null);
+});
+test("Commands never trust client totals, roles or status",()=>{
+ assert.deepEqual(parseSendQuoteVersion({...command,total:1,owner:client}),command);
+ assert.equal(parseSendQuoteVersion({...command,expiresAt:"tomorrow"}),null);
+ assert.equal(parseSendQuoteVersion({...command,expectedLatestVersion:-1}),null);
+ const decide={operationId:op,caseId,versionId,expectedCaseRevision:3,expectedVersion:1,decision:"accept"};
+ assert.deepEqual(parseDecideQuoteVersion({...decide,status:"sent",price:0}),decide);
+ assert.equal(parseDecideQuoteVersion({...decide,decision:"paid"}),null);
+});
