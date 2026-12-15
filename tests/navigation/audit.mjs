@@ -241,7 +241,8 @@ async function permissions(page){
   await historyEntry(page,"/creator/ana");
   await text(page,"Perfil no disponible.");
   await historyEntry(page,"/stream/design-studio");
-  await text(page,"This room is unavailable.");
+  await text(page,"Esta sala no está disponible.");
+  await visible(button(page,"Volver a Transmisiones"));
   await historyEntry(page,"/demo-profile");
   await page.waitForFunction(()=>location.pathname!=="/demo-profile"||/DEMOSTRACIÓN|no disponible|Unmatched Route/.test(document.body.innerText));
   if((await page.locator("body").innerText()).includes("@alex_profesional")){
