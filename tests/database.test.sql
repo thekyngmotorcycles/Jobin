@@ -114,3 +114,4 @@ rollback;
 \ir jquote-version-storage.test.sql
 \ir jadmin-owner.test.sql
 \ir jquote-f06-local.test.sql
+\ir jadmin-mfa.test.sql
