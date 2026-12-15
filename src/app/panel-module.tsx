@@ -2,9 +2,10 @@ import {Redirect,Stack,router,useLocalSearchParams} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
 import {useCallback,useState} from "react";
 import {useIsFocused} from "@react-navigation/native";
-import {Alert,Platform,Text,View} from "react-native";
+import {Platform,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
+import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
 import {QuoteRequestsWorkspace} from "../components/QuoteRequestsWorkspace";
 import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
@@ -23,7 +24,7 @@ import {loadMyMedia} from "../lib/safety-api";
 import {highlightSourceId,ownedEndedLive} from "../lib/highlight-source";
 import {panelAccess,allowedPanelModule,panelPreview,PANEL_PERIODS,PANEL_PERIOD_LABELS,panelPostsInPeriod,panelPostTotals,type PanelPeriod} from "../lib/panel-workspace";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
-import {loadAllProfilePosts,deleteHomePost,type FeedPost} from "../lib/social-content";
+import {loadAllProfilePosts,deleteHomePost} from "../lib/social-content";
 import {useProfessionalData,useScopedProfessionalAction} from "../state/useProfessionalData";
 
 async function loadOwnedPosts(requireEngagement=false){
@@ -39,18 +40,23 @@ function PostManager({statistics,owner,session}:{statistics:boolean;owner:string
  const {s}=useUi();
  const [period,setPeriod]=useState<PanelPeriod>("all");
  const [visible,setVisible]=useState(20);
+ const [deletePostId,setDeletePostId]=useState<string|null>(null);
  const resource=useProfessionalData(statistics?loadOwnedStatistics:loadOwnedContent,false,true);
  const action=useScopedProfessionalAction(resource.reload,resource.scope);
  if(resource.loading&&!resource.data)return <PageState kind="loading"/>;
  if(resource.error)return <PageState kind="error" message={resource.error} actionLabel="Reintentar" onAction={resource.reload}/>;
  if(!resource.data||resource.scope?.owner!==owner||resource.scope.session!==session)return <PageState kind="info" message="No se pudo verificar el contenido de tu cuenta." actionLabel="Reintentar" onAction={resource.reload}/>;
  const posts=resource.data;
- function confirmDelete(post:FeedPost){
-  if(!posts.some(item=>item.id===post.id&&item.authorId===owner))return;
-  Alert.alert("Eliminar publicación","¿Eliminar esta publicación de tu perfil y de Casa? Esta acción no se puede deshacer.",[
-   {text:"Cancelar",style:"cancel"},
-   {text:"Eliminar",style:"destructive",onPress:()=>void action.run(async(scope,check)=>{await check();if(scope.owner!==owner||scope.session!==session)throw Error("La sesión cambió.");await deleteHomePost(post.id,scope);},"Publicación eliminada.")}
-  ]);
+ const pendingDelete=posts.find(post=>post.id===deletePostId&&post.authorId===owner);
+ function confirmDelete(){
+  if(!pendingDelete||action.busy)return;
+  const id=pendingDelete.id;
+  setDeletePostId(null);
+  void action.run(async(scope,check)=>{
+   await check();
+   if(scope.owner!==owner||scope.session!==session)throw Error("La sesión cambió.");
+   await deleteHomePost(id,scope);
+  },"Publicación eliminada.");
  }
  if(statistics){
   const selected=panelPostsInPeriod(posts,period,Date.now()),total=panelPostTotals(selected);
@@ -71,11 +77,14 @@ function PostManager({statistics,owner,session}:{statistics:boolean;owner:string
     <Text style={s.muted}>{new Date(post.createdAt).toLocaleDateString()}</Text>
     <View style={s.row}>
      <Button secondary title="Ver" onPress={()=>router.push({pathname:"/post/[id]",params:{id:post.id}})}/>
-     <Button variant="danger" title="Eliminar" disabled={action.busy} onPress={()=>confirmDelete(post)}/>
+     <Button variant="danger" title="Eliminar" disabled={action.busy||post.authorId!==owner} onPress={()=>setDeletePostId(post.id)}/>
     </View>
    </View>)}
    {posts.length>visible&&<Button secondary title="Ver más" onPress={()=>setVisible(n=>n+20)}/>}
   </View>
+  {pendingDelete&&<JobeenNoticeDialog visible tone="danger" title="Eliminar publicación"
+   description="¿Eliminar esta publicación de tu perfil y de Casa? Esta acción no se puede deshacer."
+   confirmLabel="Eliminar publicación" onConfirm={confirmDelete} onCancel={()=>setDeletePostId(null)}/>}
  </>;
 }
 const contentKinds=["posts","video","live"] as const;
@@ -157,7 +166,7 @@ export default function PanelModule(){
  const item=allowedPanelModule(workspace.data,workspace.scope,id);
  if(workspace.loading&&!item)return <PageFrame kind="management"><PageState kind="loading"/></PageFrame>;
  if(workspace.error)return <PageFrame kind="management"><PageState kind="error" message={workspace.error} actionLabel="Reintentar" onAction={workspace.reload}/></PageFrame>;
- if(!item||!workspace.scope)return <PageFrame kind="management"><PageState kind="info" message="Esta herramienta no está disponible para tu cuenta."/></PageFrame>;
+ if(!item||!workspace.scope)return <PageFrame kind="management"><PageState kind="info" message="Esta herramienta no está disponible para tu cuenta." actionLabel="Volver al Panel" onAction={()=>router.replace("/panel")}/></PageFrame>;
  const scope=workspace.scope;
  if(item.id==="courses")return <Redirect href={{pathname:"/(tabs)/academy",params:{view:"courses"}}}/>;
  const content=<PageFrame kind="management">
