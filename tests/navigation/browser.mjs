@@ -32,6 +32,10 @@ export async function openApp(browser, viewport, theme, account="personal", path
   const company = account==="company";
   const reviews = account==="reviews";
   const decisions = [];
+  const enrollment=account==="enroll";
+  const identity=reviews||account==="identity"||enrollment;
+  const mfa={verified:false,granted:true,queueReads:0,verifications:0};
+  const factor={id:"00000000-0000-4000-8000-000000000099",factor_type:"totp",status:"verified"};
   const workspace = {
     card:{...card,accountType:company?"company":"personal"}, profile:{city:null,region:null},
     reviewer:reviews||account==="reviewer", organization:company?{profile_id:id,kind:"company"}:null,
@@ -41,7 +45,7 @@ export async function openApp(browser, viewport, theme, account="personal", path
     usernames:[{user_id:id,username:handle}], profiles:[{id,display_name:card.name}],
     jcard_profiles:[{profile_id:id,handle}], jobin_professional_workspace:workspace,
     jobin_safety_status:{accountBlocked:false,moderator:reviews,providersReady:false}, jobin_professional_catalog:{categories:[],professions:[]},
-    is_identity_reviewer:reviews||account==="identity",
+    is_identity_reviewer:identity,
     identity_review_queue:[],identity_review_history:[],
     jobeen_own_employment_review_pending:false, jobeen_wallet_availability_preference:false,
     jobeen_wallet_maintenance:{warning:0,removed:0}, jobeen_contact_count:0,
@@ -69,9 +73,28 @@ export async function openApp(browser, viewport, theme, account="personal", path
     if(url.hostname==="images.unsplash.com")return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"/>'});
     if(url.origin===backend.origin){
       if(url.pathname==="/functions/v1/jcard-cover-read")return route.fulfill({json:{path:null,url:null}});
-      if(url.pathname==="/auth/v1/user")return route.fulfill({json:user});
+      const currentUser={...user,factors:mfa.verified?[factor]:[]};
+      if(url.pathname==="/auth/v1/user")return route.fulfill({json:currentUser});
+      if(enrollment&&url.pathname==="/auth/v1/factors"){
+        const secret="JBSWY3DPEHPK3PXP";
+        return route.fulfill({json:{id:factor.id,type:"totp",totp:{secret,uri:"otpauth://totp/Jobin?secret="+secret,qr_code:"<svg/>"}}});
+      }
+      if(enrollment&&url.pathname==="/auth/v1/factors/"+factor.id+"/challenge")
+        return route.fulfill({json:{id:"challenge",type:"totp"}});
+      if(enrollment&&url.pathname==="/auth/v1/factors/"+factor.id+"/verify"){
+        const body=request.postDataJSON();
+        if(body.code!=="123456"||body.challenge_id!=="challenge")
+          return route.fulfill({status:422,json:{message:"Invalid code"}});
+        mfa.verified=true;mfa.verifications++;
+        return route.fulfill({json:{...session,user:{...user,factors:[factor]},expires_in:3600,token_type:"bearer"}});
+      }
       if(url.pathname.startsWith("/rest/v1/")){
         const name = url.pathname.split("/").at(-1);
+        if(name==="jobin_jadmin_access")return route.fulfill({json:{
+          identity:identity&&mfa.granted,credentials:workspace.reviewer,moderation:reviews,
+          remaining:enrollment&&!mfa.verified?0:1500,
+        }});
+        if(name==="identity_review_queue")mfa.queueReads++;
         if(reviews && request.method()==="HEAD" && ["reports","credential_requests"].includes(name)){
           return route.fulfill({status:200,headers:{"Access-Control-Expose-Headers":"Content-Range","Content-Range":name==="reports"?"*/101":"*/208"}});
         }
@@ -99,5 +122,5 @@ export async function openApp(browser, viewport, theme, account="personal", path
     if(account!=="guest")localStorage.setItem(key,JSON.stringify(session));
   },{key,session,account,theme});
   await page.goto(origin+path);
-  return {page,errors,decisions};
+  return {page,errors,decisions,mfa};
 }

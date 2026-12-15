@@ -1,3 +1,4 @@
+import {JAdminGuard} from "../components/JAdminGuard";
 import {useCallback,useState} from "react";
 import {Text,TextInput,View} from "react-native";
 import {Button,Chips,Notice,Screen,useUi} from "../components/ui";
@@ -7,6 +8,10 @@ import {openReview} from "../lib/jadmin-api";
 import {useJAdminReview} from "../state/useJAdminReview";
 
 export default function CredentialReview(){
+ return <JAdminGuard kind="credentials"><AuthorizedReview/></JAdminGuard>;
+}
+
+function AuthorizedReview(){
  const {s,colors}=useUi();
  const [filter,setFilter]=useState<"pending"|"approved"|"rejected">("pending");
  const [reason,setReason]=useState("");

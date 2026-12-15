@@ -1,3 +1,4 @@
+import {JAdminGuard} from "../components/JAdminGuard";
 import {useCallback,useState} from "react";
 import {useFocusEffect} from "expo-router";
 import {ActivityIndicator,Image,Pressable,ScrollView,Text,TextInput,View} from "react-native";
@@ -16,6 +17,10 @@ async function loadIdentity(){
 type Request=Awaited<ReturnType<typeof loadIdentity>>["rows"][number];
 
 export default function IdentityAdmin(){
+ return <JAdminGuard kind="identity"><AuthorizedReview/></JAdminGuard>;
+}
+
+function AuthorizedReview(){
  const {s,colors}=useUi();
  const resource=useJAdminReview(loadIdentity);
  const [filter,setFilter]=useState<"pending"|"approved"|"rejected"|"all">("pending");

@@ -1,3 +1,4 @@
+import {JAdminGuard} from "../components/JAdminGuard";
 import { useState } from "react";
 import { Pressable,Text,TextInput,View } from "react-native";
 import {openReview} from "../lib/jadmin-api";
@@ -13,6 +14,10 @@ async function loadModeration(){
  return {...queue,general,mediaPending:review.mediaPreview==="pending"};
 }
 export default function SafetyReview(){
+ return <JAdminGuard kind="moderation"><AuthorizedReview/></JAdminGuard>;
+}
+
+function AuthorizedReview(){
  const {s,colors}=useUi();const resource=useJAdminReview(loadModeration);
  const [reviewedAll,setReviewedAll]=useState<Record<string,boolean>>({});const [reason,setReason]=useState("");const [incidentTime,setIncidentTime]=useState("");const [category,setCategory]=useState<Category>("violence");
  return <Screen demo={false} title="Revisión de seguridad." subtitle="Decisiones independientes, documentadas y verificadas en el servidor.">
