@@ -7,6 +7,7 @@ import {QuotePriceEye} from "./QuotePriceEye";
 import {Button,Chips,useUi} from "./ui";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {QUOTE_MAX_LINES,QUOTE_UNITS,type QuoteUnit} from "../lib/manual-quote";
+import {parsePrivateTemplate} from "../lib/quote-library";
 import {CATEGORY_LABELS,MAX_TEMPLATES,copyTemplate,suggestedQuoteTemplates,validTemplate,type QuoteTemplate} from "../lib/quote-templates";
 export type TemplateLibrary={items:QuoteTemplate[];save:(t:QuoteTemplate)=>QuoteTemplate|null;remove:(id:string)=>void};
 /** The owner keeps this local library alive while preparing several example quotes. */
@@ -14,10 +15,11 @@ export function useTemplateLibrary():TemplateLibrary{
  const [items,setItems]=useState<QuoteTemplate[]>([]);
  const nextId=useRef(1);
  function save(t:QuoteTemplate):QuoteTemplate|null{
-  if(!validTemplate(t))return null;
-  const exists=items.some(x=>x.id===t.id);
+  const clean=parsePrivateTemplate(t);
+  if(!clean)return null;
+  const exists=items.some(x=>x.id===clean.id);
   if(!exists&&items.length>=MAX_TEMPLATES)return null;
-  const saved=copyTemplate({...t,id:exists?t.id:"custom-"+nextId.current++});
+  const saved=copyTemplate({...clean,id:exists?clean.id:"custom-"+nextId.current++});
   setItems(old=>old.some(x=>x.id===saved.id)?old.map(x=>x.id===saved.id?copyTemplate(saved):x):old.length<MAX_TEMPLATES?[...old,copyTemplate(saved)]:old);
   return saved;
  }
