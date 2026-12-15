@@ -50,7 +50,7 @@ export function createJQuoteWorkspace(scope:Readonly<MessageScope>,verify:(expec
   flow:createCaseQuoteEditorFlow(captured,guard,{cases:repository,drafts,boundDrafts,history:quoteHistory,versions}),
   drafts:picker,
   operationId,
-  catalogRepository:library,
+  catalogRepository:library,templateRepository:library,
   creation:createCaseDraftCreationFlow(captured,guard,{cases:repository,drafts})
  });
  const decisionAccess=Object.freeze({

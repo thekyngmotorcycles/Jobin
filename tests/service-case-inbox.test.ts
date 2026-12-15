@@ -18,11 +18,13 @@ test("Pagination deduplicates by ID and never replaces a newer revision",()=>{
 });
 test("Shared workspace uses optional repository; existing entrypoints remain inactive until authorized",()=>{
  const workspace=readFileSync("src/components/QuoteRequestsWorkspace.tsx","utf8"),screen=readFileSync("src/components/ServiceCaseInbox.tsx","utf8");
- assert.ok(workspace.includes("if(repository)return focused?<ServiceCaseInbox"));
+ assert.ok(workspace.includes("if(repository)return focused?<View")&&workspace.includes("<ServiceCaseInbox key={listEpoch}"));
  assert.ok(workspace.includes('title="Enviar solicitud · En preparación" disabled'));
  assert.ok(screen.includes("key={filter}"));
  assert.ok(screen.includes("repository.read(id)"));
  assert.ok(screen.includes("return ()=>{active=false;}"));
  assert.ok(screen.includes("state?.repository===repository"));
- assert.doesNotMatch(screen,/\.create\(|\.transition\(|AsyncStorage|fetch\(/);
+ assert.match(screen,/nextServiceCaseStatus\(value.status,role,pending\)/);
+ assert.match(screen,/expectedRevision:value.revision/);
+ assert.doesNotMatch(screen,/\.create\(|AsyncStorage|fetch\(/);
 });

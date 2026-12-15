@@ -8,8 +8,8 @@ import type {CaseDraftCreationFlow} from "../lib/quote-case-draft-creation";
 import type {CaseQuoteEditorFlow} from "../lib/quote-case-editor-flow";
 import type {CaseDraftPickerRepository,CaseDraftSummary} from "../lib/quote-case-draft-picker";
 import type {ServiceCase} from "../lib/service-case";
-import type {PrivateQuoteLibraryRepository} from "../lib/quote-library";
-export type CaseEditorAccess={flow:CaseQuoteEditorFlow;drafts:CaseDraftPickerRepository;operationId:()=>string;catalogRepository?:PrivateQuoteLibraryRepository;creation?:CaseDraftCreationFlow};
+import type {PrivateQuoteLibraryRepository,WritablePrivateQuoteLibraryRepository} from "../lib/quote-library";
+export type CaseEditorAccess={flow:CaseQuoteEditorFlow;drafts:CaseDraftPickerRepository;operationId:()=>string;catalogRepository?:PrivateQuoteLibraryRepository;templateRepository?:WritablePrivateQuoteLibraryRepository;creation?:CaseDraftCreationFlow};
 type Props={access:CaseEditorAccess;caseRecord:ServiceCase;onClose:()=>void};
 type Selection={access:CaseEditorAccess;caseId:string;draftId:string};
 type Request={access:CaseEditorAccess;caseId:string;cursor:string|null;retry:number};
@@ -39,7 +39,7 @@ export function CaseDraftPicker({access,caseRecord,onClose}:Props){
   return ()=>{active=false;};
  },[access,caseRecord,caseId,cursor,retry,currentSelection,currentCreation]);
  const current=result?.access===access&&result.caseId===caseId?result:null;
- if(currentSelection)return <CaseQuoteEditor key={currentSelection.draftId} flow={access.flow} caseId={caseId} draftId={currentSelection.draftId} operationId={access.operationId} catalogRepository={access.catalogRepository} onClose={()=>{setSelected(null);setRequest({access,caseId,cursor:null,retry:retry+1});}}/>;
+ if(currentSelection)return <CaseQuoteEditor key={currentSelection.draftId} flow={access.flow} caseId={caseId} draftId={currentSelection.draftId} operationId={access.operationId} catalogRepository={access.catalogRepository} templateRepository={access.templateRepository} onClose={()=>{setSelected(null);setRequest({access,caseId,cursor:null,retry:retry+1});}}/>;
  if(currentCreation&&access.creation)return <CaseDraftCreation flow={access.creation} caseId={caseId} operationId={access.operationId} onCreated={draftId=>{setCreating(null);setSelected({access,caseId,draftId});}} onBack={()=>{setCreating(null);setRequest({access,caseId,cursor:null,retry:retry+1});}}/>;
  return <View style={{gap:12}}>
   {!current?<PageState kind="loading"/>:current.error?<PageState kind="error" message="No se pudieron verificar los borradores." actionLabel="Reintentar" onAction={()=>setRequest({access,caseId,cursor:null,retry:retry+1})}/>:<>

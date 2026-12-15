@@ -23,7 +23,7 @@ test("Manual quote preview stays in verified private Panel, never sends or store
  const panel=readFileSync("src/app/panel-module.tsx","utf8");
  const editor=readFileSync("src/components/ManualQuoteEditor.tsx","utf8");
  assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('item.id==="quotes"?<QuoteWorkspace'));
- assert.match(panel,/selected.id==="new"\?<ManualQuoteEditor\/>/);
+ assert.match(panel,/selected.id==="new"\?<JQuoteEntry preview=\{<ManualQuoteEditor\/>\}/);
  assert.match(panel,/key=\{scope.owner\+":"\+scope.session\} destination=\{quote\}/);
  assert.match(editor,/return focused\?<ManualQuotePreview \{\.\.\.props\}\/>:null/);
  assert.match(editor,/title="Enviar presupuesto · En preparación" disabled/);
