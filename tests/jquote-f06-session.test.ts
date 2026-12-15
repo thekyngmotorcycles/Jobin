@@ -30,6 +30,6 @@ test("Transport keeps credential out of RPC args and disabled paths remain previ
  const sheet=readFileSync("src/components/QuoteRequestsWorkspace.tsx","utf8");
  assert.match(runtime,/createScopedRpcClient\(\(\)=>readScopedMessageCredential\(scope\)\)/);
  assert.match(runtime,/jobin_quote_draft_list.*\.retry\(false\)/);
- assert.match(entry,/if\(!localJQuoteEnabled\)return preview;/);
+ assert.match(entry,/if\(!hostedJQuoteEnabled\|\|!session\|\|!focused\)return props.preview;/);
  assert.match(sheet,/\(source==="panel"\|\|source==="inbox"\)\?access:undefined/);
 });
