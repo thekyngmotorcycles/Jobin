@@ -1,9 +1,12 @@
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect} from "expo-router";
 import {useCallback,useRef,useState} from "react";
-import {ActivityIndicator,Alert,Modal,Pressable,ScrollView,Text,View} from "react-native";
+import {ActivityIndicator,Modal,Pressable,ScrollView,Text,View} from "react-native";
 import {SafeAreaView,useSafeAreaInsets} from "react-native-safe-area-context";
 import {AccountAvatar} from "../components/AccountAvatar";
+import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
+import {BottomSheet} from "../components/social-ui";
+import {Button} from "../components/ui";
 import {blockMessageUser,decideMessageRequest,loadIncomingRequests,loadMessagePrivacy,reportMessageUser,saveMessagePrivacy,
  type MessagePrivacy,type MessageRequest} from "../lib/message-requests";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
@@ -14,6 +17,10 @@ import {JOBEEN_TYPE} from "../theme/typography";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 
 type Filter="Solicitudes"|"Spam";
+type RequestAction="dismiss"|"block"|"report";
+type PendingAction={kind:RequestAction;request:MessageRequest;scope:MessageScope};
+const reportReasons=[{label:"Spam",reason:"spam"},{label:"Estafa",reason:"estafa"},{label:"Acoso",reason:"acoso"}] as const;
+type ReportReason=typeof reportReasons[number]["reason"];
 export default function MessageRequests(){
  const {theme}=useTheme(),t=jobeenTokens(theme),modal=jobeenModalTokens(theme);const insets=useSafeAreaInsets();
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0);
@@ -21,11 +28,12 @@ export default function MessageRequests(){
  const [rows,setRows]=useState<MessageRequest[]>([]);
  const [privacy,setPrivacy]=useState<MessagePrivacy>({requestsFrom:"all",filterSpam:true});
  const [settingsOpen,setSettingsOpen]=useState(false);
+ const [pendingAction,setPendingAction]=useState<PendingAction|null>(null);
  const [privacyError,setPrivacyError]=useState("");
  const [busy,setBusy]=useState("");const [saving,setSaving]=useState(false);
  const [loading,setLoading]=useState(true);const [error,setError]=useState("");
  const reload=useCallback(async()=>{
-  const generation=++revision.current;scopeRef.current=null;setLoading(true);setRows([]);setSettingsOpen(false);
+  const generation=++revision.current;scopeRef.current=null;setLoading(true);setRows([]);setSettingsOpen(false);setPendingAction(null);
   try{
    const scope=await captureMessageScope();
    const [inbox,preferences]=await Promise.all([loadIncomingRequests(scope),loadMessagePrivacy(scope)]);
@@ -70,20 +78,28 @@ export default function MessageRequests(){
   }catch(e){setError(e instanceof Error?e.message:"No se pudo bloquear al usuario.");}
   finally{setBusy("");}
  }
- function report(request:MessageRequest){
-  const scope=scopeRef.current;if(!scope||request.recipientId!==scope.owner)return;
-  Alert.alert("Reportar mensaje","Selecciona el motivo. Revisaremos el reporte antes de tomar medidas sobre la cuenta.",[
-   {text:"Cancelar",style:"cancel"},
-   ...([{label:"Spam",reason:"spam"},{label:"Estafa",reason:"estafa"},{label:"Acoso",reason:"acoso"}] as const).map(item=>({
-    text:item.label,onPress:()=>{void(async()=>{
-     if(scopeRef.current!==scope)return;
-     setBusy(request.id);setError("");
-     try{await reportMessageUser(request.senderId,item.reason,scope);await decideMessageRequest(request.id,"reported",scope);if(scopeRef.current!==scope)return;setRows(all=>all.filter(x=>x.id!==request.id));}
-     catch(e){setError(e instanceof Error?e.message:"No se pudo reportar.");}
-     finally{setBusy("");}
-    })();}
-   }))
-  ]);
+ function openAction(kind:RequestAction,request:MessageRequest){
+  const scope=scopeRef.current;
+  if(!scope||request.recipientId!==scope.owner||busy)return;
+  setPendingAction({kind,request,scope});
+ }
+ async function report(request:MessageRequest,reason:ReportReason,scope:MessageScope){
+  if(scopeRef.current!==scope||request.recipientId!==scope.owner)return;
+  setBusy(request.id);setError("");
+  try{
+   await reportMessageUser(request.senderId,reason,scope);
+   await decideMessageRequest(request.id,"reported",scope);
+   if(scopeRef.current===scope)setRows(all=>all.filter(x=>x.id!==request.id));
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo reportar.");}
+  finally{setBusy("");}
+ }
+ function confirmAction(reason?:ReportReason){
+  const action=pendingAction;
+  setPendingAction(null);
+  if(!action||scopeRef.current!==action.scope||busy)return;
+  if(action.kind==="dismiss")void dismiss(action.request);
+  else if(action.kind==="block")void block(action.request);
+  else if(reason)void report(action.request,reason,action.scope);
  }
  async function updatePrivacy(next:MessagePrivacy){
   const scope=scopeRef.current;if(!scope||saving)return;
@@ -136,28 +152,38 @@ export default function MessageRequests(){
        <Text style={{color:t.bg,fontWeight:"800"}}>Aceptar</Text>
       </Pressable>
       <Pressable accessibilityRole="button" disabled={busy===request.id}
-       onPress={()=>Alert.alert("Eliminar solicitud","La persona no podrá enviarte otra solicitud sin tu autorización.",[
-        {text:"Cancelar",style:"cancel"},{text:"Eliminar",style:"destructive",onPress:()=>void dismiss(request)}])}
+       onPress={()=>openAction("dismiss",request)}
        style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:14,borderWidth:1,borderColor:t.line,backgroundColor:t.bg,alignItems:"center",justifyContent:"center"}}>
        <Text style={{color:t.ink,fontWeight:"700"}}>Eliminar</Text>
       </Pressable>
      </View>
      <View style={{flexDirection:"row",gap:10,alignItems:"center",justifyContent:"space-between"}}>
-      {request.status==="pending"&&<Pressable accessibilityRole="button" disabled={busy===request.id} onPress={()=>void classify(request)} style={{padding:9,flexDirection:"row",gap:6,alignItems:"center"}}>
+      {request.status==="pending"&&<Pressable accessibilityRole="button" accessibilityLabel="Mover a Spam" disabled={busy===request.id} onPress={()=>void classify(request)} style={{padding:9,flexDirection:"row",gap:6,alignItems:"center"}}>
        <Ionicons name="shield-outline" size={18} color={t.ink2}/><Text style={{color:t.ink2,fontSize:12}}>Mover a Spam</Text>
       </Pressable>}
-      <Pressable accessibilityRole="button" disabled={busy===request.id}
-       onPress={()=>Alert.alert("Bloquear usuario","Esta cuenta no podrá volver a enviarte mensajes.",[
-        {text:"Cancelar",style:"cancel"},{text:"Bloquear",style:"destructive",onPress:()=>void block(request)}])}
+      <Pressable accessibilityRole="button" accessibilityLabel="Bloquear" disabled={busy===request.id}
+       onPress={()=>openAction("block",request)}
        style={{padding:9,flexDirection:"row",gap:5,alignItems:"center"}}>
        <Ionicons name="ban-outline" color={t.ink2} size={17}/><Text style={{color:t.ink2,fontSize:12}}>Bloquear</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" disabled={busy===request.id} onPress={()=>report(request)} style={{padding:9,flexDirection:"row",gap:5,alignItems:"center"}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Reportar" disabled={busy===request.id} onPress={()=>openAction("report",request)} style={{padding:9,flexDirection:"row",gap:5,alignItems:"center"}}>
        <Ionicons name="flag-outline" color={t.ink2} size={17}/><Text style={{color:t.ink2,fontSize:12}}>Reportar</Text>
       </Pressable>
      </View>
     </View>)}
    </ScrollView>
+   {pendingAction&&pendingAction.kind!=="report"&&<JobeenNoticeDialog visible tone="danger"
+    title={pendingAction.kind==="dismiss"?"Eliminar solicitud":"Bloquear usuario"}
+    description={pendingAction.kind==="dismiss"?"La persona no podrá enviarte otra solicitud sin tu autorización.":"Esta cuenta no podrá volver a enviarte mensajes."}
+    confirmLabel={pendingAction.kind==="dismiss"?"Eliminar solicitud":"Bloquear usuario"}
+    onCancel={()=>setPendingAction(null)} onConfirm={()=>confirmAction()}/>}
+   {pendingAction?.kind==="report"&&<BottomSheet visible title="Reportar mensaje" onClose={()=>setPendingAction(null)}>
+    <View style={{gap:10}}>
+     <Text style={{color:t.ink2}}>Selecciona el motivo. Revisaremos el reporte antes de tomar medidas sobre la cuenta.</Text>
+     {reportReasons.map(option=><Button key={option.reason} title={option.label} secondary onPress={()=>confirmAction(option.reason)}/>)}
+     <Button title="Cancelar" secondary onPress={()=>setPendingAction(null)}/>
+    </View>
+   </BottomSheet>}
    <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={closePrivacy}>
     <View style={{flex:1,justifyContent:"flex-end"}}>
      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar configuración de mensajes" onPress={closePrivacy}
@@ -180,7 +206,7 @@ export default function MessageRequests(){
        contentContainerStyle={{paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,paddingBottom:Math.max(insets.bottom,18),gap:JOBEEN_CONTROL.modalContentGap}}>
        <Text style={{color:modal.muted,fontSize:JOBEEN_TYPE.input}}>¿Quién puede enviarte una nueva solicitud?</Text>
        {!!privacyError&&<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{fontSize:JOBEEN_TYPE.secondary,color:modal.text}}>{privacyError}</Text>}
-       {([{id:"all",label:"Cualquier usuario"},{id:"following",label:"Solo personas que sigo"},{id:"none",label:"Nadie"}] as const).map(option=><Pressable key={option.id} accessibilityRole="radio"
+       {([{id:"all",label:"Cualquier usuario"},{id:"following",label:"Solo personas que sigo"},{id:"none",label:"Nadie"}] as const).map(option=><Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={option.label} aria-checked={privacy.requestsFrom===option.id}
         accessibilityState={{checked:privacy.requestsFrom===option.id,disabled:saving}} disabled={saving} onPress={()=>void updatePrivacy({...privacy,requestsFrom:option.id})}
         style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",gap:10,alignItems:"center",borderWidth:1,
          borderRadius:modal.radius.control,borderColor:privacy.requestsFrom===option.id?modal.accent:modal.border,
@@ -188,7 +214,7 @@ export default function MessageRequests(){
         <Ionicons name={privacy.requestsFrom===option.id?"radio-button-on":"radio-button-off"} size={20} color={modal.text}/>
         <Text style={{color:modal.text,fontSize:JOBEEN_TYPE.body}}>{option.label}</Text>
        </Pressable>)}
-       <Pressable accessibilityRole="switch" accessibilityState={{checked:privacy.filterSpam,disabled:saving}} disabled={saving} onPress={()=>void updatePrivacy({...privacy,filterSpam:!privacy.filterSpam})}
+       <Pressable accessibilityRole="switch" accessibilityLabel="Filtrar automáticamente mensajes sospechosos" aria-checked={privacy.filterSpam} accessibilityState={{checked:privacy.filterSpam,disabled:saving}} disabled={saving} onPress={()=>void updatePrivacy({...privacy,filterSpam:!privacy.filterSpam})}
         style={{minHeight:JOBEEN_CONTROL.touchTarget,padding:12,borderRadius:modal.radius.control,
          backgroundColor:modal.inner,borderWidth:1,borderColor:modal.border,flexDirection:"row",alignItems:"center",gap:10}}>
         <Text style={{flex:1,color:modal.text,fontSize:JOBEEN_TYPE.body,fontWeight:"700"}}>Filtrar automáticamente mensajes sospechosos</Text>
