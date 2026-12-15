@@ -11,14 +11,15 @@ export function useOwnJCardFace(scope:MessageScope|null|undefined,authSession:st
  const owner=scope?.owner;
  const session=scope?.session===authSession?scope?.session:undefined;
  const key=owner&&session?owner+":"+session+":"+(explicit??"auto"):null;
- const [selection,setSelection]=useState<{key:string;face:OwnJCardFace}|null>(null);
+ const [selection,setSelection]=useState<{key:string;face:OwnJCardFace;provisional?:boolean}|null>(null);
  useEffect(()=>{
   if(!owner||!session||!key||explicit)return;
   let live=true;
   const origin={owner,session};
-  const deadline=setTimeout(()=>{if(live)setSelection(current=>current?.key===key?current:{key,face:"personal"});},350);
+  // The deadline unblocks the screen without treating Personal as an explicit choice.
+  const deadline=setTimeout(()=>{if(live)setSelection(current=>current?.key===key?current:{key,face:"personal",provisional:true});},350);
   void serializePrivateWrite(ownJCardFaceKey(owner),()=>preference.read(origin)).then(face=>{
-   if(live)setSelection(current=>current?.key===key?current:{key,face});
+   if(live)setSelection(current=>current?.key===key&&!current.provisional?current:{key,face});
   }).catch(()=>{if(live)setSelection(current=>current?.key===key?current:{key,face:"personal"});});
   return()=>{live=false;clearTimeout(deadline);};
  },[key,owner,session,explicit]);

@@ -65,3 +65,12 @@ test("Commercial services is an honest placeholder and all restores non-spam JSh
  assert.ok(!inbox.includes("CONVERSACIONES DE EJEMPLO"));
  assert.ok(!inbox.includes("sendContactRequest("));
 });
+
+test("Returning from the chat restores only the same photo in a still-authorized published listing",()=>{
+ const item=source("src/app/jshop/item/[id].tsx");
+ assert.match(item,/await assertMessageScope\(scope\);\s*if\(!current\(\)\|\|scopeRef.current!==scope\)return;\s*\/\/ Restore/);
+ assert.match(item,/found.status==="published"\?found.photos.indexOf\(previousPhoto\):-1/);
+ assert.match(item,/retainedPhoto<0\)selectedPublicPhoto.current=null/);
+ assert.match(item,/state==="background"[\s\S]{0,220}selectedPublicPhoto.current=null/);
+ assert.match(item,/onPress=\{\(\)=>\{selectedPublicPhoto.current=listing\?\.status==="published"\?photo:null;/);
+});
