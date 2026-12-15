@@ -27,6 +27,7 @@ import {useAuthSessionKey} from "../../components/AuthGate";
 import {SettingsDrawerHeader} from "../../components/SettingsDrawerHeader";
 import {SettingsDrawerSurface,SettingsDrawerViewport,SettingsDrawerSection} from "../../components/SettingsDrawerSurface";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
+import {JAdminProfileEntry} from "../../components/JAdminProfileEntry";
 import {ProfileCreatorCard} from "../../components/ProfileCreatorCard";
 import { ProfessionalTrustMark } from "../../components/ProfessionalTrustMark";
 import {JCardLoadState,JCardOfflineNotice,isJCardConnectivityError} from "../../components/JCardConnectionState";
@@ -399,6 +400,7 @@ function ProfileScreen(){
                     {menuHasOrganization&&<SettingsMenuRow title="Mi empresa o institución" icon="business-outline" onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
                     {menuHasReviewer&&<SettingsMenuRow title="Revisar acreditaciones" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
                   </SettingsDrawerSection>}
+                {profileToolsOpen&&menuSessionVisible&&workspace.scope&&workspaceSession===authSession&&<JAdminProfileEntry key={workspaceSession} scope={workspace.scope} onOpen={()=>{closeProfileMenu();router.push("/jadmin");}}/>}
                 {__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)" icon="eye-outline" onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
               </View>
             </SettingsDrawerSurface>
