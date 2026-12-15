@@ -186,3 +186,15 @@ test("EAS fingerprint accepts a leading environment notice without weakening has
  assert.throws(()=>verifyFingerprint(notice+JSON.stringify({sources:[],hash:"0".repeat(40)}),expected),/fingerprint mismatch/);
  assert.throws(()=>verifyFingerprint(JSON.stringify({hash:expected}),expected),/fingerprint mismatch/);
 });
+
+test("Navigation runs once on the existing export, before upload and without publishing privileges", () => {
+  const validate = workflow("check.yml").split("\n  database:")[0];
+  assert.match(validate, /permissions:\s+contents: read/);
+  assert.equal(validate.match(/npm run export\b/g)?.length, 1);
+  const smoke = "node --experimental-strip-types tests/navigation/audit.mjs --smoke";
+  assert.equal(validate.split(smoke).length, 2);
+  assert.ok(validate.indexOf("npm run export") < validate.indexOf(smoke));
+  assert.ok(validate.indexOf(smoke) < validate.indexOf("actions/upload-artifact"));
+  assert.match(validate, /npm ci --prefix tests\/navigation --ignore-scripts/);
+  assert.doesNotMatch(validate, /secrets\.|eas build|playwright install/);
+});
