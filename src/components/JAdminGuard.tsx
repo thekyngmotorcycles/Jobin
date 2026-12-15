@@ -3,6 +3,7 @@ import {AppState,ScrollView,Text,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {router,useFocusEffect} from "expo-router";
 import QRCode from "react-native-qrcode-svg";
+import {jcardCommon} from "../theme/jcard";
 import {useAuthSessionKey} from "./AuthGate";
 import {AuthAction,AuthField,AuthShell} from "./AuthForms";
 import {Button,useUi} from "./ui";
@@ -66,7 +67,7 @@ function Totp({scope,reload}:{scope:MessageScope;reload:()=>void}){
   {setup&&<>
    <Text>En tu autenticador, añade una cuenta con clave manual basada en tiempo. Si usas otra pantalla, puedes escanear el QR.</Text>
    <Text selectable style={{fontWeight:"bold"}}>{setup.secret}</Text>
-   <View style={{alignSelf:"center",backgroundColor:"white",padding:10}}><QRCode value={setup.uri} size={154}/></View>
+   <View style={{alignSelf:"center",backgroundColor:jcardCommon.qrPaper,padding:10}}><QRCode value={setup.uri} size={154} color={jcardCommon.qrInk} backgroundColor={jcardCommon.qrPaper}/></View>
    <Text>Guarda la clave en privado. Al verificar, Supabase puede cerrar tus otras sesiones.</Text>
   </>}
   {factors&&factors.length>1&&factors.map((item,i)=><AuthAction key={item.id} secondary={factor!==item.id}
