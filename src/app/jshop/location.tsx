@@ -148,7 +148,7 @@ export default function JShopLocationPicker(){
       disabled={!scopeRef.current||locating||busy||initializing} onPress={()=>void centerOnDevice()}/>
      <Text accessibilityRole="header" style={{color:t.ink,fontWeight:"700"}}>Radio de búsqueda</Text>
      <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
-      {JSHOP_RADIUS_KM.map(km=><Pressable key={km} accessibilityRole="radio" accessibilityState={{checked:radius===km}}
+      {JSHOP_RADIUS_KM.map(km=><Pressable key={km} accessibilityRole="radio" accessibilityLabel={km+" km"} accessibilityState={{checked:radius===km}} aria-checked={radius===km}
        disabled={busy} onPress={()=>setRadius(km)} style={{minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,alignItems:"center",paddingHorizontal:10,justifyContent:"center",
         borderRadius:JOBEEN_CONTROL.buttonRadius,backgroundColor:radius===km?t.ink:t.cream}}>
        <Text style={{color:radius===km?t.bg:t.ink}}>{km} km</Text>
