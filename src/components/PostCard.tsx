@@ -8,6 +8,7 @@ import { useUi } from "./ui";
 import type { PhotoPost } from "../lib/home";
 import { useSocial } from "../state/SocialProvider";
 import {useTheme} from "../state/ThemeProvider";
+import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {JobeenShareSheet} from "./JCardShareSheet";
 
 /** Identical action strip for demo and real posts, adaptive to narrow Android screens. */
@@ -18,7 +19,7 @@ export function PostEngagementRow({likes,comments,shares,liked,onLike,onComments
 }){
  const {s,colors}=useUi();
  const {width}=useWindowDimensions();const compact=width<360;
- const action={minHeight:44,minWidth:compact?38:44,flexDirection:"row" as const,alignItems:"center" as const,justifyContent:"flex-start" as const,gap:compact?3:6};
+ const action={minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,flexDirection:"row" as const,alignItems:"center" as const,justifyContent:"flex-start" as const,gap:compact?3:6};
  const countStyle=[s.muted,compact?{fontSize:11}:null];
  const count=(number:number)=>statsLoading?"—":number;
  const commentContents=<><Ionicons name="chatbubble-outline" size={20} color={colors.ink}/><Text style={countStyle}>{count(comments)}</Text></>;
@@ -34,7 +35,7 @@ export function PostEngagementRow({likes,comments,shares,liked,onLike,onComments
   </Pressable>
   {onSave&&<Pressable accessibilityRole="button" accessibilityLabel={saved?"Quitar de guardados":"Guardar publicación"}
    accessibilityState={{selected:saved,disabled:saveDisabled||statsLoading}} disabled={saveDisabled||statsLoading} onPress={onSave}
-   style={{marginLeft:"auto",width:44,minHeight:44,alignItems:"flex-end",justifyContent:"center"}}>
+   style={{marginLeft:"auto",width:JOBEEN_CONTROL.touchTarget,minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"flex-end",justifyContent:"center"}}>
    <Ionicons name={saved?"bookmark":"bookmark-outline"} size={24} color={colors.ink}/>
   </Pressable>}
  </View>;

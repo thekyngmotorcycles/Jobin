@@ -76,20 +76,20 @@ export function FeedTopBar(props:Props){
   else router.navigate({pathname:"/(tabs)/videos",params:{post:""}});
  }
  return <View pointerEvents="box-none" style={{position:"absolute",top:insets.top+margin,left:insets.left,right:insets.right,height:g.railHeight+touch,zIndex:20}}>
-  <View onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart} pointerEvents={hidden?"none":"box-none"} accessibilityElementsHidden={hidden} importantForAccessibility={hidden?"no-hide-descendants":"auto"} style={{height:g.rowHeight,overflow:"hidden"}}>
+  <View onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart} pointerEvents={hidden?"none":"box-none"} aria-hidden={hidden} accessibilityElementsHidden={hidden} importantForAccessibility={hidden?"no-hide-descendants":"auto"} style={{height:g.rowHeight,overflow:"hidden"}}>
    <Animated.View pointerEvents="box-none" style={{height:g.rowHeight,flexDirection:"row",alignItems:"center",paddingHorizontal:margin,gap,backgroundColor:immersive?colors.transparent:colors.paper,transform:[{translateY:move}]}}>
     <View pointerEvents="none" style={{width:touch,height:touch}}/>
     <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} onScrollBeginDrag={dismiss.onScrollBeginDrag} style={{flex:1,minWidth:0}} contentContainerStyle={{flexGrow:1,flexDirection:"row",alignItems:"center",justifyContent:"space-around"}}>
      {tabs.map(item=>{
       const selected=props.tab===item.id;
-      return <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{selected}}
+      return <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{selected}} tabIndex={hidden?-1:0}
        onLayout={selected?e=>{const {x,width:w}=e.nativeEvent.layout;scroll.current?.scrollTo({x:Math.max(0,x+w/2-g.selectorWidth/2),animated:false});}:undefined}
        onPress={()=>{closeFormats();item.select();}} style={({pressed})=>({height:g.rowHeight,minWidth:touch,flexShrink:0,justifyContent:"center",alignItems:"center",paddingHorizontal:4,opacity:pressed?0.75:1})}>
        <Text numberOfLines={1} style={[{fontSize:g.fontSize,lineHeight:g.lineHeight,fontWeight:"600",color:selected?textColor:muted},shadow]}>{item.label}</Text>
       </Pressable>;
      })}
     </ScrollView>
-    <Pressable accessibilityRole="button" accessibilityLabel="Buscar"
+    <Pressable accessibilityRole="button" accessibilityLabel="Buscar" tabIndex={hidden?-1:0}
      onPress={()=>{closeFormats();props.onSearch();}} style={({pressed})=>({width:touch,height:touch,alignItems:"center",justifyContent:"center",opacity:pressed?0.75:1})}>
      <Ionicons name="search-outline" size={icon} color={textColor} style={shadow}/>
     </Pressable>
@@ -107,7 +107,7 @@ export function FeedTopBar(props:Props){
    }}/>
    {destinations.map((section,index)=>{
     const selected=props.section===section,available=index===0||expanded;
-    return <Pressable key={section} pointerEvents={available?"auto":"none"} accessibilityElementsHidden={!available} importantForAccessibility={available?"auto":"no-hide-descendants"}
+    return <Pressable key={section} pointerEvents={available?"auto":"none"} aria-hidden={!available} tabIndex={available?0:-1} accessibilityElementsHidden={!available} importantForAccessibility={available?"auto":"no-hide-descendants"}
      accessibilityRole="button" accessibilityLabel={selected?(expanded?"Recoger formatos":"Desplegar formatos: "+labels[section]):labels[section]} accessibilityState={{selected,expanded:selected?expanded:undefined}}
      onPress={()=>choose(section)} style={({pressed})=>({position:"absolute",left:0,top:touch*index,width:touch,height:touch,alignItems:"center",justifyContent:"center",opacity:pressed?0.75:1})}>
      {section==="videos"?<JobeenFlashIcon size={icon} color={bubbleInk} selected={selected} inverseColor={colors.paper}/>:<Ionicons name={section==="streams"?(selected?"radio":"radio-outline"):(selected?"school":"school-outline")} size={icon} color={bubbleInk}/>}

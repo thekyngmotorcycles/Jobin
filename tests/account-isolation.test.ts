@@ -164,5 +164,5 @@ test("Social interactions and post return are bound to originating account and s
  assert.ok(options.includes("activeScope.current===scope"));
  assert.ok(prefs.includes('serializePrivateWrite(key(owner,"saved")'));
  assert.ok(handoff.includes("memory.read(scope)"));
- assert.ok(story.includes("void submit(scope)"));
+ assert.ok(story.includes("scopeRef.current===publishScope")&&story.includes("void submit(publishScope)"));
 });

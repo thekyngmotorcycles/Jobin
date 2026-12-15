@@ -3,12 +3,13 @@ import {router,Stack,useLocalSearchParams} from "expo-router";
 import {pickSecuredPhotos,previewSecuredPhoto,watchAttachmentScope} from "../../lib/private-attachment-android";
 import type {PrivateAttachment} from "../../lib/private-attachment";
 import {useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Alert,Image,Pressable,ScrollView,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Image,Pressable,ScrollView,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../../lib/message-session";
 import {publishStory,shareApprovedMedia,type StoryKind} from "../../lib/social-content";
 import type {PublishedMedia} from "../../lib/safety-api";
 import {useTheme} from "../../state/ThemeProvider";
+import {JobeenNoticeDialog} from "../../components/JobeenNoticeDialog";
 import {jobeenTokens} from "../../theme/jobeen";
 
 const modes=[{id:"text",label:"Texto",icon:"text-outline"},{id:"photo",label:"Foto",icon:"image-outline"},{id:"video",label:"Video",icon:"videocam-outline"}] as const;
@@ -23,9 +24,10 @@ export default function StoryCreate(){
  const [mediaId,setMediaId]=useState("");
  const [consent,setConsent]=useState(false);
  const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
+ const [publishScope,setPublishScope]=useState<MessageScope|null>(null);
  const scopeRef=useRef<MessageScope|null>(null),submitting=useRef(false),picking=useRef(false);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current,()=>{
-  scopeRef.current=null;setPhoto(null);setCaption("");setUserId("");setConsent(false);
+  scopeRef.current=null;setPublishScope(null);setPhoto(null);setCaption("");setUserId("");setConsent(false);
  }),[]);
  useEffect(()=>{let live=true;void(async()=>{
   try{const scope=await captureMessageScope(),owner=scope.owner;const published=await shareApprovedMedia("video",owner);await assertMessageScope(scope);if(live){scopeRef.current=scope;setUserId(owner);setVideos(published);}}
@@ -45,7 +47,7 @@ export default function StoryCreate(){
   finally{picking.current=false;}
  }
  async function submit(scope:MessageScope){
-  if(scopeRef.current!==scope||scope.owner!==userId||submitting.current||picking.current||!consent)return;
+  if(scopeRef.current!==scope||scope.owner!==userId||submitting.current||picking.current||!consent||!ready)return;
   submitting.current=true;setBusy(true);setError("");
   try{
    await captureMessageScope(scope);if(scopeRef.current!==scope)return;
@@ -102,11 +104,14 @@ export default function StoryCreate(){
     {loading&&<ActivityIndicator color={t.yellow}/>}
     {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink,fontSize:13}}>{error}</Text>}
     <Pressable accessibilityRole="button" disabled={busy||!userId||!ready||!consent}
-     onPress={()=>{const scope=scopeRef.current;if(scope)Alert.alert("Publicar historia","Tu historia será visible durante 24 horas en Casa y Mensajes.",[{text:"Cancelar",style:"cancel"},{text:"Publicar",onPress:()=>void submit(scope)}]);}}
+     onPress={()=>{const scope=scopeRef.current;if(scope&&ready&&consent&&!busy)setPublishScope(scope);}}
      style={({pressed})=>({minHeight:53,borderRadius:18,backgroundColor:t.ink,justifyContent:"center",alignItems:"center",opacity:busy||!userId||!ready||!consent?0.45:pressed?0.72:1})}>
      <Text style={{fontWeight:"800",color:t.bg}}>{busy?"Publicando...":"Compartir historia"}</Text>
     </Pressable>
    </ScrollView>
   </SafeAreaView>
+  {publishScope&&scopeRef.current===publishScope&&
+   <JobeenNoticeDialog visible title="Publicar historia" description="Tu historia será visible durante 24 horas en Casa y Mensajes."
+    confirmLabel="Publicar" onCancel={()=>setPublishScope(null)} onConfirm={()=>{setPublishScope(null);void submit(publishScope);}} busy={busy}/>}
  </>;
 }

@@ -1,13 +1,17 @@
 import {jobeenTokens} from "../theme/jobeen";
 import {useState} from "react";
 import {Pressable,ScrollView,Text,View} from "react-native";
-import {router} from "expo-router";
+import {Redirect,router} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
 import {JobinCard} from "../components/JobinCard";
 import {mockJCard} from "../mocks/jcard";
 import {useUi} from "../components/ui";
 import {SafeAreaView} from "react-native-safe-area-context";
 export default function DemoPublicProfile(){
+ if(!__DEV__)return <Redirect href="/(tabs)/profile"/>;
+ return <DevelopmentPublicProfile/>;
+}
+function DevelopmentPublicProfile(){
  const {colors,s}=useUi();const jobeen=jobeenTokens("light");const [following,setFollowing]=useState(false);const [section,setSection]=useState<"cv"|"videos"|"live">("videos");const [notice,setNotice]=useState("");
  const card={...mockJCard("Sin reseñas","AVAILABLE"),name:"Alex Rivera",handle:"alex_profesional",role:"Electricista",years:7,avatar:undefined,profileUrl:"https://example.com/jobin/demo/alex_profesional",seals:[]};
  return <SafeAreaView style={{flex:1,backgroundColor:colors.paper}}><ScrollView contentContainerStyle={{padding:16,gap:14,paddingBottom:65}}>
