@@ -278,6 +278,42 @@ async function run(browser,[width,height],theme,account,extended){
   }finally{await page.context().close();}
 }
 
+async function jadmin(browser,[width,height],theme,account){
+  const {page,errors}=await openApp(browser,{width,height},theme,account);
+  try{
+    await destination(page,"/",button(page,"Opciones"));
+    await tab(page,"Perfil").click();
+    await profileAction(page,"Opciones del perfil");
+    const surface=page.getByTestId("settings-drawer-surface");
+    if(account==="identity"){
+      const entry=button(surface,"Administración de Jobin");
+      await visible(entry);
+      await entry.click();
+      await destination(page,"/jadmin",button(page,"Verificaciones"));
+      assert.equal(await button(page,"Moderación").count(),0);
+      assert.equal(await button(page,"Administradores").count(),0);
+      const bounds=await button(page,"Verificaciones").boundingBox();
+      assert.ok(bounds&&Math.min(bounds.width,bounds.height)>=JOBEEN_CONTROL.touchTarget);
+      await button(page,"Verificaciones").click();
+      await visible(button(page,"Verificación de identidad"));
+      assert.equal(await button(page,"Acreditaciones profesionales").count(),0);
+      await button(page,"Verificación de identidad").click();
+      await destination(page,"/identity-admin",page.getByText("Revisión de identidad",{exact:true}).last());
+      await page.goBack();
+      await destination(page,"/jadmin",button(page,"Verificaciones"));
+      await button(page,"Volver").click();
+      await destination(page,"/profile",button(page,"Panel"));
+    }else{
+      await button(surface,"Cerrar menú").click();
+      await historyEntry(page,"/jadmin");
+      await text(page,"No tienes acceso a la administración de Jobin.");
+      assert.equal(await button(page,"Verificaciones").count(),0);
+    }
+    assert.deepEqual(errors,[]);
+    console.log("JADMIN-UI-02",width,height,theme,account);
+  }finally{await page.context().close();}
+}
+
 const browser = await launch();
 try{
   for(const size of matrix)for(const theme of ["light","dark"]){
@@ -285,5 +321,9 @@ try{
     if(!smoke||extended||(size[0]===1024&&theme==="light"))await run(browser,size,theme,"personal",extended);
   }
   for(const account of ["guest","company","reviewer"])await run(browser,[1280,900],"dark",account);
+  for(const size of matrix.slice(0,3))for(const theme of ["light","dark"]){
+    if(!smoke||size[0]===320&&theme==="light")await jadmin(browser,size,theme,"identity");
+  }
+  await jadmin(browser,[320,569],"light","personal");
   if(process.argv.includes("--strict"))assert.deepEqual([...known],[]);
 }finally{await browser.close();}

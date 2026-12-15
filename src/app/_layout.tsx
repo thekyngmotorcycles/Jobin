@@ -94,6 +94,7 @@ function Navigation({initialBrowse}:{initialBrowse:ReturnType<typeof webBrowseEn
  <Stack.Screen name="change-password" options={{title:"Nueva contraseña"}}/>
  <Stack.Screen name="verify-phone" options={{title:"Verificar teléfono"}}/>
  <Stack.Screen name="verify-identity" options={{title:"Verificación de identidad"}}/>
+ <Stack.Screen name="jadmin" options={{headerShown:false}}/>
  <Stack.Screen name="identity-admin" options={{title:"Revisión administrativa"}}/>
  <Stack.Screen name="company" options={{title:"Empresa o institución"}}/>
  <Stack.Screen name="professional" options={{title:"JCard personal"}}/>

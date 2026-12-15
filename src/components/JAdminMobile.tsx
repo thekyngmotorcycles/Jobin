@@ -47,7 +47,7 @@ export function JAdminMobile({access,summary,actions,onBack,onRetry,onSummary}:P
       <View style={{flex:1,minWidth:0,gap:2}}>
        <Text style={s.h3}>{row.title}</Text>
        <Text style={s.muted}>{row.subtitle}</Text>
-       {!row.enabled&&<Text style={s.muted}>En preparación</Text>}
+       {!row.enabled&&<Text style={s.muted}>Módulo en preparación</Text>}
       </View>
       {row.enabled&&<Ionicons name="chevron-forward" size={18} color={colors.muted}/>}
      </>;

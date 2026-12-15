@@ -38,8 +38,9 @@ export async function openApp(browser, viewport, theme, account="personal", path
   const responses = {
     usernames:[{user_id:id,username:handle}], profiles:[{id,display_name:card.name}],
     jcard_profiles:[{profile_id:id,handle}], jobin_professional_workspace:workspace,
-    jobin_safety_status:{accountBlocked:false}, jobin_professional_catalog:{categories:[],professions:[]},
-    is_identity_reviewer:false,
+    jobin_safety_status:{accountBlocked:false,moderator:false,providersReady:false}, jobin_professional_catalog:{categories:[],professions:[]},
+    is_identity_reviewer:account==="identity",
+    identity_review_queue:[],identity_review_history:[],
     jobeen_own_employment_review_pending:false, jobeen_wallet_availability_preference:false,
     jobeen_wallet_maintenance:{warning:0,removed:0}, jobeen_contact_count:0,
   };
