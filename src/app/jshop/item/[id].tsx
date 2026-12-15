@@ -4,8 +4,9 @@ import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect,useLocalSearchParams} from "expo-router";
 import * as Linking from "expo-linking";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Alert,AppState,Image,Pressable,Text,View} from "react-native";
+import {ActivityIndicator,AppState,Image,Pressable,Text,View} from "react-native";
 import {useAuthSessionKey} from "../../../components/AuthGate";
+import {JobeenNoticeDialog} from "../../../components/JobeenNoticeDialog";
 import {JShopButton,JShopEmpty,JShopIconButton,JShopPage,JShopPhoto,JShopTitle} from "../../../components/JShopUI";
 import {PublicProfileAvatar} from "../../../components/PublicProfileAvatar";
 import {JobeenShareSheet} from "../../../components/JCardShareSheet";
@@ -36,11 +37,12 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [shareOpen,setShareOpen]=useState(false);
+ const [deleteIntent,setDeleteIntent]=useState<{origin:MessageScope;targetId:string}|null>(null);
  const [busy,setBusy]=useState(false);
  const [resume,setResume]=useState(0);
  const resumeRevision=useRef(0);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current,()=>{
-  scopeRef.current=null;selectedPublicPhoto.current=null;setItem(null);setViewer("");setShareOpen(false);
+  scopeRef.current=null;selectedPublicPhoto.current=null;setDeleteIntent(null);setItem(null);setViewer("");setShareOpen(false);
  }),[]);
  useFocusEffect(useCallback(()=>{
   let live=AppState.currentState!=="background";const controller=new AbortController();
@@ -50,7 +52,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
   const app=AppState.addEventListener("change",state=>{
    if(state==="background"){
     background=true;live=false;controller.abort();scopeRef.current=null;selectedPublicPhoto.current=null;
-    setItem(null);setViewer("");setShareOpen(false);setLoading(true);
+    setItem(null);setViewer("");setShareOpen(false);setDeleteIntent(null);setLoading(true);
    }else if(state==="active"&&background){
     background=false;setResume(++resumeRevision.current);
    }
@@ -91,7 +93,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
    }catch(e){if(current()){selectedPublicPhoto.current=null;setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
    finally{if(current())setLoading(false);}
   })();
-  return()=>{app.remove();live=false;controller.abort();scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
+  return()=>{app.remove();live=false;controller.abort();scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);setDeleteIntent(null);};
  },[id,session,resume]));
  const listing=item&&!('ownerId' in item)?item:null;
  const draft=item&&'ownerId' in item?item:null;
@@ -133,10 +135,9 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
   finally{operation.current=false;if(scopeRef.current===origin)setBusy(false);}
  }
  const requestDelete=()=>{
-  const origin=scopeRef.current,targetId=item?.id;if(!origin||!targetId)return;
-  Alert.alert("Eliminar anuncio","Esta acción no se puede deshacer.",[
-   {text:"Cancelar",style:"cancel"},{text:"Eliminar",style:"destructive",onPress:()=>void deleteItem(origin,targetId)}
-  ]);
+  const origin=scopeRef.current,targetId=item?.id;
+  if(!origin||origin.owner!==viewer||!targetId||(!draft&&!owner)||operation.current)return;
+  setDeleteIntent({origin,targetId});
  };
  async function contactSeller(){
   const scope=scopeRef.current;
@@ -225,6 +226,10 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
     action={{title:"Volver a JShop",onPress:()=>router.replace("/(tabs)/shop")}}/>}
    {!!error&&!item&&<Text accessibilityLiveRegion="polite" style={{color:t.ink}}>{error}</Text>}
   </JShopPage>
+  {deleteIntent&&scopeRef.current===deleteIntent.origin&&item?.id===deleteIntent.targetId&&
+   <JobeenNoticeDialog visible title={draft?"Eliminar borrador":"Eliminar anuncio"} description="Esta acción no se puede deshacer."
+    tone="danger" confirmLabel="Eliminar" onCancel={()=>setDeleteIntent(null)}
+    onConfirm={()=>{setDeleteIntent(null);void deleteItem(deleteIntent.origin,deleteIntent.targetId);}} busy={busy}/>}
  <JobeenShareSheet visible={shareOpen} onClose={()=>setShareOpen(false)} theme={theme} label={listing?.title??"Artículo"}
   contentTitle="Compartir artículo" link={listing?Linking.createURL("/jshop/item/"+listing.id):""}
   contentMessage={listing?listing.title+" · "+formatJShopPrice(listing.price,listing.currency)+"\n"+Linking.createURL("/jshop/item/"+listing.id):""}

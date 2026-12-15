@@ -3,7 +3,8 @@ import {router,Stack,useLocalSearchParams,useFocusEffect} from "expo-router";
 import {pickSecuredPhotos,previewSecuredPhoto,watchAttachmentScope} from "../../lib/private-attachment-android";
 import type {PrivateAttachment} from "../../lib/private-attachment";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Alert,Image,Pressable,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Image,Pressable,Text,TextInput,View} from "react-native";
+import {JobeenNoticeDialog} from "../../components/JobeenNoticeDialog";
 import {JShopButton,JShopPage,JShopTitle} from "../../components/JShopUI";
 import {readJShopDrafts,saveJShopDraft,deleteJShopDraft} from "../../lib/jshop-local";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../../lib/message-session";
@@ -29,12 +30,13 @@ export default function JShopPublish(){
  const [defaultPlace,setDefaultPlace]=useState<SaleLocation|null>(null);
  const [articlePlace,setArticlePlace]=useState<SaleLocation|null>(null);
  const [photos,setPhotos]=useState<{file:PrivateAttachment;preview?:string}[]>([]);
+ const [publishIntent,setPublishIntent]=useState<{scope:MessageScope;revision:number}|null>(null);
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const scopeRef=useRef<MessageScope|null>(null),saving=useRef(false),picking=useRef(false),focusRevision=useRef(0);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current,()=>{
-  scopeRef.current=null;setOwnerId("");setExisting(null);setPhotos([]);setTitle("");setDescription("");setPrice("");
+  scopeRef.current=null;setPublishIntent(null);setOwnerId("");setExisting(null);setPhotos([]);setTitle("");setDescription("");setPrice("");
  }),[]);
  useEffect(()=>{
   let live=true;scopeRef.current=null;setOwnerId("");setLoading(true);setDefaultPlace(null);setArticlePlace(null);setExisting(null);setPhotos([]);setTitle("");setDescription("");setPrice("");
@@ -87,7 +89,7 @@ export default function JShopPublish(){
     if(active&&scopeRef.current===scope&&focusRevision.current===generation){setDefaultPlace(freshDefault);if(pending)setArticlePlace(pending);}
    }catch(e){if(active)setError(e instanceof Error?e.message:"No se pudo actualizar la ubicación de venta.");}
   })();
-  return()=>{active=false;focusRevision.current++;};
+  return()=>{active=false;focusRevision.current++;setPublishIntent(null);};
  },[ownerId,session]));
  const selectedLocation=articlePlace??defaultPlace;
  async function openLocation(){
@@ -233,10 +235,16 @@ export default function JShopPublish(){
      <Text style={{color:t.ink2,fontSize:12,lineHeight:18}}>Al publicar, el título, las fotografías, el precio y la ubicación serán visibles para otras personas. Los pagos no se gestionan en JShop; contactá al vendedor mediante Mensajes.</Text>
     </View>
     {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink,fontWeight:"600"}}>{error}</Text>}
-    <JShopButton title={busy?"Procesando...":"Publicar anuncio"} icon="cloud-upload-outline" disabled={busy||!ownerId||!defaultPlace||!selectedLocation||!!(draft&&!existing)} onPress={()=>Alert.alert("Publicar anuncio","El artículo y sus fotografías serán visibles públicamente en JShop. ¿Quieres continuar?",[{text:"Cancelar",style:"cancel"},{text:"Publicar",onPress:()=>void save(true)}])}/>
+    <JShopButton title={busy?"Procesando...":"Publicar anuncio"} icon="cloud-upload-outline" disabled={busy||!ownerId||!defaultPlace||!selectedLocation||!!(draft&&!existing)} onPress={()=>{const scope=scopeRef.current;if(scope&&scope.owner===ownerId&&!busy)setPublishIntent({scope,revision:focusRevision.current});}}/>
     <JShopButton title="Guardar borrador" secondary icon="save-outline" disabled={busy||!ownerId||!!(draft&&!existing)} onPress={()=>void save(false)}/>
     <JShopButton title="Cancelar" secondary onPress={()=>router.back()}/>
    </>}
   </JShopPage>
+  {publishIntent&&scopeRef.current===publishIntent.scope&&focusRevision.current===publishIntent.revision&&
+   <JobeenNoticeDialog visible title="Publicar anuncio" description="El artículo y sus fotografías serán visibles públicamente en JShop. ¿Quieres continuar?"
+    confirmLabel="Publicar" onCancel={()=>setPublishIntent(null)} onConfirm={()=>{
+     setPublishIntent(null);
+     if(scopeRef.current===publishIntent.scope&&focusRevision.current===publishIntent.revision)void save(true);
+    }} busy={busy}/>}
  </>;
 }

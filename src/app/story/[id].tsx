@@ -2,12 +2,13 @@ import {userImageSource} from "../../lib/media-urls";
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect,useLocalSearchParams} from "expo-router";
 import {useCallback,useRef,useState} from "react";
-import {ActivityIndicator,Alert,Image,Pressable,Text,View} from "react-native";
+import {ActivityIndicator,Image,Pressable,Text,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {PublicProfileAvatar} from "../../components/PublicProfileAvatar";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../../lib/message-session";
 import {deleteStory,loadActiveStories,type SocialStory} from "../../lib/social-content";
 import {useTheme} from "../../state/ThemeProvider";
+import {JobeenNoticeDialog} from "../../components/JobeenNoticeDialog";
 import {jobeenTokens} from "../../theme/jobeen";
 
 export default function StoryViewer(){
@@ -17,9 +18,10 @@ export default function StoryViewer(){
  const [index,setIndex]=useState(0);
  const [viewer,setViewer]=useState("");
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
+ const [removal,setRemoval]=useState<{id:string;scope:MessageScope;revision:number}|null>(null);
  const scopeRef=useRef<MessageScope|null>(null),generation=useRef(0),removing=useRef(false);
  useFocusEffect(useCallback(()=>{
-  const rev=++generation.current;scopeRef.current=null;setStories([]);setViewer("");setIndex(0);setLoading(true);
+  const rev=++generation.current;scopeRef.current=null;setStories([]);setViewer("");setRemoval(null);setIndex(0);setLoading(true);
   let active=true;
   void(async()=>{
    try{
@@ -30,25 +32,28 @@ export default function StoryViewer(){
    }catch(e){if(active)setError(e instanceof Error?e.message:"No se pudo abrir la historia.");}
    finally{if(active)setLoading(false);}
   })();
-  return()=>{active=false;generation.current++;scopeRef.current=null;setStories([]);setViewer("");};
+  return()=>{active=false;generation.current++;scopeRef.current=null;setStories([]);setViewer("");setRemoval(null);};
  },[id]));
  const current=stories[index];
- function next(){if(index+1<stories.length)setIndex(i=>i+1);else router.back();}
+ function closeStory(){if(router.canGoBack())router.back();else router.replace("/(tabs)");}
+ function next(){if(index+1<stories.length)setIndex(i=>i+1);else closeStory();}
  function prev(){if(index>0)setIndex(i=>i-1);}
  function remove(){
-  const scope=scopeRef.current,rev=generation.current;
+  const scope=scopeRef.current;
   if(!scope||!current||current.authorId!==scope.owner||removing.current)return;
-  Alert.alert("Eliminar historia","¿Eliminar esta historia ahora?",[
-   {text:"Cancelar",style:"cancel"},{text:"Eliminar",style:"destructive",onPress:()=>{void(async()=>{
-    if(scopeRef.current!==scope||generation.current!==rev||removing.current)return;
-    removing.current=true;setBusy(true);
-    try{await captureMessageScope(scope);if(scopeRef.current!==scope||generation.current!==rev)return;
-     await deleteStory(current.id,scope);await assertMessageScope(scope);if(scopeRef.current!==scope||generation.current!==rev)return;
-     const remaining=stories.filter(x=>x.id!==current.id);if(!remaining.length)router.back();else{setStories(remaining);setIndex(i=>Math.min(i,remaining.length-1));}}
-    catch(e){if(scopeRef.current===scope)setError(e instanceof Error?e.message:"No se pudo eliminar.");}
-    finally{removing.current=false;if(scopeRef.current===scope)setBusy(false);}
-   })();}}
-  ]);
+  setRemoval({id:current.id,scope,revision:generation.current});
+ }
+ async function confirmRemove(){
+  if(!removal||!current||removing.current)return;
+  const {id:story,scope,revision:rev}=removal;
+  setRemoval(null);
+  if(scopeRef.current!==scope||generation.current!==rev||current.id!==story||current.authorId!==scope.owner)return;
+  removing.current=true;setBusy(true);
+  try{await captureMessageScope(scope);if(scopeRef.current!==scope||generation.current!==rev)return;
+   await deleteStory(story,scope);await assertMessageScope(scope);if(scopeRef.current!==scope||generation.current!==rev)return;
+   const remaining=stories.filter(x=>x.id!==story);if(!remaining.length)closeStory();else{setStories(remaining);setIndex(i=>Math.min(i,remaining.length-1));}}
+  catch(e){if(scopeRef.current===scope)setError(e instanceof Error?e.message:"No se pudo eliminar.");}
+  finally{removing.current=false;if(scopeRef.current===scope)setBusy(false);}
  }
  return <>
   <Stack.Screen options={{headerShown:false}}/>
@@ -66,7 +71,7 @@ export default function StoryViewer(){
      {viewer===current.authorId&&<Pressable accessibilityRole="button" accessibilityLabel="Eliminar mi historia" onPress={remove} style={{padding:10}}>
       <Ionicons name="trash-outline" size={20} color={t.ink}/>
      </Pressable>}
-     <Pressable accessibilityRole="button" accessibilityLabel="Cerrar historia" onPress={()=>router.back()} style={{padding:10}}>
+     <Pressable accessibilityRole="button" accessibilityLabel="Cerrar historia" onPress={closeStory} style={{padding:10}}>
       <Ionicons name="close" size={25} color={t.ink}/>
      </Pressable>
     </View>
@@ -85,11 +90,11 @@ export default function StoryViewer(){
      </View>:<Text style={{color:t.ink,fontSize:26,lineHeight:36,fontWeight:"700",textAlign:"center"}}>{current.body}</Text>}
     </View>
     <View style={{flexDirection:"row",gap:10}}>
-     <Pressable accessibilityRole="button" accessibilityLabel="Historia anterior" disabled={index===0} onPress={prev}
+     <Pressable accessibilityRole="button" accessibilityLabel="Historia anterior" disabled={index===0||busy} onPress={prev}
       style={{flex:1,minHeight:49,borderWidth:1,borderColor:t.line,borderRadius:16,justifyContent:"center",alignItems:"center",opacity:index===0?0.4:1}}>
       <Text style={{color:t.ink,fontWeight:"700"}}>Anterior</Text>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={index+1<stories.length?"Siguiente historia":"Cerrar"} onPress={next}
+     <Pressable accessibilityRole="button" accessibilityLabel={index+1<stories.length?"Siguiente historia":"Cerrar"} disabled={busy} onPress={next}
       style={{flex:1,minHeight:49,borderRadius:16,backgroundColor:t.ink,justifyContent:"center",alignItems:"center"}}>
       <Text style={{color:t.bg,fontWeight:"700"}}>{index+1<stories.length?"Siguiente":"Terminar"}</Text>
      </Pressable>
@@ -98,10 +103,13 @@ export default function StoryViewer(){
    </View>:<View style={{padding:26,gap:16}}>
     <Text style={{color:t.ink,fontWeight:"800",fontSize:19}}>Historia no disponible</Text>
     <Text style={{color:t.ink2}}>{error||"La historia pudo haber caducado o fue eliminada."}</Text>
-    <Pressable accessibilityRole="button" onPress={()=>router.back()} style={{backgroundColor:t.cream,padding:16,borderRadius:15}}>
+    <Pressable accessibilityRole="button" onPress={closeStory} style={{backgroundColor:t.cream,padding:16,borderRadius:15}}>
      <Text style={{color:t.ink,textAlign:"center"}}>Volver</Text>
     </Pressable>
    </View>}
   </SafeAreaView>
+  {removal&&scopeRef.current===removal.scope&&generation.current===removal.revision&&
+   <JobeenNoticeDialog visible title="Eliminar historia" description="¿Eliminar esta historia ahora?"
+    tone="danger" confirmLabel="Eliminar" onCancel={()=>setRemoval(null)} onConfirm={()=>void confirmRemove()} busy={busy}/>}
  </>;
 }

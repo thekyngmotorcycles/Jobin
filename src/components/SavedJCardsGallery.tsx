@@ -4,6 +4,7 @@ import {JCardMaterialText,JCardMaterialMark,JCardTextFinish} from "./JCardMateri
 import {Ionicons} from "@expo/vector-icons";
 import {CategoryGlyph} from "./CategoryGlyph";
 import {WalletStack} from "./WalletStack";
+import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {JobeenHoneycomb} from "./JobinCard";
 import {jcardCategoryLabel} from "../lib/category-icons";
 import {BusinessReviewSummary} from "./BusinessReviewSummary";
@@ -62,6 +63,7 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
  const {type:ty,lineHeight:lh}=useRoyalHiveTypography();
  const {height,fontScale}=useWindowDimensions();const insets=useSafeAreaInsets();
  const [catalog,setCatalog]=useState<WalletCatalogCategory[]>([]);
+ const [removal,setRemoval]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
  const [readNote,setReadNote]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
  const [category,setCategory]=useState("");const [order,setOrder]=useState<WalletOrder>("favorite");
  const [privateGroup,setPrivateGroup]=useState("");
@@ -121,7 +123,7 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
     void maintainWallet(owner,scope).then(async result=>{
      if(!result||!valid())return;
      setRetentionWarning(result.warning);
-     if(result.removed){setReady(false);setItems([]);setPreviewUntil(0);setSelected(null);setContact(null);setReadNote(null);setLoading(true);await warmWallet(owner,scope,true);const verified=await readWalletPreview(owner,scope);if(valid()&&verified){setItems(old=>mergeWalletProjection(old,verified.items));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setSnapshot(null);setReady(true);setLoading(false);}}
+     if(result.removed){setReady(false);setItems([]);setPreviewUntil(0);setSelected(null);setContact(null);setReadNote(null);setRemoval(null);setLoading(true);await warmWallet(owner,scope,true);const verified=await readWalletPreview(owner,scope);if(valid()&&verified){setItems(old=>mergeWalletProjection(old,verified.items));setPreviewUntil(verified.verifiedAt+WALLET_PREVIEW_TTL_MS);setSnapshot(null);setReady(true);setLoading(false);}}
     }).catch(()=>{if(valid()){setLoading(false);setActionError("No se pudo comprobar la conservación de JCards. Vuelve a intentarlo.");}});
    }
   }catch(e){if(valid()){setItems([]);setReady(false);setPreviewUntil(0);setError("No pudimos verificar tus JCards. Vuelve a intentarlo.");}}
@@ -129,15 +131,15 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
  },[owner,expectedSession,initialCount]);
  useFocusEffect(useCallback(()=>{
   activeRef.current=true;void refresh();
-  return()=>{activeRef.current=false;refreshingRef.current=false;revision.current++;selectionSeq.current++;setCheckingKey(null);scopeRef.current=null;setReady(false);setItems([]);setPreviewUntil(0);setSelected(null);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setContact(null);setActionError("");};
+  return()=>{activeRef.current=false;refreshingRef.current=false;revision.current++;selectionSeq.current++;setCheckingKey(null);scopeRef.current=null;setReady(false);setItems([]);setPreviewUntil(0);setSelected(null);setEdit(null);setNote("");setSelectedGroups([]);setNewGroup("");setReadNote(null);setRemoval(null);setCatalog([]);setEditError("");setSortOpen(false);setSnapshot(null);setContact(null);setActionError("");};
  },[refresh]));
- useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(!activeRef.current)return;if(state!=="active"){refreshingRef.current=false;revision.current++;selectionSeq.current++;setReady(false);setPreviewUntil(0);setSelected(null);setContact(null);setReadNote(null);return;}void refresh(scopeRef.current??undefined,true);});return()=>sub.remove();},[refresh]);
+ useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(!activeRef.current)return;if(state!=="active"){refreshingRef.current=false;revision.current++;selectionSeq.current++;setReady(false);setPreviewUntil(0);setSelected(null);setContact(null);setReadNote(null);setRemoval(null);return;}void refresh(scopeRef.current??undefined,true);});return()=>sub.remove();},[refresh]);
  useEffect(()=>{
   if(!ready||!previewUntil)return;
-  const timer=setTimeout(()=>{if(activeRef.current){setReady(false);setItems([]);setSelected(null);setContact(null);setReadNote(null);if(!busyRef.current)void refresh(scopeRef.current??undefined,true);}},Math.max(0,previewUntil-Date.now()));
-  const interval=setInterval(()=>{if(activeRef.current&&!refreshingRef.current&&!busyRef.current&&!checkingKey&&!edit&&!contact&&!readNote&&!sortOpen)void refresh(scopeRef.current??undefined,true);},WALLET_REFRESH_MS);
+  const timer=setTimeout(()=>{if(activeRef.current){setReady(false);setItems([]);setSelected(null);setContact(null);setReadNote(null);setRemoval(null);if(!busyRef.current)void refresh(scopeRef.current??undefined,true);}},Math.max(0,previewUntil-Date.now()));
+  const interval=setInterval(()=>{if(activeRef.current&&!refreshingRef.current&&!busyRef.current&&!checkingKey&&!edit&&!contact&&!readNote&&!removal&&!sortOpen)void refresh(scopeRef.current??undefined,true);},WALLET_REFRESH_MS);
   return()=>{clearTimeout(timer);clearInterval(interval);};
- },[ready,previewUntil,refresh,checkingKey,edit,contact,readNote,sortOpen]);
+ },[ready,previewUntil,refresh,checkingKey,edit,contact,readNote,removal,sortOpen]);
  const groups=useMemo(()=>ready?walletGroups(items,catalog):[],[items,catalog,ready]);
  const privateGroups=useMemo(()=>ready?walletPrivateGroups(items):[],[items,ready]);
  const visible=useMemo(()=>{if(!ready)return [];const rows=walletResults(items,{query,category,filter,order,privateGroup,catalog});if(!query.trim()&&mode==="categories"&&!category)return rows.sort((a,b)=>walletCategory(a,catalog).label.localeCompare(walletCategory(b,catalog).label,"es"));if(!query.trim()&&mode==="groups"&&!privateGroup)return rows.sort((a,b)=>(walletUnifiedGroups(a)[0]??"").localeCompare(walletUnifiedGroups(b)[0]??"","es"));return rows;},[items,query,category,filter,order,privateGroup,catalog,ready,mode]);
@@ -177,8 +179,12 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
  const changeFavorite=(item:SavedJCard)=>{const scope=scopeRef.current;if(scope)void mutate(item,scope,"favorite");};
  const confirmRemove=(item:SavedJCard)=>{
   const scope=scopeRef.current;if(!scope||!validAction(item,scope))return;
-  const generation=revision.current;
-  Alert.alert("Quitar JCard","¿Quitar esta tarjeta de tu colección?",[{text:"Cancelar",style:"cancel"},{text:"Quitar",style:"destructive",onPress:()=>{if(revision.current===generation)void mutate(item,scope,"remove");}}]);
+  setRemoval({item,scope,generation:revision.current});
+ };
+ const executeRemove=()=>{
+  if(!removal||busyRef.current)return;
+  setRemoval(null);
+  if(removal.generation===revision.current&&validAction(removal.item,removal.scope))void mutate(removal.item,removal.scope,"remove");
  };
  const openCard=async(item:SavedJCard)=>{
   const scope=scopeRef.current,generation=revision.current;
@@ -393,6 +399,9 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
     </View>
    </View>
   </Modal>
+  {removal&&removal.generation===revision.current&&validAction(removal.item,removal.scope)&&
+   <JobeenNoticeDialog visible title="Quitar JCard" description="¿Quitar esta tarjeta de tu colección?" tone="danger"
+    confirmLabel="Quitar" onCancel={()=>setRemoval(null)} onConfirm={executeRemove} busy={!!busy}/>}
   <Modal visible={sortOpen&&ready} transparent animationType="fade" onRequestClose={()=>setSortOpen(false)}>
    <View style={{flex:1,justifyContent:"center",alignItems:"center",backgroundColor:colors.uploadScrim,padding:16}}>
     <Pressable accessibilityLabel="Cerrar filtros" onPress={()=>setSortOpen(false)} style={{position:"absolute",top:0,bottom:0,left:0,right:0}}/>
