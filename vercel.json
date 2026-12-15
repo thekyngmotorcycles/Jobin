@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
+      "**": false,
       "integration/security-pilot-native-20261122": false,
       "test/sec06-hosted-isolation-harness-20261122": false,
       "governance/security-foundation-20261122": false,
@@ -10,7 +11,10 @@
       "fix/google-login-android-return": false,
       "fix/development-ota-android-option": false,
       "fix/google-oauth-claim-timing": false,
-      "fix/google-pkce-empty-authority": false
+      "fix/google-pkce-empty-authority": false,
+      "main": true,
+      "test/web-device-viewer": true,
+      "preview/**": true
     }
   },
   "buildCommand": "node scripts/export-jobin-web.mjs",
@@ -18,7 +22,12 @@
   "headers": [
     {
       "source": "/jcard-optics/skia-2.2.12.wasm",
-      "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -26,5 +35,6 @@
       "source": "/((?!_expo/|assets/|api/|.*\\.).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "ignoreCommand": "if [ \"$VERCEL_ENV\" != \"preview\" ]; then exit 1; fi; case \"$VERCEL_GIT_COMMIT_REF\" in development|test/web-device-viewer) ;; *) exit 1 ;; esac; previous=\"$VERCEL_GIT_PREVIOUS_SHA\"; current=\"$VERCEL_GIT_COMMIT_SHA\"; if [ -z \"$previous\" ] || [ -z \"$current\" ] || [ \"$previous\" = \"$current\" ]; then exit 1; fi; git merge-base --is-ancestor \"$previous\" \"$current\" || exit 1; git diff --quiet --no-ext-diff --no-renames \"$previous\" \"$current\" -- . ':(exclude)AGENTS.md' ':(exclude)README.md' ':(exclude)DESIGN_RULES.md' ':(exclude,glob)docs/**/*.md' ':(exclude,glob)tests/**/*.test.ts' || exit 1; exit 0"
 }
