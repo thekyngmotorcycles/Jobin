@@ -7,16 +7,20 @@ import {Button,useUi} from "../components/ui";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
 import {useAuthSessionKey} from "../components/AuthGate";
 import {openJAdmin} from "../lib/jadmin-api";
+import type {Review} from "../lib/jadmin-core";
 import {assertMessageScope} from "../lib/message-session";
 import {useProfessionalData} from "../state/useProfessionalData";
 
 type Section="verification"|"moderation";
-type Review="identity"|"credentials"|"moderation";
+async function dashboard(){
+ const admin=await openJAdmin();
+ return {admin,summary:await admin.summary()};
+}
 
 export default function JAdminScreen(){
  const {s}=useUi(false);
  const auth=useAuthSessionKey();
- const resource=useProfessionalData(openJAdmin,false,true);
+ const resource=useProfessionalData(dashboard,false,true);
  const [section,setSection]=useState<Section|null>(null);
  const [error,setError]=useState(false);
  const revision=useRef(0);
@@ -27,7 +31,7 @@ export default function JAdminScreen(){
   return()=>{revision.current++;};
  },[]));
  const scope=resource.scope;
- const admin=!resource.loading&&!resource.error&&scope?.session===auth?resource.data:null;
+ const admin=!resource.loading&&!resource.error&&scope?.session===auth?resource.data?.admin:null;
  const leave=()=>{if(router.canGoBack())router.back();else router.replace("/(tabs)/profile");};
  const retry=()=>{setError(false);setSection(null);resource.reload();};
  const fail=()=>{setError(true);setSection(null);};
@@ -38,7 +42,7 @@ export default function JAdminScreen(){
   const current=revision.current;
   busy.current=true;setOpening(true);
   try{
-   const fresh=await openJAdmin(scope);
+   const fresh=await openJAdmin(scope,kind);
    await assertMessageScope(scope);
    if(current!==revision.current)return;
    if(fresh.permissions[kind]!=="granted"){retry();return;}
@@ -62,5 +66,5 @@ export default function JAdminScreen(){
   </ScrollView>
  </SafeAreaView>;
  return <JAdminMobile access={error||resource.error?{status:"error"}:mobile?.access??{status:resource.loading?"loading":"denied"}}
-  summary={mobile?.summary??{alerts:null,pending:null}} actions={mobile?.actions??{}} onBack={leave} onRetry={retry}/>;
+  summary={admin&&!error?resource.data!.summary:{alerts:null,pending:null}} actions={mobile?.actions??{}} onBack={leave} onRetry={retry}/>;
 }

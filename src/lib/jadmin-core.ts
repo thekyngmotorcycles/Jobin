@@ -11,7 +11,8 @@ type DecisionArgs = { [K in Decision]: Public["Functions"][K]["Args"] } & {
 type IdentityRead = "is_identity_reviewer" | "identity_review_queue" | "identity_review_history";
 type Report = Pick<Public["Tables"]["reports"]["Row"],
   "id" | "subject_id" | "video_id" | "reason" | "created_at" | "reporter_id">;
-type Category = "nudity" | "sexual_content" | "minors" | "blood" | "violence";
+export type Review = "identity" | "credentials" | "moderation";
+export type Category = "nudity" | "sexual_content" | "minors" | "blood" | "violence";
 type Module = "verification" | "moderation";
 type Permission = "granted" | "denied" | "pending" | "error";
 type Access = {status:"ready"; modules:readonly Module[]} | {status:"denied" | "error"};
@@ -21,6 +22,7 @@ export interface JAdminBackend {
   owner: string;
   check(): Promise<void>;
   identity(name:IdentityRead): Promise<unknown>;
+  count(metric:"alerts"|"pending"): Promise<number|null>;
   reviewer(): Promise<boolean>;
   safety(): Promise<Pick<SafetyStatus,"moderator"|"accountBlocked"|"providersReady"> | null>;
   credentials(status:CredentialRequest["status"]): Promise<CredentialRequest[]>;
@@ -65,14 +67,14 @@ async function permission(read:()=>Promise<boolean>): Promise<Permission> {
   }
 }
 
-export async function prepareJAdmin(api:JAdminBackend) {
+export async function prepareJAdmin(api:JAdminBackend, only?:Review) {
   const {owner, check} = api;
   await check();
   let providersReady = false;
   const [identity, credentials, moderation] = await Promise.all([
-    permission(async()=>await api.identity("is_identity_reviewer") === true),
-    permission(api.reviewer),
-    permission(async()=>{
+    only && only!=="identity" ? "denied" : permission(async()=>await api.identity("is_identity_reviewer") === true),
+    only && only!=="credentials" ? "denied" : permission(api.reviewer),
+    only && only!=="moderation" ? "denied" : permission(async()=>{
       const status = await api.safety();
       providersReady = status?.providersReady===true;
       return activeModerator(status);
@@ -113,6 +115,7 @@ export async function prepareJAdmin(api:JAdminBackend) {
         documentType:field(row.document_type), expires:optional(row.document_expires_on),
         submitted:field(row.submitted_at), reviewed:optional(row.reviewed_at), notes:optional(row.reviewer_notes),
         flags:flags && typeof flags==="object" ? Object.keys(flags).filter(k=>Reflect.get(flags,k)===true) : [],
+        removed:typeof row.front_path==="string" && row.front_path.includes("/deleted/"),
         front:preview(row.front_path,user,api.document), back:preview(row.back_path,user,api.document),
         decide:status==="pending" && user!==owner ? (approve:boolean, notes="")=>run(async()=>{
           const result = await api.decide("identity_review_decide",{
@@ -186,7 +189,23 @@ export async function prepareJAdmin(api:JAdminBackend) {
     }),
   } : null;
 
-  // Structural subset of #361. Limited queues are not global counts.
+  // Counts are requested only on the dashboard, never on profile or from capped queues.
+  async function summary() {
+    async function exact(metric:"alerts"|"pending") {
+      try {
+        const value = await api.count(metric);
+        return value!==null && Number.isSafeInteger(value) && value>=0 ? value : null;
+      } catch { return null; }
+    }
+    return run(async()=>{
+      const [alerts,pending] = await Promise.all([
+        safety ? exact("alerts") : null,
+        qualifications ? exact("pending") : null,
+      ]);
+      return {alerts,pending};
+    });
+  }
+
   function mobile(handlers:Partial<Record<Module,()=>void>>, onError:(error:unknown)=>void) {
     const actions:Partial<Record<Module,()=>void>> = {};
     for (const moduleId of modules) {
@@ -195,7 +214,7 @@ export async function prepareJAdmin(api:JAdminBackend) {
     }
     return {access,summary:{alerts:null,pending:null},actions};
   }
-  return {permissions,identity:identities,credentials:qualifications,moderation:safety,mobile};
+  return {permissions,summary,identity:identities,credentials:qualifications,moderation:safety,mobile};
 }
 
 export type JAdmin = Awaited<ReturnType<typeof prepareJAdmin>>;

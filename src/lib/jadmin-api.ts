@@ -1,4 +1,4 @@
-import { JAdminPending, prepareJAdmin, type JAdminBackend } from "./jadmin-core";
+import { JAdminPending, prepareJAdmin, type JAdminBackend, type Review } from "./jadmin-core";
 import { assertMessageScope, captureMessageScope, type MessageScope } from "./message-session";
 import { credentialPreview, loadQueue, loadWorkspace } from "./professional-api";
 import { loadSafety, loadSafetyQueue, moderationPreview, reportEvidencePreview } from "./safety-api";
@@ -19,8 +19,8 @@ function result<T>({data,error}:{data:T;error:{code:string;message:string}|null}
   return data;
 }
 
-/** Call only from the future authorized host. Never construct during app startup. */
-export async function openJAdmin(expected?:MessageScope) {
+/** Resolve permissions on entry. Never construct during app startup. */
+export async function openJAdmin(expected?:MessageScope, only?:Review) {
   const scope = await captureMessageScope(expected);
   const db = requireSupabase();
   const check = ()=>assertMessageScope(scope);
@@ -42,10 +42,21 @@ export async function openJAdmin(expected?:MessageScope) {
     safety:()=>loadSafety(scope),
     credentials:status=>loadQueue(status,scope),
     queue:()=>loadSafetyQueue(scope),
+    count:async metric=>{
+      const header = await authorization();
+      const options = {head:true,count:"exact"} as const;
+      const query = metric==="pending"
+        ? db.from("credential_requests").select("id",options).eq("status","pending").neq("owner_id",scope.owner)
+        : db.from("reports").select("id",options).eq("status","open").neq("reporter_id",scope.owner)
+            .or("subject_id.is.null,subject_id.neq."+scope.owner);
+      const {count,error} = await query.setHeader("Authorization",header).retry(false);
+      return error ? null : count;
+    },
     reports:async()=>{
       const header = await authorization();
       const response = await db.from("reports").select("id,subject_id,video_id,reason,created_at,reporter_id")
-        .eq("status","open").neq("reporter_id",scope.owner).order("created_at").limit(100)
+        .eq("status","open").neq("reporter_id",scope.owner)
+        .or("subject_id.is.null,subject_id.neq."+scope.owner).order("created_at").limit(100)
         .setHeader("Authorization",header).retry(false);
       const rows = result(response);
       if (!rows) throw Error("No se pudo consultar la lista de denuncias.");
@@ -69,5 +80,17 @@ export async function openJAdmin(expected?:MessageScope) {
     evidence:path=>reportEvidencePreview(path,scope),
     media:process.env.EXPO_PUBLIC_SAFETY_API_URL ? id=>moderationPreview(id,scope) : null,
   };
-  return prepareJAdmin(backend);
+  return prepareJAdmin(backend,only);
+}
+
+/** Direct navigation and return-to-focus must authorize the same way as the menu. */
+export async function openReview<K extends Review>(kind:K, expected?:MessageScope) {
+  const admin = await openJAdmin(expected,kind);
+  const review = admin[kind];
+  if (!review) {
+    if (admin.permissions[kind]==="pending") throw new JAdminPending("Revisión pendiente de habilitación.");
+    if (admin.permissions[kind]==="error") throw Error("No se pudo verificar el permiso de revisión.");
+    throw Error("Acceso restringido. Solo revisores autorizados pueden ver estos expedientes.");
+  }
+  return review;
 }
