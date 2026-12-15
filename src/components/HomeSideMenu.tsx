@@ -9,7 +9,7 @@ import {SettingsDrawerSurface,SettingsDrawerViewport,SettingsDrawerSection} from
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {endJobinSession} from "./AuthGate";
 import {captureMessageScope,type MessageScope} from "../lib/message-session";
-import {JOBIN_SETTINGS_GROUPS,matchesLogout} from "../lib/jobin-settings-catalog";
+import {matchesLogout,searchJobinSettings} from "../lib/jobin-settings-catalog";
 import {Ionicons} from "@expo/vector-icons";
 import {router} from "expo-router";
 import {useEffect,useMemo,useRef,useState} from "react";
@@ -37,7 +37,7 @@ export function HomeSideMenu({visible,onClose,onNavigate}:{visible:boolean;onClo
  const [exitOpen,setExitOpen]=useState(false),[exitError,setExitError]=useState(""),[exitBusy,setExitBusy]=useState(false);
  const exitScope=useRef<MessageScope|null>(null),exitGuard=useRef(false);
  const danger=jobeenModalTokens(theme,"danger");
- const filtered=useMemo(()=>JOBIN_SETTINGS_GROUPS.map(group=>({...group,items:group.items.filter(entry=>(entry.title+" "+entry.description).toLowerCase().includes(query.trim().toLowerCase()))})).filter(group=>group.items.length>0),[query]);
+ const filtered=useMemo(()=>searchJobinSettings(query),[query]);
  const slide=useRef(new Animated.Value(visible?1:0)).current;
  const backdrop=useRef(new Animated.Value(visible?1:0)).current;
  useEffect(()=>{

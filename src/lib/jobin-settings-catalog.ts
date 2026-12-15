@@ -47,4 +47,15 @@ export const JOBIN_SETTINGS_GROUPS:JobinSettingsGroup[]=[
 ];
 // Approved locations for unavailable capabilities; not rendered as dead links.
 export const SETTINGS_RESERVED_IDS=["bloqueos","idioma","contenido","multimedia","accesibilidad","ayuda","permisos","sesiones","verificacion","suscripciones","tiempo","pagos","actividad"] as const;
-export function matchesLogout(query:string){return "cerrar sesión salir desconectar logout".includes(query.trim().toLowerCase());}
+function normalizeSearch(value:string){return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();}
+export function searchJobinSettings(query:string){
+ const needle=normalizeSearch(query);
+ return JOBIN_SETTINGS_GROUPS.map(group=>({...group,items:group.items.filter(entry=>normalizeSearch(entry.title+" "+entry.description).includes(needle))}))
+  .filter(group=>group.items.length>0);
+}
+export function matchesLogout(query:string){return "cerrar sesion salir desconectar logout".includes(normalizeSearch(query));}
+export function legacySettingsRoute(id:unknown){
+ if(typeof id!=="string"||SETTINGS_RESERVED_IDS.some(key=>key===id))return undefined;
+ return JOBIN_SETTINGS_GROUPS.flatMap(group=>group.items).find(item=>item.id===id)?.route??
+  LEGACY_SETTINGS_GROUPS.flatMap(group=>group.items).find(item=>item.id===id)?.route;
+}

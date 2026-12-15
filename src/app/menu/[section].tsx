@@ -1,12 +1,11 @@
 import {useMemo,useState} from "react";
-import {JOBIN_SETTINGS_GROUPS} from "../../lib/jobin-settings-catalog";
+import {searchJobinSettings} from "../../lib/jobin-settings-catalog";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
 import {WalletAvailabilitySetting} from "../../components/WalletAvailabilitySetting";
 import {menuChrome} from "../../theme/menu-chrome";
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useLocalSearchParams} from "expo-router";
 import {Pressable,Text,TextInput,View} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
 import {HOME_MENU_ITEMS} from "../../components/HomeSideMenu";
 import {PageFrame,PageState,useUi} from "../../components/ui";
 import {useTheme} from "../../state/ThemeProvider";
@@ -15,10 +14,12 @@ import {JOBEEN_TYPE} from "../../theme/typography";
 import {JOBEEN_CONTROL} from "../../theme/control-metrics";
 export default function MenuSection(){
  const [query,setQuery]=useState("");
- const filtered=useMemo(()=>JOBIN_SETTINGS_GROUPS.map(group=>({...group,items:group.items.filter(entry=>(entry.title+" "+entry.description).toLowerCase().includes(query.trim().toLowerCase()))})).filter(group=>group.items.length>0),[query]);
+ const filtered=useMemo(()=>searchJobinSettings(query),[query]);
  const {section}=useLocalSearchParams<{section:string}>();const {s,colors}=useUi();const {theme,preference,setTheme}=useTheme();const chrome=menuChrome(theme,colors);
  const item=HOME_MENU_ITEMS.find(entry=>entry.slug===section);
- if(!item)return <SafeAreaView style={[s.screen,{backgroundColor:chrome.surface}]}><Text style={s.h2}>Sección no encontrada</Text></SafeAreaView>;
+ if(!item)return <><Stack.Screen options={{title:"Configuración"}}/><PageFrame kind="settings" backgroundColor={chrome.surface}>
+  <PageState kind="info" title="Sección no encontrada" message="Esta opción no está disponible." actionLabel="Volver a Configuración" onAction={()=>router.replace("/menu/configuracion")}/>
+ </PageFrame></>;
  return <>
   <Stack.Screen options={{title:section==="centro-privacidad"?"Privacidad":section==="modo-oscuro"?"Apariencia":item.label}}/>
   <PageFrame kind="settings" backgroundColor={chrome.surface}>
@@ -44,16 +45,14 @@ export default function MenuSection(){
     <SettingsMenuRow title="Seguridad y apelaciones" icon="shield-checkmark-outline" onPress={()=>router.push("/safety")}/>
    </View>}
    {section==="modo-oscuro"&&<View style={s.panel}><Text style={s.h3}>Tema de la aplicación</Text>
-    {THEME_PREFERENCES.map(option=><Pressable key={option.id} accessibilityRole="radio" accessibilityState={{checked:preference===option.id}} onPress={()=>setTheme(option.id)}
+    {THEME_PREFERENCES.map(option=><Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{checked:preference===option.id}} aria-checked={preference===option.id} onPress={()=>setTheme(option.id)}
      style={{flexDirection:"row",alignItems:"center",paddingVertical:13,gap:12,minHeight:JOBEEN_CONTROL.touchTarget}}>
      <Ionicons name={preference===option.id?"radio-button-on":"radio-button-off"} size={24} color={colors.ink}/>
      <Text style={s.text}>{option.label}</Text>
     </Pressable>)}
    </View>}
-   {!["configuracion","centro-privacidad","modo-oscuro","normas-politicas"].includes(section??"")&&<View style={s.panel}>
-    <Text style={s.h3}>Próximamente</Text>
-    <Text style={s.muted}>Esta función todavía no está disponible.</Text>
-   </View>}
+   {!["configuracion","centro-privacidad","modo-oscuro","normas-politicas"].includes(section??"")&&
+    <PageState kind="info" title="Próximamente" message="Esta función todavía no está disponible." actionLabel="Volver a Configuración" onAction={()=>router.replace("/menu/configuracion")}/>}
   </PageFrame>
  </>;
 }

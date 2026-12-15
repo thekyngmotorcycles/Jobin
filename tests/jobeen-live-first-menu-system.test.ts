@@ -71,8 +71,9 @@ test("Approved minimalist menus render titles only while keeping search metadata
  const visitor=src("src/components/ProfileCommunityActions.tsx");
  const account=src("src/app/settings/cuenta.tsx");
  const row=src("src/components/SettingsMenuRow.tsx");
+ assert.ok(src("src/lib/jobin-settings-catalog.ts").includes('entry.title+" "+entry.description'),"Settings search retains keyword metadata");
  for(const source of [home,settings]){
-  assert.ok(source.includes('entry.title+" "+entry.description'),"Settings search retains keyword metadata");
+  assert.ok(source.includes("searchJobinSettings(query)"),"Both settings surfaces use the catalog’s search");
   assert.ok(!source.includes("description={entry.description}"));
   assert.ok(!source.includes("{group.description}</Text>"));
  }

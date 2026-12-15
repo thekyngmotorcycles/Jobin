@@ -16,7 +16,7 @@ export default function AccountSecurity(){
   {title:"Acceso y protección",description:"Opciones para mantener tu cuenta segura.",items:[
    {label:"Cambiar contraseña",detail:"Actualiza tu contraseña de acceso.",icon:"key-outline",route:"/change-password"},
    {label:"Verificar identidad",detail:"Envía tu documento de identidad para revisión privada.",icon:"id-card-outline",route:"/verify-identity"},
-   {label:"Recuperar acceso",detail:"Opciones de recuperación de tu cuenta.",icon:"refresh-outline",route:"/recover-account"}]},
+   {label:"Recuperar acceso",detail:"Opciones de recuperación de tu cuenta.",icon:"refresh-outline",route:"/settings/recuperar-acceso"}]},
   {title:"Administrar cuenta",description:"Acciones importantes sobre tu cuenta.",items:[
    {label:"Desactivar o eliminar cuenta",detail:"Consulta las opciones de cierre de cuenta.",icon:"alert-circle-outline",route:"/settings/cierre-cuenta"}]},
  ];
