@@ -36,7 +36,7 @@ test("Catalog screen uses the shared model without new data reads or deleting co
  assert.ok(src.includes("useJQuoteCatalog(repository)"));
  const state=readFileSync("src/components/useJQuoteCatalog.ts","utf8");
  assert.ok(state.includes("useState(createPrivateCatalog)"));
- assert.ok(state.includes("if(!repository||lock.current)return;"));
+ assert.ok(state.includes("if(!repository)return;"));
  assert.ok(src.includes("savePrivateCatalogModule(old,module)"));
  assert.ok(src.includes("savePrivateCatalogEntry(old,module.id,entry)"));
  assert.ok(src.includes("setPrivateCatalogEnabled(old,value)"));

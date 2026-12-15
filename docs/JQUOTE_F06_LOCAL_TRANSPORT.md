@@ -75,3 +75,22 @@ alojado. Nada de los seis archivos se ejecutó contra Supabase alojado.
   publicación quedan fuera de este candidato. La recepción funciona en la
   bandeja al volver a consultarla; no se habilitaron procesos nuevos de
   notificación ni suscripciones en tiempo real.
+
+### Repetir el recorrido HTTP con PostgreSQL persistente
+
+El [banco HTTP local](validation/jquote-f06/transport.mjs) ejecuta el cliente SDK
+y el adaptador real contra un puente HTTP de pruebas enlazado exclusivamente a
+`127.0.0.1`. El puente recibe únicamente credenciales sintéticas de tres actores
+y ejecuta los RPC reales con rol autenticado en PostgreSQL (PGlite). Cierra y
+reabre la base física temporal antes de recuperar un borrador y una plantilla
+y terminar el envío y la decisión. No sustituye una prueba del gateway
+PostgREST real.
+
+Después de `npm ci` en el repo, instala el motor de pruebas sin modificar sus
+dependencias y ejecuta el recorrido:
+
+```sh
+scratch="$(mktemp -d)"
+npm install --prefix "$scratch" --no-package-lock @electric-sql/pglite@0.6.3
+JQUOTE_PGLITE_DIR="$scratch" node --experimental-strip-types docs/validation/jquote-f06/transport.mjs
+```
