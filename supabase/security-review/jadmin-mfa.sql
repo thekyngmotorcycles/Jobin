@@ -112,5 +112,5 @@ create policy jadmin_identity_step_up on public.identity_verification_requests
   using (user_id=(select auth.uid()) or (select private.jadmin_seconds())>0);
 create policy jadmin_document_step_up on storage.objects
   as restrictive for select to authenticated
-  using (bucket_id<>'identity-documents' or split_part(name,'/',1)=(select auth.uid())
+  using (bucket_id<>'identity-documents' or split_part(name,'/',1)=(select auth.uid()::text)
          or (select private.jadmin_seconds())>0);
