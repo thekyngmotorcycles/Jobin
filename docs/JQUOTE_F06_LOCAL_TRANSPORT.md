@@ -32,7 +32,9 @@ editor y SQL de F01–F05 (#353). No se incluye JAdmin ni se avanza a F07.
 
 ## Banco de pruebas local (datos sintéticos)
 
-El cliente no enciende F06 en ningún entorno alojado. Para un Supabase local
+La ruta F06 de este banco solo usa loopback. Para el candidato de activación
+alojada (no incluida en esta prueba), consulta [JQUOTE-ACT-02](JQUOTE_ACT_02.md).
+Para un Supabase local
 se exige `EXPO_PUBLIC_JOBIN_JQUOTE_F06_LOCAL=1`,
 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` (en emulador Android:
 `http://10.0.2.2:54321`) y la **clave pública local** del mismo proyecto.
