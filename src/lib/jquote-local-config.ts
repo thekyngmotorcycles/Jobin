@@ -1,4 +1,4 @@
-/** F06 is testable on the local Supabase stack; there is no hosted activation switch. */
+/** F06 loopback transport is independent of the hosted capability. */
 export function allowLocalJQuote(mode:string|undefined,url:string|undefined){
  if(mode!=="1"||!url)return false;
  try{

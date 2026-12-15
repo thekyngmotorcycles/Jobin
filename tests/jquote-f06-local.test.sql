@@ -75,4 +75,5 @@ select pg_temp.f06(public.jobin_quote_version_read(current_setting('test.f06.cas
 select pg_temp.f06(not(public.jobin_quote_version_read(current_setting('test.f06.case')::uuid,current_setting('test.f06.version')::uuid)->'customer'->'lines'->0 ? 'unitPrice'),'prior accepted snapshot remains private');
 select pg_temp.f06(public.jobin_quote_version_decide(current_setting('test.f06.case')::uuid,current_setting('test.f06.version2')::uuid,5,2,'reject',gen_random_uuid())->>'status'='rejected','customer rejects exact new version');
 reset role;
+\ir jquote-rollout-control.test.sql
 rollback;
