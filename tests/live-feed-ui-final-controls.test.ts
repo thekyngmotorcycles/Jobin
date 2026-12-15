@@ -15,7 +15,7 @@ test("the Live demo labels simulated actions and preparation radios expose their
  assert.match(room,/DEMONSTRACIÓN · VIDEO GRABADO/);
  assert.match(room,/Ver ejemplo de solicitud/);
  assert.match(room,/No se usa dinero ni créditos/);
- assert.match(preparation,/accessibilityRole="radio" accessibilityState=\{\{checked:selected,disabled\}\}/);
+ assert.match(preparation,/accessibilityRole="radio" aria-checked=\{selected\} accessibilityState=\{\{checked:selected,disabled\}\}/);
 });
 
 test("collapsed Video formats and hidden Flash header controls leave keyboard and screen-reader navigation",()=>{

@@ -33,7 +33,7 @@ function SettingRow({label,value,onPress,disabled=false}:{label:string;value:str
 }
 function Choice({label,selected,onPress,disabled=false,detail}:{label:string;selected:boolean;onPress:()=>void;disabled?:boolean;detail?:string}){
  const {s,colors}=useUi();
- return <Pressable accessibilityRole="radio" accessibilityState={{checked:selected,disabled}} accessibilityLabel={detail?label+". "+detail:label} disabled={disabled} onPress={onPress}
+ return <Pressable accessibilityRole="radio" aria-checked={selected} accessibilityState={{checked:selected,disabled}} accessibilityLabel={detail?label+". "+detail:label} disabled={disabled} onPress={onPress}
   style={({pressed})=>({minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:12,paddingVertical:10,paddingHorizontal:4,borderBottomWidth:1,borderBottomColor:colors.line,opacity:disabled?.5:pressed?.7:1})}>
   <View style={{flex:1,gap:3}}><Text style={s.text}>{label}</Text>{!!detail&&<Text style={s.muted}>{detail}</Text>}</View>
   <Ionicons name={selected?"radio-button-on":"radio-button-off"} size={JOBEEN_CONTROL.icon} color={colors.ink}/>
