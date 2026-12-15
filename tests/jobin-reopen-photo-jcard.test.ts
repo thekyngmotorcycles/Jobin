@@ -69,5 +69,5 @@ test("JShop shares the published first photo only and discards stale details in 
  const detail=readFileSync("src/app/jshop/item/[id].tsx","utf8");
  assert.match(detail,/publicThumbnail=\{listing\?\.status==="published"&&selectedPhoto===0\}/);
  assert.match(detail,/if\(state==="background"\)\{[\s\S]*?controller.abort\(\);scopeRef.current=null;[\s\S]*?setItem\(null\);/);
- assert.match(detail,/if\(!current\(\)\|\|scopeRef.current!==scope\)return;\s*setViewer\(user\);setItem\(found\)/);
+ assert.match(detail,/if\(!current\(\)\|\|scopeRef.current!==scope\)return;\s*\/\/ Restore[\s\S]*?const retainedPhoto=[^\n]*\n\s*if\(retainedPhoto<0\)selectedPublicPhoto.current=null;\s*setViewer\(user\);setItem\(found\)/);
 });

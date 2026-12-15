@@ -32,6 +32,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
  const [saved,setSaved]=useState(false);
  const [favoriteState,setFavoriteState]=useState<"checking"|"ready"|"error">("checking");
  const [selectedPhoto,setSelectedPhoto]=useState(0);
+ const selectedPublicPhoto=useRef<string|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [shareOpen,setShareOpen]=useState(false);
@@ -39,7 +40,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
  const [resume,setResume]=useState(0);
  const resumeRevision=useRef(0);
  useEffect(()=>watchAttachmentScope(()=>scopeRef.current,()=>{
-  scopeRef.current=null;setItem(null);setViewer("");setShareOpen(false);
+  scopeRef.current=null;selectedPublicPhoto.current=null;setItem(null);setViewer("");setShareOpen(false);
  }),[]);
  useFocusEffect(useCallback(()=>{
   let live=AppState.currentState!=="background";const controller=new AbortController();
@@ -48,7 +49,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
   let background=!live;
   const app=AppState.addEventListener("change",state=>{
    if(state==="background"){
-    background=true;live=false;controller.abort();scopeRef.current=null;
+    background=true;live=false;controller.abort();scopeRef.current=null;selectedPublicPhoto.current=null;
     setItem(null);setViewer("");setShareOpen(false);setLoading(true);
    }else if(state==="active"&&background){
     background=false;setResume(++resumeRevision.current);
@@ -73,7 +74,12 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
     }else found=await loadJShopListing(id,scope);
     await assertMessageScope(scope);
     if(!current()||scopeRef.current!==scope)return;
-    setViewer(user);setItem(found);setSelectedPhoto(0);setLoading(false);
+    // Restore the same published photo only if it is still in the verified listing.
+    // Never keep a draft photo URI or show content while revalidating the listing.
+    const previousPhoto=selectedPublicPhoto.current;
+    const retainedPhoto=previousPhoto&&found&&!("ownerId" in found)&&found.status==="published"?found.photos.indexOf(previousPhoto):-1;
+    if(retainedPhoto<0)selectedPublicPhoto.current=null;
+    setViewer(user);setItem(found);setSelectedPhoto(Math.max(0,retainedPhoto));setLoading(false);
     // A favorite is not part of the authorization or the first paint.
     if(found&&!("ownerId" in found)&&found.sellerId!==user){
      void loadJShopFavoriteIds(user,scope,controller.signal).then(favorites=>{
@@ -82,7 +88,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
       if(current()&&scopeRef.current===scope)setFavoriteState("error");
      });
     }
-   }catch(e){if(current()){setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
+   }catch(e){if(current()){selectedPublicPhoto.current=null;setItem(null);setError(e instanceof Error?e.message:"No se pudo abrir el artículo.");}}
    finally{if(current())setLoading(false);}
   })();
   return()=>{app.remove();live=false;controller.abort();scopeRef.current=null;setItem(null);setViewer("");setSaved(false);setShareOpen(false);};
@@ -152,7 +158,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
     <JShopPhoto uri={item.photos[selectedPhoto]} large publicThumbnail={listing?.status==="published"&&selectedPhoto===0}/>
     {item.photos.length>1&&<View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
      {item.photos.map((photo,index)=><Pressable key={photo+"-"+index} accessibilityRole="button" accessibilityLabel={"Ver foto "+(index+1)} accessibilityState={{selected:selectedPhoto===index}}
-      onPress={()=>setSelectedPhoto(index)} style={{width:65,height:65,borderWidth:selectedPhoto===index?2:1,borderColor:selectedPhoto===index?t.yellow:t.line,borderRadius:12,overflow:"hidden"}}>
+      onPress={()=>{selectedPublicPhoto.current=listing?.status==="published"?photo:null;setSelectedPhoto(index);}} style={{width:65,height:65,borderWidth:selectedPhoto===index?2:1,borderColor:selectedPhoto===index?t.yellow:t.line,borderRadius:12,overflow:"hidden"}}>
       <Image source={{uri:photo}} style={{width:"100%",height:"100%"}} resizeMode="cover"/>
      </Pressable>)}
     </View>}
