@@ -1,0 +1,7 @@
+{
+  "name": "jobin-navigation-tests",
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
