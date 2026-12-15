@@ -339,7 +339,6 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
     {session,filter,limit:Math.min(visible.length,limit+HOME_FEED_NEXT_ROWS)});
   }:undefined);
  };
- if(!posts.length&&!loading&&!error&&filter==="all")return children??null;
  return <><View style={{gap:14}} collapsable={androidPhotos||feedWindow?false:undefined} onLayout={onLayout}>
   <View style={{paddingHorizontal:16,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
    <Text style={{color:t.ink,fontSize:18,fontWeight:"800"}}>{filter==="following"?"De las cuentas que sigues":filter==="companies"?"Publicaciones de empresas":"Publicaciones recientes"}</Text>
@@ -349,8 +348,8 @@ export function HomePublishedPosts({filter="all",featuredPostId="",androidPhotos
   </View>
   {((loading&&!posts.length)||waitingAudience)&&<JobinLoadingIndicator size={28} label="Cargando publicaciones"/>}
   {!!(error||filterError)&&<Text accessibilityLiveRegion="polite" style={{color:t.ink2,paddingHorizontal:16}}>{error||filterError}</Text>}
-  {!loading&&!waitingAudience&&!error&&!filterError&&filter!=="all"&&!visible.length&&<Text style={{color:t.ink2,fontSize:13,paddingHorizontal:16}}>
-   {filter==="following"?"Aún no hay publicaciones recientes de las cuentas que sigues.":"Aún no hay publicaciones recientes de empresas."}
+  {!!scope&&!loading&&!waitingAudience&&!error&&!filterError&&!visible.length&&<Text style={{color:t.ink2,fontSize:13,paddingHorizontal:16}}>
+   {filter==="following"?"Aún no hay publicaciones recientes de las cuentas que sigues.":filter==="companies"?"Aún no hay publicaciones recientes de empresas.":"Todavía no hay publicaciones recientes."}
   </Text>}
   {scope&&mounted.map((post,index)=>{
    const content=(loadThumbnails:boolean)=><>
