@@ -15,7 +15,9 @@ import type {MessageScope} from "../lib/message-session";
 import type {ProfessionalCatalog} from "../lib/professional-types";
 import {QUOTE_CURRENCIES,quotePrice} from "../lib/manual-quote";
 import {CATALOG_FIELDS,BASIC_FIELDS,PRICE_MODES,PRICE_LABELS,VISIBILITIES,VISIBILITY_LABELS,MAX_MODULES,MAX_ENTRIES,catalogName,knownCategory,suggestedTemplates,canDeleteModule,reorderModules,publishedPreview,type CatalogModule,type CatalogEntry,type CatalogField,type PriceMode,type CatalogVisibility} from "../lib/adaptive-catalog";
-import {createPrivateCatalog,setPrivateCatalogEnabled,savePrivateCatalogModule,savePrivateCatalogEntry,nextCatalogId} from "../lib/quote-library";
+import {type WritablePrivateQuoteLibraryRepository,setPrivateCatalogEnabled,savePrivateCatalogModule,savePrivateCatalogEntry,nextCatalogId} from "../lib/quote-library";
+import {useJQuoteCatalog} from "./useJQuoteCatalog";
+import {newJQuoteOperationId} from "../lib/jquote-local-config";
 type Tab="catalog"|"rules"|"published";
 const tabs:readonly {id:Tab;label:string}[]=[{id:"catalog",label:"Catálogo"},{id:"rules",label:"Reglas"},{id:"published",label:"Publicados"}];
 const emptyEntry=(id:number):CatalogEntry=>({id,name:"",values:{},mode:"custom",currency:"USD",visibility:"private",humanReview:true,showQuotePrice:false,showPublicPrice:false});
@@ -58,21 +60,22 @@ function EntryForm({module,entry,onSave,onClose}:{module:CatalogModule;entry:Cat
   <Button title="Cancelar" secondary onPress={onClose}/>
  </View></BottomSheet>;
 }
-export function AdaptiveCatalog({scope,professionCodes,initialTab}:{scope:MessageScope;professionCodes:readonly string[];initialTab:Tab}){
+export function AdaptiveCatalog({scope,professionCodes,initialTab,repository}:{scope:MessageScope;professionCodes:readonly string[];initialTab:Tab;repository?:WritablePrivateQuoteLibraryRepository}){
  const focused=useIsFocused();
- return focused?<CatalogLoader scope={scope} professionCodes={professionCodes} initialTab={initialTab}/>:null;
+ return focused?<CatalogLoader scope={scope} professionCodes={professionCodes} initialTab={initialTab} repository={repository}/>:null;
 }
-function CatalogLoader({scope,professionCodes,initialTab}:{scope:MessageScope;professionCodes:readonly string[];initialTab:Tab}){
+function CatalogLoader({scope,professionCodes,initialTab,repository}:{scope:MessageScope;professionCodes:readonly string[];initialTab:Tab;repository?:WritablePrivateQuoteLibraryRepository}){
  const resource=useProfessionalData(loadCatalog,false,true);
  if(resource.loading)return <PageState kind="loading"/>;
  if(resource.error)return <PageState kind="error" message="No se pudo cargar el catálogo de categorías." actionLabel="Reintentar" onAction={resource.reload}/>;
  if(!resource.data||resource.scope?.owner!==scope.owner||resource.scope.session!==scope.session)return <PageState kind="info" message="No se pudo verificar la sesión." actionLabel="Reintentar" onAction={resource.reload}/>;
- return <CatalogPreview catalog={resource.data} professionCodes={professionCodes} initialTab={initialTab}/>;
+ return <CatalogPreview catalog={resource.data} professionCodes={professionCodes} initialTab={initialTab} repository={repository}/>;
 }
 type Sheet={kind:"module"|"fields";module:CatalogModule}|{kind:"entry";module:CatalogModule;entry:CatalogEntry}|{kind:"suggestions"}|{kind:"rename"|"order"|"delete";module:CatalogModule};
-function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:ProfessionalCatalog;professionCodes:readonly string[];initialTab:Tab}){
+function CatalogPreview({catalog,professionCodes,initialTab,repository}:{catalog:ProfessionalCatalog;professionCodes:readonly string[];initialTab:Tab;repository?:WritablePrivateQuoteLibraryRepository}){
  const {s,colors}=useUi();const [tab,setTab]=useState<Tab>(initialTab);
- const [privateCatalog,setPrivateCatalog]=useState(createPrivateCatalog);
+ const persistence=useJQuoteCatalog(repository);
+ const {catalog:privateCatalog,setCatalog:setPrivateCatalog}=persistence;
  const {enabled,modules,rules}=privateCatalog;
  const setEnabled=(value:boolean)=>setPrivateCatalog(old=>setPrivateCatalogEnabled(old,value));
  const setModules=(value:SetStateAction<CatalogModule[]>)=>setPrivateCatalog(old=>({...old,modules:typeof value==="function"?value(old.modules):value}));
@@ -81,7 +84,7 @@ function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:Profession
  const [search,setSearch]=useState(""),[archived,setArchived]=useState(false),[menu,setMenu]=useState<number|null>(null),[sheet,setSheet]=useState<Sheet|null>(null);
  const [selected,setSelected]=useState<string[]>(()=>[...new Set(catalog.professions.filter(p=>professionCodes.includes(p.code)&&knownCategory(p.category)).map(p=>p.category))]);
  const [categoryQuery,setCategoryQuery]=useState("");
- const next=useRef(nextCatalogId(modules)),id=()=>next.current++;
+ const next=useRef(nextCatalogId(modules)),id=()=>repository?Math.max(1,parseInt(newJQuoteOperationId().replace(/-/g,"").slice(0,13),16)):next.current++;
  const suggestions=useMemo(()=>suggestedTemplates(selected),[selected]);
  const available=suggestions.filter(t=>!modules.some(m=>m.templateKey===t.key));
  const active=modules.filter(m=>m.archived===archived);
@@ -102,9 +105,17 @@ function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:Profession
   {label:target.archived?"Restaurar":"Archivar",icon:"archive-outline",onPress:()=>toggleArchive(target)},
   ...(canDeleteModule(target)?[{label:"Eliminar",icon:"trash-outline" as const,tone:"danger" as const,onPress:()=>openSheet({kind:"delete",module:target})}]:[])
  ]:[];
- if(!enabled)return <View style={{gap:12}}><PageState kind="info" title="Catálogo opcional" message="Activa la vista previa si necesitas ofrecer servicios. No se modifica tu perfil."/><Button title="Activar" onPress={()=>{setEnabled(true);if(initialTab==="catalog")setSheet({kind:"suggestions"});}}/></View>;
+ if(persistence.loading)return <PageState kind="loading"/>;
+ if(repository&&!persistence.baseline)return <PageState kind="error" message={persistence.error||"Catálogo no disponible."} actionLabel="Reintentar" onAction={()=>void persistence.load()}/>;
+ const storageControls=repository?<View style={{gap:8}}>
+  {!!persistence.error&&<Text accessibilityRole="alert" style={s.muted}>{persistence.error}</Text>}
+  {persistence.invalid?<Button title="Volver a cargar el catálogo" onPress={()=>{setExpanded(null);setMenu(null);setSheet(null);void persistence.load();}}/>
+  :<Button title="Guardar catálogo privado" disabled={!persistence.dirty||persistence.busy||!!sheet||menu!==null} onPress={()=>void persistence.save()}/>}
+ </View>:null;
+ if(!enabled)return <View style={{gap:12}}><PageState kind="info" title="Catálogo opcional" message={repository?"Puedes activar y guardar tu catálogo privado. No se modifica tu perfil.":"Activa la vista previa si necesitas ofrecer servicios. No se modifica tu perfil."}/><Button title="Activar" onPress={()=>{setEnabled(true);if(initialTab==="catalog")setSheet({kind:"suggestions"});}}/>{storageControls}</View>;
  return <View style={{gap:12}}>
-  <Text style={s.muted}>Vista previa privada · cambios temporales. No se guarda ni publica información.</Text>
+  <Text style={s.muted}>{repository?"Catálogo privado. Solo se conservan los cambios tras Guardar catálogo privado.":"Vista previa privada · cambios temporales. No se guarda ni publica información."}</Text>
+  {storageControls}
   <ProfileSegmentedSelector<Tab> options={tabs} value={tab} onSelect={v=>{setTab(v);setExpanded(null);setMenu(null);setSheet(null);}} label="Catálogo" testID="adaptive-catalog-tabs"/>
   {tab==="catalog"?<>
    <TextInput accessibilityLabel="Buscar" placeholder="Buscar" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} maxLength={80} style={s.formInput}/>
@@ -112,10 +123,10 @@ function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:Profession
    {shown.length===0&&<Text style={s.muted}>{query?"Sin resultados":archived?"Sin módulos archivados":"Añade un módulo o elige sugerencias."}</Text>}
    {shown.map(module=><View key={module.id} style={s.panel}>
     <View style={{flexDirection:"row",alignItems:"center",gap:4}}>
-     <Pressable accessibilityRole="button" accessibilityLabel={module.name} accessibilityState={{expanded:expanded===module.id}} onPress={()=>setExpanded(old=>old===module.id?null:module.id)} style={{flex:1,minWidth:0,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:10}}>
-      <Ionicons name={expanded===module.id?"chevron-down":"chevron-forward"} size={18} color={colors.muted}/><View style={{flex:1,minWidth:0}}><Text style={s.text}>{module.name}</Text><Text style={s.muted}>{module.entries.length} elementos</Text></View>
+     <Pressable accessibilityRole="button" accessibilityLabel={module.name} accessibilityState={{expanded:expanded===module.id}} disabled={persistence.busy} onPress={()=>{if(expanded===module.id){setExpanded(null);return;}void persistence.hydrate(module.id).then(ok=>{if(ok)setExpanded(module.id);});}} style={{flex:1,minWidth:0,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:10}}>
+      <Ionicons name={expanded===module.id?"chevron-down":"chevron-forward"} size={18} color={colors.muted}/><View style={{flex:1,minWidth:0}}><Text style={s.text}>{module.name}</Text><Text style={s.muted}>{persistence.count(module)} elementos</Text></View>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={"Opciones de "+module.name} onPress={()=>setMenu(module.id)} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="ellipsis-horizontal" size={20} color={colors.ink}/></Pressable>
+     <Pressable accessibilityRole="button" accessibilityLabel={"Opciones de "+module.name} disabled={persistence.busy} onPress={()=>{void persistence.hydrate(module.id).then(ok=>{if(ok)setMenu(module.id);});}} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="ellipsis-horizontal" size={20} color={colors.ink}/></Pressable>
     </View>
     {expanded===module.id&&<View style={{gap:4}}>
      {module.entries.filter(e=>!query||module.name.toLocaleLowerCase().includes(query)||e.name.toLocaleLowerCase().includes(query)).map(entry=><View key={entry.id} style={{flexDirection:"row",alignItems:"center",gap:4}}><View style={{flex:1,minWidth:0}}><SettingsMenuRow title={entry.name} value={module.fields.includes("price")?entry.mode==="free"?"Gratis":entry.mode==="custom"||entry.mode==="commission"?PRICE_LABELS[entry.mode]:entry.currency+" "+(entry.values.price??"Pendiente"):undefined} description={VISIBILITY_LABELS[entry.visibility]} icon="document-text-outline" onPress={()=>{if(!module.archived)setSheet({kind:"entry",module,entry});}} disabled={module.archived}/></View>{module.fields.includes("price")&&!module.archived&&<QuotePriceEye visible={entry.showQuotePrice===true} label={"precio de "+entry.name+" en presupuesto"} onPress={()=>setModules(old=>old.map(m=>m.id!==module.id?m:{...m,entries:m.entries.map(e=>e.id===entry.id?{...e,showQuotePrice:e.showQuotePrice!==true}:e)}))}/>}</View>)}
@@ -125,7 +136,7 @@ function CatalogPreview({catalog,professionCodes,initialTab}:{catalog:Profession
    </View>)}
    {!archived&&<Button title="+ Módulo" disabled={modules.length>=MAX_MODULES} onPress={()=>setSheet({kind:"module",module:{id:id(),name:"",fields:[...BASIC_FIELDS],archived:false,entries:[]}})}/>}
   </>:tab==="rules"?<View style={s.panel}><Text style={s.h3}>Reglas privadas</Text><Field label="Condiciones generales" max={1000} multiline value={rules} onChange={setRules}/><Text style={s.muted}>Los permisos se verifican en servidor en la etapa funcional. Costes, márgenes y proveedores nunca se publican. Las reglas no se ejecutan automáticamente.</Text></View>:<View style={s.panel}>
-   <Text style={s.h3}>Vista previa pública</Text><Text style={s.muted}>No hay publicaciones reales. Solo elementos marcados como públicos en esta sesión.</Text>
+   <Text style={s.h3}>Vista previa pública</Text><Text style={s.muted}>{repository?"No hay publicaciones reales. Se muestran solo los elementos cargados y marcados como públicos.":"No hay publicaciones reales. Solo elementos marcados como públicos en esta sesión."}</Text>
    {modules.flatMap(m=>publishedPreview(m).map(e=><View key={m.id+":"+e.id} style={{gap:4}}><Text style={s.text}>{e.name}</Text>{!!e.description&&<Text style={s.muted}>{e.description}</Text>}<Text style={s.muted}>{e.price}</Text></View>))}
   </View>}
   <Button title="Desactivar" variant="tertiary" onPress={()=>{setEnabled(false);setExpanded(null);setMenu(null);setSheet(null);setSearch("");setArchived(false);}}/>

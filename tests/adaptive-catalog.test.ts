@@ -35,11 +35,11 @@ test("Public projection never exposes internal fields, respects hidden fields an
 test("One scoped catalog preview, single expanded module, no real publication",()=>{
  const panel=readFileSync("src/app/panel-module.tsx","utf8"),src=readFileSync("src/components/AdaptiveCatalog.tsx","utf8");
  assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('item.id==="quotes"?<QuoteWorkspace'));
- assert.match(panel,/selected.id==="catalog"\|\|selected.id==="published"\?<AdaptiveCatalog/);
+ assert.match(panel,/selected.id==="catalog"\|\|selected.id==="published"\?<JQuoteEntry preview=\{<AdaptiveCatalog/);
  assert.match(src,/return focused\?<CatalogLoader/);
  assert.match(src,/resource.scope\?\.owner!==scope.owner\|\|resource.scope.session!==scope.session/);
  assert.match(src,/expanded===module.id&&<View/);
- assert.match(src,/setExpanded\(old=>old===module.id\?null:module.id\)/);
+ assert.match(src,/if\(expanded===module.id\)\{setExpanded\(null\);return;\}.*persistence.hydrate\(module.id\)/);
  assert.match(src,/canDeleteModule\(target\)/);
  assert.match(src,/JobeenActionDialog/);
  assert.doesNotMatch(src,/requireSupabase|AsyncStorage|\.insert\(|\.upsert\(|fetch\(/);

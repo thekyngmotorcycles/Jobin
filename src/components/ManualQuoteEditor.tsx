@@ -2,7 +2,7 @@ import {useMemo,useState,type ReactNode,type SetStateAction} from "react";
 import {Text,TextInput,View} from "react-native";
 import {QuotePriceEye} from "./QuotePriceEye";
 import {QuoteCatalogPicker} from "./QuoteCatalogPicker";
-import type {PrivateQuoteLibraryRepository} from "../lib/quote-library";
+import type {PrivateQuoteLibraryRepository,WritablePrivateQuoteLibraryRepository} from "../lib/quote-library";
 import {useDesktopMode} from "./DesktopShell";
 import {desktopSplit} from "../lib/desktop-layout";
 import {useIsFocused} from "@react-navigation/native";
@@ -50,12 +50,12 @@ function LineEditor({line,currency,onSave,onRemove,onClose}:{line:QuoteLine;curr
 }
 /** Mount only within the verified Panel. Losing focus destroys all local example data. */
 export type CaseEditorControls={draft:QuoteDraft;onChange:(value:SetStateAction<QuoteDraft>)=>void;onSave:()=>void;dirty:boolean;saving:boolean;unconfirmed:boolean;onRequestSend?:()=>void};
-type EditorProps={initialRecipient?:string;initialSeed?:TemplateSeed;sharedLibrary?:TemplateLibrary;catalogRepository?:PrivateQuoteLibraryRepository;onNew?:()=>void;caseEditor?:CaseEditorControls};
+type EditorProps={independentDraft?:boolean;initialRecipient?:string;initialSeed?:TemplateSeed;sharedLibrary?:TemplateLibrary;catalogRepository?:PrivateQuoteLibraryRepository;templateRepository?:WritablePrivateQuoteLibraryRepository;onNew?:()=>void;caseEditor?:CaseEditorControls};
 export function ManualQuoteEditor(props:EditorProps={}){
  const focused=useIsFocused();
  return focused?<ManualQuotePreview {...props}/>:null;
 }
-function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,catalogRepository,onNew,caseEditor}:EditorProps){
+function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,catalogRepository,templateRepository,onNew,caseEditor,independentDraft=false}:EditorProps){
  const {s}=useUi();
  const [recipient,setRecipient]=useState(initialRecipient);
  const localLibrary=useTemplateLibrary(),library=sharedLibrary??localLibrary;
@@ -131,9 +131,9 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,catal
   {!ready&&<Text style={s.muted}>Vista parcial. Completa el presupuesto antes de revisarlo.</Text>}
  </View>:<View style={s.panel}><PageState kind="info" title="Vista cliente" message="Añade partidas válidas para ver el presupuesto. No se calculan importes con datos inválidos."/></View>;
  const editor=<View style={{gap:12}}>
-  <Text style={s.muted}>{caseEditor?"Borrador privado del expediente. El ojo controla el precio que verá el cliente.":"Vista previa privada · usa datos de ejemplo. No se guardan ni envían presupuestos. El ojo controla el precio que verá el cliente."}</Text>
+  <Text style={s.muted}>{independentDraft?"Borrador privado. Para enviarlo, selecciónalo desde un expediente.":caseEditor?"Borrador privado del expediente. El ojo controla el precio que verá el cliente.":"Vista previa privada · usa datos de ejemplo. No se guardan ni envían presupuestos. El ojo controla el precio que verá el cliente."}</Text>
   <View style={s.panel}>
-   {caseEditor?<><Text style={s.h3}>Cliente</Text><Text style={s.text}>Cliente del expediente</Text></>:<SettingsMenuRow title="Cliente" value={recipient.trim()||"Seleccionar destinatario de ejemplo"} icon="person-outline" onPress={()=>setRecipientOpen(true)}/>}
+   {caseEditor?<><Text style={s.h3}>Cliente</Text><Text style={s.text}>{independentDraft?"Sin expediente asignado":"Cliente del expediente"}</Text></>:<SettingsMenuRow title="Cliente" value={recipient.trim()||"Seleccionar destinatario de ejemplo"} icon="person-outline" onPress={()=>setRecipientOpen(true)}/>}
    <Text style={s.formLabel}>{caseEditor?"Moneda":"Moneda de ejemplo"}</Text>
    {lines.every(line=>!line.price.trim())?<Chips<QuoteCurrency> values={QUOTE_CURRENCIES} value={currency} onChange={setCurrency} label={caseEditor?"Moneda":"Moneda de ejemplo"}/>:<Text style={s.text}>{currency} · fija mientras haya partidas. No se convierten importes.</Text>}
   </View>
@@ -163,11 +163,11 @@ function ManualQuotePreview({initialRecipient="",initialSeed,sharedLibrary,catal
    <Button title={caseEditor.saving?"Guardando…":"Guardar borrador"} secondary disabled={!caseEditor.dirty||caseEditor.saving||caseEditor.unconfirmed} onPress={caseEditor.onSave}/>
    <Text style={s.muted}>{caseEditor.unconfirmed?"No se pudo confirmar el guardado. Cierra y vuelve a abrir el borrador para verificarlo.":caseEditor.saving?"Verificando guardado…":caseEditor.dirty?"Cambios sin guardar.":"Borrador guardado."}</Text>
   </>}
-  <Button title={split&&review&&ready?"Presupuesto en revisión":"Revisar presupuesto"} disabled={!ready||(split&&review)} onPress={()=>{if(ready)setReview(true);}}/>
-  {!ready&&<Text style={s.muted}>Completa destinatario, partidas, precios y condiciones pendientes.</Text>}
+  {!independentDraft&&<Button title={split&&review&&ready?"Presupuesto en revisión":"Revisar presupuesto"} disabled={!ready||(split&&review)} onPress={()=>{if(ready)setReview(true);}}/>}
+  {!independentDraft&&!ready&&<Text style={s.muted}>Completa destinatario, partidas, precios y condiciones pendientes.</Text>}
   {!caseEditor&&<Button title="Nuevo" secondary onPress={()=>setNewConfirm(true)}/>}
   {newConfirm&&<BottomSheet visible title="Nuevo" onClose={()=>setNewConfirm(false)}><View style={{gap:12}}><Text style={s.text}>Descartar este presupuesto de ejemplo. Las plantillas de la sesión se conservan.</Text><Button title="Continuar" onPress={resetDraft}/><Button title="Cancelar" secondary onPress={()=>setNewConfirm(false)}/></View></BottomSheet>}
-  {picker&&<QuoteTemplatePicker library={library} onClose={()=>setPicker(false)} onUse={t=>{const seed=templateSeed(t);if(seed&&lines.length===0){setDraft(old=>applyQuoteEditorSeed(old,seed));setNextId(nextQuoteLineId(seed.lines));setConditionsOpen(seed.warrantyPending||seed.conditionsPending);setPicker(false);}}}/>}
+  {picker&&<QuoteTemplatePicker library={library} persistent={templateRepository} onClose={()=>setPicker(false)} onUse={t=>{const seed=templateSeed(t);if(seed&&lines.length===0){setDraft(old=>applyQuoteEditorSeed(old,seed));setNextId(nextQuoteLineId(seed.lines));setConditionsOpen(seed.warrantyPending||seed.conditionsPending);setPicker(false);}}}/>}
   {!!editing&&<LineEditor key={editing.id} line={editing} currency={currency} onSave={apply} onClose={()=>setEditing(null)} onRemove={existing?()=>{setLines(old=>old.filter(line=>line.id!==editing.id));setEditing(null);}:undefined}/>}
   {!caseEditor&&recipientOpen&&<BottomSheet visible title="Destinatario de ejemplo" onClose={()=>setRecipientOpen(false)}><View style={{gap:12}}>
    <Text style={s.muted}>No se consultan clientes reales. Introduce un nombre ficticio.</Text>
