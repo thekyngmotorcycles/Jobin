@@ -112,3 +112,5 @@ rollback;
 \ir jquote-library-storage.test.sql
 \ir jquote-service-case-storage.test.sql
 \ir jquote-version-storage.test.sql
+\ir jadmin-owner.test.sql
+\ir jquote-f06-local.test.sql

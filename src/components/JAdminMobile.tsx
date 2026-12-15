@@ -21,8 +21,8 @@ export function JAdminMobile({access,summary,actions,onBack,onRetry,onSummary}:P
  const summaryContent=<>
   <Text style={s.h3}>Resumen de plataforma</Text>
   <View style={{flexDirection:"row",flexWrap:"wrap",gap:12}}>
-   <Text style={s.muted}>Alertas {displayJAdminCount(summary.alerts)}</Text>
-   <Text style={s.muted}>Pendientes {displayJAdminCount(summary.pending)}</Text>
+   <Text accessibilityLabel={"Denuncias generales abiertas: "+displayJAdminCount(summary.alerts)} style={s.muted}>Alertas {displayJAdminCount(summary.alerts)}</Text>
+   <Text accessibilityLabel={"Acreditaciones pendientes: "+displayJAdminCount(summary.pending)} style={s.muted}>Pendientes {displayJAdminCount(summary.pending)}</Text>
   </View>
  </>;
  return <SafeAreaView style={{flex:1,backgroundColor:colors.paper}}>

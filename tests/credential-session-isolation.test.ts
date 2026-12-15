@@ -25,11 +25,15 @@ test("The credential picker discards old selection after losing the initiating s
 });
 test("Document review checks originating scope before opening or deciding",()=>{
  const screen=read("src/app/credential-review.tsx");
- const api=read("src/lib/professional-api.ts");
- assert.ok(screen.includes("loadQueue(filter,scope)"));
- assert.ok(screen.includes("queue.data?.scope===scope"));
- assert.ok(screen.includes("credentialPreview(r.storage_path,origin)"));
- assert.ok(screen.indexOf("await assertMessageScope(origin)")<screen.indexOf("await Linking.openURL(url)"));
- assert.ok(screen.includes('professionalMutation("jobin_decide_credential",{request:r.id,approve,reason},origin)'));
- assert.ok(api.includes("createSignedUrl(path,120)"));
+ const adapter=read("src/lib/jadmin-api.ts");
+ const hook=read("src/state/useJAdminReview.ts");
+ assert.ok(screen.includes('openReview("credentials")'));
+ assert.ok(screen.includes('queue.data?.filter===filter'));
+ assert.ok(screen.includes('queue.open(r.document!)'));
+ assert.ok(screen.includes('queue.decide(()=>r.decide!'));
+ assert.ok(adapter.includes("loadQueue(status,scope)")&&adapter.includes("credentialPreview(path,scope)"));
+ assert.ok(hook.includes("resource.scope?.session===auth"));
+ assert.ok(hook.includes("useScopedProfessionalAction(resource.reload,scope)"));
+ assert.match(hook,/await link\(\);\s*await check\(\);[^;]*;\s*else await Linking.openURL\(url\)/);
+ assert.ok(read("src/lib/professional-api.ts").includes("createSignedUrl(path,120)"));
 });

@@ -16,13 +16,13 @@ const credential = {id:"cert",owner_id:"other",storage_path:"other/file",request
 function fixture(changes:Partial<JAdminBackend>={}) {
   const calls:unknown[] = [];
   const backend:JAdminBackend = {
-    owner:"me", check:async()=>{}, identity:async()=>false, reviewer:async()=>false,
+    owner:"me", count:unused, check:async()=>{}, identity:async()=>false, reviewer:async()=>false,
     safety:async()=>({...active,moderator:false}), credentials:unused, queue:unused, reports:unused,
     decide:async(...args)=>{ calls.push(args); return true; },
     document:unused, certificate:unused, evidence:unused, media:null,
     ...changes,
   };
-  return {open:()=>core.prepareJAdmin(backend),calls};
+  return {open:(only?:core.Review)=>core.prepareJAdmin(backend,only),calls};
 }
 
 test("Only independent server grants expose actions, never a local Owner or a blocked moderator",async()=>{
@@ -198,4 +198,40 @@ test("Production adapter pins each decision to the original login and propagates
   current = token("22222222-2222-2222-2222-222222222222");
   await assert.rejects(row.decide!(true,"valid"),/sesión cambió/);
   assert.equal(writes,1);
+});
+
+test("Direct review probes only the required permission and cannot open adjacent queues",async()=>{
+  const probes:string[]=[];
+  const f=fixture({
+    identity:async()=>{probes.push("identity"); return true;},
+    reviewer:async()=>{probes.push("credentials"); return true;},
+    safety:async()=>{probes.push("moderation"); return active;},
+  });
+  for(const kind of ["identity","credentials","moderation"] as const){
+    const admin=await f.open(kind);
+    assert.deepEqual(probes.splice(0),[kind]);
+    assert.ok(admin[kind]);
+    assert.equal([admin.identity,admin.credentials,admin.moderation].filter(Boolean).length,1);
+  }
+});
+
+test("Dashboard requests only authorized counts, preserving zero, unknown and session boundaries",async()=>{
+  const counts:string[]=[];
+  const config:Partial<JAdminBackend>={
+    reviewer:async()=>true,
+    count:async metric=>{counts.push(metric); return metric==="pending"?0:101;},
+  };
+  const reviewer=await fixture(config).open();
+  reviewer.mobile({},()=>{});
+  assert.deepEqual(counts,[]);
+  assert.deepEqual(await reviewer.summary(),{alerts:null,pending:0});
+  assert.deepEqual(counts,["pending"]);
+  const combined=await fixture({...config,safety:async()=>active}).open();
+  assert.deepEqual(await combined.summary(),{alerts:101,pending:0});
+  const partial=await fixture({...config,safety:async()=>active,count:async key=>key==="pending"?208:unused()}).open();
+  assert.deepEqual(await partial.summary(),{alerts:null,pending:208});
+  let session=true;
+  const stale=await fixture({...config,check:async()=>{if(!session)throw Error("session");},
+    count:async()=>{session=false; return 1;}}).open();
+  await assert.rejects(stale.summary(),/session/);
 });

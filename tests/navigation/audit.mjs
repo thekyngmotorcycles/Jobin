@@ -315,13 +315,67 @@ async function jadmin(browser,[width,height],theme,account){
   }finally{await page.context().close();}
 }
 
+async function reviewCases(browser){
+  const {page,errors,decisions}=await openApp(browser,{width:360,height:780},"dark","reviews");
+  const reason="Evidencia contrastada";
+  async function section(name,entry){
+    await destination(page,"/jadmin",button(page,name));
+    await button(page,name).click();
+    await button(page,entry).click();
+  }
+  try{
+    await destination(page,"/",button(page,"Opciones"));
+    await historyEntry(page,"/jadmin");
+    await text(page,"Alertas 101");
+    await text(page,"Pendientes 208");
+    await section("Verificaciones","Verificación de identidad");
+    await destination(page,"/identity-admin",page.getByText("Caso uno"));
+    await button(page,"Aprobar").click();
+    await button(page,"Cancelar").click();
+    assert.deepEqual(decisions,[]);
+    await button(page,"Aprobar").click();
+    await button(page,"Confirmar").click();
+    await text(page,"No hay solicitudes en esta categoría.");
+    await page.goBack();
+    await section("Verificaciones","Acreditaciones profesionales");
+    await destination(page,"/credential-review",page.getByText(/Caso dos/));
+    await page.getByLabel("Motivo documentado de aprobación o rechazo").fill(reason);
+    await button(page,"Rechazar").click();
+    await text(page,"No hay solicitudes en este estado.");
+    await page.goBack();
+    await section("Moderación","Revisión de seguridad");
+    await destination(page,"/safety-review",page.getByText("Caso seis"));
+    await text(page,"Caso cinco");
+    assert.ok(await button(page,"Confirmar infracción tras revisar las pruebas").isDisabled());
+    await page.getByLabel("Motivo de decisión de moderación").fill(reason);
+    await button(page,"Desestimar denuncia").click();
+    await text(page,"Sin denuncias pendientes.");
+    await button(page,"Aceptar apelación y recalcular sanción").click();
+    await text(page,"Sin apelaciones pendientes.");
+    assert.deepEqual(decisions,[
+      ["identity_review_decide",{p_request:"id1",p_approve:true,p_notes:null}],
+      ["jobin_decide_credential",{request:"cert",approve:false,reason}],
+      ["jobin_review_employer_report",{report:"report",uphold:false,reason}],
+      ["jobin_review_safety_appeal",{appeal:"appeal",accept:true,reason}],
+    ]);
+    assert.deepEqual(errors,[]);
+    console.log("JADMIN-CORE-02",decisions.length,"decisiones verificadas");
+  }catch(error){
+    console.error(await page.locator("body").innerText(),errors,decisions);
+    throw error;
+  }finally{await page.context().close();}
+}
+
 const browser = await launch();
 try{
+  if(!process.argv.includes("--jadmin")){
   for(const size of matrix)for(const theme of ["light","dark"]){
     const extended = size[0]===320&&theme==="light" || size[0]===1280&&theme==="dark";
     if(!smoke||extended||(size[0]===1024&&theme==="light"))await run(browser,size,theme,"personal",extended);
   }
   for(const account of ["guest","company","reviewer"])await run(browser,[1280,900],"dark",account);
+  }
+  await reviewCases(browser);
   for(const size of matrix.slice(0,3))for(const theme of ["light","dark"]){
     if(!smoke||size[0]===320&&theme==="light")await jadmin(browser,size,theme,"identity");
   }
