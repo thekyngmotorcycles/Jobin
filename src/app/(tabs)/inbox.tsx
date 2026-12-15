@@ -12,6 +12,7 @@ import {AccountAvatar} from "../../components/AccountAvatar";
 import {ProfileSegmentedSelector} from "../../components/ProfileSegmentedSelector";
 import {SocialHeader} from "../../components/SocialHeader";
 import {useUi} from "../../components/ui";
+import {JQuoteEntry} from "../../components/JQuoteEntry";
 import {QuoteRequestsWorkspace} from "../../components/QuoteRequestsWorkspace";
 import {JAssistInboxBar,JAssistInboxPreview} from "../../components/JAssistInboxPreview";
 import {assistChannelFilter} from "../../lib/jassist-preview";
@@ -211,7 +212,7 @@ export default function Messages(){
       </View>
       <Ionicons name="chevron-forward" size={18} color={t.ink2}/>
      </Pressable>)}
-    </View>:assistVisible&&assistFiltered&&previewChannel?<JAssistInboxPreview key={previewChannel+":"+assistPending} enabled={previewChannel} filter={commercialFilter} initialPending={assistPending==="1"}/>:commercialFilter==="services"?<QuoteRequestsWorkspace context="inbox"/>:<View style={{gap:12}}>
+    </View>:assistVisible&&assistFiltered&&previewChannel?<JAssistInboxPreview key={previewChannel+":"+assistPending} enabled={previewChannel} filter={commercialFilter} initialPending={assistPending==="1"}/>:commercialFilter==="services"?<JQuoteEntry preview={<QuoteRequestsWorkspace context="inbox"/>}>{(workspace,access)=><QuoteRequestsWorkspace context="inbox" {...workspace.requests} requestAccess={access}/>}</JQuoteEntry>:<View style={{gap:12}}>
      <Text accessibilityRole="header" style={{fontSize:typography.type.sectionTitle,fontWeight:"600",color:t.ink}}>{commercialFilter==="all"?"Conversaciones comerciales":"Mensajes de JShop"}</Text>
      {commercialFilter==="jshop"&&<><View accessibilityRole="tablist" style={{flexDirection:"row",gap:7}}>
       {(["Todo","Compras","Ventas"] as const).map(filter=><Pressable key={filter} accessibilityRole="tab"

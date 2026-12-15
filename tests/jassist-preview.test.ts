@@ -29,7 +29,7 @@ test("Assistant preview remains in authorized Panel and explicit commercial exam
  assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('<JAssistPanel key='));
  assert.match(inbox,/tab==="commercial"&&!!previewChannel&&verified&&!loading/);
  assert.match(inbox,/assistVisible&&assistFiltered&&previewChannel\?<JAssistInboxPreview/);
- assert.match(inbox,/commercialFilter==="services"\?<QuoteRequestsWorkspace/);
+ assert.match(inbox,/commercialFilter==="services"\?<JQuoteEntry preview=\{<QuoteRequestsWorkspace/);
  assert.match(ui,/title="Enviar · En preparación" disabled/);
  assert.doesNotMatch(ui,/requireSupabase|AsyncStorage|fetch\(|\.insert\(|\.upsert\(|sendContactRequest|loadJShopConversation/);
 });

@@ -58,6 +58,10 @@ Base development `9fec5023e23a8f5831c4e95964b01ed6b104411a` (#358); Presupuestos
 - Límites: las medidas de navegador no certifican el Jelly 2, Galaxy S22, iPhone 17 ni una tableta física. Siguen pendientes los recorridos físicos y validar servicios reales una vez estén aprobados y disponibles. Las fases parciales o no activadas (cierre de cuenta, publicación de Flashes y Highlights, JAcademy, planes comerciales y pagos, entre otras) no se declaran terminadas. JQuote F06 queda en pausa.
 - Integración: este candidato no está integrado ni publicado. Requiere aprobación explícita para development y, si se autoriza, una sola entrega web de pruebas y OTA compatible con la APK actual, sin producción, Supabase alojado, APK nueva, multivisor ni gastos.
 
+## JQuote F06 — Persistencia y transporte local (candidato)
+
+Sobre development `31891422` (#370), sin cambios en JAdmin y reutilizando F01–F05 (#353): solicitudes con destinatario confirmado y recepción opt-in, expediente compartido entre Panel y Mensajes, borradores reabribles, editor, biblioteca privada y decisiones sobre versiones. Candidato deshabilitado fuera del banco local; SQL fuera de migraciones automáticas. Ver [contrato de activación y validación](JQUOTE_F06_LOCAL_TRANSPORT.md). No publicar, integrar, modificar Supabase alojado, activar IA/pagos ni iniciar F07 sin autorización.
+
 ## Bloque 1 — salida de enlaces directos (2026-12-12)
 
 Continuación en el candidato DESKTOP-05. En la exportación real de Chromium con una cuenta ficticia, abrir una JCard directamente acababa en Casa antes de mostrar el perfil. Las tres rutas afectadas conservan en memoria el destino validado de arranque web y lo reabren solo tras la verificación existente de una cuenta lista; se descarta si la sesión no está lista al resolverse el estado. La flecha de visitante y los cierres del mapa e historial de JShop conservan el regreso normal si hay historial; sin él, llevan a Casa o JShop. El error del mapa usa la misma salida. Se validaron seis aperturas y salidas directas (320 y 1280 px) y los destinos inválidos en pruebas. No se cambian guardas, permisos, datos, diseño ni dependencias. Sin validación física Android. No integrar hasta revisión del propietario.
@@ -1246,3 +1250,7 @@ Rama independiente iniciada en la revisión validada `90a2a0c` de #370 y alinead
 | Owner | [Procedimiento de alta y revocación](JADMIN_OWNER.md) de operador, temporal y fuera de migraciones. | Pendiente de aprobación y activación del entorno con reautenticación o MFA y registros. Usuarios, Finanzas, Infraestructura y Administradores no se habilitan. |
 
 Validación dirigida con respuestas sintéticas. Nueve casos JAdmin y tres de aislamiento de acreditaciones, ESLint, TypeScript y exportación web local. NAV-TEST-01 en Chromium verificó los indicadores, cancelación y cuatro decisiones con sus parámetros a 360 × 780 Dark, además de entrada, regreso y denegación a 320 × 569 Light. Prueba transaccional de Owner incorporada a la suite PostgreSQL existente de CI. Sin comprobación en teléfono físico, asignación efectiva, cambios alojados, publicaciones ni compilaciones nativas.
+
+## Consolidación JADMIN-CORE-02 y JQuote F06 — candidato conjunto
+
+Base `31891422` (#370). Se conservan los árboles validados de #371 (`e126aad`) y #372 (`8bd9a2f`) con conciliación exclusivamente de este registro y de `tests/database.test.sql`: ambas suites se ejecutan con el PostgreSQL desechable de CI. JQuote continúa limitado al banco local; Owner no asignado. Validación conjunta pendiente. Sin merge a development, despliegues, SQL alojado ni APK nueva.

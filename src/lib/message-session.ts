@@ -46,3 +46,10 @@ export async function captureMessageScope(expected?:MessageScope):Promise<Messag
 export async function assertMessageScope(scope:MessageScope):Promise<void>{
  await assertAccountOwner(scope.owner,scope.session);
 }
+
+/** A refreshed token may be used only if it still belongs to this exact session. */
+export async function readScopedMessageCredential(expected:Readonly<MessageScope>):Promise<string>{
+ const current=await readCredential(requireSupabase());
+ if(current.scope.owner!==expected.owner||current.scope.session!==expected.session)throw Error("La sesión cambió.");
+ return current.credential;
+}

@@ -28,3 +28,10 @@ export const supabase=url&&key?createClient<Database>(url,key,{
  auth:{storageKey,storage:canPersist ? createAuthStorage(storageKey) : undefined,persistSession:canPersist,autoRefreshToken:canPersist,detectSessionInUrl:false,flowType:"pkce"}
 }):null;
 export function requireSupabase(){if(!supabase)throw new Error("Supabase todavía no está configurado. Puedes explorar la app en modo demo.");return supabase;}
+
+/** Construct an RPC-only client against the same configured backend, using a
+ * token callback rather than mutable global auth. The caller owns scope checks. */
+export function createScopedRpcClient(accessToken:()=>Promise<string>){
+ if(!url||!key)throw Error("Backend no configurado.");
+ return createClient(url,key,{accessToken});
+}

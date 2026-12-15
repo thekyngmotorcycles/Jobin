@@ -7,6 +7,8 @@ import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
+import {JQuotePrivateDrafts} from "../components/JQuotePrivateDrafts";
+import {JQuoteEntry} from "../components/JQuoteEntry";
 import {QuoteRequestsWorkspace} from "../components/QuoteRequestsWorkspace";
 import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
 import {SmartQuoteWorkspace} from "../components/SmartQuoteWorkspace";
@@ -140,7 +142,7 @@ function QuoteWorkspace({destination,professionCodes,scope}:{destination:unknown
   if(!selected)return <><Stack.Screen options={{title:"Presupuestos"}}/><PageState kind="info" message="Esta sección no está disponible." actionLabel="Volver a Presupuestos" onAction={()=>router.replace({pathname:"/panel-module",params:{module:"quotes"}})}/></>;
   return <>
    <Stack.Screen options={{title:selected.title}}/>
-   {selected.id==="requests"?<QuoteRequestsWorkspace context="panel"/>:selected.id==="new"?<ManualQuoteEditor/>:selected.id==="ai"?<SmartQuoteWorkspace/>:selected.id==="catalog"||selected.id==="published"?<AdaptiveCatalog scope={scope} professionCodes={professionCodes} initialTab={selected.id==="published"?"published":"catalog"}/>:<View style={s.panel}>
+   {selected.id==="requests"?<JQuoteEntry preview={<QuoteRequestsWorkspace context="panel"/>}>{(workspace,access)=><QuoteRequestsWorkspace context="panel" {...workspace.requests} requestAccess={access}/>}</JQuoteEntry>:selected.id==="new"?<JQuoteEntry preview={<ManualQuoteEditor/>}>{(_,access)=><JQuotePrivateDrafts access={access}/>}</JQuoteEntry>:selected.id==="ai"?<SmartQuoteWorkspace/>:selected.id==="catalog"||selected.id==="published"?<JQuoteEntry preview={<AdaptiveCatalog scope={scope} professionCodes={professionCodes} initialTab={selected.id==="published"?"published":"catalog"}/>}>{(workspace)=><AdaptiveCatalog scope={scope} professionCodes={professionCodes} initialTab={selected.id==="published"?"published":"catalog"} repository={workspace.library}/>}</JQuoteEntry>:<View style={s.panel}>
     <Ionicons name={selected.icon} size={26} color={colors.muted} style={{alignSelf:"center"}}/>
     <PageState kind="info" title="En preparación" message={selected.description}/>
    </View>}
