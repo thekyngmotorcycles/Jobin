@@ -16,7 +16,7 @@ export function JShopFiltersSheet({filters,onApply,onClose}:{filters:JShopFilter
  const [pending,setPending]=useState(filters),[error,setError]=useState("");
  const title=(label:string)=><Text accessibilityRole="header" style={{color:t.ink,fontWeight:"700"}}>{label}</Text>;
  const choice=(label:string,selected:boolean,onPress:()=>void)=><Pressable key={label}
-  accessibilityRole="radio" accessibilityState={{checked:selected}} onPress={onPress}
+  accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{checked:selected}} aria-checked={selected} onPress={onPress}
   style={{minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:13,justifyContent:"center",borderRadius:18,backgroundColor:selected?t.ink:t.cream}}>
   <Text style={{color:selected?t.bg:t.ink,fontWeight:"700"}}>{label}</Text>
  </Pressable>;
@@ -48,7 +48,7 @@ export function JShopFiltersSheet({filters,onApply,onClose}:{filters:JShopFilter
       style={{flex:1,minWidth:0,minHeight:JOBEEN_CONTROL.inputHeight,borderWidth:1,borderColor:t.outline,borderRadius:JOBEEN_CONTROL.inputRadius,paddingHorizontal:12,color:t.ink,fontSize:JOBEEN_TYPE.input,backgroundColor:t.surface}}/>)}
    </View>
    {title("Ordenar por")}
-   {orders.map(({id,label})=><Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:pending.order===id}}
+   {orders.map(({id,label})=><Pressable key={id} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{checked:pending.order===id}} aria-checked={pending.order===id}
     onPress={()=>patch({order:id})} style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:10}}>
     <Ionicons name={pending.order===id?"radio-button-on":"radio-button-off"} size={22} color={t.ink}/>
     <Text style={{color:t.ink}}>{label}</Text>
