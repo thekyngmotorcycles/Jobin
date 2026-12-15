@@ -1,4 +1,6 @@
-import type {SharedValue} from "react-native-reanimated";
+import Reanimated,{useAnimatedStyle,type SharedValue} from "react-native-reanimated";
+import {profileHeroOffset} from "../lib/profile-section-scroll";
+import type {ReactNode} from "react";
 import type {JCardOpticalViewport} from "../lib/jcard-optical-motion";
 import {perforationSources} from "../theme/jcard-perforation-assets";
 import {useIsFocused} from "@react-navigation/native";
@@ -32,7 +34,7 @@ import {jcardPhysicalMaterial,paperMaterial} from "../theme/jcard-paper-depth";
 import {BUSINESS_BADGE_NEUTRAL,BUSINESS_MEDAL_COLORS} from "../theme/business-medals";
 import { memo, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { router } from "expo-router";
-import { Alert, Animated, Linking, Modal, Pressable as NativePressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Alert, Animated, Linking, Modal, Platform, Pressable as NativePressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,type ViewStyle } from "react-native";
 import {JCardShareSheet} from "./JCardShareSheet";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -491,6 +493,16 @@ export function BusinessFace({card,theme,appearance="original",contact,onShare,o
 
  </View></JCardTextFinish.Provider>;
 }
+/** Keep tappable owner controls in flow while the card and cover retain their parallax. */
+function WebOwnerQuickActionRow({scrollY,style,children}:{scrollY:SharedValue<number>;style:ViewStyle;children:ReactNode}){
+ const inFlow=useAnimatedStyle(()=>({transform:[{translateY:-profileHeroOffset(scrollY.value)}]}));
+ return <Reanimated.View style={[style,inFlow]}>{children}</Reanimated.View>;
+}
+function OwnerQuickActionRow({scrollY,style,children}:{scrollY?:SharedValue<number>;style:ViewStyle;children:ReactNode}){
+ if(Platform.OS==="web"&&scrollY)return <WebOwnerQuickActionRow scrollY={scrollY} style={style}>{children}</WebOwnerQuickActionRow>;
+ return <View style={style}>{children}</View>;
+}
+
 export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,onEditPersonalPhoto,ownerId,showOwnerActions=false,initialSide="personal",selectedSide,employerLink,onDemoSaveContact,onActiveSideChange,ownerQuickActions,publicVisibility,publicScope,awardsInAbout=false,profileCoverScope,profileInset=0,previewAppearance,previewEngraving,previewOnly=false,ownAppearance,ownCover,onOwnCoverChange,opticalScrollY}:{card:CardData;previewTheme?:ThemeName;onEditBusiness?:()=>void;onEditBusinessMedia?:(slot:"banner"|"avatar")=>void;onEditPersonalPhoto?:()=>void;ownerId?:string;showOwnerActions?:boolean;initialSide?:"personal"|"business";selectedSide?:"personal"|"business";employerLink?:{id:string;name:string;handle:string}|null;onDemoSaveContact?:()=>void;onActiveSideChange?:(side:"personal"|"business")=>void;ownerQuickActions?:{onMore?:()=>void;onPanel:()=>void;onLive:()=>void;liveLabel:string};publicVisibility?:JCardVisibility;publicScope?:MessageScope;awardsInAbout?:boolean;profileCoverScope?:MessageScope|null;profileInset?:number;metalScrollY?:Animated.Value;opticalScrollY?:SharedValue<number>;previewAppearance?:JCardPremiumBackgroundId;previewEngraving?:JCardEngraving;previewOnly?:boolean;ownAppearance?:OwnAppearancePair;ownCover?:SharedCover;onOwnCoverChange?:(cover:SharedCover,scope:MessageScope)=>void}){
  const {theme}=useTheme();const {colors}=useUi(false);const {width,fontScale}=useWindowDimensions();const {type:profileType,lineHeight:profileLine,adaptive}=useRoyalHiveTypography();
  const [containerWidth,setContainerWidth]=useState(0);
@@ -605,7 +617,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
        </JCardTextFinish.Provider>
       </View>
    </View>:null}
-   {showOwnerActions&&ownerQuickActions&&<View style={{flexDirection:"row",gap:PROFILE_CONTROL_RHYTHM.gap*actionScale,paddingTop:PROFILE_CONTROL_RHYTHM.cardActionGap*actionScale,alignItems:"stretch"}}>
+   {showOwnerActions&&ownerQuickActions&&<OwnerQuickActionRow scrollY={opticalScrollY} style={{flexDirection:"row",gap:PROFILE_CONTROL_RHYTHM.gap*actionScale,paddingTop:PROFILE_CONTROL_RHYTHM.cardActionGap*actionScale,alignItems:"stretch"}}>
      <Pressable accessibilityRole="button" accessibilityLabel="Panel" onPress={ownerQuickActions.onPanel} style={({pressed})=>({flex:1,minWidth:48,minHeight:actionHeight,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:5*actionScale,paddingHorizontal:5*actionScale,paddingVertical:10*actionScale,position:"relative",opacity:pressed?0.8:1})}>
        <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.ink,undefined,actionScale)}/>
        <Ionicons name="grid-outline" size={PROFILE_CONTROL_RHYTHM.icon*actionScale} color={cardColors.surface}/><Text style={{flexShrink:1,textAlign:"center",color:cardColors.surface,fontWeight:adaptive?"500":"700",...(adaptive?{fontSize:profileType.action,lineHeight:profileLine.action}:{})}}>Panel</Text>
@@ -618,7 +630,7 @@ export function JobinCard({card,previewTheme,onEditBusiness,onEditBusinessMedia,
        <View pointerEvents="none" accessible={false} style={profileActionSurface(cardColors.surface,cardColors.outline,actionScale)}/>
        <Ionicons name={ownerQuickActions.onMore?"ellipsis-horizontal":"share-social-outline"} size={PROFILE_CONTROL_RHYTHM.icon*actionScale} color={cardColors.ink}/>
      </Pressable>
-    </View>}
+    </OwnerQuickActionRow>}
     {showOwnerActions&&!previewOnly&&!ownerQuickActions&&<View style={{flexDirection:"row",gap:10,paddingTop:10}}>
     <Pressable accessibilityRole="button" accessibilityLabel={back?"Compartir JCard de negocio":"Compartir JCard personal"} onPress={()=>void share(back?"business":"personal")} style={{flex:1,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,paddingVertical:13,borderRadius:12,backgroundColor:cardColors.ink}}>
       <Ionicons name="share-social-outline" size={20} color={cardColors.surface}/><Text style={{color:cardColors.surface,fontWeight:"700"}}>Compartir</Text>
