@@ -3,7 +3,7 @@ import {ScrollView,Text,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {JAdminGuard} from "../components/JAdminGuard";
 import {JAdminFrame,ReviewRow,reviewPath} from "../components/JAdminFrame";
-import {Button,PageState,useUi} from "../components/ui";
+import {PageState,useUi} from "../components/ui";
 import {useAuthSessionKey} from "../components/AuthGate";
 import {openJAdmin} from "../lib/jadmin-api";
 import {displayJAdminCount} from "../lib/jadmin-mobile";
@@ -24,7 +24,7 @@ function Dashboard(){
  const data=resource.scope?.session===auth&&!resource.error&&!resource.loading?resource.data:null;
  const verify=data?.admin.permissions.identity==="granted"?"identity":data?.admin.permissions.credentials==="granted"?"credentials":null;
  const moderate=data?.admin.permissions.moderation==="granted";
- return <JAdminFrame title="JAdmin" secondary={<Button title="Actualizar resumen" secondary onPress={resource.reload}/>}>
+ return <JAdminFrame title="JAdmin" refresh={{title:"Actualizar resumen",disabled:resource.loading,onPress:resource.reload}}>
   <ScrollView contentContainerStyle={{padding:12,gap:12,width:"100%",maxWidth:820,alignSelf:"center"}}>
    {!data?<PageState kind={resource.error?"error":resource.loading?"loading":"empty"}
     message={resource.error?"No se pudo comprobar el acceso.":resource.loading?"Comprobando permisos…":"No hay módulos autorizados disponibles."}
@@ -33,14 +33,14 @@ function Dashboard(){
      {([{key:"alerts",title:"Alertas",icon:"flag-outline"},{key:"pending",title:"Pendientes",icon:"time-outline"}] as const).map(tile=><View key={tile.key} style={[s.panel,{flex:1,minWidth:0}]}>
       <Ionicons name={tile.icon} size={20} color={colors.ink}/>
       <Text accessibilityLabel={tile.title+" "+displayJAdminCount(data.summary[tile.key])} style={s.muted}>{tile.title}</Text>
-      <Text style={s.h2}>{displayJAdminCount(data.summary[tile.key])}</Text>
+      <Text style={s.h3}>{displayJAdminCount(data.summary[tile.key])}</Text>
      </View>)}
     </View>
     <Text style={s.muted}>Administración</Text>
     {!!verify&&<ReviewRow title="Verificaciones" icon="shield-checkmark-outline" description={data.admin.permissions.identity==="granted"&&data.admin.permissions.credentials==="granted"?"Identidad · Acreditaciones":verify==="identity"?"Identidad":"Acreditaciones"}
      selected={false} onPress={()=>router.push(reviewPath[verify])}/>}
     {moderate&&<ReviewRow title="Moderación" icon="flag-outline" description="Denuncias · Apelaciones" selected={false} onPress={()=>router.push(reviewPath.moderation)}/>}
-    {!verify&&!moderate&&<Text style={s.muted}>No hay módulos autorizados disponibles.</Text>}
+    {!verify&&!moderate&&<PageState kind="empty" message="No hay módulos autorizados disponibles."/>}
    </>}
   </ScrollView>
  </JAdminFrame>;

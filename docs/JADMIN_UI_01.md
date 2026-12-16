@@ -41,3 +41,9 @@ Jelly 2, Galaxy S22 e iPhone 17, pendiente de una entrega autorizada.
 
 Sin cambios de lógica de MFA, Owner, permisos, JQuote, SQL, Supabase,
 dependencias, APK ni publicaciones.
+
+## JADMIN-FIX-01: correcciones tras validar en Android
+
+- Perfil y JAdmin comparten el mismo modal lateral de opciones, con cierre por botón, fondo y retroceso del modal. El listado, detalle y desplazamiento quedan detrás sin cambiar de posición. Identidad y Acreditaciones usan la pastilla de Perfil y muestran solo las secciones autorizadas.
+- Los filtros y botones conservan los controles Royal Hive compartidos; los formularios y estados vacíos usan los estilos de campo y `PageState`. La consulta de visibilidad del acceso empieza al enfocar Perfil con el alcance de sesión disponible, sin esperar el menú ni cargar expedientes. Es de memoria en la pantalla: otro inicio de sesión no puede reutilizar el resultado. La guarda de la ruta, MFA y cada permiso del servidor permanecen independientes.
+- Sin cambios en pestañas globales ni en NAV-BACK-01 (#381), SQL, Supabase, Owner o JQuote. La prueba física del candidato requiere una entrega posterior autorizada.

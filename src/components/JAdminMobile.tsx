@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button,useUi } from "./ui";
+import { PageState,useUi } from "./ui";
+import { AdminHeader } from "./JAdminFrame";
 import { displayJAdminCount,jadminModuleRows,type JAdminAccess,type JAdminModuleId,type JAdminSummary } from "../lib/jadmin-mobile";
 
 type Props = {
@@ -15,7 +16,7 @@ type Props = {
 // Deliberately not a route: the future authorized host must verify session,
 // permissions and every server operation. No private data is loaded here.
 export function JAdminMobile({access,summary,actions,onBack,onRetry,onSummary}:Props){
- const {s,colors}=useUi(false);
+ const {s,colors}=useUi();
  const ready=access.status==="ready";
  const rows=jadminModuleRows(access,(Object.keys(actions) as JAdminModuleId[]).filter(id=>typeof actions[id]==="function"));
  const summaryContent=<>
@@ -26,17 +27,11 @@ export function JAdminMobile({access,summary,actions,onBack,onRetry,onSummary}:P
   </View>
  </>;
  return <SafeAreaView style={{flex:1,backgroundColor:colors.paper}}>
-  <View style={{minHeight:48,flexDirection:"row",alignItems:"center",paddingHorizontal:8,borderBottomWidth:1,borderColor:colors.line}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={onBack} style={{width:48,minHeight:48,alignItems:"center",justifyContent:"center"}}>
-    <Ionicons name="chevron-back" size={22} color={colors.ink}/>
-   </Pressable>
-   <Text accessibilityRole="header" style={[s.h3,{flex:1,textAlign:"center"}]}>JAdmin</Text>
-   <View style={{width:48}}/>
-  </View>
+  <AdminHeader title="JAdmin" onBack={onBack}/>
   <ScrollView contentContainerStyle={{paddingHorizontal:12,paddingVertical:14,gap:12,width:"100%",maxWidth:600,alignSelf:"center"}} keyboardShouldPersistTaps="handled">
-   {!ready?<View style={s.panel}>
-    {access.status==="loading"?<><ActivityIndicator accessibilityLabel="Comprobando acceso" color={colors.ink}/><Text style={s.text}>Comprobando permisos…</Text></>:access.status==="denied"?<Text style={s.text}>No tienes acceso a la administración de Jobin.</Text>:<><Text style={s.text}>No se pudo comprobar el acceso.</Text><Button title="Reintentar" secondary onPress={onRetry}/></>}
-   </View>:<>
+   {!ready?<PageState kind={access.status==="loading"?"loading":access.status==="denied"?"info":"error"}
+    message={access.status==="loading"?"Comprobando permisos…":access.status==="denied"?"No tienes acceso a la administración de Jobin.":"No se pudo comprobar el acceso."}
+    actionLabel={access.status==="error"?"Reintentar":undefined} onAction={onRetry}/>:<>
     {onSummary?<Pressable accessibilityRole="button" accessibilityLabel="Resumen de plataforma" onPress={onSummary} style={[s.panel,{minHeight:48,borderColor:colors.primary}]}>{summaryContent}</Pressable>:<View style={[s.panel,{borderColor:colors.primary}]}>{summaryContent}</View>}
     <Text accessibilityRole="header" style={s.muted}>Administración</Text>
     {rows.map(row=>{
