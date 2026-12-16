@@ -16,7 +16,7 @@ const routes=[
  ["/academy","text","Catálogo en preparación"],
  ["/streams","heading","Transmisiones"],
  ["/videos","heading","No hay Flashes disponibles"],
- ["/live","text","Transmitir"],
+ ["/live","text","Servicio no disponible"],
  ["/stream/"+absentId,"text",/esta sala no está disponible/i],
  ["/work-media/"+absentId,"text",/trabajo profesional/i],
  ["/shop","button","Menú JShop"],
@@ -72,6 +72,9 @@ try{
  for(const [width,theme] of contexts){
   const {page,errors}=await openApp(browser,{width,height:width<768?780:900},theme,"personal");
   try{
+   await page.route("**/rpc/jobin_work_options",route=>route.fulfill({json:{
+    professions:[{code:"electricista",label:"Electricista"}],employers:[],
+   }}));
    await visible(button(page,"Opciones"));
    const checks=routes.filter(([path])=>width===320||width===1280||selected.has(path));
    const writes=[];
