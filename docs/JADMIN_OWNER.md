@@ -64,3 +64,5 @@ Candidato pendiente de autorización independiente. Se reutilizan Supabase Auth,
 | Acreditaciones o moderación concedidas por separado | Solo se habilita el ámbito concedido. Se mantienen los controles del expediente y los registros de decisión. |
 | TOTP vencido, sesión distinta, revocada o factor retirado | La siguiente operación queda denegada. Se vuelve a comprobar al entrar o regresar. |
 | Retirada de una membresía | El servidor deniega ese ámbito aun con AAL2 válido y conserva los permisos independientes. |
+
+La organización visual vigente se documenta en [JADMIN-UI-01](JADMIN_UI_01.md).

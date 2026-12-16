@@ -37,3 +37,16 @@ test("Document review checks originating scope before opening or deciding",()=>{
  assert.match(hook,/await link\(\);\s*await check\(\);[^;]*;\s*else await Linking.openURL\(url\)/);
  assert.ok(read("src/lib/professional-api.ts").includes("createSignedUrl(path,120)"));
 });
+test("Contextual reviewer navigation only receives the current unlocked administrative access",()=>{
+ const guard=read("src/components/JAdminGuard.tsx");
+ assert.match(guard,/data\?\.scope\.session===auth\?data:null/);
+ assert.match(guard,/if\(unlocked&&!background\)return <JAdminNavigationAccess.Provider value=\{access\}>/);
+ for(const [path,kind] of [["identity-admin","identity"],["credential-review","credentials"],["safety-review","moderation"]]){
+  const route=read("src/app/"+path+".tsx");
+  assert.ok(route.includes('<JAdminGuard kind="'+kind+'">'));
+  assert.ok(route.includes('openReview("'+kind+'")'));
+ }
+ const screen=read("src/app/credential-review.tsx");
+ assert.match(screen,/rows\.find\(row=>row.id===selected\)/);
+ assert.ok(screen.indexOf("const detail=r?")<screen.indexOf('label="Motivo documentado de aprobación o rechazo"'));
+});

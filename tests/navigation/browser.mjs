@@ -34,7 +34,7 @@ export async function openApp(browser, viewport, theme, account="personal", path
   const decisions = [];
   const enrollment=account==="enroll";
   const identity=reviews||account==="identity"||enrollment;
-  const mfa={verified:false,granted:true,queueReads:0,verifications:0};
+  const mfa={verified:false,granted:true,queueReads:0,moderationQueueReads:0,verifications:0};
   const factor={id:"00000000-0000-4000-8000-000000000099",factor_type:"totp",status:"verified"};
   const workspace = {
     card:{...card,accountType:company?"company":"personal"}, profile:{city:null,region:null},
@@ -95,6 +95,7 @@ export async function openApp(browser, viewport, theme, account="personal", path
           remaining:enrollment&&!mfa.verified?0:1500,
         }});
         if(name==="identity_review_queue")mfa.queueReads++;
+        if(name==="jobin_safety_review_queue")mfa.moderationQueueReads++;
         if(reviews && request.method()==="HEAD" && ["reports","credential_requests"].includes(name)){
           return route.fulfill({status:200,headers:{"Access-Control-Expose-Headers":"Content-Range","Content-Range":name==="reports"?"*/101":"*/208"}});
         }
