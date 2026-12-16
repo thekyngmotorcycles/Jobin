@@ -5,11 +5,18 @@ import {eligible,readJAdminAccess} from "../lib/jadmin-mfa";
 import type {MessageScope} from "../lib/message-session";
 import {useProfessionalData} from "../state/useProfessionalData";
 
-/** Mounted only while the owner's menu is open. No queue or global polling. */
-export function JAdminProfileEntry({scope,onOpen}:{scope:MessageScope;onOpen:()=>void}){
- const load=useCallback(()=>readJAdminAccess(scope),[scope]);
- const resource=useProfessionalData(load,false,true);
- const allowed=!resource.loading&&!resource.error&&resource.scope?.owner===scope.owner&&resource.scope?.session===scope.session&&resource.data&&eligible(resource.data);
- if(!allowed)return null;
+/** Begin the server preflight on Profile focus, without waiting for the drawer
+ * or the JCard workspace. This result only controls the entry's visibility. */
+export function useJAdminProfileEntry(scope:MessageScope|null){
+ const owner=scope?.owner,session=scope?.session;
+ const load=useCallback(()=>{
+  if(!owner||!session)throw Error("No hay una sesión válida.");
+  return readJAdminAccess({owner,session});
+ },[owner,session]);
+ const {loading,error,data}=useProfessionalData(load,false,true,!!owner&&!!session);
+ return !!(owner&&session&&!loading&&!error&&data?.scope.owner===owner&&data.scope.session===session&&eligible(data));
+}
+
+export function JAdminProfileEntry({onOpen}:{onOpen:()=>void}){
  return <SettingsDrawerSection title="Administración"><SettingsMenuRow title="Administración de Jobin" icon="shield-checkmark-outline" onPress={onOpen}/></SettingsDrawerSection>;
 }

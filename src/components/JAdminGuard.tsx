@@ -3,11 +3,12 @@ import {AppState,KeyboardAvoidingView,Platform,ScrollView,Text,View} from "react
 import {SafeAreaView} from "react-native-safe-area-context";
 import {router,useFocusEffect} from "expo-router";
 import QRCode from "react-native-qrcode-svg";
+import {ProfileTypographyScope} from "../theme/ProfileTypographyScope";
 import {jcardCommon} from "../theme/jcard";
 import {useAuthSessionKey} from "./AuthGate";
 import {AdminField,AdminHeader} from "./JAdminFrame";
 import {JAdminNavigationAccess} from "./JAdminNavigationAccess";
-import {Button,useUi} from "./ui";
+import {Button,PageState,useUi} from "./ui";
 import {JAdminMobile} from "./JAdminMobile";
 import {useProfessionalData} from "../state/useProfessionalData";
 import {eligible,enrollAdminFactor,listAdminFactors,readJAdminAccess,verifyAdminFactor} from "../lib/jadmin-mfa";
@@ -89,7 +90,11 @@ function Totp({scope,reload}:{scope:MessageScope;reload:()=>void}){
 /** Only the four administrative routes mount this boundary. Unmount private data
  * on blur, expiry or background. The OTP form survives switching to the authenticator. */
 export function JAdminGuard({kind,children}:{kind?:Review;children:ReactNode}){
- const {s}=useUi(false);
+ return <ProfileTypographyScope><Boundary kind={kind}>{children}</Boundary></ProfileTypographyScope>;
+}
+
+function Boundary({kind,children}:{kind?:Review;children:ReactNode}){
+ const {s}=useUi();
  const auth=useAuthSessionKey();
  const [focused,setFocused]=useState(false);
  const [background,setBackground]=useState(false);
@@ -121,7 +126,8 @@ export function JAdminGuard({kind,children}:{kind?:Review;children:ReactNode}){
   actions={{}} summary={{alerts:null,pending:null}} onRetry={reload} onBack={leave}/>;
  const denied="Acceso restringido. Solo revisores autorizados pueden ver estos expedientes.";
  return <SafeAreaView style={s.screen}><AdminHeader title="JAdmin" onBack={leave}/><ScrollView contentContainerStyle={s.content}>
-  <Text style={s.text}>{loading||background?"Comprobando permisos…":error?"No se pudo comprobar el acceso.":denied}</Text>
-  {!!error&&<Button title="Reintentar" onPress={reload}/>}
+  <PageState kind={loading||background?"loading":error?"error":"info"}
+   message={loading||background?"Comprobando permisos…":error?"No se pudo comprobar el acceso.":denied}
+   actionLabel={!loading&&!background&&error?"Reintentar":undefined} onAction={reload}/>
  </ScrollView></SafeAreaView>;
 }
