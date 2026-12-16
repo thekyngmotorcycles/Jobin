@@ -366,6 +366,32 @@ async function reviewCases(browser){
   }finally{await page.context().close();}
 }
 
+async function adminMfa(browser){
+  const {page,errors,mfa}=await openApp(browser,{width:360,height:780},"light","enroll");
+  try{
+    await destination(page,"/",button(page,"Opciones"));
+    await historyEntry(page,"/identity-admin");
+    await button(page,"Configurar autenticador").click();
+    const code=page.getByLabel("Código del autenticador");
+    await code.fill("000000");
+    await button(page,"Verificar y continuar").click();
+    await visible(page.getByText(/^No se pudo verificar/));
+    assert.equal(mfa.queueReads,0);
+    await code.fill("123456");
+    await button(page,"Verificar y continuar").click();
+    await text(page,"No hay solicitudes en esta categoría.");
+    assert.ok(mfa.queueReads>0);
+    await historyEntry(page,"/jadmin");
+    await visible(button(page,"Verificaciones"));
+    assert.equal(mfa.verifications,1);
+    mfa.granted=false;
+    await historyEntry(page,"/identity-admin");
+    await visible(page.getByText(/^Acceso restringido/));
+    assert.deepEqual(errors,[]);
+    console.log("JADMIN-ACT-02 TOTP, acceso directo, sesión y revocación");
+  }finally{await page.context().close();}
+}
+
 const browser = await launch();
 try{
   if(!process.argv.includes("--jadmin")){
@@ -375,6 +401,7 @@ try{
   }
   for(const account of ["guest","company","reviewer"])await run(browser,[1280,900],"dark",account);
   }
+  await adminMfa(browser);
   await reviewCases(browser);
   for(const size of matrix.slice(0,3))for(const theme of ["light","dark"]){
     if(!smoke||size[0]===320&&theme==="light")await jadmin(browser,size,theme,"identity");

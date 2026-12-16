@@ -1,3 +1,4 @@
+import {JAdminGuard} from "../components/JAdminGuard";
 import {useCallback,useRef,useState} from "react";
 import {router,useFocusEffect} from "expo-router";
 import {ScrollView,Text,View} from "react-native";
@@ -18,6 +19,10 @@ async function dashboard(){
 }
 
 export default function JAdminScreen(){
+ return <JAdminGuard><AuthorizedReview/></JAdminGuard>;
+}
+
+function AuthorizedReview(){
  const {s}=useUi(false);
  const auth=useAuthSessionKey();
  const resource=useProfessionalData(dashboard,false,true);

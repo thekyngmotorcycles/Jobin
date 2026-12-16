@@ -1254,3 +1254,11 @@ Validación dirigida con respuestas sintéticas. Nueve casos JAdmin y tres de ai
 ## Consolidación JADMIN-CORE-02 y JQuote F06 — candidato conjunto
 
 Base `31891422` (#370). Se conservan los árboles validados de #371 (`e126aad`) y #372 (`8bd9a2f`) con conciliación exclusivamente de este registro y de `tests/database.test.sql`: ambas suites se ejecutan con el PostgreSQL desechable de CI. JQuote continúa limitado al banco local; Owner no asignado. Validación conjunta pendiente. Sin merge a development, despliegues, SQL alojado ni APK nueva.
+
+## JADMIN-ACT-02 — autenticación administrativa reforzada
+
+Candidato independiente desde `73421fc` (#373). Supabase Auth TOTP en JAdmin y sus tres rutas de revisión. La consulta de elegibilidad desde Perfil no solicita expedientes. Configuración manual desde el teléfono o QR, verificación, reutilización durante un máximo propuesto de 30 minutos desde el último TOTP, revalidación y salida de vistas privadas al perder foco. Ningún cambio en acceso ordinario, Google Login, JQuote, configuración nativa o dependencias.
+
+El [procedimiento de activación y recuperación](JADMIN_OWNER.md) y el [SQL de operador](../supabase/security-review/jadmin-mfa.sql) están fuera de migraciones. El servidor vincula el AAL2 al titular, sesión activa, factor verificado y hora de TOTP. El permiso de identidad existente permite iniciar el alta cuando se autorice el entorno. Owner y los demás permisos siguen independientes.
+
+Validación local con TypeScript, ESLint, tres pruebas de sesión, exportación web y NAV-TEST en Chromium con Auth sintético. La suite PostgreSQL de CI incorpora la verificación transaccional de permisos, RLS, vencimiento y revocación. Pendientes de autorización la instalación en el servidor y la validación física con Auth real. Sin cambios alojados, asignaciones, publicación, APK ni gastos.
