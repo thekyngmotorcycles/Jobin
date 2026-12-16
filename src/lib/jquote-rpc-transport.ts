@@ -51,7 +51,7 @@ export function createJQuoteRpcTransport(scope:Readonly<MessageScope>,verify:(ex
   cases:{
    create:c=>call(JQUOTE_RPC.caseCreate,{op:c.operationId,payload:c.request}),
    read:target=>call(JQUOTE_RPC.caseRead,{target}),
-   list:(filter_name,after_id,page_size)=>call(JQUOTE_RPC.caseList,{filter_name,after_id,page_size}),
+   list:(filter_name,after_id,page_size,role)=>call(JQUOTE_RPC.caseList,{filter_name:role?role+":"+filter_name:filter_name,after_id,page_size}),
    transition:c=>call(JQUOTE_RPC.caseTransition,{target:c.caseId,expected:c.expectedRevision,op:c.operationId,action_name:c.action})
   },
   picker:{list:(target,after_id,page_size)=>call(JQUOTE_RPC.picker,{target,after_id,page_size})},
