@@ -9,13 +9,13 @@ import {SettingsMenuRow} from "./SettingsMenuRow";
 import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
 import {Button,PageState,useUi} from "./ui";
 import {CASE_SECTIONS,REQUEST_FILTERS,REQUEST_FILTER_LABELS,REQUEST_STATUS,requestKind,type RequestFilter} from "../lib/quote-request-ui";
-import {nextServiceCaseStatus,type RequestTransition,type ServiceCase,type CaseSummary,type ServiceCaseRepository} from "../lib/service-case";
+import {nextServiceCaseStatus,type RequestTransition,type ServiceCase,type CaseSummary,type ServiceCaseRepository,type CaseRole} from "../lib/service-case";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {loadServiceCasePage,mergeServiceCasePage} from "../lib/service-case-inbox";
 const filters=REQUEST_FILTERS.map(id=>({id,label:REQUEST_FILTER_LABELS[id]}));
-type Props={context:"panel"|"inbox";repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;operationId?:()=>string};
+type Props={context:"panel"|"inbox";role?:CaseRole;repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;operationId?:()=>string};
 type PageStateValue={repository:ServiceCaseRepository;rows:CaseSummary[];nextCursor:string|null;loading:boolean;error:boolean};
-function CaseDetail({repository,quoteHistory,editorAccess,decisionAccess,role,id,onClose,onDecisionReviewed,operationId}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;role:CaseSummary["role"];id:string;onClose:()=>void;onDecisionReviewed:()=>void;operationId?:()=>string}){
+export function CaseDetail({repository,quoteHistory,editorAccess,decisionAccess,role,id,onClose,onDecisionReviewed,operationId}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;role:CaseSummary["role"];id:string;onClose:()=>void;onDecisionReviewed:()=>void;operationId?:()=>string}){
  const {s}=useUi();
  const [result,setResult]=useState<{repository:ServiceCaseRepository;id:string;value:ServiceCase|null;error:boolean}|null>(null);
  const [section,setSection]=useState<string|null>(null),[retry,setRetry]=useState(0);
@@ -61,17 +61,17 @@ function CaseDetail({repository,quoteHistory,editorAccess,decisionAccess,role,id
  </View>{pending&&<JobeenNoticeDialog visible title={changedActions.find(x=>x[0]===pending)?.[1]??"Actualizar expediente"}
   description="Se actualizará el estado de este expediente. No implica contratación ni cobro." confirmLabel="Confirmar" onConfirm={()=>void transition()} onCancel={()=>setPending(null)}/>}</BottomSheet>;
 }
-function CaseList({repository,quoteHistory,editorAccess,decisionAccess,filter,operationId}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;filter:RequestFilter;operationId?:()=>string}){
+function CaseList({repository,quoteHistory,editorAccess,decisionAccess,filter,operationId,role}:{repository:ServiceCaseRepository;role?:CaseRole;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;filter:RequestFilter;operationId?:()=>string}){
  const [cursor,setCursor]=useState<string|null>(null),[retry,setRetry]=useState(0);
  const [state,setState]=useState<PageStateValue|null>(null),[opened,setOpened]=useState<{repository:ServiceCaseRepository;id:string;role:CaseSummary["role"]}|null>(null);
  useEffect(()=>{
   let active=true;
   setState(old=>({repository,rows:cursor!==null&&old?.repository===repository?old.rows:[],nextCursor:null,loading:true,error:false}));
-  void loadServiceCasePage(repository,filter,cursor).then(page=>{
+  void loadServiceCasePage(repository,filter,cursor,role).then(page=>{
    if(active)setState(old=>({repository,rows:mergeServiceCasePage(cursor!==null&&old?.repository===repository?old.rows:[],page.items,filter),nextCursor:page.nextCursor,loading:false,error:false}));
   },()=>{if(active)setState(old=>({repository,rows:old?.repository===repository?old.rows:[],nextCursor:null,loading:false,error:true}));});
   return ()=>{active=false;};
- },[repository,filter,cursor,retry]);
+ },[repository,filter,cursor,retry,role]);
  // Parent resets CaseList on filter changes; no old repository rows are rendered.
  const current=state?.repository===repository?state:null;
  return <View style={{gap:12}}>
@@ -84,11 +84,11 @@ function CaseList({repository,quoteHistory,editorAccess,decisionAccess,filter,op
  </View>;
 }
 /** Existing segmented selector and rows for both entry points. Optional decision capability requires the same verified session. */
-export function ServiceCaseInbox({context,repository,quoteHistory,editorAccess,decisionAccess,operationId}:Props){
+export function ServiceCaseInbox({context,repository,quoteHistory,editorAccess,decisionAccess,operationId,role}:Props){
  const {s}=useUi();
  const [filter,setFilter]=useState<RequestFilter>("all");
  return <View style={{gap:12}}>
   <ProfileSegmentedSelector<RequestFilter> options={filters} value={filter} onSelect={setFilter} label="Estado de las solicitudes" testID={"quote-requests-"+context}/>
-  <View style={s.panel}><CaseList key={filter} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess} filter={filter} operationId={operationId}/></View>
+  <View style={s.panel}><CaseList key={filter} role={role} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess} filter={filter} operationId={operationId}/></View>
  </View>;
 }

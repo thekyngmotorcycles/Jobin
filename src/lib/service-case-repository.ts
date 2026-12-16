@@ -1,10 +1,10 @@
-import {caseRole,parseServiceCase,parseCreateServiceRequest,parseRequestTransition,parseCaseSummary,type ServiceCase,type CaseSummary,type CreateServiceRequest,type RequestTransition,type ServiceCaseRepository} from "./service-case.ts";
+import {caseRole,parseServiceCase,parseCreateServiceRequest,parseRequestTransition,parseCaseSummary,type ServiceCase,type CaseSummary,type CaseRole,type CreateServiceRequest,type RequestTransition,type ServiceCaseRepository} from "./service-case.ts";
 import {REQUEST_FILTERS,requestFilterMatches,type RequestFilter} from "./quote-request-ui.ts";
 import type {MessageScope} from "./session-continuity.ts";
 type Transport={
  create(command:CreateServiceRequest):Promise<unknown>;
  read(id:string):Promise<unknown>;
- list(filter:RequestFilter,cursor:string|null,limit:number):Promise<unknown>;
+ list(filter:RequestFilter,cursor:string|null,limit:number,role?:CaseRole):Promise<unknown>;
  transition(command:RequestTransition):Promise<unknown>;
 };
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)&&v!=="00000000-0000-0000-0000-000000000000";
@@ -46,16 +46,16 @@ export function createServiceCaseRepository(scope:Readonly<MessageScope>,verify:
    const raw=await run(()=>transport.read(target));
    return raw===null?null:ownCase(raw,target);
   },
-  async list(filter,cursor,limit){
-   if(!REQUEST_FILTERS.includes(filter)||!Number.isSafeInteger(limit)||limit<1||limit>50||(cursor!==null&&!uuid(cursor)))throw Error("Invalid case page");
+  async list(filter,cursor,limit,role){
+   if((role!==undefined&&role!=="requester"&&role!=="recipient")||!REQUEST_FILTERS.includes(filter)||!Number.isSafeInteger(limit)||limit<1||limit>50||(cursor!==null&&!uuid(cursor)))throw Error("Invalid case page");
    const after=cursor===null?null:cursor.toLowerCase();
-   const raw=await run(()=>transport.list(filter,after,limit));
+   const raw=await run(()=>role===undefined?transport.list(filter,after,limit):transport.list(filter,after,limit,role));
    if(!Array.isArray(raw)||raw.length>limit)throw invalid();
    const items:CaseSummary[]=[];
    let previous=after;
    for(const value of raw){
     const row=parseCaseSummary(value);
-    if(!row||row.counterpartyId===actor||!requestFilterMatches(row.status,filter)||(previous!==null&&row.id<=previous))throw invalid();
+    if(!row||(role!==undefined&&row.role!==role)||row.counterpartyId===actor||!requestFilterMatches(row.status,filter)||(previous!==null&&row.id<=previous))throw invalid();
     items.push(row);previous=row.id;
    }
    return {items,nextCursor:items.length===limit?previous:null};

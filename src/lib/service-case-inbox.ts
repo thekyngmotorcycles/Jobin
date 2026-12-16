@@ -1,9 +1,9 @@
-import type {CaseSummary,ServiceCasePage,ServiceCaseRepository} from "./service-case.ts";
+import type {CaseRole,CaseSummary,ServiceCasePage,ServiceCaseRepository} from "./service-case.ts";
 import {requestFilterMatches,type RequestFilter} from "./quote-request-ui.ts";
 export const SERVICE_CASE_PAGE_SIZE=20;
 /** Server returns a bounded, ordered projection. No per-row detail queries. */
-export async function loadServiceCasePage(repository:ServiceCaseRepository,filter:RequestFilter,cursor:string|null):Promise<ServiceCasePage>{
- return repository.list(filter,cursor,SERVICE_CASE_PAGE_SIZE);
+export async function loadServiceCasePage(repository:ServiceCaseRepository,filter:RequestFilter,cursor:string|null,role?:CaseRole):Promise<ServiceCasePage>{
+ return role===undefined?repository.list(filter,cursor,SERVICE_CASE_PAGE_SIZE):repository.list(filter,cursor,SERVICE_CASE_PAGE_SIZE,role);
 }
 /** Merge by stable case ID. Never mix filters or replace a newer acknowledged revision. */
 export function mergeServiceCasePage(previous:readonly CaseSummary[],incoming:readonly CaseSummary[],filter:RequestFilter):CaseSummary[]{

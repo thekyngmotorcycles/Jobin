@@ -70,7 +70,7 @@ export type ServiceCasePage={items:CaseSummary[];nextCursor:string|null};
  */
 export interface ServiceCaseRepository{
  create(command:CreateServiceRequest):Promise<ServiceCase>;
- list(filter:RequestFilter,cursor:string|null,limit:number):Promise<ServiceCasePage>;
+ list(filter:RequestFilter,cursor:string|null,limit:number,role?:CaseRole):Promise<ServiceCasePage>;
  read(id:string):Promise<ServiceCase|null>;
  transition(command:RequestTransition):Promise<ServiceCase>;
 }
