@@ -1,19 +1,21 @@
 import {useState} from "react";
-import {Text,View,Switch,TextInput,Pressable} from "react-native";
+import {Text,View,TextInput,Pressable} from "react-native";
 import {useIsFocused} from "@react-navigation/native";
 import {router} from "expo-router";
 import {Ionicons} from "@expo/vector-icons";
 import {Button,PageState,useUi} from "./ui";
 import {SettingsMenuRow} from "./SettingsMenuRow";
 import {BottomSheet} from "./social-ui";
-import {JobeenActionDialog} from "./JobeenActionDialog";
+import {ProfilePreferenceSwitch} from "./ProfilePreferenceSwitch";
+import {ProfileOptionsDrawer} from "./ProfileOptionsDrawer";
+import {SettingsDrawerSection} from "./SettingsDrawerSurface";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {initialAssistSettings,selectedAssistChannels,ASSIST_SECTIONS,type AssistSection,type AssistDemoSettings} from "../lib/jassist-preview";
 function Toggle({label,value,onChange,description,disabled=false}:{label:string;value:boolean;onChange:(v:boolean)=>void;description?:string;disabled?:boolean}){
- const {s,colors}=useUi();
+ const {s}=useUi();
  return <View style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:JOBEEN_CONTROL.touchTarget}}>
   <View style={{flex:1,minWidth:0,gap:2}}><Text style={s.text}>{label}</Text>{!!description&&<Text style={s.muted}>{description}</Text>}</View>
-  <Switch accessibilityLabel={label} disabled={disabled} value={value} onValueChange={onChange} trackColor={{true:colors.primary,false:colors.outline}}/>
+  <ProfilePreferenceSwitch accessibilityLabel={label} disabled={disabled} value={value} onValueChange={onChange}/>
  </View>;
 }
 function Field({label,value,onChange,maxLength=160,numeric=false}:{label:string;value:string;onChange:(v:string)=>void;maxLength?:number;numeric?:boolean}){
@@ -67,6 +69,8 @@ function JAssistPanelPreview(){
    {section==="history"&&<PageState kind="info" title="Sin actividad real" message="El historial autorizado se habilitará en la etapa funcional."/>}
    <Button title="Listo" onPress={()=>setSection(null)}/>
   </View></BottomSheet>}
-  <JobeenActionDialog visible={menu} title="JAssist" onClose={()=>setMenu(false)} actions={[{label:"Restablecer prueba",icon:"refresh-outline",onPress:reset},{label:"Ver conversaciones",icon:"chatbubbles-outline",onPress:()=>{setMenu(false);openInbox(false);}}]}/>
+  <ProfileOptionsDrawer visible={menu} title="JAssist" dismissLabel="Cerrar opciones de JAssist" onClose={()=>setMenu(false)}>
+   <SettingsDrawerSection><SettingsMenuRow title="Restablecer prueba" icon="refresh-outline" variant="action" onPress={reset}/><SettingsMenuRow title="Ver conversaciones" icon="chatbubbles-outline" variant="action" onPress={()=>{setMenu(false);openInbox(false);}}/></SettingsDrawerSection>
+  </ProfileOptionsDrawer>
  </View>;
 }

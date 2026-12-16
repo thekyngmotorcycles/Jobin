@@ -5,9 +5,10 @@ import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {jobeenTokens} from "../theme/jobeen";
 import {jobeenModalTokens} from "../theme/modals";
 import { JobinWordmark } from "./JobinWordmark";
+import {JobinLoadingIndicator} from "./JobinLoadingGears";
 import { useCallback, useMemo, type ReactNode, type RefObject } from "react";
 import { useTheme } from "../state/ThemeProvider";
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useApp } from "../state/AppProvider";
 
@@ -23,8 +24,8 @@ export function useUi(allowProfile=true) { const { colors,theme } = useTheme(); 
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
   brand: { fontSize: fs(28), fontWeight: "900", color: colors.ink, letterSpacing: -1.5 },
   eyebrow: { fontSize: fs(10), letterSpacing: 2, fontWeight: "700", color: colors.muted },
-  h1: { fontSize: fs(JOBEEN_TYPE.display), fontFamily: Platform.OS === "android" ? "serif" : "Georgia", fontStyle: "italic", fontWeight: "500", letterSpacing: -1, color: colors.ink },
-  h2: { fontSize: fs(JOBEEN_TYPE.headline), fontFamily: Platform.OS === "android" ? "serif" : "Georgia", fontStyle: "italic", fontWeight: "500", color: colors.ink },
+  h1: { fontSize: fs(JOBEEN_TYPE.display), lineHeight: fs(JOBEEN_LINE_HEIGHT.display), fontWeight: "600", color: colors.ink },
+  h2: { fontSize: fs(JOBEEN_TYPE.headline), lineHeight: fs(JOBEEN_LINE_HEIGHT.headline), fontWeight: "600", color: colors.ink },
   h3: { fontSize: fs(JOBEEN_TYPE.sectionTitle), ...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.sectionTitle}:{}), fontWeight: adaptive?"600":"700", color: colors.ink },
   text: { fontSize: fs(JOBEEN_TYPE.body), lineHeight: fs(JOBEEN_LINE_HEIGHT.body), color: colors.ink },
   muted: { fontSize: fs(JOBEEN_TYPE.secondary), lineHeight: fs(JOBEEN_LINE_HEIGHT.secondary), color: colors.muted },
@@ -75,12 +76,12 @@ export function Chips<T extends string>({ values, value, onChange, label, getLab
     </Pressable>)}</View>;
 }
 export function Header({ title, subtitle, showCity = false, demo = true, plainHeading = false, showBadge = true }: { title: string; subtitle: string; showCity?: boolean; demo?: boolean; plainHeading?:boolean; showBadge?:boolean }) {
-  const {s,fs} = useUi();
+  const {s} = useUi();
   const { city, setCity } = useApp();
   return <View style={s.header}>
     <View style={s.top}><JobinWordmark width={120}/>{showBadge&&<Text style={s.tag}>{demo ? "DEMO" : "JOBIN"}</Text>}</View>
     <Text style={s.eyebrow}>PERSONAS REALES. TRABAJO REAL.</Text>
-    <Text accessibilityRole="header" style={plainHeading?[s.h3,{fontSize:fs(34),letterSpacing:-1}]:s.h1}>{title}</Text>
+    <Text accessibilityRole="header" style={plainHeading?s.h2:s.h1}>{title}</Text>
     <Text style={s.muted}>{subtitle}</Text>
     {showCity && <Chips values={["Todas", "Miami", "Orlando"]} value={city} onChange={setCity} label="Filtrar por ciudad" />}
   </View>;
@@ -130,9 +131,9 @@ export function PageFrame({kind="settings",children,backgroundColor,scrollRef,bo
 export function PageState({kind,title,message,actionLabel,onAction}:{
  kind:"loading"|"empty"|"error"|"info";title?:string;message?:string;actionLabel?:string;onAction?:()=>void;
 }){
- const {s,colors}=useUi();
+ const {s}=useUi();
  return <View accessibilityLiveRegion="polite" style={{paddingVertical:16,gap:12,alignItems:"stretch"}}>
-  {kind==="loading"&&<ActivityIndicator accessibilityLabel="Cargando" color={colors.ink}/>}
+  {kind==="loading"&&<JobinLoadingIndicator size={28}/>}
   {!!title&&<Text accessibilityRole="header" style={[s.h3,{textAlign:"center"}]}>{title}</Text>}
   {!!message&&<Text accessibilityRole={kind==="error"?"alert":undefined} style={[s.text,{textAlign:"center"}]}>{message}</Text>}
   {!!actionLabel&&!!onAction&&kind!=="loading"&&<Button title={actionLabel} secondary onPress={onAction}/>}

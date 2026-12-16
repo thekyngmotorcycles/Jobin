@@ -1,0 +1,95 @@
+# UI-UNIFY-01 · una entrega visual integral
+
+Base exacta: development 8c89c686dd7bb4b1f7d09bed9a7cb8dd6dc6e565 (#383). Inventario de 74 archivos de rutas (incluye redirecciones, pantallas de seguridad y demos; excluye dos layouts). No implica que cada ruta necesite cambios. Las excepciones específicas aprobadas de JCard, Live, Flash, creación de contenido y autenticación deben conservarse. Revisar cada ruta y estados/menús internos; registrar ya conforme, corregida o bloqueo concreto con evidencia. No repetir auditorías ya acreditadas cuando no haya cambiado la superficie.
+
+## Reparto de propiedad
+
+ChatGPT: componentes compartidos, temas, layout global, pruebas de integración y las siguientes rutas (18):
+- src/app/account.tsx
+- src/app/change-password.tsx
+- src/app/choose-username.tsx
+- src/app/index.tsx
+- src/app/login.tsx
+- src/app/menu/[section].tsx
+- src/app/recover-account.tsx
+- src/app/safety.tsx
+- src/app/security-loading.tsx
+- src/app/settings.tsx
+- src/app/settings/[item].tsx
+- src/app/settings/cierre-cuenta.tsx
+- src/app/settings/cuenta.tsx
+- src/app/settings/datos-personales.tsx
+- src/app/settings/tipo-cuenta.tsx
+- src/app/terms.tsx
+- src/app/verify-identity.tsx
+- src/app/verify-phone.tsx
+
+Dot: Casa, contenido, Videos/Live/Academy, JShop y búsqueda (26 rutas):
+- src/app/(tabs)/academy.tsx
+- src/app/(tabs)/create.tsx
+- src/app/(tabs)/index.tsx
+- src/app/(tabs)/shop.tsx
+- src/app/(tabs)/streams.tsx
+- src/app/(tabs)/videos.tsx
+- src/app/jshop.tsx
+- src/app/jshop/favorites.tsx
+- src/app/jshop/guide.tsx
+- src/app/jshop/item/[id].tsx
+- src/app/jshop/location.tsx
+- src/app/jshop/map.tsx
+- src/app/jshop/mine.tsx
+- src/app/jshop/publish.tsx
+- src/app/jshop/recent.tsx
+- src/app/jshop/report.tsx
+- src/app/jshop/sale-location.tsx
+- src/app/jshop/settings.tsx
+- src/app/live.tsx
+- src/app/post/[id].tsx
+- src/app/post/create.tsx
+- src/app/search.tsx
+- src/app/story/[id].tsx
+- src/app/story/create.tsx
+- src/app/stream/[id].tsx
+- src/app/work-media/[id].tsx
+
+Codex: Perfil/JCard, Panel/servicios/empresa, Mensajes/contactos, JAdmin y restantes herramientas profesionales (30 rutas):
+- src/app/(tabs)/inbox.tsx
+- src/app/(tabs)/profile.tsx
+- src/app/certificates.tsx
+- src/app/communities.tsx
+- src/app/company.tsx
+- src/app/connect.tsx
+- src/app/creator/[id].tsx
+- src/app/credential-review.tsx
+- src/app/demo-profile.tsx
+- src/app/employer-links.tsx
+- src/app/identity-admin.tsx
+- src/app/jadmin.tsx
+- src/app/jcard-backgrounds.tsx
+- src/app/jcard-business-backgrounds.tsx
+- src/app/jcard-business-edit.tsx
+- src/app/jcard.tsx
+- src/app/map-presence.tsx
+- src/app/message-requests.tsx
+- src/app/message.tsx
+- src/app/my-network.tsx
+- src/app/notifications.tsx
+- src/app/opportunities.tsx
+- src/app/panel-module.tsx
+- src/app/panel.tsx
+- src/app/personal-avatar-editor.tsx
+- src/app/professional.tsx
+- src/app/report-profile.tsx
+- src/app/reviews.tsx
+- src/app/safety-review.tsx
+- src/app/services.tsx
+
+Los dos agentes trabajan desde #383 en ramas independientes, sin cambiar archivos del otro ni editar ui.tsx, social-ui.tsx, ProfileOptionsDrawer, ProfilePreferenceSwitch, ProfileSegmentedSelector, SettingsDrawer*, SettingsMenuRow, JobinLoadingGears, JAssistPanel, temas, layouts globales, DESIGN_RULES.md, tests/navigation/audit.mjs o browser.mjs; el coordinador mantiene esos archivos. Reutilizar API existente, comunicar necesidad concreta de ajuste común si aparece. Pueden editar componentes exclusivamente de su dominio y añadir pruebas con nombre propio. No publicar ni mezclar ramas hasta consolidación. No cambio de permisos, SQL, servicios, dependencias, funcionalidad, nuevas APK ni gastos.
+
+## Criterio de aceptación
+
+Aplicar DESIGN_RULES, no imponer una pastilla a filtros multi-select ni un drawer a confirmaciones/acciones ancladas. Mantener avisos, DEMO real, acciones/deshabilitados, formularios/validaciones, datos, sesión, seguridad, foco/scroll y comportamiento del botón atrás aprobado. En móvil 280/320, 360 y 402/440 dp; web 768/1024/1280 y ambos temas, teclado y accesibilidad. Priorizar diferencias reproducibles, no cambiar lo que ya funciona. Usar Chromium local/CI y pruebas automatizadas pertinentes, distinguir de teléfono físico. Una única integración a development y publicación autorizada, sin multivisor. Validación conjunta final tras aportes.
+
+## Primer aporte del coordinador
+
+Corrección del estilo serif compartido h1/h2, títulos semánticos y PageState; se mantienen tamaños aprobados y arte JCard independiente. Términos, Seguridad, Verificar teléfono e identidad migran a PageFrame con encabezado de Stack y controles compartidos, manteniendo avisos y lógica. JAssist reutiliza interruptor y drawer aprobados, sin activar IA. Incluye pruebas de regresión específicas. Resto de rutas de este grupo todavía requiere comprobación de render; no declarar entrega completa sin evidencia de los tres grupos y CI conjunto.

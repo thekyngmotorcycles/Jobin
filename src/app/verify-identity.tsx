@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from "react";
 import {router} from "expo-router";
-import {ActivityIndicator,Alert,Image,Pressable,ScrollView,Text,TextInput,View} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
+import {Alert,Image,Pressable,Text,TextInput,View} from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import {useUi} from "../components/ui";
+import {Button,PageFrame,useUi} from "../components/ui";
+import {SettingsMenuRow} from "../components/SettingsMenuRow";
+import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {pickSecuredPhotos,previewSecuredPhoto,uploadSecuredFile,watchAttachmentScope} from "../lib/private-attachment-android";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import type {PendingEvidence} from "../lib/private-attachment";
@@ -83,30 +84,29 @@ export default function VerifyIdentity(){
   }catch(e){Alert.alert("No se pudo enviar",e instanceof Error?e.message:"Intentá nuevamente.");}
   finally{setBusy(false);}
  }
- return <SafeAreaView edges={["bottom"]} style={s.screen}><ScrollView contentContainerStyle={{padding:20,gap:16,paddingBottom:60}}>
-  <Text style={s.h2}>Verificar identidad</Text>
-  {isReviewer&&<Pressable accessibilityRole="button" onPress={()=>router.push("/identity-admin")} style={{borderWidth:1,borderColor:colors.line,padding:13,borderRadius:12}}><Text style={s.text}>Panel administrativo de verificación →</Text></Pressable>}
+ return <PageFrame kind="form" bottomPadding={60}>
+  {isReviewer&&<SettingsMenuRow title="Panel administrativo de verificación" icon="shield-checkmark-outline" onPress={()=>router.push("/identity-admin")}/>}
   <Text style={s.muted}>La insignia J representa identidad verificada, no licencias ni experiencia profesional. Los documentos son privados y no aparecen en tu JCard.</Text>
   {status==="pending"&&<View style={s.panel}><Text style={s.h3}>Solicitud en revisión</Text><Text style={s.muted}>Ya recibimos tus documentos. No es necesario enviarlos nuevamente.</Text></View>}
   {status==="rejected"&&<View style={s.panel}><Text style={s.h3}>Solicitud rechazada</Text><Text style={s.muted}>{reviewReason??"Revisa tus datos y envía una nueva solicitud."}</Text><Text style={s.muted}>Puedes presentar un nuevo documento. Las solicitudes anteriores permanecen registradas para auditoría.</Text></View>}
   {status==="approved"&&<View style={s.panel}><Text style={s.h3}>Solicitud aprobada</Text><Text style={s.muted}>La aprobación documental se registró. La insignia J se activa cuando el correo está confirmado y el servidor valida la aprobación documental. No requiere SMS.</Text></View>}
   {status!=="pending"&&status!=="approved"&&<>
    <Text style={s.h3}>País emisor</Text>
-   <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{COUNTRIES.map(([code,label])=><Pressable key={code} onPress={()=>setCountry(code)} style={{borderWidth:1,borderColor:colors.line,backgroundColor:country===code?colors.accent:colors.paper,padding:10,borderRadius:10}}><Text style={{color:colors.ink}}>{label}</Text></Pressable>)}</View>
+   <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{COUNTRIES.map(([code,label])=><Button key={code} title={label} selected={country===code} secondary={country!==code} onPress={()=>setCountry(code)}/>)}</View>
    <Text style={s.h3}>Tipo de documento</Text>
-   {TYPES.map(t=><Pressable key={t.value} onPress={()=>{setDocType(t.value);setBack(null);}} style={{borderWidth:1,borderColor:colors.line,padding:12,borderRadius:10,backgroundColor:docType===t.value?colors.accent:colors.paper}}><Text style={s.text}>{t.label}</Text></Pressable>)}
+   {TYPES.map(t=><Button key={t.value} title={t.label} selected={docType===t.value} secondary={docType!==t.value} onPress={()=>{setDocType(t.value);setBack(null);}}/>)}
    <Text style={s.h3}>Nombre legal completo</Text>
-   <TextInput accessibilityLabel="Nombre legal" value={legalName} onChangeText={setLegalName} autoCapitalize="words" maxLength={160} placeholder="Como figura en el documento" placeholderTextColor={colors.muted} style={{borderWidth:1,borderColor:colors.line,borderRadius:10,color:colors.ink,padding:14}}/>
+   <TextInput accessibilityLabel="Nombre legal" value={legalName} onChangeText={setLegalName} autoCapitalize="words" maxLength={160} placeholder="Como figura en el documento" placeholderTextColor={colors.muted} style={s.formInput}/>
    <Text style={s.h3}>Vencimiento del documento (si corresponde)</Text>
-   <TextInput accessibilityLabel="Vencimiento del documento" value={expiresOn} onChangeText={setExpiresOn} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} style={{borderWidth:1,borderColor:colors.line,borderRadius:10,color:colors.ink,padding:14}}/>
+   <TextInput accessibilityLabel="Vencimiento del documento" value={expiresOn} onChangeText={setExpiresOn} keyboardType="numbers-and-punctuation" maxLength={10} placeholder="AAAA-MM-DD" placeholderTextColor={colors.muted} style={s.formInput}/>
    <Text style={s.h3}>Fotografías del documento</Text>
-   {(["front",...(needsBack?["back"]:[])] as ("front"|"back")[]).map(side=><Pressable key={side} onPress={()=>void pick(side)} style={{borderWidth:1,borderColor:colors.line,borderRadius:12,padding:15,alignItems:"center",gap:10}}>
+   {(["front",...(needsBack?["back"]:[])] as ("front"|"back")[]).map(side=><Pressable key={side} onPress={()=>void pick(side)} style={[s.panel,{alignItems:"center",minHeight:JOBEEN_CONTROL.touchTarget}]}>
     <Text style={s.text}>{side==="front"?"Fotografiar frente":"Fotografiar reverso"}</Text>
     {(side==="front"?front:back)&&<Image source={{uri:(side==="front"?front:back)!.preview}} style={{width:190,height:115,borderRadius:8}} resizeMode="contain"/>}
    </Pressable>)}
    <Text style={s.muted}>Usa un documento propio, vigente y legible. No se utiliza reconocimiento facial automático. No envíes documentos de terceros.</Text>
-   <Pressable accessibilityRole="checkbox" accessibilityState={{checked:consent}} onPress={()=>setConsent(v=>!v)} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8}}><Text style={s.text}>{consent?"☑":"☐"} Confirmo que el documento es mío y autorizo su almacenamiento privado y revisión manual.</Text></Pressable>
-   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>void submit()} style={{backgroundColor:colors.accent,borderRadius:12,padding:17,alignItems:"center"}}>{busy?<ActivityIndicator color={colors.ink}/>:<Text style={[s.text,{fontWeight:"700"}]}>Enviar para revisión</Text>}</Pressable>
+   <Pressable accessibilityRole="checkbox" accessibilityState={{checked:consent}} onPress={()=>setConsent(v=>!v)} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Text style={[s.text,{flex:1,minWidth:0}]}>{consent?"☑":"☐"} Confirmo que el documento es mío y autorizo su almacenamiento privado y revisión manual.</Text></Pressable>
+   <Button title="Enviar para revisión" busy={busy} busyLabel="Enviando…" onPress={()=>void submit()}/>
   </>}
- </ScrollView></SafeAreaView>;
+ </PageFrame>;
 }
