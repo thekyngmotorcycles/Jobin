@@ -1,6 +1,7 @@
 import {useFocusEffect} from "expo-router";
 import {useCallback,useRef,useState} from "react";
-import {Switch,Text,View} from "react-native";
+import {Text,View} from "react-native";
+import {ProfilePreferenceSwitch} from "./ProfilePreferenceSwitch";
 import {captureMessageScope,type MessageScope} from "../lib/message-session";
 import {loadWalletAvailabilityPreference,saveWalletAvailabilityPreference} from "../lib/saved-jcards";
 import {useUi} from "./ui";
@@ -20,7 +21,7 @@ export function WalletAvailabilitySetting(){
  };
  if(value===null&&!error)return null;
  return <View style={{padding:12,gap:6}}>
-  {value!==null&&<><View style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:48}}><Text style={[s.text,{flex:1}]}>Compartir disponibilidad en Mis JCards</Text><Switch accessibilityLabel="Compartir disponibilidad en Mis JCards" value={value} disabled={busy} onValueChange={next=>void save(next)}/></View><Text style={s.muted}>Quienes guarden tu JCard personal podrán ver tu estado laboral declarado. Puedes desactivarlo en cualquier momento.</Text></>}
+  {value!==null&&<><View style={{flexDirection:"row",alignItems:"center",gap:8,minHeight:48}}><Text style={[s.text,{flex:1}]}>Compartir disponibilidad en Mis JCards</Text><ProfilePreferenceSwitch accessibilityLabel="Compartir disponibilidad en Mis JCards" value={value} disabled={busy} onValueChange={next=>void save(next)}/></View><Text style={s.muted}>Quienes guarden tu JCard personal podrán ver tu estado laboral declarado. Puedes desactivarlo en cualquier momento.</Text></>}
   {!!error&&<Text accessibilityLiveRegion="polite" style={s.muted}>{error}</Text>}
  </View>;
 }

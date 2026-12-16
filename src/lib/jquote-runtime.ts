@@ -6,6 +6,7 @@ import {allowLocalJQuote,newJQuoteOperationId} from "./jquote-local-config";
 import {createJQuoteRpcTransport} from "./jquote-rpc-transport";
 import {draftListCursor,parseDraftList} from "./jquote-draft-list";
 import {createJQuoteWorkspace} from "./jquote-workspace";
+import {parseClientQuoteOverview} from "./jquote-client-overview";
 
 export const localJQuoteEnabled=process.env.EXPO_PUBLIC_JOBEEN_SECURITY_PILOT!=="1"&&allowLocalJQuote(
  process.env.EXPO_PUBLIC_JOBIN_JQUOTE_F06_LOCAL,process.env.EXPO_PUBLIC_SUPABASE_URL
@@ -55,5 +56,12 @@ function makeWorkspace(scope:Readonly<MessageScope>,client:ReturnType<typeof cre
   if(error)throw Error("No se pudieron verificar los borradores.");
   return parseDraftList(data,cursor,20);
  }
- return {scope,workspace,receive,listDrafts};
+ async function overview(){
+  await assertMessageScope(scope);
+  const {data,error}=await client.rpc("jobin_service_client_overview").retry(false);
+  await assertMessageScope(scope);
+  if(error)throw Error("No se pudo verificar el resumen.");
+  return parseClientQuoteOverview(data,scope.owner);
+ }
+ return {scope,workspace,receive,listDrafts,overview};
 }

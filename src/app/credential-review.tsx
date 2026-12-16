@@ -1,7 +1,8 @@
 import {JAdminGuard} from "../components/JAdminGuard";
+import {AdminField,JAdminFrame,ReviewPanes,ReviewRow,VerificationSelector} from "../components/JAdminFrame";
 import {useCallback,useState} from "react";
-import {Text,TextInput,View} from "react-native";
-import {Button,Chips,Notice,Screen,useUi} from "../components/ui";
+import {Text,View} from "react-native";
+import {Button,Chips,Notice,useUi} from "../components/ui";
 import {ProfessionalStatus} from "../components/ProfessionalStatus";
 import {CREDENTIAL_STATUS} from "../lib/professional-types";
 import {openReview} from "../lib/jadmin-api";
@@ -12,30 +13,37 @@ export default function CredentialReview(){
 }
 
 function AuthorizedReview(){
- const {s,colors}=useUi();
+ const {s}=useUi();
  const [filter,setFilter]=useState<"pending"|"approved"|"rejected">("pending");
  const [reason,setReason]=useState("");
+ const [selected,setSelected]=useState<string|null>(null);
  const queue=useJAdminReview(useCallback(async()=>{
   const review=await openReview("credentials");
   return {filter,rows:await review.queue(filter)};
  },[filter]));
  const rows=queue.data?.filter===filter?queue.data.rows:[];
- return <Screen demo={false} title="Revisión de acreditaciones." subtitle="Acceso reservado al equipo de revisión documental.">
- {!!queue.notice&&<Notice text={queue.notice} onClose={queue.clear}/>}
- {!queue.data?<ProfessionalStatus loading={queue.loading} error={queue.error} retry={queue.reload}/>:<>
-  <Chips values={["pending","approved","rejected"] as const} value={filter} onChange={setFilter} label="Estado de solicitudes"/>
-  <View style={s.panel}><Text style={s.muted}>Hasta 200 solicitudes del estado seleccionado, en orden de llegada.</Text><Text style={s.h3}>Motivo de decisión</Text><TextInput accessibilityLabel="Motivo documentado de aprobación o rechazo" value={reason} onChangeText={setReason} multiline style={{padding:12,minHeight:80,color:colors.ink,borderColor:colors.line,borderWidth:1,borderRadius:10}}/>
-  <Text style={s.muted}>Contrasta el documento con la autoridad emisora. En organizaciones, confirma también el tipo de institución y el alcance profesional solicitado.</Text></View>
-  {rows.map(r=><View key={r.id} style={s.panel}>
-   <Text style={s.h3}>{r.name} · {r.label}</Text><Text style={s.tag}>{CREDENTIAL_STATUS[r.status]}</Text><Text style={s.muted}>{r.request_kind==="organization"?"Acreditación de organización":"Licencia personal"}</Text>
-   {r.document&&<Button secondary disabled={queue.busy} title="Abrir documento privado (enlace temporal)" onPress={()=>queue.open(r.document!)}/>}
-   {!!r.reason&&<Text style={s.text}>{r.reason}</Text>}
-   {r.decide&&<View style={{gap:8}}>
-    <Button disabled={queue.busy} title={queue.busy?"Procesando…":"Aprobar"} onPress={()=>void queue.decide(()=>r.decide!(true,reason),"Acreditación aprobada.")}/>
-    <Button secondary disabled={queue.busy} title="Rechazar" onPress={()=>void queue.decide(()=>r.decide!(false,reason),"Solicitud rechazada con motivo.")}/>
-   </View>}
-  </View>)}
-  {rows.length===0&&<Text style={s.muted}>No hay solicitudes en este estado.</Text>}
- </>}
- </Screen>;
+ const r=rows.find(row=>row.id===selected);
+ function select(id:string|null){setSelected(id);setReason("");}
+ const list=<>
+  <Chips values={["pending","approved","rejected"] as const} value={filter} onChange={value=>{select(null);setFilter(value);}} label="Estado e historial" getLabel={v=>v==="pending"?"Pendientes":v==="approved"?"Aprobadas":"Rechazadas"}/>
+  {(queue.loading||!!queue.error)&&<ProfessionalStatus loading={queue.loading} error={queue.error} retry={queue.reload}/>}
+  {rows.map(item=><ReviewRow key={item.id} title={item.name+" · "+item.label} description={CREDENTIAL_STATUS[item.status]} selected={selected===item.id} onPress={()=>select(item.id)}/>)}
+  {queue.data&&rows.length===0&&<Text style={s.muted}>No hay solicitudes en este estado.</Text>}
+ </>;
+ const detail=r?<View style={s.panel}>
+  <Text accessibilityRole="header" style={s.h3}>{r.name} · {r.label}</Text><Text style={s.tag}>{CREDENTIAL_STATUS[r.status]}</Text>
+  <Text style={s.muted}>{r.request_kind==="organization"?"Acreditación de organización":"Licencia personal"}</Text>
+  {r.document&&<Button secondary disabled={queue.busy} title="Abrir documento privado" onPress={()=>queue.open(r.document!)}/>}
+  {!!r.reason&&<Text style={s.text}>{r.reason}</Text>}
+  {r.decide&&<>
+   <Text style={s.muted}>Contrasta el documento con la autoridad emisora. Para organizaciones, verifica también su tipo y alcance profesional.</Text>
+   <AdminField label="Motivo documentado de aprobación o rechazo" value={reason} onChangeText={setReason} multiline/>
+   <Button busy={queue.busy} title="Aprobar" onPress={()=>void queue.decide(()=>r.decide!(true,reason),"Acreditación aprobada.")}/>
+   <Button secondary disabled={queue.busy} title="Rechazar" onPress={()=>void queue.decide(()=>r.decide!(false,reason),"Solicitud rechazada con motivo.")}/>
+  </>}
+ </View>:null;
+ return <JAdminFrame title="Verificaciones" kind="credentials" onBack={detail?()=>select(null):undefined} toolbar={<VerificationSelector kind="credentials"/>}
+  secondary={<Button secondary title="Actualizar solicitudes" disabled={queue.busy||queue.loading} onPress={()=>{select(null);queue.reload();}}/>}>
+   <ReviewPanes list={list} detail={detail} onClose={()=>select(null)} notice={!!queue.notice&&<Notice text={queue.notice} onClose={queue.clear}/>}/>
+ </JAdminFrame>;
 }

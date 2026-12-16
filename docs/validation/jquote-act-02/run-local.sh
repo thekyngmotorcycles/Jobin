@@ -40,7 +40,7 @@ for part in drafts library service-cases versions rpc-candidate f06-local-capabi
  files+=(-f "supabase/security-review/jquote-$part.sql")
 done
 sha256sum -c docs/validation/jquote-act-02/SHA256-SQL-BASE.txt
-"$PSQL" -q -v ON_ERROR_STOP=1 --single-transaction "${files[@]}"
+"$PSQL" -q -v ON_ERROR_STOP=1 --single-transaction "${files[@]}" -f supabase/security-review/jquote-fix-01.sql
 export PGRST_DB_URI="postgresql://$PGUSER@$PGHOST:$PGPORT/$PGDATABASE"
 export PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_SERVER_HOST=127.0.0.1
 "$postgrest" >"$temp/pgrst.log" 2>&1 &
