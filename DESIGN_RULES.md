@@ -421,3 +421,8 @@ Reutilizar exactamente `ProfileSegmentedSelector` de Personal/Negocio para cambi
 
 Panel/Solicitudes: pastilla Recibidas/Enviadas; recepción persistida leída automáticamente y control exclusivamente en Recibidas; Solicitar presupuesto exclusivamente en Enviadas. Centro cliente con Mis contactos aceptados, búsqueda general, resumen global del servidor y cinco expedientes con presupuestos recientes (una vez por caso, no pagos); selección de destinatario antes del tipo de servicio. Reutilizar expediente, consentimiento, sesión y autorización existentes. Escritorio dispone búsqueda y resumen en columnas cuando el ancho disponible lo permite; móvil una columna. Consultas bajo demanda, sin polling ni fan-out por fila. El nuevo SQL es candidato separado, no se aplica al alojamiento sin aprobación. No alterar piloto, Owner, MFA, ni publicar/crear APK.
 
+
+
+## Componentes visuales compartidos — norma permanente del propietario (JADMIN-FIX-01)
+
+Reutilizar la implementación compartida exacta antes de crear un control visual. Los menús de tres puntos de tipo Perfil usan `ProfileOptionsDrawer`, con su modal lateral superpuesto, safe areas y cierre comunes, sin mover el contenido. Los cambios de contexto principal usan `ProfileSegmentedSelector`; los filtros secundarios conservan sus controles compartidos. Encabezados, acciones, formularios y estados aplican componentes y tokens Royal Hive existentes. Si falta un equivalente, extraer la pieza reutilizable del patrón aprobado antes de duplicarla. Aplicar en móvil y escritorio sin rehacer pantallas ajenas al alcance.

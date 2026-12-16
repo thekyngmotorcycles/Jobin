@@ -34,7 +34,7 @@ export async function openApp(browser, viewport, theme, account="personal", path
   const decisions = [];
   const enrollment=account==="enroll";
   const identity=reviews||account==="identity"||enrollment;
-  const mfa={verified:false,granted:true,queueReads:0,moderationQueueReads:0,verifications:0};
+  const mfa={verified:false,granted:true,queueReads:0,moderationQueueReads:0,verifications:0,preflightReads:0};
   const factor={id:"00000000-0000-4000-8000-000000000099",factor_type:"totp",status:"verified"};
   const workspace = {
     card:{...card,accountType:company?"company":"personal"}, profile:{city:null,region:null},
@@ -90,10 +90,13 @@ export async function openApp(browser, viewport, theme, account="personal", path
       }
       if(url.pathname.startsWith("/rest/v1/")){
         const name = url.pathname.split("/").at(-1);
-        if(name==="jobin_jadmin_access")return route.fulfill({json:{
-          identity:identity&&mfa.granted,credentials:workspace.reviewer,moderation:reviews,
-          remaining:enrollment&&!mfa.verified?0:1500,
-        }});
+        if(name==="jobin_jadmin_access"){
+          mfa.preflightReads++;
+          return route.fulfill({json:{
+            identity:identity&&mfa.granted,credentials:workspace.reviewer,moderation:reviews,
+            remaining:enrollment&&!mfa.verified?0:1500,
+          }});
+        }
         if(name==="identity_review_queue")mfa.queueReads++;
         if(name==="jobin_safety_review_queue")mfa.moderationQueueReads++;
         if(reviews && request.method()==="HEAD" && ["reports","credential_requests"].includes(name)){

@@ -4,7 +4,7 @@ import {useCallback,useState} from "react";
 import {Pressable,Text,View} from "react-native";
 import {openReview} from "../lib/jadmin-api";
 import type {Category} from "../lib/jadmin-core";
-import {Button,Chips,Notice,useUi} from "../components/ui";
+import {Button,Chips,Notice,PageState,useUi} from "../components/ui";
 import {ProfessionalStatus} from "../components/ProfessionalStatus";
 import {SAFETY_LABELS} from "../lib/safety-api";
 import {useJAdminReview} from "../state/useJAdminReview";
@@ -76,11 +76,11 @@ function AuthorizedReview(){
  return <JAdminFrame title="Moderación" kind="moderation" onBack={detail?()=>select(null):undefined} toolbar={<>
    <Button secondary title={names[section]+" ▾"} label="Cambiar sección de moderación" onPress={()=>setExpanded(v=>!v)}/>
    {expanded&&<Chips values={sections} value={section} label="Secciones de moderación" getLabel={id=>names[id]} onChange={value=>{select(null);setExpanded(false);setSection(value);}}/>}
-  </>} secondary={<Button secondary title="Actualizar expedientes" disabled={resource.loading||resource.busy} onPress={()=>{select(null);resource.reload();}}/>}>
+  </>} refresh={{title:"Actualizar expedientes",disabled:resource.loading||resource.busy,onPress:()=>{select(null);resource.reload();}}}>
    <ReviewPanes list={<>
     {(resource.loading||!!resource.error)&&<ProfessionalStatus loading={resource.loading} error={resource.error} retry={resource.reload}/>}
     {rows?.map(row=><ReviewRow key={row.id} title={row.title} description={row.description} selected={row.id===selected} onPress={()=>select(row.id)}/>)}
-    {rows?.length===0&&<Text style={s.muted}>{empty[section]}</Text>}
+    {!resource.loading&&!resource.error&&rows?.length===0&&<PageState kind="empty" message={empty[section]}/>}
    </>} detail={detail} onClose={()=>select(null)} notice={!!resource.notice&&<Notice text={resource.notice} onClose={resource.clear}/>}/>
  </JAdminFrame>;
 }
