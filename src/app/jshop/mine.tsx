@@ -1,11 +1,10 @@
 import {JShopListingSkeleton} from "../../components/JShopListingSkeleton";
 import {previewSecuredPhoto,watchAttachmentScope} from "../../lib/private-attachment-android";
 import type {MessageScope} from "../../lib/message-session";
-import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect,Stack} from "expo-router";
 import {useCallback,useMemo,useState} from "react";
 import {Pressable,ScrollView,Text,View} from "react-native";
-import {JShopButton,JShopItemCard,JShopPage} from "../../components/JShopUI";
+import {JShopButton,JShopEmpty,JShopItemCard,JShopPage} from "../../components/JShopUI";
 import {readJShopDrafts} from "../../lib/jshop-local";
 import {captureMessageScope,assertMessageScope} from "../../lib/message-session";
 import {loadMyJShopListings} from "../../lib/jshop-api";
@@ -93,19 +92,9 @@ export default function MyJShop(){
       {filtered.map(item=><JShopItemCard key={item.id} item={item}
        onOpen={()=>router.push({pathname:"/jshop/item/[id]",params:{id:item.id}})}/>)}
      </View>:error?null:
-     <View style={{borderRadius:20,borderWidth:1,borderColor:t.line,backgroundColor:t.surface,
-      paddingHorizontal:18,paddingVertical:24,gap:9,alignItems:"center"}}>
-      <View style={{width:54,height:54,borderRadius:18,backgroundColor:t.cream,
-       alignItems:"center",justifyContent:"center",marginBottom:4}}>
-       <Ionicons name="albums-outline" size={27} color={t.ink}/>
-      </View>
-      <Text style={{fontSize:16,fontWeight:"800",color:t.ink,textAlign:"center"}}>
-       {status==="all"?"Todavía no creaste anuncios":"No hay anuncios en esta sección"}
-      </Text>
-      <Text style={{fontSize:13,lineHeight:20,color:t.ink2,textAlign:"center",maxWidth:360}}>
-       {status==="all"?"Crea tu primer anuncio con el botón superior.":"Puedes elegir otra categoría de estado para ver tus artículos."}
-      </Text>
-     </View>
+     <JShopEmpty icon="albums-outline"
+      title={status==="all"?"Todavía no creaste anuncios":"No hay anuncios en esta sección"}
+      description={status==="all"?"Crea tu primer anuncio con el botón superior.":"Puedes elegir otra categoría de estado para ver tus artículos."}/>
     }
     {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink2,fontSize:12}}>{error}</Text>}
    </View>

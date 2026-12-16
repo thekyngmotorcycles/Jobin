@@ -156,8 +156,8 @@ function CreateVideo(){
  {!!notice&&<Notice text={notice} onClose={()=>setNotice("")}/>}
  <View style={s.panel}>
  <Text style={s.eyebrow}>{chapter.title.toUpperCase()} · HORARIO SUGERIDO {chapter.publishLabel}</Text>
- <Text style={s.h2}>{slot?slot.prompt:"All moments filmed"}</Text>
- <View style={s.row}><Button title={slot?"Record POV":"Chapter full"} onPress={()=>void record(true)}/>{Platform.OS==="web"?null:<Button secondary title="From library" onPress={()=>void record(false)}/>}</View>
+ <Text accessibilityRole="header" style={s.h3}>{slot?slot.prompt:"Todos los momentos grabados"}</Text>
+ <View style={s.row}><Button title={slot?"Grabar clip":"Capítulo completo"} onPress={()=>void record(true)}/>{Platform.OS==="web"?null:<Button secondary title="Elegir de la galería" onPress={()=>void record(false)}/>}</View>
  </View>
  {CHAPTERS.map(ch=><View key={ch.id} style={s.panel}>
  <Text style={s.eyebrow}>{ch.title.toUpperCase()}{ch.id==="night"?" · OPTIONAL":""} · Horario sugerido {ch.publishLabel}</Text>

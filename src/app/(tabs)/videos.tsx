@@ -12,12 +12,14 @@ import {useApp} from "../../state/AppProvider";
 import {emptyVideoFeedMessage} from "../../lib/video-search";
 import {useVideoSectionNavigation} from "../../state/VideoSectionNavigation";
 import {videoDemoEnabled} from "../../lib/video-demo-runtime";
+import {useRoyalHiveTypography} from "../../theme/ProfileTypographyScope";
 import {ROYAL_HIVE_PALETTE} from "../../theme/palettes";
 
 const PAGE = 6;
 
 export default function Videos() {
  
+  const {type,lineHeight}=useRoyalHiveTypography(false);
   const {colors,theme}=useTheme();const media=ROYAL_HIVE_PALETTE[theme].media;
   const {homeFlash,returnToHome}=useVideoSectionNavigation();const dismiss=useVideoFormatDismiss();
   const { following } = useSocial();const {city}=useApp();
@@ -49,7 +51,7 @@ export default function Videos() {
     <View style={{ flex: 1, backgroundColor: media }}>
       {focused && <StatusBar translucent backgroundColor={colors.transparent} style="light" />}
       <View onStartShouldSetResponderCapture={dismiss.onStartShouldSetResponderCapture} onTouchStart={dismiss.onTouchStart} style={{ flex: 1 }} onLayout={e => { const next=Math.max(1,Math.round(e.nativeEvent.layout.height)); setHeight(previous=>previous===next?previous:next); }}>
-        <Animated.FlatList<FeedClip> ListEmptyComponent={<View style={{height,justifyContent:"center",alignItems:"center",paddingHorizontal:40}}><Text accessibilityRole="header" style={{color:colors.mediaText,fontSize:15,fontWeight:"600",textAlign:"center"}}>No hay Flashes disponibles</Text><Text style={{color:colors.mediaMuted,fontSize:12,textAlign:"center",marginTop:8}}>{emptyVideoFeedMessage(tab,city,"Flashes")}</Text></View>} key={tab + Math.round(height) + (post || "")} data={clips} keyExtractor={clip => clip.id}
+        <Animated.FlatList<FeedClip> ListEmptyComponent={<View style={{height,justifyContent:"center",alignItems:"center",paddingHorizontal:24}}><Text accessibilityRole="header" style={{color:colors.mediaText,fontSize:type.sectionTitle,lineHeight:lineHeight.sectionTitle,fontWeight:"600",textAlign:"center"}}>No hay Flashes disponibles</Text><Text style={{color:colors.mediaMuted,fontSize:type.secondary,lineHeight:lineHeight.secondary,maxWidth:420,textAlign:"center",marginTop:8}}>{emptyVideoFeedMessage(tab,city,"Flashes")}</Text></View>} key={tab + Math.round(height) + (post || "")} data={clips} keyExtractor={clip => clip.id}
           scrollEnabled={scrubbingId===null} pagingEnabled snapToInterval={height} decelerationRate="fast" disableIntervalMomentum showsVerticalScrollIndicator={false}
           initialScrollIndex={clips.length && tab === "Para ti" ? target : undefined} onViewableItemsChanged={visible} viewabilityConfig={viewability}
           onScroll={Animated.event([{nativeEvent:{contentOffset:{y:scrollY}}}],{useNativeDriver:true})} scrollEventThrottle={16} onScrollBeginDrag={()=>{dismiss.onScrollBeginDrag();setHeaderRevealed(false);}}

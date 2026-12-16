@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { StreamGrid } from "../../components/StreamGrid";
 import { FeedTopBar,useVideoCatalogLayout,useVideoFormatDismiss } from "../../components/FeedTopBar";
-import { useUi } from "../../components/ui";
+import { PageState,useUi } from "../../components/ui";
 import {visibleStreams} from "../../lib/streams";
 import {emptyVideoFeedMessage} from "../../lib/video-search";
 import {useSocial} from "../../state/SocialProvider";
@@ -38,7 +38,7 @@ function LiveCatalog(){
    <View style={{gap:layout.gap}}>
     {videoDemoEnabled&&rooms.length>0&&<Text style={{color:colors.muted,fontSize:type.caption,lineHeight:lineHeight.caption}}>Vistas de ejemplo · No son transmisiones reales.</Text>}
     {rooms.length>0&&<StreamGrid rooms={rooms} gap={layout.gap}/>}
-    {rooms.length===0&&<Text style={s.muted}>{emptyVideoFeedMessage(tab,city,"transmisiones")}</Text>}
+    {rooms.length===0&&<PageState kind="empty" message={emptyVideoFeedMessage(tab,city,"transmisiones")}/>}
    </View>
   </ScrollView>
   </View>

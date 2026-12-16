@@ -67,11 +67,11 @@ function Room({room}:{room:typeof LIVE_STREAMS[number]}){
  </View>
  {hearts.map(id=><FloatingHeart key={id} color={colors.reaction} done={()=>setHearts(items=>items.filter(item=>item!==id))}/>)}
  {focused&&quoteOpen&&<QuoteRequestSheet source="live" recipient={room.host} onClose={()=>setQuoteOpen(false)}/>}
- <BottomSheet visible={gift} onClose={()=>setGift(false)} title="Reacción de ejemplo"><View style={{paddingVertical:28,gap:20,alignItems:"center"}}><Ionicons name="gift-outline" size={54} color={colors.ink}/><Text style={s.h2}>Envía una muestra de apoyo.</Text><Text style={s.muted}>Es solo una reacción. No se usa dinero ni créditos.</Text><Button title="Enviar reacción de ejemplo" onPress={()=>{setGift(false);heart();setNotice("Enviaste una reacción de ejemplo. No se hizo ningún pago.");}}/></View></BottomSheet>
+ <BottomSheet visible={gift} onClose={()=>setGift(false)} title="Reacción de ejemplo"><View style={{paddingVertical:28,gap:20,alignItems:"center"}}><Ionicons name="gift-outline" size={54} color={colors.ink}/><Text style={[s.h3,{textAlign:"center"}]}>Envía una muestra de apoyo.</Text><Text style={s.muted}>Es solo una reacción. No se usa dinero ni créditos.</Text><Button title="Enviar reacción de ejemplo" onPress={()=>{setGift(false);heart();setNotice("Enviaste una reacción de ejemplo. No se hizo ningún pago.");}}/></View></BottomSheet>
  </LiveViewerFrame></KeyboardAvoidingView>;
 }
 export default function StreamRoom(){
  const {id}=useLocalSearchParams<{id:string}>();const room=LIVE_STREAMS.find(item=>item.id===id);const {s}=useUi();
- if(!videoDemoEnabled||!room)return <View style={[s.screen,{justifyContent:"center",padding:25,gap:20}]}><Text accessibilityRole="header" style={s.h2}>Esta sala no está disponible.</Text><Button title="Volver a Transmisiones" onPress={()=>router.replace("/streams")}/></View>;
+ if(!videoDemoEnabled||!room)return <View style={[s.screen,{justifyContent:"center",padding:16}]}><View style={{width:"100%",maxWidth:480,alignSelf:"center"}}><Text accessibilityRole="header" style={[s.h3,{textAlign:"center",marginBottom:12}]}>Esta sala no está disponible.</Text><Button secondary title="Volver a Transmisiones" onPress={()=>router.replace("/streams")}/></View></View>;
  return <Room room={room}/>;
 }

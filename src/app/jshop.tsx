@@ -2,15 +2,15 @@ import {Ionicons} from "@expo/vector-icons";
 import {useIsFocused} from "@react-navigation/native";
 import {router} from "expo-router";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {FlatList,Modal,Pressable,Text,TextInput,View,useWindowDimensions} from "react-native";
+import {FlatList,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {useAuthSessionKey} from "../components/AuthGate";
 import {JShopButton,JShopEmpty,JShopIconButton,JShopItemCard,JShopTitle} from "../components/JShopUI";
 import {JShopFiltersSheet} from "../components/JShopFiltersSheet";
 import {JShopListingSkeleton} from "../components/JShopListingSkeleton";
 import {CompactNavigationSurface} from "../components/NavigationFade";
-import {SettingsDrawerHeader} from "../components/SettingsDrawerHeader";
-import {SettingsDrawerSection,SettingsDrawerSurface,SettingsDrawerViewport} from "../components/SettingsDrawerSurface";
+import {ProfileOptionsDrawer} from "../components/ProfileOptionsDrawer";
+import {SettingsDrawerSection} from "../components/SettingsDrawerSurface";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
 import type {JShopPlace} from "../lib/jshop-location-core";
 import type {MessageScope} from "../lib/message-session";
@@ -22,7 +22,6 @@ import {jshopCatalogueRows,jshopMayShowCatalogPreview} from "../lib/jshop-sessio
 import {useTheme} from "../state/ThemeProvider";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {jobeenTokens} from "../theme/jobeen";
-import {jobeenModalTokens} from "../theme/modals";
 import {useTabClearance} from "../theme/navigation";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 
@@ -37,7 +36,7 @@ export default function JShop(){return <ProfileTypographyScope><JShopScreen/></P
 function JShopScreen(){
  const {type,lineHeight}=useRoyalHiveTypography();
  const {theme}=useTheme(),t=jobeenTokens(theme);
- const {width}=useWindowDimensions(),{contentBottom}=useTabClearance(),focused=useIsFocused();
+ const {contentBottom}=useTabClearance(),focused=useIsFocused();
  const authSession=useAuthSessionKey();
  const browseScope=useRef<MessageScope|null>(null);
  const [browse,setBrowse]=useState(DEFAULT_JSHOP_BROWSE),browseRef=useRef(DEFAULT_JSHOP_BROWSE);
@@ -189,20 +188,10 @@ function JShopScreen(){
      description={filters.query||filterCount?"Prueba otra búsqueda o modifica los filtros.":area?"Prueba otra zona o amplía el radio.":"Los artículos publicados aparecerán aquí."}
      action={filters.query||filterCount?{title:"Limpiar filtros",onPress:()=>update({filters:DEFAULT_JSHOP_FILTERS})}:area?{title:"Cambiar zona",onPress:()=>router.push("/jshop/location")}:undefined}/>}/>
   {filtersOpen&&<JShopFiltersSheet filters={filters} onClose={()=>setFiltersOpen(false)} onApply={value=>{update({filters:value});setFiltersOpen(false);}}/>}
-  {menuOpen&&<Modal transparent visible presentationStyle="overFullScreen" animationType="fade" onRequestClose={()=>setMenuOpen(false)}>
-   <SettingsDrawerViewport>
-    <View style={{flex:1,flexDirection:"row",backgroundColor:jobeenModalTokens(theme).scrim}}>
-     <Pressable accessibilityRole="button" accessibilityLabel="Cerrar menú tocando fuera" style={{flex:1}} onPress={()=>setMenuOpen(false)}/>
-     <View accessibilityViewIsModal style={{width:Math.min(width-32,360)}}>
-      <SettingsDrawerSurface side="right">
-       <SettingsDrawerHeader title="JShop" onClose={()=>setMenuOpen(false)}/>
-       <SettingsDrawerSection>
-        {menu.map(entry=><SettingsMenuRow key={entry.route} icon={entry.icon} title={entry.title} onPress={()=>{setMenuOpen(false);router.push(entry.route);}}/>)}
-       </SettingsDrawerSection>
-      </SettingsDrawerSurface>
-     </View>
-    </View>
-   </SettingsDrawerViewport>
-  </Modal>}
+  {menuOpen&&<ProfileOptionsDrawer visible title="JShop" dismissLabel="Cerrar menú tocando fuera" onClose={()=>setMenuOpen(false)}>
+   <SettingsDrawerSection>
+    {menu.map(entry=><SettingsMenuRow key={entry.route} icon={entry.icon} title={entry.title} onPress={()=>{setMenuOpen(false);router.push(entry.route);}}/>)}
+   </SettingsDrawerSection>
+  </ProfileOptionsDrawer>}
  </SafeAreaView>;
 }
