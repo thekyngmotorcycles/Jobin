@@ -28,7 +28,7 @@ test("Desktop shell reuses five existing destinations; context receives verified
 });
 
 test("Only signed-in non-immersive routes receive the persistent desktop navigation",()=>{
- for(const path of ["/","/shop","/streams","/panel","/panel-module","/message","/company","/settings","/jshop/item/abc","/post/abc","/work-media/abc"])assert.equal(desktopNavigationEligible("signed-in",path,path==="/"?"(tabs)":path.slice(1).split("/")[0]),true);
+ for(const path of ["/","/shop","/streams","/panel","/panel-module","/jadmin","/identity-admin","/credential-review","/safety-review","/message","/company","/settings","/jshop/item/abc","/post/abc","/work-media/abc"])assert.equal(desktopNavigationEligible("signed-in",path,path==="/"?"(tabs)":path.slice(1).split("/")[0]),true);
  for(const path of ["/login","/live","/stream/abc","/story/abc","/jshop/location","/jshop/sale-location","/verify-identity","/settings/cierre-cuenta"])assert.equal(desktopNavigationEligible("signed-in",path,path.slice(1).split("/")[0]),false);
  for(const phase of ["checking","signed-out","onboarding"])assert.equal(desktopNavigationEligible(phase,"/panel","panel"),false);
  assert.equal(desktopNavigationEligible("signed-in","/","index"),false);

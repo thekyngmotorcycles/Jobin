@@ -95,13 +95,13 @@ function Navigation({initialBrowse}:{initialBrowse:ReturnType<typeof webBrowseEn
  <Stack.Screen name="verify-phone" options={{title:"Verificar teléfono"}}/>
  <Stack.Screen name="verify-identity" options={{title:"Verificación de identidad"}}/>
  <Stack.Screen name="jadmin" options={{headerShown:false}}/>
- <Stack.Screen name="identity-admin" options={{title:"Revisión administrativa"}}/>
+ <Stack.Screen name="identity-admin" options={{headerShown:false}}/>
  <Stack.Screen name="company" options={{title:"Empresa o institución"}}/>
  <Stack.Screen name="professional" options={{title:"JCard personal"}}/>
   <Stack.Screen name="panel" options={{title:"Panel"}}/>
   <Stack.Screen name="panel-module" options={{title:"Panel"}}/>
  <Stack.Screen name="certificates" options={{title:"Certificados"}}/>
- <Stack.Screen name="credential-review" options={{title:"Revisión de acreditaciones"}}/>
+ <Stack.Screen name="credential-review" options={{headerShown:false}}/>
  <Stack.Screen name="opportunities" options={{title:"Oportunidades profesionales"}}/>
  <Stack.Screen name="jcard" options={{title:"JCard"}}/>
  <Stack.Screen name="personal-avatar-editor" options={{headerShown:false}}/>
@@ -109,7 +109,7 @@ function Navigation({initialBrowse}:{initialBrowse:ReturnType<typeof webBrowseEn
  <Stack.Screen name="jcard-business-backgrounds" options={{title:"Apariencia"}}/>
  <Stack.Screen name="jcard-business-edit" options={{title:"JCard de negocio"}}/>
  <Stack.Screen name="safety" options={{title:"Seguridad y apelaciones"}}/>
- <Stack.Screen name="safety-review" options={{title:"Revisión de seguridad"}}/>
+ <Stack.Screen name="safety-review" options={{headerShown:false}}/>
  <Stack.Screen name="terms" options={{title:"Términos · Borrador"}}/>
  <Stack.Screen name="work-media/[id]" options={{title:"Trabajo profesional"}}/>
  <Stack.Screen name="live" options={{title:"Live",presentation:"modal"}}/>

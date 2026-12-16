@@ -296,10 +296,9 @@ async function jadmin(browser,[width,height],theme,account){
       const bounds=await button(page,"Verificaciones").boundingBox();
       assert.ok(bounds&&Math.min(bounds.width,bounds.height)>=JOBEEN_CONTROL.touchTarget);
       await button(page,"Verificaciones").click();
-      await visible(button(page,"Verificación de identidad"));
-      assert.equal(await button(page,"Acreditaciones profesionales").count(),0);
-      await button(page,"Verificación de identidad").click();
-      await destination(page,"/identity-admin",page.getByText("Revisión de identidad",{exact:true}).last());
+      await destination(page,"/identity-admin",button(page,"Identidad"));
+      assert.equal(await button(page,"Acreditaciones").count(),0);
+      await visible(page.getByText("No hay solicitudes en esta categoría."));
       await page.goBack();
       await destination(page,"/jadmin",button(page,"Verificaciones"));
       await button(page,"Volver").click();
@@ -315,55 +314,89 @@ async function jadmin(browser,[width,height],theme,account){
   }finally{await page.context().close();}
 }
 
-async function reviewCases(browser){
-  const {page,errors,decisions}=await openApp(browser,{width:360,height:780},"dark","reviews");
-  const reason="Evidencia contrastada";
-  async function section(name,entry){
-    await destination(page,"/jadmin",button(page,name));
-    await button(page,name).click();
-    await button(page,entry).click();
+async function reviewCases(browser,[width,height],theme,decide){
+ const {page,errors,decisions,mfa}=await openApp(browser,{width,height},theme,"reviews");
+ const reason="Evidencia contrastada";
+ const list=page.getByTestId("jadmin-list"),detail=page.getByTestId("jadmin-detail");
+ const desktop=width>=1100;
+ const chooseModeration=async name=>{
+  await button(page,"Cambiar sección de moderación").click();
+  await button(page,name).click();
+ };
+ try{
+  await destination(page,"/",button(page,"Opciones"));
+  await historyEntry(page,"/jadmin");
+  await visible(page.getByLabel("Alertas 101"));
+  await visible(page.getByLabel("Pendientes 208"));
+  assert.equal(mfa.queueReads,0);
+  await button(page,"Verificaciones").last().click();
+  await destination(page,"/identity-admin",button(list,"Caso uno"));
+  assert.equal(await page.getByLabel("Notas de revisión").count(),0);
+  if(desktop){
+   await visible(page.getByTestId("jadmin-sidebar"));
+   await visible(tab(page,"Casa"));
+   await visible(page.getByTestId("jadmin-split"));
+   await visible(detail.getByText("Selecciona un expediente para ver los detalles."));
+  }else await visible(page.getByTestId("jadmin-single"));
+  await button(list,"Caso uno").click();
+  await visible(detail.getByRole("heading",{name:"Caso uno"}));
+  assert.equal(await list.isVisible(),desktop);
+  await button(detail,"Aprobar").click();
+  await button(page,"Cancelar").click();
+  assert.deepEqual(decisions,[]);
+  if(decide){
+   await button(detail,"Aprobar").click();
+   await button(page,"Confirmar").click();
+   await text(page,"No hay solicitudes en esta categoría.");
+  }else await button(detail,desktop?"Cerrar expediente":"Volver a solicitudes").click();
+  await button(list,"Historial").click();
+  await text(page,"Todavía no hay decisiones registradas.");
+  await button(page,"Acreditaciones").click();
+  await destination(page,"/credential-review",button(list,"Caso dos · Oficio"));
+  assert.equal(await page.getByLabel("Motivo documentado de aprobación o rechazo").count(),0);
+  await button(list,"Caso dos · Oficio").click();
+  await detail.getByLabel("Motivo documentado de aprobación o rechazo").fill(reason);
+  if(decide){
+   await button(detail,"Rechazar").click();
+   await text(page,"No hay solicitudes en este estado.");
   }
-  try{
-    await destination(page,"/",button(page,"Opciones"));
-    await historyEntry(page,"/jadmin");
-    await text(page,"Alertas 101");
-    await text(page,"Pendientes 208");
-    await section("Verificaciones","Verificación de identidad");
-    await destination(page,"/identity-admin",page.getByText("Caso uno"));
-    await button(page,"Aprobar").click();
-    await button(page,"Cancelar").click();
-    assert.deepEqual(decisions,[]);
-    await button(page,"Aprobar").click();
-    await button(page,"Confirmar").click();
-    await text(page,"No hay solicitudes en esta categoría.");
-    await page.goBack();
-    await section("Verificaciones","Acreditaciones profesionales");
-    await destination(page,"/credential-review",page.getByText(/Caso dos/));
-    await page.getByLabel("Motivo documentado de aprobación o rechazo").fill(reason);
-    await button(page,"Rechazar").click();
-    await text(page,"No hay solicitudes en este estado.");
-    await page.goBack();
-    await section("Moderación","Revisión de seguridad");
-    await destination(page,"/safety-review",page.getByText("Caso seis"));
-    await text(page,"Caso cinco");
-    assert.ok(await button(page,"Confirmar infracción tras revisar las pruebas").isDisabled());
-    await page.getByLabel("Motivo de decisión de moderación").fill(reason);
-    await button(page,"Desestimar denuncia").click();
-    await text(page,"Sin denuncias pendientes.");
-    await button(page,"Aceptar apelación y recalcular sanción").click();
-    await text(page,"Sin apelaciones pendientes.");
-    assert.deepEqual(decisions,[
-      ["identity_review_decide",{p_request:"id1",p_approve:true,p_notes:null}],
-      ["jobin_decide_credential",{request:"cert",approve:false,reason}],
-      ["jobin_review_employer_report",{report:"report",uphold:false,reason}],
-      ["jobin_review_safety_appeal",{appeal:"appeal",accept:true,reason}],
-    ]);
-    assert.deepEqual(errors,[]);
-    console.log("JADMIN-CORE-02",decisions.length,"decisiones verificadas");
-  }catch(error){
-    console.error(await page.locator("body").innerText(),errors,decisions);
-    throw error;
-  }finally{await page.context().close();}
+  await button(page,"Opciones de administración").click();
+  await button(page,"Moderación").first().click();
+  await destination(page,"/safety-review",button(list,"Caso seis"));
+  assert.equal(mfa.moderationQueueReads,0);
+  await button(list,"Caso seis").click();
+  await text(page,"Denuncia de solo consulta.");
+  assert.equal(await page.getByLabel("Motivo de decisión de moderación").count(),0);
+  await chooseModeration("Hallazgos de baja confianza");
+  await button(list,"Caso cinco").click();
+  assert.ok(await button(detail,"Confirmar infracción tras revisar las pruebas").isDisabled());
+  await chooseModeration("Denuncias de empleador");
+  await button(list,"Caso tres").click();
+  await detail.getByLabel("Motivo de decisión de moderación").fill(reason);
+  if(decide){
+   await button(detail,"Desestimar denuncia").click();
+   await text(page,"Sin denuncias pendientes.");
+  }
+  await chooseModeration("Apelaciones");
+  await button(list,"Caso cuatro").click();
+  assert.equal(await detail.getByLabel("Motivo de decisión de moderación").inputValue(),"");
+  if(decide){
+   await detail.getByLabel("Motivo de decisión de moderación").fill(reason);
+   await button(detail,"Aceptar apelación y recalcular sanción").click();
+   await text(page,"Sin apelaciones pendientes.");
+  }
+  assert.deepEqual(decisions,decide?[
+   ["identity_review_decide",{p_request:"id1",p_approve:true,p_notes:null}],
+   ["jobin_decide_credential",{request:"cert",approve:false,reason}],
+   ["jobin_review_employer_report",{report:"report",uphold:false,reason}],
+   ["jobin_review_safety_appeal",{appeal:"appeal",accept:true,reason}],
+  ]:[]);
+  assert.deepEqual(errors,[]);
+  console.log("JADMIN-UI-01",width,height,theme,"decisiones:",decisions.length);
+ }catch(error){
+  console.error(width,height,theme,await page.locator("body").innerText(),errors,decisions);
+  throw error;
+ }finally{await page.context().close();}
 }
 
 async function adminMfa(browser){
@@ -402,7 +435,9 @@ try{
   for(const account of ["guest","company","reviewer"])await run(browser,[1280,900],"dark",account);
   }
   await adminMfa(browser);
-  await reviewCases(browser);
+  for(const size of (smoke?[[320,569],[1280,900]]:matrix))for(const theme of ["light","dark"]){
+    if(!smoke||size[0]===320&&theme==="light"||size[0]===1280&&theme==="dark")await reviewCases(browser,size,theme,size[0]===320||size[0]===1280);
+  }
   for(const size of matrix.slice(0,3))for(const theme of ["light","dark"]){
     if(!smoke||size[0]===320&&theme==="light")await jadmin(browser,size,theme,"identity");
   }

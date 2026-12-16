@@ -1,75 +1,47 @@
-import {JAdminGuard} from "../components/JAdminGuard";
-import {useCallback,useRef,useState} from "react";
-import {router,useFocusEffect} from "expo-router";
+import {router} from "expo-router";
 import {ScrollView,Text,View} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {JAdminMobile} from "../components/JAdminMobile";
-import {Button,useUi} from "../components/ui";
-import {SettingsMenuRow} from "../components/SettingsMenuRow";
+import {Ionicons} from "@expo/vector-icons";
+import {JAdminGuard} from "../components/JAdminGuard";
+import {JAdminFrame,ReviewRow,reviewPath} from "../components/JAdminFrame";
+import {Button,PageState,useUi} from "../components/ui";
 import {useAuthSessionKey} from "../components/AuthGate";
 import {openJAdmin} from "../lib/jadmin-api";
-import type {Review} from "../lib/jadmin-core";
-import {assertMessageScope} from "../lib/message-session";
+import {displayJAdminCount} from "../lib/jadmin-mobile";
 import {useProfessionalData} from "../state/useProfessionalData";
 
-type Section="verification"|"moderation";
 async function dashboard(){
  const admin=await openJAdmin();
  return {admin,summary:await admin.summary()};
 }
 
 export default function JAdminScreen(){
- return <JAdminGuard><AuthorizedReview/></JAdminGuard>;
+ return <JAdminGuard><Dashboard/></JAdminGuard>;
 }
 
-function AuthorizedReview(){
- const {s}=useUi(false);
- const auth=useAuthSessionKey();
+function Dashboard(){
+ const {s,colors}=useUi(), auth=useAuthSessionKey();
  const resource=useProfessionalData(dashboard,false,true);
- const [section,setSection]=useState<Section|null>(null);
- const [error,setError]=useState(false);
- const revision=useRef(0);
- const busy=useRef(false);
- const [opening,setOpening]=useState(false);
- useFocusEffect(useCallback(()=>{
-  revision.current++;setSection(null);setError(false);
-  return()=>{revision.current++;};
- },[]));
- const scope=resource.scope;
- const admin=!resource.loading&&!resource.error&&scope?.session===auth?resource.data?.admin:null;
- const leave=()=>{if(router.canGoBack())router.back();else router.replace("/(tabs)/profile");};
- const retry=()=>{setError(false);setSection(null);resource.reload();};
- const fail=()=>{setError(true);setSection(null);};
- const mobile=admin?.mobile({verification:()=>setSection("verification"),moderation:()=>setSection("moderation")},fail);
- const visible=section&&mobile?.access.status==="ready"&&mobile.access.modules.includes(section)&&!error;
- async function review(kind:Review){
-  if(!scope||!admin||busy.current)return;
-  const current=revision.current;
-  busy.current=true;setOpening(true);
-  try{
-   const fresh=await openJAdmin(scope,kind);
-   await assertMessageScope(scope);
-   if(current!==revision.current)return;
-   if(fresh.permissions[kind]!=="granted"){retry();return;}
-   if(kind==="identity")router.push("/identity-admin");
-   else if(kind==="credentials")router.push("/credential-review");
-   else router.push("/safety-review");
-  }catch{if(current===revision.current)fail();}
-  finally{busy.current=false;setOpening(false);}
- }
- if(visible&&admin)return <SafeAreaView style={s.screen}>
-  <ScrollView contentContainerStyle={s.content}>
-   <Button title="Volver a JAdmin" secondary onPress={()=>setSection(null)}/>
-   <Text accessibilityRole="header" style={s.h3}>{section==="verification"?"Verificaciones":"Moderación"}</Text>
-   {section==="verification"?<View style={s.panel}>
-    {admin.permissions.identity==="granted"&&<SettingsMenuRow title="Verificación de identidad" icon="id-card-outline" disabled={opening} onPress={()=>void review("identity")}/>}
-    {admin.permissions.credentials==="granted"&&<SettingsMenuRow title="Acreditaciones profesionales" icon="ribbon-outline" disabled={opening} onPress={()=>void review("credentials")}/>}
-   </View>:<View style={s.panel}>
-    <SettingsMenuRow title="Revisión de seguridad" icon="shield-checkmark-outline" disabled={opening} onPress={()=>void review("moderation")}/>
-    <Text style={s.muted}>Denuncias de empleador, apelaciones y contenido retenido. Las operaciones audiovisuales dependen del servicio autorizado.</Text>
-   </View>}
+ const data=resource.scope?.session===auth&&!resource.error&&!resource.loading?resource.data:null;
+ const verify=data?.admin.permissions.identity==="granted"?"identity":data?.admin.permissions.credentials==="granted"?"credentials":null;
+ const moderate=data?.admin.permissions.moderation==="granted";
+ return <JAdminFrame title="JAdmin" secondary={<Button title="Actualizar resumen" secondary onPress={resource.reload}/>}>
+  <ScrollView contentContainerStyle={{padding:12,gap:12,width:"100%",maxWidth:820,alignSelf:"center"}}>
+   {!data?<PageState kind={resource.error?"error":resource.loading?"loading":"empty"}
+    message={resource.error?"No se pudo comprobar el acceso.":resource.loading?"Comprobando permisos…":"No hay módulos autorizados disponibles."}
+    actionLabel={resource.error?"Reintentar":undefined} onAction={resource.error?resource.reload:undefined}/>:<>
+    <View style={{flexDirection:"row",gap:8}}>
+     {([{key:"alerts",title:"Alertas",icon:"flag-outline"},{key:"pending",title:"Pendientes",icon:"time-outline"}] as const).map(tile=><View key={tile.key} style={[s.panel,{flex:1,minWidth:0}]}>
+      <Ionicons name={tile.icon} size={20} color={colors.ink}/>
+      <Text accessibilityLabel={tile.title+" "+displayJAdminCount(data.summary[tile.key])} style={s.muted}>{tile.title}</Text>
+      <Text style={s.h2}>{displayJAdminCount(data.summary[tile.key])}</Text>
+     </View>)}
+    </View>
+    <Text style={s.muted}>Administración</Text>
+    {!!verify&&<ReviewRow title="Verificaciones" icon="shield-checkmark-outline" description={data.admin.permissions.identity==="granted"&&data.admin.permissions.credentials==="granted"?"Identidad · Acreditaciones":verify==="identity"?"Identidad":"Acreditaciones"}
+     selected={false} onPress={()=>router.push(reviewPath[verify])}/>}
+    {moderate&&<ReviewRow title="Moderación" icon="flag-outline" description="Denuncias · Apelaciones" selected={false} onPress={()=>router.push(reviewPath.moderation)}/>}
+    {!verify&&!moderate&&<Text style={s.muted}>No hay módulos autorizados disponibles.</Text>}
+   </>}
   </ScrollView>
- </SafeAreaView>;
- return <JAdminMobile access={error||resource.error?{status:"error"}:mobile?.access??{status:resource.loading?"loading":"denied"}}
-  summary={admin&&!error?resource.data!.summary:{alerts:null,pending:null}} actions={mobile?.actions??{}} onBack={leave} onRetry={retry}/>;
+ </JAdminFrame>;
 }

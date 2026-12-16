@@ -1,20 +1,17 @@
-import {JAdminGuard} from "../components/JAdminGuard";
 import {useCallback,useState} from "react";
-import {useFocusEffect} from "expo-router";
-import {ActivityIndicator,Image,Pressable,ScrollView,Text,TextInput,View} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {Notice,useUi} from "../components/ui";
+import {Image,Text,View} from "react-native";
+import {JAdminGuard} from "../components/JAdminGuard";
+import {AdminField,JAdminFrame,ReviewPanes,ReviewRow,VerificationSelector} from "../components/JAdminFrame";
+import {Button,Chips,Notice,useUi} from "../components/ui";
+import {ProfessionalStatus} from "../components/ProfessionalStatus";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {openReview} from "../lib/jadmin-api";
-
 import {useJAdminReview} from "../state/useJAdminReview";
 
-async function loadIdentity(){
- const review=await openReview("identity");
- const [rows,history]=await Promise.all([review.queue(),review.history().catch(()=>null)]);
- return {rows,history};
-}
-type Request=Awaited<ReturnType<typeof loadIdentity>>["rows"][number];
+const filters=["pending","approved","rejected","all","history"] as const;
+const labels={pending:"Pendientes",approved:"Aprobadas",rejected:"Rechazadas",all:"Todas",history:"Historial"};
+const documentLabels:Record<string,string>={passport:"Pasaporte",national_id:"Documento nacional de identidad",driver_license:"Licencia de conducir",residence_permit:"Permiso de residencia",ID:"Documento de identidad"};
+type Request=Awaited<ReturnType<Awaited<ReturnType<typeof openReview<"identity">>>["queue"]>>[number];
 
 export default function IdentityAdmin(){
  return <JAdminGuard kind="identity"><AuthorizedReview/></JAdminGuard>;
@@ -22,63 +19,68 @@ export default function IdentityAdmin(){
 
 function AuthorizedReview(){
  const {s,colors}=useUi();
- const resource=useJAdminReview(loadIdentity);
- const [filter,setFilter]=useState<"pending"|"approved"|"rejected"|"all">("pending");
- const [notes,setNotes]=useState<Record<string,string>>({});
+ const [filter,setFilter]=useState<(typeof filters)[number]>("pending");
+ const [selected,setSelected]=useState<string|null>(null);
+ const [notes,setNotes]=useState("");
  const [images,setImages]=useState<Record<string,string>>({});
- const [choice,choose]=useState<{row:Request;approve:boolean}|null>(null);
- const {rows,history}=resource.data??{rows:[],history:null};
- useFocusEffect(useCallback(()=>()=>{
-  choose(null);setImages({});setNotes({});
- },[]));
- const reload=()=>{choose(null);setImages({});resource.reload();};
+ const [choice,choose]=useState<boolean|null>(null);
+ const historyMode=filter==="history";
+ const resource=useJAdminReview(useCallback(async()=>{
+  const review=await openReview("identity");
+  return historyMode?{rows:[],history:await review.history()}:{rows:await review.queue(),history:null};
+ },[historyMode]));
+ const rows=resource.data?.rows??[];
+ const visible=rows.filter(row=>filter==="all"||row.status===filter);
+ const row=visible.find(r=>r.id===selected);
+ const history=resource.data?.history;
+ const event=history?.find(r=>r.request===selected);
+
+ function select(id:string|null){setSelected(id);setNotes("");setImages({});choose(null);}
  function confirm(){
-  if(!choice||!rows.includes(choice.row)||!choice.row.decide)return;
-  const {row,approve}=choice;
+  if(choice===null||!row?.decide)return;
+  const action=row.decide,approve=choice;
   choose(null);
-  void resource.decide(()=>row.decide!(approve,notes[row.id]),"Decisión registrada.");
+  void resource.decide(()=>action(approve,notes),"Decisión registrada.");
  }
- return <SafeAreaView edges={["bottom"]} style={s.screen}><ScrollView contentContainerStyle={{padding:20,gap:16,paddingBottom:65}}>
-  <Text style={s.h2}>Revisión de identidad</Text>
-  {resource.loading&&<ActivityIndicator color={colors.ink}/>}
-  {!!resource.error&&<Text style={s.muted}>{resource.error}</Text>}
-  {!!resource.notice&&<Notice text={resource.notice} onClose={resource.clear}/>}
-  <Pressable accessibilityRole="button" disabled={resource.busy||resource.loading} onPress={reload} style={{padding:10}}><Text style={s.text}>Actualizar solicitudes</Text></Pressable>
-  {resource.data&&<>
-   <Text style={s.muted}>Revisa la legibilidad, vigencia y correspondencia del nombre. La aprobación confirma una revisión manual, no una validación gubernamental.</Text>
-   <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{(["pending","approved","rejected","all"] as const).map(value=><Pressable key={value} onPress={()=>setFilter(value)} style={{padding:10,borderRadius:10,borderWidth:1,borderColor:colors.line,backgroundColor:filter===value?colors.line:colors.paper}}><Text style={s.text}>{value==="pending"?"Pendientes":value==="approved"?"Aprobadas":value==="rejected"?"Rechazadas":"Todas"} ({value==="all"?rows.length:rows.filter(r=>r.status===value).length})</Text></Pressable>)}</View>
-   {rows.filter(row=>filter==="all"||row.status===filter).length===0&&<Text style={s.muted}>No hay solicitudes en esta categoría.</Text>}
-   {rows.filter(row=>filter==="all"||row.status===filter).map(row=><View key={row.id} style={[s.panel,{gap:10}]}>
-    <Text style={s.h3}>{row.name}</Text>
-    <Text style={s.muted}>{row.country} · {row.documentType} · {row.status} · {new Date(row.submitted).toLocaleDateString()}</Text>
-    <Text style={s.muted}>Usuario: {row.user}</Text>
-    <Text style={s.muted}>Vencimiento declarado: {row.expires??"No indicado"}</Text>
-    {row.flags.length>0&&<Text style={s.muted}>Alertas automáticas: {row.flags.join(", ")}</Text>}
-    {(["front","back"] as const).map(side=>{
-     const preview=row[side],key=row.id+side;
-     return preview&&<View key={key} style={{gap:7}}>
-      <Pressable accessibilityRole="button" disabled={resource.busy} onPress={()=>resource.open(preview,url=>setImages(prev=>({...prev,[key]:url})))}>
-       <Text style={[s.text,{textDecorationLine:"underline"}]}>{side==="front"?"Ver frente":"Ver reverso"} (enlace temporal)</Text>
-      </Pressable>
-      {images[key]&&<Image source={{uri:images[key]}} resizeMode="contain" style={{height:220,width:"100%",backgroundColor:colors.paper}}/>}
-     </View>;
-    })}
-    {row.removed&&<Text style={s.muted}>Fotografías eliminadas conforme al plazo de conservación. Se mantiene el historial de revisión.</Text>}
-    {row.decide?<>
-     <TextInput accessibilityLabel="Notas de revisión" placeholder="Motivo o notas (opcional)" placeholderTextColor={colors.muted} maxLength={2000} multiline value={notes[row.id]??""} onChangeText={v=>setNotes(n=>({...n,[row.id]:v}))} style={{borderWidth:1,borderColor:colors.line,borderRadius:9,padding:10,color:colors.ink,minHeight:55}}/>
-     <View style={{flexDirection:"row",gap:12}}>
-      <Pressable accessibilityRole="button" disabled={resource.busy} onPress={()=>void choose({row,approve:true})} style={{padding:12,borderRadius:9,borderWidth:1,borderColor:colors.line}}><Text style={s.text}>Aprobar</Text></Pressable>
-      <Pressable accessibilityRole="button" disabled={resource.busy} onPress={()=>void choose({row,approve:false})} style={{padding:12,borderRadius:9,borderWidth:1,borderColor:colors.line}}><Text style={s.text}>Rechazar</Text></Pressable>
-     </View>
-    </>:row.status==="pending"?null:<Text style={s.muted}>Revisado: {row.reviewed?new Date(row.reviewed).toLocaleDateString():"—"} · {row.notes??"Sin notas"}</Text>}
-   </View>)}
-   <Text style={s.h3}>Historial de decisiones</Text>
-   {history===null?<Text style={s.muted}>Historial no disponible.</Text>:history.length===0&&<Text style={s.muted}>Todavía no hay decisiones registradas.</Text>}
-   {history?.map(item=><View key={item.request} style={[s.panel,{gap:5}]}><Text style={s.text}>{item.decision==="approved"?"Aprobada":"Rechazada"} · {new Date(item.at).toLocaleString()}</Text><Text style={s.muted}>Solicitud: {item.request}</Text><Text style={s.muted}>Revisor: {item.reviewer}</Text>{!!item.notes&&<Text style={s.muted}>Notas: {item.notes}</Text>}</View>)}
-  </>}
- </ScrollView>
- {choice&&rows.includes(choice.row)&&<JobeenNoticeDialog visible title={choice.approve?"Aprobar identidad":"Rechazar solicitud"}
-  description={choice.approve?"¿Confirmás que revisaste el documento y corresponde a esta persona?":"¿Confirmás el rechazo de esta solicitud?"}
-  confirmLabel="Confirmar" onCancel={()=>choose(null)} onConfirm={confirm}/>}
- </SafeAreaView>;
+ function status(row:Request){
+  return row.status==="approved"?"Aprobada":row.status==="rejected"?"Rechazada":row.status==="pending"?"Pendiente":"Estado no disponible";
+ }
+ const list=<>
+  <Chips values={filters} value={filter} onChange={value=>{select(null);setFilter(value);}} label="Estado de solicitudes" getLabel={value=>labels[value]}/>
+  {(resource.loading||!!resource.error)&&<ProfessionalStatus loading={resource.loading} error={resource.error} retry={resource.reload}/>}
+  {!!resource.data&&(historyMode?<>{history?.map(item=><ReviewRow key={item.request} title={item.decision==="approved"?"Aprobada":"Rechazada"} description={new Date(item.at).toLocaleString()} selected={selected===item.request} onPress={()=>select(item.request)}/>)}{history?.length===0&&<Text style={s.muted}>Todavía no hay decisiones registradas.</Text>}</>:<>
+   {visible.map(item=><ReviewRow key={item.id} title={item.name} description={status(item)+" · "+new Date(item.submitted).toLocaleDateString()} selected={selected===item.id} onPress={()=>select(item.id)}/>)}
+   {visible.length===0&&<Text style={s.muted}>No hay solicitudes en esta categoría.</Text>}
+  </>)}
+ </>;
+ const detail=row?<View style={s.panel}>
+  <Text accessibilityRole="header" style={s.h3}>{row.name}</Text>
+  <Text style={s.muted}>{row.country} · {documentLabels[row.documentType]??"Tipo de documento no indicado"} · {status(row)} · {new Date(row.submitted).toLocaleDateString()}</Text>
+  <Text style={s.text}>Usuario: {row.user}</Text><Text style={s.muted}>Vencimiento declarado: {row.expires??"No indicado"}</Text>
+  {row.flags.length>0&&<Text style={s.muted}>Alertas automáticas: {row.flags.join(", ")}</Text>}
+  {(["front","back"] as const).map(side=>{
+   const preview=row[side],key=row.id+side;
+   return preview&&<View key={side} style={{gap:8}}>
+    <Button secondary disabled={resource.busy} title={side==="front"?"Ver frente":"Ver reverso"} onPress={()=>resource.open(preview,url=>setImages(prev=>({...prev,[key]:url})))}/>
+    {!!images[key]&&<Image source={{uri:images[key]}} resizeMode="contain" style={{height:220,width:"100%",backgroundColor:colors.paper}}/>}
+   </View>;
+  })}
+  {row.removed&&<Text style={s.muted}>Las fotografías se eliminaron conforme al plazo de conservación. El historial se mantiene.</Text>}
+  {row.decide?<><Text style={s.muted}>Comprueba legibilidad, vigencia y nombre. Es una revisión manual, no una validación gubernamental.</Text>
+   <AdminField label="Notas de revisión" placeholder="Motivo o notas (opcional)" maxLength={2000} multiline value={notes} onChangeText={setNotes}/>
+   <Button disabled={resource.busy} title="Aprobar" onPress={()=>choose(true)}/>
+   <Button secondary disabled={resource.busy} title="Rechazar" onPress={()=>choose(false)}/>
+  </>:row.status==="pending"?null:<Text style={s.muted}>Revisado: {row.reviewed?new Date(row.reviewed).toLocaleDateString():"—"} · {row.notes??"Sin notas"}</Text>}
+ </View>:event?<View style={s.panel}>
+  <Text accessibilityRole="header" style={s.h3}>{event.decision==="approved"?"Aprobada":"Rechazada"}</Text>
+  <Text style={s.muted}>{new Date(event.at).toLocaleString()}</Text><Text style={s.text}>Solicitud: {event.request}</Text>
+  <Text style={s.text}>Revisor: {event.reviewer}</Text>{!!event.notes&&<Text style={s.text}>Notas: {event.notes}</Text>}
+ </View>:null;
+ return <JAdminFrame title="Verificaciones" kind="identity" onBack={detail?()=>select(null):undefined} toolbar={<VerificationSelector kind="identity"/>}
+  secondary={<Button secondary title="Actualizar solicitudes" disabled={resource.loading||resource.busy} onPress={()=>{select(null);resource.reload();}}/>}>
+  <ReviewPanes list={list} detail={detail} onClose={()=>select(null)} notice={!!resource.notice&&<Notice text={resource.notice} onClose={resource.clear}/>}/>
+  {choice!==null&&row&&<JobeenNoticeDialog visible title={choice?"Aprobar identidad":"Rechazar solicitud"}
+   description={choice?"¿Confirmás que revisaste el documento y corresponde a esta persona?":"¿Confirmás el rechazo de esta solicitud?"}
+   confirmLabel="Confirmar" onCancel={()=>choose(null)} onConfirm={confirm}/>}
+ </JAdminFrame>;
 }

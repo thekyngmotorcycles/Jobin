@@ -9,10 +9,10 @@ import {JobinSettingsIcon} from "./JobinSettingsIcon";
 
 /** Compact shared settings/action row. Descriptions are opt-in only for essential consequences; search metadata is not rendered here. */
 export function SettingsMenuRow({
- title,description,value,onPress,settingId,icon,variant="navigation",tone="normal",disabled=false
+ title,description,value,onPress,settingId,icon,variant="navigation",tone="normal",disabled=false,selected
 }:{
  title:string;description?:string;value?:string;onPress:()=>void;settingId?:string;icon?:keyof typeof Ionicons.glyphMap;
- variant?:"navigation"|"action";tone?:"normal"|"danger";disabled?:boolean;
+ variant?:"navigation"|"action";tone?:"normal"|"danger";disabled?:boolean;selected?:boolean;
 }){
  const {theme,colors}=useTheme();
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography(false);
@@ -22,7 +22,7 @@ export function SettingsMenuRow({
  return <Pressable
   accessibilityRole="button"
   accessibilityLabel={value?title+", "+value:title}
-  accessibilityState={{disabled}}
+  accessibilityState={{disabled,selected}}
   onPress={onPress}
   disabled={disabled}
   style={({pressed})=>({
