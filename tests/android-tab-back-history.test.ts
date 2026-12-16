@@ -11,12 +11,12 @@ test("Android Back follows real tab history instead of the unvisited hidden crea
  let state=router.getInitialState(options);
  const navigate=(name:string)=>{
   const next=router.getStateForAction(state,CommonActions.navigate(name),options);
-  assert.ok(next&&!next.stale);
+  assert.ok(next&&next.stale===false);
   state=next;
  };
  const back=()=>{
   const next=router.getStateForAction(state,CommonActions.goBack(),options);
-  assert.ok(next&&!next.stale);
+  assert.ok(next&&next.stale===false);
   state=next;
   return state.routes[state.index].name;
  };
@@ -29,12 +29,12 @@ test("Explicit Flash creation remains a supported route, never a synthetic Back 
  const router=TabRouter({initialRouteName:"streams",backBehavior:"fullHistory"});
  const initial=router.getInitialState(options);
  const home=router.getStateForAction(initial,CommonActions.navigate("index"),options);
- assert.ok(home&&!home.stale);
+ assert.ok(home&&home.stale===false);
  const create=router.getStateForAction(home,CommonActions.navigate("create",{mode:"flash"}),options);
- assert.ok(create&&!create.stale);
+ assert.ok(create&&create.stale===false);
  assert.equal(create.routes[create.index].name,"create");
- assert.equal(create.routes[create.index].params?.mode,"flash");
+ assert.deepEqual(create.routes[create.index].params,{mode:"flash"});
  const previous=router.getStateForAction(create,CommonActions.goBack(),options);
- assert.ok(previous&&!previous.stale);
+ assert.ok(previous&&previous.stale===false);
  assert.equal(previous.routes[previous.index].name,"index");
 });
