@@ -134,7 +134,9 @@ test("Home and profile drawers center the title in the full window with equal si
  const header=src("src/components/SettingsDrawerHeader.tsx");
  const home=src("src/components/HomeSideMenu.tsx"),owned=src("src/app/(tabs)/profile.tsx");
  assert.ok(home.includes('<SettingsDrawerHeader title="Configuración" onClose={onClose}/>'));
- assert.ok(owned.includes('<SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>'));
+ assert.ok(owned.includes('<ProfileOptionsDrawer visible={profileToolsOpen} title="Mi perfil"'));
+ const profileDrawer=src("src/components/ProfileOptionsDrawer.tsx");
+ assert.ok(profileDrawer.includes('<SettingsDrawerHeader title={title} onClose={onClose}/>'));
  assert.equal((header.match(/width:JOBEEN_CONTROL\.touchTarget/g)??[]).length,2);
  assert.ok(header.includes('flex:1,minWidth:0,textAlign:"center"'));
  assert.ok(header.includes('alignItems:"center"'));
@@ -146,7 +148,7 @@ test("Home and profile drawers center the title in the full window with equal si
 });
 
 test("Drawers place their surfaces inside the safe viewport and scroll the rounded corners with the content",()=>{
- const home=src("src/components/HomeSideMenu.tsx"),profile=src("src/app/(tabs)/profile.tsx"),surface=src("src/components/SettingsDrawerSurface.tsx");
+ const home=src("src/components/HomeSideMenu.tsx"),profile=src("src/components/ProfileOptionsDrawer.tsx"),surface=src("src/components/SettingsDrawerSurface.tsx");
  for(const [drawer,side] of [[home,"left"],[profile,"right"]]){
   assert.ok(drawer.includes("statusBarTranslucent navigationBarTranslucent"));
   assert.ok(drawer.includes("<SettingsDrawerViewport>"));
@@ -161,10 +163,11 @@ test("Drawers place their surfaces inside the safe viewport and scroll the round
 test("Drawer rows and group headings retain intrinsic height across viewport sizes",()=>{
  const profile=src("src/app/(tabs)/profile.tsx"),home=src("src/components/HomeSideMenu.tsx");
  const row=src("src/components/SettingsMenuRow.tsx"),header=src("src/components/SettingsDrawerHeader.tsx"),surface=src("src/components/SettingsDrawerSurface.tsx");
- const drawer=profile.slice(profile.indexOf('<SettingsDrawerSurface side="right"'),profile.indexOf("</SettingsDrawerSurface>"));
+ const shell=src("src/components/ProfileOptionsDrawer.tsx");
+ const drawer=shell.slice(shell.indexOf('<SettingsDrawerSurface side="right"'),shell.indexOf("</SettingsDrawerSurface>"));
  assert.ok(drawer.includes('<View style={{gap:16}}>'));
  assert.ok(home.includes('<View style={{gap:16,marginBottom:8}}>'));
- assert.ok(drawer.includes('<SettingsDrawerSection title="JCard">')&&home.includes('<SettingsDrawerSection key={group.title} title={group.title}>'));
+ assert.ok(profile.includes('<SettingsDrawerSection title="JCard">')&&home.includes('<SettingsDrawerSection key={group.title} title={group.title}>'));
  assert.ok(!/flexGrow|fillHeight|labelBottomInset|titleTopInset/.test(drawer));
  assert.ok(!/flexGrow|fillHeight|labelBottomInset/.test(row));
  assert.ok(row.includes("minHeight:JOBEEN_CONTROL.touchTarget")&&row.includes("paddingVertical:10"));

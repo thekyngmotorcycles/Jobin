@@ -2,7 +2,7 @@ import {useCallback,useState} from "react";
 import {Image,Text,View} from "react-native";
 import {JAdminGuard} from "../components/JAdminGuard";
 import {AdminField,JAdminFrame,ReviewPanes,ReviewRow,VerificationSelector} from "../components/JAdminFrame";
-import {Button,Chips,Notice,useUi} from "../components/ui";
+import {Button,Chips,Notice,PageState,useUi} from "../components/ui";
 import {ProfessionalStatus} from "../components/ProfessionalStatus";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {openReview} from "../lib/jadmin-api";
@@ -48,9 +48,9 @@ function AuthorizedReview(){
  const list=<>
   <Chips values={filters} value={filter} onChange={value=>{select(null);setFilter(value);}} label="Estado de solicitudes" getLabel={value=>labels[value]}/>
   {(resource.loading||!!resource.error)&&<ProfessionalStatus loading={resource.loading} error={resource.error} retry={resource.reload}/>}
-  {!!resource.data&&(historyMode?<>{history?.map(item=><ReviewRow key={item.request} title={item.decision==="approved"?"Aprobada":"Rechazada"} description={new Date(item.at).toLocaleString()} selected={selected===item.request} onPress={()=>select(item.request)}/>)}{history?.length===0&&<Text style={s.muted}>Todavía no hay decisiones registradas.</Text>}</>:<>
+  {!resource.loading&&!resource.error&&!!resource.data&&(historyMode?<>{history?.map(item=><ReviewRow key={item.request} title={item.decision==="approved"?"Aprobada":"Rechazada"} description={new Date(item.at).toLocaleString()} selected={selected===item.request} onPress={()=>select(item.request)}/>)}{history?.length===0&&<PageState kind="empty" message="Todavía no hay decisiones registradas."/>}</>:<>
    {visible.map(item=><ReviewRow key={item.id} title={item.name} description={status(item)+" · "+new Date(item.submitted).toLocaleDateString()} selected={selected===item.id} onPress={()=>select(item.id)}/>)}
-   {visible.length===0&&<Text style={s.muted}>No hay solicitudes en esta categoría.</Text>}
+   {visible.length===0&&<PageState kind="empty" message="No hay solicitudes en esta categoría."/>}
   </>)}
  </>;
  const detail=row?<View style={s.panel}>
@@ -77,7 +77,7 @@ function AuthorizedReview(){
   <Text style={s.text}>Revisor: {event.reviewer}</Text>{!!event.notes&&<Text style={s.text}>Notas: {event.notes}</Text>}
  </View>:null;
  return <JAdminFrame title="Verificaciones" kind="identity" onBack={detail?()=>select(null):undefined} toolbar={<VerificationSelector kind="identity"/>}
-  secondary={<Button secondary title="Actualizar solicitudes" disabled={resource.loading||resource.busy} onPress={()=>{select(null);resource.reload();}}/>}>
+  refresh={{title:"Actualizar solicitudes",disabled:resource.loading||resource.busy,onPress:()=>{select(null);resource.reload();}}}>
   <ReviewPanes list={list} detail={detail} onClose={()=>select(null)} notice={!!resource.notice&&<Notice text={resource.notice} onClose={resource.clear}/>}/>
   {choice!==null&&row&&<JobeenNoticeDialog visible title={choice?"Aprobar identidad":"Rechazar solicitud"}
    description={choice?"¿Confirmás que revisaste el documento y corresponde a esta persona?":"¿Confirmás el rechazo de esta solicitud?"}

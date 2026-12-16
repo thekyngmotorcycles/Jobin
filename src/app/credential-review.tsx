@@ -2,7 +2,7 @@ import {JAdminGuard} from "../components/JAdminGuard";
 import {AdminField,JAdminFrame,ReviewPanes,ReviewRow,VerificationSelector} from "../components/JAdminFrame";
 import {useCallback,useState} from "react";
 import {Text,View} from "react-native";
-import {Button,Chips,Notice,useUi} from "../components/ui";
+import {Button,Chips,Notice,PageState,useUi} from "../components/ui";
 import {ProfessionalStatus} from "../components/ProfessionalStatus";
 import {CREDENTIAL_STATUS} from "../lib/professional-types";
 import {openReview} from "../lib/jadmin-api";
@@ -28,7 +28,7 @@ function AuthorizedReview(){
   <Chips values={["pending","approved","rejected"] as const} value={filter} onChange={value=>{select(null);setFilter(value);}} label="Estado e historial" getLabel={v=>v==="pending"?"Pendientes":v==="approved"?"Aprobadas":"Rechazadas"}/>
   {(queue.loading||!!queue.error)&&<ProfessionalStatus loading={queue.loading} error={queue.error} retry={queue.reload}/>}
   {rows.map(item=><ReviewRow key={item.id} title={item.name+" · "+item.label} description={CREDENTIAL_STATUS[item.status]} selected={selected===item.id} onPress={()=>select(item.id)}/>)}
-  {queue.data&&rows.length===0&&<Text style={s.muted}>No hay solicitudes en este estado.</Text>}
+  {!queue.loading&&!queue.error&&queue.data?.filter===filter&&rows.length===0&&<PageState kind="empty" message="No hay solicitudes en este estado."/>}
  </>;
  const detail=r?<View style={s.panel}>
   <Text accessibilityRole="header" style={s.h3}>{r.name} · {r.label}</Text><Text style={s.tag}>{CREDENTIAL_STATUS[r.status]}</Text>
@@ -43,7 +43,7 @@ function AuthorizedReview(){
   </>}
  </View>:null;
  return <JAdminFrame title="Verificaciones" kind="credentials" onBack={detail?()=>select(null):undefined} toolbar={<VerificationSelector kind="credentials"/>}
-  secondary={<Button secondary title="Actualizar solicitudes" disabled={queue.busy||queue.loading} onPress={()=>{select(null);queue.reload();}}/>}>
+  refresh={{title:"Actualizar solicitudes",disabled:queue.busy||queue.loading,onPress:()=>{select(null);queue.reload();}}}>
    <ReviewPanes list={list} detail={detail} onClose={()=>select(null)} notice={!!queue.notice&&<Notice text={queue.notice} onClose={queue.clear}/>}/>
  </JAdminFrame>;
 }

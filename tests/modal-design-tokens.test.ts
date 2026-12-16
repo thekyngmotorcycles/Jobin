@@ -16,7 +16,7 @@ test("One Royal Hive surface is shared by all major Jobeen windows",()=>{
   "src/components/social-ui.tsx",
   "src/components/PostComposerSheets.tsx",
   "src/components/ProfileCommunityActions.tsx",
-  "src/app/(tabs)/profile.tsx",
+  "src/components/ProfileOptionsDrawer.tsx",
   "src/app/jshop/location.tsx",
   "src/app/jshop/sale-location.tsx",
   "src/app/post/create.tsx",

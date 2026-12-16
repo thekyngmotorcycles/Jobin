@@ -1,7 +1,6 @@
 import Animated from "react-native-reanimated";
 import {useProfileSectionNavigation} from "../../state/useProfileSectionNavigation";
 import {consumePersonalPhotoChange} from "../../lib/personal-jcard-photo";
-import {jobeenModalTokens} from "../../theme/modals";
 import {ProfileTypographyScope,useRoyalHiveTypography} from "../../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../../theme/control-metrics";
 import {jobeenTokens} from "../../theme/jobeen";
@@ -24,10 +23,10 @@ import {WALLET_PRELOAD_DELAY_MS} from "../../lib/wallet-warm-policy";
 import {ProfessionalHistoryGrid} from "../../components/ProfessionalHistoryGrid";
 import {ProfileOwnedPosts} from "../../components/ProfileOwnedPosts";
 import {useAuthSessionKey} from "../../components/AuthGate";
-import {SettingsDrawerHeader} from "../../components/SettingsDrawerHeader";
-import {SettingsDrawerSurface,SettingsDrawerViewport,SettingsDrawerSection} from "../../components/SettingsDrawerSurface";
+import {ProfileOptionsDrawer} from "../../components/ProfileOptionsDrawer";
+import {SettingsDrawerSection} from "../../components/SettingsDrawerSurface";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
-import {JAdminProfileEntry} from "../../components/JAdminProfileEntry";
+import {JAdminProfileEntry,useJAdminProfileEntry} from "../../components/JAdminProfileEntry";
 import {ProfileCreatorCard} from "../../components/ProfileCreatorCard";
 import { ProfessionalTrustMark } from "../../components/ProfessionalTrustMark";
 import {JCardLoadState,JCardOfflineNotice,isJCardConnectivityError} from "../../components/JCardConnectionState";
@@ -41,7 +40,7 @@ import {useOwnProfilePresentation,useOwnProfileReadScope} from "../../state/useO
 import {readOwnHistoryMemory,rememberOwnHistory} from "../../lib/own-profile-memory";
 import { useCallback,useEffect,useState } from "react";
 import {getEmployerLinks} from "../../lib/employer-links";
-import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Keyboard, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { SafeAreaView,useSafeAreaInsets } from "react-native-safe-area-context";
 import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -63,7 +62,7 @@ function validPhoneLabel(value:string):boolean{
 export default function Profile(){return <ProfileTypographyScope><ProfileScreen/></ProfileTypographyScope>;}
 function ProfileScreen(){
  const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
-  const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const modal=jobeenModalTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
+  const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
   const {top:statusInset}=useSafeAreaInsets();
   const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,scrollY,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(true,statusInset);
   const [walletDragging,setWalletDragging]=useState(false);
@@ -75,7 +74,7 @@ function ProfileScreen(){
   const [contactsRequested,setContactsRequested]=useState<string|null>(null);
   const openProfileMenu=()=>setProfileToolsOpen(true);
   const closeProfileMenu=()=>setProfileToolsOpen(false);
-  const {width:screenWidth,height:screenHeight}=useWindowDimensions();
+  const {height:screenHeight}=useWindowDimensions();
   useEffect(()=>{if(view==="cv"||view==="grid"||view==="videos")setMode(view);},[view,setMode]);
   const [cvShareOpen,setCvShareOpen]=useState(false);
   const cvScope=useRef<MessageScope|null>(null),cvRevision=useRef(0);
@@ -164,6 +163,7 @@ function ProfileScreen(){
   const workspaceSession=workspace.scope?.session;
   const authSession=useAuthSessionKey();
   const readScope=useOwnProfileReadScope(authSession);
+  const adminEntryAvailable=useJAdminProfileEntry(readScope);
   const ownPresentation=useOwnProfilePresentation(readScope??workspace.scope);
   const current=ownPresentation.current;
   const presentation={...ownPresentation,current:current&&current.scope.owner===ownerId&&current.scope.session===workspaceSession&&workspaceSession===authSession?current:null};
@@ -373,41 +373,28 @@ function ProfileScreen(){
   const menuHasManagement=menuHasOrganization||menuHasReviewer;
   return (
     <SafeAreaView edges={{top:"off",left:"additive",right:"additive"}} style={[s.screen,{backgroundColor:jt.bg}]}>
-      <Modal visible={profileToolsOpen} transparent animationType="none" onRequestClose={closeProfileMenu} statusBarTranslucent navigationBarTranslucent>
-        <SettingsDrawerViewport>
-        <View style={{flex:1,flexDirection:"row"}}>
-          <View pointerEvents="none" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim}}/>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar menú de perfil" onPress={closeProfileMenu} style={{flex:1}}/>
-          <View style={{width:Math.min(screenWidth*0.88,410)}}>
-            <SettingsDrawerSurface side="right">
-              <SettingsDrawerHeader title="Mi perfil" onClose={closeProfileMenu}/>
-              <View style={{gap:16}}>
-                {menuSessionVisible&&<SettingsDrawerSection title="JCard">
-                    <SettingsMenuRow title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/>
-                    <SettingsMenuRow title="Compartir perfil / Mi QR" icon="share-social-outline" onPress={()=>{closeProfileMenu();if(ownerId&&workspaceSession)setProfileShareOwner(ownerId+":"+workspaceSession);}}/>
-                  </SettingsDrawerSection>}
-                <SettingsDrawerSection title="Mi actividad">
-                    <SettingsMenuRow title="Notificaciones" icon="notifications-outline" onPress={()=>{closeProfileMenu();router.push("/notifications");}}/>
-                    {!!ownerId&&<SettingsMenuRow title="Mis contactos" icon="people-outline" variant="action" onPress={()=>{setContactsRequested(ownerId);closeProfileMenu();}}/>}
-                  </SettingsDrawerSection>
-                <SettingsDrawerSection title="Desarrollo profesional">
-                    <SettingsMenuRow title="Certificados y sellos" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/certificates");}}/>
-                    <SettingsMenuRow title="Oportunidades laborales" icon="briefcase-outline" onPress={()=>{closeProfileMenu();router.push("/opportunities");}}/>
-                    <SettingsMenuRow title="Reseñas de empresas" icon="star-outline" onPress={()=>{closeProfileMenu();router.push("/reviews");}}/>
-                    <SettingsMenuRow title="Mi zona profesional" icon="location-outline" onPress={()=>{closeProfileMenu();router.push("/map-presence");}}/>
-                  </SettingsDrawerSection>
-                {menuHasManagement&&<SettingsDrawerSection title="Gestión profesional">
-                    {menuHasOrganization&&<SettingsMenuRow title="Mi empresa o institución" icon="business-outline" onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
-                    {menuHasReviewer&&<SettingsMenuRow title="Revisar acreditaciones" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
-                  </SettingsDrawerSection>}
-                {profileToolsOpen&&menuSessionVisible&&workspace.scope&&workspaceSession===authSession&&<JAdminProfileEntry key={workspaceSession} scope={workspace.scope} onOpen={()=>{closeProfileMenu();router.push("/jadmin");}}/>}
-                {__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)" icon="eye-outline" onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
-              </View>
-            </SettingsDrawerSurface>
-          </View>
-        </View>
-        </SettingsDrawerViewport>
-      </Modal>
+      <ProfileOptionsDrawer visible={profileToolsOpen} title="Mi perfil" dismissLabel="Cerrar menú de perfil" onClose={closeProfileMenu}>
+        {menuSessionVisible&&<SettingsDrawerSection title="JCard">
+            <SettingsMenuRow title="Editar JCard" icon="create-outline" onPress={openOwnEditor}/>
+            <SettingsMenuRow title="Compartir perfil / Mi QR" icon="share-social-outline" onPress={()=>{closeProfileMenu();if(ownerId&&workspaceSession)setProfileShareOwner(ownerId+":"+workspaceSession);}}/>
+          </SettingsDrawerSection>}
+        <SettingsDrawerSection title="Mi actividad">
+            <SettingsMenuRow title="Notificaciones" icon="notifications-outline" onPress={()=>{closeProfileMenu();router.push("/notifications");}}/>
+            {!!ownerId&&<SettingsMenuRow title="Mis contactos" icon="people-outline" variant="action" onPress={()=>{setContactsRequested(ownerId);closeProfileMenu();}}/>}
+          </SettingsDrawerSection>
+        <SettingsDrawerSection title="Desarrollo profesional">
+            <SettingsMenuRow title="Certificados y sellos" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/certificates");}}/>
+            <SettingsMenuRow title="Oportunidades laborales" icon="briefcase-outline" onPress={()=>{closeProfileMenu();router.push("/opportunities");}}/>
+            <SettingsMenuRow title="Reseñas de empresas" icon="star-outline" onPress={()=>{closeProfileMenu();router.push("/reviews");}}/>
+            <SettingsMenuRow title="Mi zona profesional" icon="location-outline" onPress={()=>{closeProfileMenu();router.push("/map-presence");}}/>
+          </SettingsDrawerSection>
+        {menuHasManagement&&<SettingsDrawerSection title="Gestión profesional">
+            {menuHasOrganization&&<SettingsMenuRow title="Mi empresa o institución" icon="business-outline" onPress={()=>{closeProfileMenu();router.push("/company");}}/>}
+            {menuHasReviewer&&<SettingsMenuRow title="Revisar acreditaciones" icon="ribbon-outline" onPress={()=>{closeProfileMenu();router.push("/credential-review");}}/>}
+          </SettingsDrawerSection>}
+        {adminEntryAvailable&&<JAdminProfileEntry onOpen={()=>{closeProfileMenu();router.push("/jadmin");}}/>}
+        {__DEV__&&<SettingsMenuRow title="Ver perfil ficticio (demo)" icon="eye-outline" onPress={()=>{closeProfileMenu();router.push("/demo-profile");}}/>}
+      </ProfileOptionsDrawer>
 
       <Animated.ScrollView ref={profileScroll} stickyHeaderIndices={androidSticky?undefined:[1]} scrollEventThrottle={16} scrollEnabled={!walletDragging}
         style={{flex:1}}
