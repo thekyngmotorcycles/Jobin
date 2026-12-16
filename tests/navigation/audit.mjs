@@ -340,7 +340,10 @@ async function reviewCases(browser,[width,height],theme,decide){
   await destination(page,"/identity-admin",button(list,"Caso uno"));
   assert.equal(await page.getByLabel("Notas de revisión").count(),0);
   if(desktop){
-   await visible(page.getByTestId("jadmin-sidebar"));
+   const sidebar=page.getByTestId("jadmin-sidebar");
+   await visible(sidebar);
+   const moduleLabel=sidebar.getByText("Verificaciones",{exact:true});
+   assert.ok((await moduleLabel.boundingBox())?.height<=24,"Verificaciones no se parte en la barra lateral");
    await visible(tab(page,"Casa"));
    await visible(page.getByTestId("jadmin-split"));
    await visible(detail.getByText("Selecciona un expediente para ver los detalles."));

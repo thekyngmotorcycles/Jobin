@@ -34,14 +34,14 @@ export function JAdminFrame({kind,title,toolbar,children,onBack,refresh}:{kind?:
  const items=[{id:"summary",label:"Resumen",path:"/jadmin" as const,icon:"grid-outline" as const},...(verify?[{id:"verification",label:moduleTitle.verification,path:reviewPath[verify],icon:"shield-checkmark-outline" as const}]:[]),
   ...(access?.moderation?[{id:"moderation",label:moduleTitle.moderation,path:reviewPath.moderation,icon:"flag-outline" as const}]:[])];
  const closeMenu=()=>setMenu(false);
- const rows=items.map(item=><SettingsMenuRow key={item.id} title={item.label} icon={item.icon} selected={current===item.id}
+ const rows=(variant:"navigation"|"action")=>items.map(item=><SettingsMenuRow key={item.id} title={item.label} icon={item.icon} variant={variant} selected={current===item.id}
   onPress={()=>{closeMenu();if(current!==item.id)router.navigate(item.path);}}/>);
  return <SafeAreaView edges={["top","bottom","left","right"]} style={s.screen} testID="jadmin-frame">
   <AdminHeader title={title} onBack={onBack??(kind?()=>{if(router.canGoBack())router.back();else router.replace("/jadmin");}:leaveJAdmin)}>
    <Pressable testID="jadmin-overflow" accessibilityRole="button" accessibilityLabel="Opciones de administración" accessibilityState={{expanded:menu}} onPress={()=>setMenu(true)} style={{minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="ellipsis-horizontal" size={JOBEEN_CONTROL.icon} color={colors.ink}/></Pressable>
   </AdminHeader>
   <ProfileOptionsDrawer visible={menu} title="Administración" dismissLabel="Cerrar menú de administración" onClose={closeMenu}>
-   <SettingsDrawerSection>{rows}</SettingsDrawerSection>
+   <SettingsDrawerSection>{rows("navigation")}</SettingsDrawerSection>
    {refresh&&<SettingsDrawerSection title="Opciones">
     <SettingsMenuRow title={refresh.title} variant="action" icon="refresh-outline" disabled={refresh.disabled}
      onPress={()=>{closeMenu();refresh.onPress();}}/>
@@ -49,7 +49,7 @@ export function JAdminFrame({kind,title,toolbar,children,onBack,refresh}:{kind?:
   </ProfileOptionsDrawer>
   <View style={{flex:1,minWidth:0,flexDirection:"row"}}>
    {mode==="desktop"&&<ScrollView testID="jadmin-sidebar" style={{width:196,flexGrow:0,borderRightWidth:1,borderColor:colors.line}} contentContainerStyle={{padding:12,gap:8}}>
-    <SettingsDrawerSection title="Administración">{rows}</SettingsDrawerSection>
+    <SettingsDrawerSection title="Administración">{rows("action")}</SettingsDrawerSection>
    </ScrollView>}
    <View style={{flex:1,minWidth:0}}>
     {!!toolbar&&<View style={{paddingHorizontal:12,paddingVertical:8,borderBottomWidth:1,borderColor:colors.line}}>{toolbar}</View>}
