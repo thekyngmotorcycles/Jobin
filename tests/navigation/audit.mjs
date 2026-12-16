@@ -280,15 +280,22 @@ async function run(browser,[width,height],theme,account,extended){
 }
 
 async function jadmin(browser,[width,height],theme,account){
-  const {page,errors}=await openApp(browser,{width,height},theme,account);
+  const {page,errors,mfa}=await openApp(browser,{width,height},theme,account);
   try{
     await destination(page,"/",button(page,"Opciones"));
+    const accessOnFocus=page.waitForResponse(response=>response.url().endsWith("/rpc/jobin_jadmin_access"));
     await tab(page,"Perfil").click();
+    await accessOnFocus;
+    const preflightReads=mfa.preflightReads;
     await profileAction(page,"Opciones del perfil");
     const surface=page.getByTestId("settings-drawer-surface");
     if(account==="identity"){
       const entry=button(surface,"Administración de Jobin");
       await visible(entry);
+      await button(surface,"Cerrar menú").click();
+      await profileAction(page,"Opciones del perfil");
+      await visible(entry);
+      assert.equal(mfa.preflightReads,preflightReads,"abrir el menú no consulta permisos otra vez");
       await entry.click();
       await destination(page,"/jadmin",button(page,"Verificaciones"));
       assert.equal(await button(page,"Moderación").count(),0);
@@ -296,8 +303,8 @@ async function jadmin(browser,[width,height],theme,account){
       const bounds=await button(page,"Verificaciones").boundingBox();
       assert.ok(bounds&&Math.min(bounds.width,bounds.height)>=JOBEEN_CONTROL.touchTarget);
       await button(page,"Verificaciones").click();
-      await destination(page,"/identity-admin",button(page,"Identidad"));
-      assert.equal(await button(page,"Acreditaciones").count(),0);
+      await destination(page,"/identity-admin",tab(page,"Identidad"));
+      assert.equal(await tab(page,"Acreditaciones").count(),0);
       await visible(page.getByText("No hay solicitudes en esta categoría."));
       await page.goBack();
       await destination(page,"/jadmin",button(page,"Verificaciones"));
@@ -338,7 +345,16 @@ async function reviewCases(browser,[width,height],theme,decide){
    await visible(page.getByTestId("jadmin-split"));
    await visible(detail.getByText("Selecciona un expediente para ver los detalles."));
   }else await visible(page.getByTestId("jadmin-single"));
-  await button(list,"Caso uno").click();
+  const firstCase=button(list,"Caso uno");
+  const initialBox=await firstCase.boundingBox();
+  const drawerSurface=page.getByTestId("settings-drawer-surface");
+  await button(page,"Opciones de administración").click();
+  await visible(drawerSurface);
+  assert.deepEqual(await firstCase.boundingBox(),initialBox,"el modal no desplaza la lista");
+  await button(drawerSurface,"Cerrar menú").click();
+  await drawerSurface.waitFor({state:"hidden"});
+  assert.deepEqual(await firstCase.boundingBox(),initialBox,"cerrar conserva la posición");
+  await firstCase.click();
   await visible(detail.getByRole("heading",{name:"Caso uno"}));
   assert.equal(await list.isVisible(),desktop);
   await button(detail,"Aprobar").click();
@@ -351,7 +367,7 @@ async function reviewCases(browser,[width,height],theme,decide){
   }else await button(detail,desktop?"Cerrar expediente":"Volver a solicitudes").click();
   await button(list,"Historial").click();
   await text(page,"Todavía no hay decisiones registradas.");
-  await button(page,"Acreditaciones").click();
+  await tab(page,"Acreditaciones").click();
   await destination(page,"/credential-review",button(list,"Caso dos · Oficio"));
   assert.equal(await page.getByLabel("Motivo documentado de aprobación o rechazo").count(),0);
   await button(list,"Caso dos · Oficio").click();
@@ -361,7 +377,7 @@ async function reviewCases(browser,[width,height],theme,decide){
    await text(page,"No hay solicitudes en este estado.");
   }
   await button(page,"Opciones de administración").click();
-  await button(page,"Moderación").first().click();
+  await button(drawerSurface,"Moderación").click();
   await destination(page,"/safety-review",button(list,"Caso seis"));
   assert.equal(mfa.moderationQueueReads,0);
   await button(list,"Caso seis").click();
