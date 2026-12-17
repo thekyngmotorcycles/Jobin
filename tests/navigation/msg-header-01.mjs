@@ -52,6 +52,7 @@ try{
   const quick=page.getByRole("button",{name:/^Abrir contacto rápido:/});
   await quick.first().waitFor();
   assert.equal(await quick.count(),5);
+  assert.equal(await quick.first().locator(":scope > div").first().evaluate(node=>getComputedStyle(node).borderTopWidth),"0px");
   assert.match(await quick.first().getAttribute("aria-label"),/Álex/);
   assert.equal(await role("button","Abrir contacto rápido: Gloria Vega").count(),0);
   assert.equal(requests.filter(([name])=>name==="profile-batch").length,1);
@@ -88,7 +89,7 @@ try{
    await quick.first().waitFor();
    assert.match(await quick.first().getAttribute("aria-label"),/Fabián/);
   }
-  if(snaps&&(width===320||width===1280))await page.screenshot({path:`${snaps}/mensajes-personal-${width}-${theme}.png`});
+  if(snaps&&(width===320||width===768||width===1280))await page.screenshot({path:`${snaps}/mensajes-personal-${width}-${theme}.png`});
   await role("button","Nuevo mensaje").click();
   await role("textbox","Filtrar contactos").fill("beA");
   await role("button","Bea Pérez").click();
@@ -97,12 +98,23 @@ try{
 
   // Reset only when testing the narrow stack route; desktop must keep its verified shell.
   if(width<1100){await page.goBack();await role("heading","Mensajes").waitFor();}
+  if(width===320){
+   await role("button","Opciones de mensajes").click();
+   await role("button","Administrar favoritos").click();
+   await role("textbox","Filtrar contactos").fill("fabian");
+   await role("button","Desfijar a Fabián Ríos").click();
+   await role("button","Fijar a Fabián Ríos").waitFor();
+   await role("button","Cerrar menú").click();
+   await role("button","Abrir contacto rápido: Álex Ruiz").click();
+   await page.waitForURL(url=>url.pathname==="/message"&&url.searchParams.get("user")===id(1));
+   await page.goBack();await role("heading","Mensajes").waitFor();
+  }
   await role("tab","Comercial").click();
   const drafts=role("button","Presupuestos");
   if(pilot){
    await drafts.waitFor();
    assert.equal(requests.filter(([name])=>name==="jobin_service_case_list").length,0);
-   if(snaps&&(width===320||width===1280))await page.screenshot({path:`${snaps}/mensajes-comercial-${width}-${theme}.png`});
+   if(snaps&&(width===320||width===768||width===1280))await page.screenshot({path:`${snaps}/mensajes-comercial-${width}-${theme}.png`});
    await role("button","Pendientes").click();
    await page.waitForFunction(()=>document.body.innerText.includes("Nuevas"));
    await role("tab","Nuevas").waitFor();
