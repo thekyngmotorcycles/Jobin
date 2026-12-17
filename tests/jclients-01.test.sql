@@ -22,6 +22,11 @@ select pg_temp.f06(public.jobin_clients_write('create',current_setting('test.crm
  '{"name":"Synthetic customer","contact":"test@example.invalid","state":"prospect"}')->>'revision'='1','CRM create');
 select pg_temp.f06(public.jobin_clients_write('create',current_setting('test.crm.op')::uuid,current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,null,
  '{"name":"Synthetic customer","contact":"test@example.invalid","state":"prospect"}')->>'revision'='1','CRM retry');
+do $ begin
+ begin perform public.jobin_clients_write('create',current_setting('test.crm.op')::uuid,current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,null,
+ '{"name":"Changed","contact":"test@example.invalid","state":"prospect"}'); raise exception 'Expected changed replay rejection';
+ exception when invalid_parameter_value then null; end;
+end $;
 select pg_temp.f06(jsonb_array_length(public.jobin_clients_read('list',null,null,25,'synthetic','all',null,null)->'items')=1,'CRM search and no duplicate');
 select pg_temp.f06(not(public.jobin_clients_read('list',null,null,25,'','all',null,null)->'items'->0 ? 'contact'),'CRM summary omits contact');
 select pg_temp.f06(public.jobin_clients_read('detail',current_setting('test.crm.id')::uuid,null,20,'','all',null,null)->>'contact'='test@example.invalid','CRM reopen persisted detail');

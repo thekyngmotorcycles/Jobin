@@ -40,7 +40,7 @@ create index jobin_client_events_idx on private.jobin_client_events(owner_id,cli
 create table private.jobin_client_operations(
  owner_id uuid not null references public.profiles(id) on delete cascade,
  op uuid not null,action text not null,target uuid not null,client_id uuid not null,
- expected bigint,result jsonb not null,
+ expected bigint,payload_digest bytea not null,result jsonb not null,
  primary key(owner_id,op)
 );
 alter table private.jobin_clients_pilot enable row level security;
@@ -173,7 +173,7 @@ begin
  perform private.jobin_clients_actor();
  select * into prior from private.jobin_client_operations o where o.owner_id=actor and o.op=operation_id;
  if found then
-  if prior.action<>action_name or prior.target<>target or prior.client_id<>p_client or prior.expected is distinct from expected
+  if prior.action<>action_name or prior.target<>target or prior.client_id<>p_client or prior.expected is distinct from expected or prior.payload_digest<>sha256(convert_to(payload::text,'UTF8'))
   then raise exception 'Operation reused' using errcode='22023';end if;
   if action_name<>'delete' and not exists(select 1 from private.jobin_clients x where x.owner_id=actor and x.id=p_client)
   then raise exception 'Client unavailable' using errcode='42501';end if;
@@ -234,8 +234,8 @@ begin
  end if;
  if action_name<>'delete' then insert into private.jobin_client_events(owner_id,client_id,action) values(actor,p_client,action_name);end if;
  answer:=jsonb_build_object('id',target,'revision',rev);
- insert into private.jobin_client_operations(owner_id,op,action,target,client_id,expected,result)
- values(actor,operation_id,action_name,target,p_client,expected,answer);
+ insert into private.jobin_client_operations(owner_id,op,action,target,client_id,expected,payload_digest,result)
+ values(actor,operation_id,action_name,target,p_client,expected,sha256(convert_to(payload::text,'UTF8')),answer);
  return answer;
 end $$;
 -- Public wrappers are invoker-only. Privileged functions live in the unexposed schema.

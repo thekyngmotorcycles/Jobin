@@ -80,9 +80,11 @@ export type ClientsRpc=(name:ClientsRpcName,args:Record<string,unknown>)=>Promis
 const same=(a:Readonly<MessageScope>,b:Readonly<MessageScope>)=>a.owner===b.owner&&a.session===b.session;
 export function createClientsRepository(scope:Readonly<MessageScope>,verify:(scope:Readonly<MessageScope>)=>Promise<void>,rpc:ClientsRpc,onDenied:()=>void=()=>{}){
  const captured=Object.freeze({...scope});
+ let denied=false;const deny=()=>{denied=true;onDenied();};
  if(!captured.owner||!captured.session)throw Error("Sesión no disponible.");
  async function guard(){
-  try{await verify(captured);}catch{onDenied();throw Error("La sesión cambió.");}
+  if(denied)throw Error("La sesión cambió.");
+  try{await verify(captured);}catch{deny();throw Error("La sesión cambió.");}
  }
  async function call(name:ClientsRpcName,args:Record<string,unknown>){
   await guard();
@@ -95,7 +97,7 @@ export function createClientsRepository(scope:Readonly<MessageScope>,verify:(sco
     let capability:Result|null=null;
     try{capability=await rpc("jobin_clients_available",{});}catch{/* Deny until verified again. */}
     await guard();
-    if(!capability||capability.error||capability.data!==true)onDenied();
+    if(!capability||capability.error||capability.data!==true)deny();
    }
    throw Error(code==="23505"?"Ya existe una coincidencia en esta cartera. Revisa el registro existente.":code==="40001"?"El registro cambió. Vuelve a cargarlo.":"No se confirmó la operación de Clientes.");
   }

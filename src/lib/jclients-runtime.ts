@@ -9,10 +9,10 @@ export const clientsConfigured=process.env.EXPO_PUBLIC_JOBEEN_SECURITY_PILOT!=="
  allowLocalJQuote(process.env.EXPO_PUBLIC_JOBIN_JCLIENTS_LOCAL,process.env.EXPO_PUBLIC_SUPABASE_URL)||
  allowHostedJQuote(process.env.EXPO_PUBLIC_JOBIN_JCLIENTS_HOSTED,process.env.EXPO_PUBLIC_SUPABASE_URL||backendConfig.url)
 );
-export async function loadClientsRepository(expected:MessageScope,onDenied:()=>void){
- if(!clientsConfigured)return null;
+export async function loadClientsRepository(expected:MessageScope,onDenied:()=>void,signal:AbortSignal){
+ if(!clientsConfigured||signal.aborted)return null;
  const scope=await captureMessageScope(expected);
- const client=createScopedRpcClient(()=>readScopedMessageCredential(scope));
- const repository=createClientsRepository(scope,assertMessageScope,(name,args)=>client.rpc(name,args).retry(false),onDenied);
+ const client=createScopedRpcClient(async()=>{if(signal.aborted)throw Error("Acceso cancelado.");return readScopedMessageCredential(scope);});
+ const repository=createClientsRepository(scope,assertMessageScope,(name,args)=>client.rpc(name,args).abortSignal(signal).retry(false),onDenied);
  return await repository.available()?repository:null;
 }

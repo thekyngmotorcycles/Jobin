@@ -15,6 +15,7 @@ import {ManualQuoteEditor} from "../components/ManualQuoteEditor";
 import {SmartQuoteWorkspace} from "../components/SmartQuoteWorkspace";
 import {JAssistPanel} from "../components/JAssistPanel";
 import {JTeamWorkspace} from "../components/JTeamWorkspace";
+import {JClientsWorkspace} from "../components/JClientsWorkspace";
 import {DesktopPanelFrame} from "../components/DesktopShell";
 import {DesktopPanelSidebar} from "../components/DesktopPanelSidebar";
 import {MoneyWorkspace} from "../components/MoneyWorkspace";
@@ -177,7 +178,7 @@ export default function PanelModule(){
  if(item.id==="courses")return <Redirect href={{pathname:"/(tabs)/academy",params:{view:"courses"}}}/>;
  const content=<PageFrame kind="management">
   <Stack.Screen options={{title:item.title}}/>
-  {item.id==="quotes"?<QuoteWorkspace key={scope.owner+":"+scope.session} destination={quote} professionCodes={workspace.data?.professions.map(p=>p.profession_code)??[]} scope={scope}/>:item.id==="team"?<JTeamWorkspace key={scope.owner+":"+scope.session} scope={scope} companyName={workspace.data?.card.name??"Empresa"}/>:item.id==="assistant"?<JAssistPanel key={scope.owner+":"+scope.session}/>:isMoneyModule(item.id)?<MoneyWorkspace key={scope.owner+":"+scope.session+":"+item.id} module={item.id} account={moneyAccount(workspace.data,scope)} onNavigate={module=>router.push({pathname:"/panel-module",params:{module}})}/>:item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
+  {item.id==="quotes"?<QuoteWorkspace key={scope.owner+":"+scope.session} destination={quote} professionCodes={workspace.data?.professions.map(p=>p.profession_code)??[]} scope={scope}/>:item.id==="team"?<JTeamWorkspace key={scope.owner+":"+scope.session} scope={scope} companyName={workspace.data?.card.name??"Empresa"}/>:item.id==="clients"?<JClientsWorkspace key={scope.owner+":"+scope.session} scope={scope}/>:item.id==="assistant"?<JAssistPanel key={scope.owner+":"+scope.session}/>:isMoneyModule(item.id)?<MoneyWorkspace key={scope.owner+":"+scope.session+":"+item.id} module={item.id} account={moneyAccount(workspace.data,scope)} onNavigate={module=>router.push({pathname:"/panel-module",params:{module}})}/>:item.id==="content"||item.id==="statistics"?<ContentManager key={scope.owner+":"+scope.session+":"+item.id} owner={scope.owner} session={scope.session} statistics={item.id==="statistics"}/>:item.id==="highlights"?(live!==undefined?<LiveHighlightsSource live={live} scope={scope}/>:<HighlightsEditorEntry key={scope.owner+":"+scope.session}/>):!item.ready?<View style={s.panel}>
    <Text style={s.muted}>En preparación</Text>
    {panelPreview[item.id]?.map(label=><View key={label} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}>
     <Ionicons name="lock-closed-outline" color={colors.muted} size={18}/>
