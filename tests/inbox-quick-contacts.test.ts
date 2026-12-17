@@ -27,8 +27,10 @@ test("conversation search is local, matches accents and can match across fields"
 test("inbox uses one batched identity read, gates quick actions and does not mount Casa",()=>{
  const inbox=readFileSync("src/app/(tabs)/inbox.tsx","utf8");
  const store=readFileSync("src/lib/inbox-favorites-store.ts","utf8");
- assert.doesNotMatch(inbox,/SocialHeader|Story|loadPublicCard|jobin_jcard_data/);
+ assert.doesNotMatch(inbox,/SocialHeader|Story|jobin_jcard_data/);
  assert.match(inbox,/from\("profiles"\).select\("id,display_name"\).in\("id",ids\.slice/);
+ assert.match(inbox,/contacts\.filter\(row=>row\.status==="accepted"\)/);
+ assert.match(inbox,/requested\.has\(id\)\?null:await loadPublicCard\(id,scope\)/);
  assert.match(inbox,/verifiedNow&&blockVerified/);
  assert.match(inbox,/inboxScope\.current\?\.session===session/);
  assert.match(store,/serializePrivateWrite\(key\(scope\)/);

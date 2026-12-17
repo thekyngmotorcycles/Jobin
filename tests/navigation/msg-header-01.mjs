@@ -7,9 +7,10 @@ const me="11111111-1111-4111-8111-111111111111";
 const id=n=>"11111111-2222-4222-8111-"+String(n).padStart(12,"0");
 const names=["Álex Ruiz","Bea Pérez","Celia Silva","Diego Costa","Elena Soto","Fabián Ríos","Gloria Vega"];
 const profiles=names.map((display_name,index)=>({display_name,id:id(index+1)}));
+const reverseBlocked=id(8);
 const ownerProfile={id:me,display_name:"Nav Test"};
 const makeMessage=(sender_id,sequence)=>({id:id(100+sequence),sender_id,recipient_id:me,body:"Mensaje local "+sequence,created_at:`2026-12-16T12:${String(sequence).padStart(2,"0")}:00Z`,jshop_conversation_id:null});
-const messages=[makeMessage(id(1),57),makeMessage(id(1),56),makeMessage(id(2),55),makeMessage(id(3),54),makeMessage(id(4),53),makeMessage(id(5),52),makeMessage(id(7),51)];
+const messages=[makeMessage(id(1),57),makeMessage(id(1),56),makeMessage(id(2),55),makeMessage(id(3),54),makeMessage(id(4),53),makeMessage(id(5),52),makeMessage(id(7),51),makeMessage(reverseBlocked,50)];
 const directory=profiles.map(({id:peer},i)=>({id:id(200+i),requester_id:peer,recipient_id:me,status:"accepted",created_at:"2026-12-16T11:00:00Z",responded_at:"2026-12-16T11:30:00Z"}));
 const origin=new URL(backendConfig.url).origin;
 const browser=await launch();
@@ -41,7 +42,10 @@ try{
     }
     if(q.get("id")==="eq."+me)return route.fulfill({json:request.headers().accept?.includes("vnd.pgrst.object")?ownerProfile:[ownerProfile]});
    }
-   if(name==="jobin_jcard_data")requests.push([name]);
+   if(name==="jobin_jcard_data"){
+    const target=request.postDataJSON().target;requests.push([name,target]);
+    if(target===reverseBlocked)return route.fulfill({json:null});
+   }
    return route.fallback();
   });
   await page.reload();
@@ -56,7 +60,8 @@ try{
   assert.match(await quick.first().getAttribute("aria-label"),/Álex/);
   assert.equal(await role("button","Abrir contacto rápido: Gloria Vega").count(),0);
   assert.equal(requests.filter(([name])=>name==="profile-batch").length,1);
-  assert.equal(requests.filter(([name])=>name==="jobin_jcard_data").length,0);
+  assert.deepEqual(requests.filter(([name])=>name==="jobin_jcard_data").map(([,target])=>target),[reverseBlocked]);
+  assert.doesNotMatch(requests.find(([name])=>name==="profile-batch")[1],new RegExp(reverseBlocked));
   assert.equal(requests.filter(([name])=>name==="jobin_service_case_list").length,0);
   const box=await role("heading","Mensajes").boundingBox();
   const menuBox=await role("button","Opciones de mensajes").boundingBox();

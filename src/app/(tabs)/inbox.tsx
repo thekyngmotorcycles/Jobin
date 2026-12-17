@@ -18,6 +18,7 @@ import {SettingsMenuRow} from "../../components/SettingsMenuRow";
 import {useAuthSessionKey} from "../../components/AuthGate";
 import {matchesInboxSearch,rankInboxContacts,type QuickContact} from "../../lib/inbox-quick-contacts";
 import {readInboxFavorites,toggleInboxFavorite} from "../../lib/inbox-favorites-store";
+import {loadPublicCard} from "../../lib/professional-api";
 import {myContactRequests} from "../../lib/professional-contacts";
 import type {RequestFilter} from "../../lib/quote-request-ui";
 import {useUi} from "../../components/ui";
@@ -113,8 +114,10 @@ export default function Messages(){
        const previous=recent.get(preview.id);
        if(!previous||Date.parse(preview.createdAt)>Date.parse(previous.createdAt))recent.set(preview.id,preview);
       }
-      const ids=[...new Set([...recent.keys(),...contacts.filter(row=>row.status==="accepted")
-       .map(row=>row.requester_id===user.id?row.recipient_id:row.requester_id)])].filter(id=>id!==user.id);
+      // The contact relationship is checked in both directions by existing RLS.
+      // Participant history alone does not prove that a peer has not blocked this account.
+      const ids=[...new Set(contacts.filter(row=>row.status==="accepted")
+       .map(row=>row.requester_id===user.id?row.recipient_id:row.requester_id))].filter(id=>id!==user.id);
       await assertMessageScope(scope);
       // Keep the URL bounded even for a full inbox; typically this is a single projection.
       const batchSize=100,requested=new Set(ids);
@@ -123,8 +126,11 @@ export default function Messages(){
       const names=new Map(profiles.flatMap(result=>result.data??[]).filter(profile=>requested.has(profile.id))
        .map(profile=>[profile.id,profile.display_name?.trim()]));
       const name=(id:string)=>names.get(id)||"Usuario de Jobin";
-      const threads=[...recent].sort((a,b)=>Date.parse(b[1].createdAt)-Date.parse(a[1].createdAt)).map(([id,value])=>
-       ({id,name:name(id),text:value.body,createdAt:value.createdAt}));
+      const threads=await Promise.all([...recent].sort((a,b)=>Date.parse(b[1].createdAt)-Date.parse(a[1].createdAt)).map(async([id,value])=>{
+       // Preserve the server's existing block-aware name lookup for non-contacts.
+       const card=requested.has(id)?null:await loadPublicCard(id,scope).catch(()=>null);
+       return {id,name:requested.has(id)?name(id):card?.name??"Usuario de Jobin",text:value.body,createdAt:value.createdAt};
+      }));
       const directory=ids.filter(id=>!!names.get(id)).map(id=>({id,name:name(id),interactions:interactions.get(id)??0,lastAt:recent.get(id)?.createdAt??""}));
       return {threads,directory};
      })(),
