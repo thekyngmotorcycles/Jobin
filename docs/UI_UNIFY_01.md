@@ -106,3 +106,6 @@ Revisión estática de las 18 rutas del grupo:
 - JAssist y estilos comunes: primer aporte; sin IA activada.
 
 Pruebas estáticas añadidas al candidato. La validación de render, teclado, navegación y selector con los tres aportes reunidos sigue pendiente; no se declara prueba física ni CI de una revisión aún no ejecutada.
+
+## Coordinación posterior — MSG-HEADER-01 (opción 3 aprobada)
+Historias exclusivamente en Casa. Dot prepara el encabezado contextual de Mensajes sin logo ni creación general; título centrado, menú, búsqueda de conversaciones, nuevo mensaje, ProfileSegmentedSelector, acceso rápido Personal (favoritos y contactos frecuentes) y accesos comerciales Pendientes/Presupuestos/Seguimiento con datos reales. Mantener privacidad, filtros y JAssist; no implementar JClients en este bloque. Codex conserva propiedad de las rutas de Mensajes de UI-UNIFY-01; coordinar ramas y revisar conflictos antes de consolidar, sin sobrescribir cambios. No se afirma implementación ni se cambia la propiedad en este candidato.

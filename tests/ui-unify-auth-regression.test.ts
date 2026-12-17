@@ -43,3 +43,10 @@ test("Web login does not reposition the form when focus moves from a field to an
  assert.match(login,/justifyContent:alignForKeyboard\?"flex-start":"center"/);
  assert.match(login,/accessibilityLabel="Borrar correo" onPress=\{\(\)=>setEmail\(""\)\}/);
 });
+
+test("AuthShell contains decorative overflow without clipping the scrollable form",()=>{
+ const forms=src("src/components/AuthForms.tsx");
+ assert.match(forms,/<View pointerEvents="none" style=\{\{position:"absolute",top:0,right:0,bottom:0,left:0,overflow:"hidden"\}\}>/);
+ assert.match(forms,/rotate:"-17deg"\}\] \}\}\/>\s*<\/View>\s*<KeyboardAvoidingView/);
+ assert.match(forms,/style=\{\{flex:1,minWidth:0,color:authSilver\.tone17/);
+});

@@ -16,9 +16,12 @@ export function AuthShell({ title, children, footer }: { title?: string; childre
   return ()=>sub.remove();
  },[]);
  return <SafeAreaView style={{ flex: 1, backgroundColor: authSilver.tone4 }}>
+  {/* Clip only the oversized decorative layers; preserve scrolling and form shadows. */}
+  <View pointerEvents="none" style={{position:"absolute",top:0,right:0,bottom:0,left:0,overflow:"hidden"}}>
   <View pointerEvents="none" style={{ position:"absolute",top:"-12%",left:"-35%",width:"170%",height:"50%",backgroundColor:authSilver.tone5,transform:[{rotate:"-19deg"}] }}/>
   <View pointerEvents="none" style={{ position:"absolute",top:"43%",left:"-20%",width:"160%",height:"37%",backgroundColor:authSilver.tone6,transform:[{rotate:"21deg"}] }}/>
   <View pointerEvents="none" style={{ position:"absolute",bottom:"-14%",left:"-30%",width:"170%",height:"48%",backgroundColor:authSilver.tone7,transform:[{rotate:"-17deg"}] }}/>
+  </View>
   <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":"height"} style={{flex:1}}>
    <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{flexGrow:1,paddingHorizontal:20,paddingTop:24,paddingBottom:24,justifyContent:"center"}}>
     <View style={{alignItems:"center",marginBottom:18,gap:8}}>
@@ -38,7 +41,7 @@ export function AuthField({label,value,onChangeText,placeholder,secure=false,key
  return <View style={{gap:6}}>
   <Text style={{fontSize:12,fontWeight:"700",color:authSilver.tone14}}>{label}</Text>
   <View style={{flexDirection:"row",alignItems:"center",borderRadius:12,borderColor:authSilver.tone15,borderWidth:1,backgroundColor:authSilver.tone16,minHeight:JOBEEN_CONTROL.inputHeight,paddingHorizontal:12}}>
-   <TextInput accessibilityLabel={label} style={{flex:1,color:authSilver.tone17,fontSize:14,paddingVertical:10}} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={authSilver.tone18} secureTextEntry={secure&&!visible} keyboardType={keyboardType} autoCapitalize={autoCapitalize} autoCorrect={false}/>
+   <TextInput accessibilityLabel={label} style={{flex:1,minWidth:0,color:authSilver.tone17,fontSize:14,paddingVertical:10}} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={authSilver.tone18} secureTextEntry={secure&&!visible} keyboardType={keyboardType} autoCapitalize={autoCapitalize} autoCorrect={false}/>
    {secure&&<Pressable accessibilityRole="button" accessibilityLabel={visible?"Ocultar contraseña":"Mostrar contraseña"} onPress={()=>setVisible(v=>!v)} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name={visible?"eye-off-outline":"eye-outline"} color={authSilver.tone14} size={22}/></Pressable>}
   </View>
  </View>;

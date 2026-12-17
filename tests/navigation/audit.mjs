@@ -485,7 +485,7 @@ async function authSurfaces(browser,size,theme){
     await destination(page,"/recover-account",button(page,"✓ Correo electrónico"));
     await hitTarget(button(page,"✓ Correo electrónico"));
     await button(page,"Teléfono verificado").click();
-    await visible(page.getByLabel("Teléfono registrado (+código de país)",{exact:true}));
+    await destination(page,"/recover-account",page.getByLabel("Teléfono registrado (+código de país)",{exact:true}));
     await hitTarget(button(page,"Enviar instrucciones"));
     await button(page,"Volver a iniciar sesión").click();
     await destination(page,"/login",email);
