@@ -444,26 +444,34 @@ async function adminMfa(browser){
   }finally{await page.context().close();}
 }
 
-// UI-UNIFY-01 coordinator: test the actual signed-out form, not an auth provider.
-async function authSurfaces(browser,size,theme){
-  const {page,errors}=await openApp(browser,{width:size[0],height:size[1]},theme,"guest","/panel");
-  try{
-    const email=page.getByRole("textbox",{name:"Correo electrónico",exact:true});
-    await destination(page,"/login",email);
-    async function hitTarget(locator){
+// UI-UNIFY-01: independent cases reuse the same export and browser.
+async function hitTarget(locator){
       await visible(locator);
       const box=await locator.boundingBox();
       assert.ok(box&&Math.min(box.width,box.height)>=JOBEEN_CONTROL.touchTarget-0.5,
         "Auth control too small: "+JSON.stringify(box));
     }
+
+const coordinatorCases = [
+  {name:"login validation",account:"guest",async check(page){
+    const email=page.getByRole("textbox",{name:"Correo electrónico",exact:true});
+    await destination(page,"/login",email);
     await hitTarget(button(page,"Continuar"));
     await button(page,"Continuar").click();
     await text(page,"Escribe un correo electrónico válido.");
+  }},
+  {name:"login clear",account:"guest",async check(page){
+    const email=page.getByRole("textbox",{name:"Correo electrónico",exact:true});
+    await destination(page,"/login",email);
     await email.fill("synthetic@example.invalid");
     await hitTarget(button(page,"Borrar correo"));
     await button(page,"Borrar correo").click();
     await page.waitForFunction(()=>document.querySelector('input[aria-label="Correo electrónico"]')?.value==="");
     assert.equal(await email.inputValue(),"");
+  }},
+  {name:"password visibility",account:"guest",async check(page){
+    const email=page.getByRole("textbox",{name:"Correo electrónico",exact:true});
+    await destination(page,"/login",email);
     await email.fill("synthetic@example.invalid");
     await button(page,"Continuar").click();
     const password=page.getByLabel("Contraseña",{exact:true});
@@ -481,6 +489,12 @@ async function authSurfaces(browser,size,theme){
     await page.waitForFunction(()=>document.querySelector('input[aria-label="Contraseña"]')?.type==="password");
     assert.equal(await password.evaluate(input=>input.type),"password");
     assert.equal(await password.inputValue(),"synthetic-password");
+  }},
+  {name:"account recovery",account:"guest",async check(page){
+    const email=page.getByRole("textbox",{name:"Correo electrónico",exact:true});
+    await destination(page,"/login",email);
+    await email.fill("synthetic@example.invalid");
+    await button(page,"Continuar").click();
     await page.getByText("¿Olvidaste tu contraseña?",{exact:true}).click();
     await destination(page,"/recover-account",button(page,"✓ Correo electrónico"));
     await hitTarget(button(page,"✓ Correo electrónico"));
@@ -489,15 +503,8 @@ async function authSurfaces(browser,size,theme){
     await hitTarget(button(page,"Enviar instrucciones"));
     await button(page,"Volver a iniciar sesión").click();
     await destination(page,"/login",email);
-    assert.deepEqual(errors,[]);
-    console.log("UI-UNIFY-01 auth surfaces",size.join("×"),theme);
-  }finally{await page.context().close();}
-}
-
-async function securitySurfaces(browser,size,theme){
-  const {page,errors}=await openApp(browser,{width:size[0],height:size[1]},theme,"personal");
-  try{
-    await visible(button(page,"Opciones"));
+  }},
+  {name:"account settings",account:"personal",async check(page){
     await historyEntry(page,"/settings/cuenta");
     await destination(page,"/settings/cuenta",button(page,"Información personal"));
     await button(page,"Información personal").click();
@@ -510,13 +517,19 @@ async function securitySurfaces(browser,size,theme){
     await destination(page,"/settings/cuenta",button(page,"Desactivar o eliminar cuenta"));
     await button(page,"Desactivar o eliminar cuenta").click();
     await destination(page,"/settings/cierre-cuenta",page.getByText("Todavía no disponible",{exact:true}));
+  }},
+  {name:"terms disclosure",account:"personal",async check(page){
     await historyEntry(page,"/terms");
     await destination(page,"/terms",page.getByText("BORRADOR PENDIENTE DE REVISIÓN LEGAL",{exact:true}));
+  }},
+  {name:"phone verification",account:"personal",async check(page){
     await historyEntry(page,"/verify-phone");
     await destination(page,"/verify-phone",button(page,"Verificar número"));
     const code=page.getByLabel("Código SMS",{exact:true});
     await code.fill("123456");
     assert.equal(await code.inputValue(),"123456");
+  }},
+  {name:"identity consent",account:"personal",async check(page){
     await historyEntry(page,"/verify-identity");
     await destination(page,"/verify-identity",button(page,"Enviar para revisión"));
     const consent=page.getByRole("checkbox",{name:/Confirmo que el documento es mío/});
@@ -528,13 +541,37 @@ async function securitySurfaces(browser,size,theme){
     await consent.click();
     await visible(page.getByRole("checkbox",{name:/Confirmo que el documento es mío/,checked:false}));
     assert.match(await consent.innerText(),/☐/);
+  }},
+  {name:"safety and terms",account:"personal",async check(page){
     await historyEntry(page,"/safety");
     await destination(page,"/safety",button(page,"Leer borrador de Términos"));
+    await text(page,"Sin restricciones activas");
+    await text(page,"No hay decisiones registradas.");
     await button(page,"Leer borrador de Términos").click();
     await destination(page,"/terms",page.getByText("BORRADOR PENDIENTE DE REVISIÓN LEGAL",{exact:true}));
+  }}
+];
+
+async function coordinatorCase(browser,size,theme,scenario){
+  const {page,errors}=await openApp(browser,{width:size[0],height:size[1]},theme,scenario.account,scenario.account==="guest"?"/panel":"/");
+  try{
+    if(scenario.account==="personal")await visible(button(page,"Opciones"));
+    await scenario.check(page);
     assert.deepEqual(errors,[]);
-    console.log("UI-UNIFY-01 security surfaces",size.join("×"),theme);
+  }catch(error){
+    const snapshot=await page.locator("body").ariaSnapshot().catch(()=>"(snapshot unavailable)");
+    console.error("UI-UNIFY-01 evidence",scenario.name,size.join("×"),theme,page.url(),JSON.stringify(errors),snapshot.slice(-1500));
+    throw error;
   }finally{await page.context().close();}
+}
+
+const failures=[];
+async function checkCase(label,runCase){
+  try{await runCase();console.log("PASS",label);}
+  catch(error){
+    failures.push({label,error});
+    console.error("FAIL",label,error.stack??String(error));
+  }
 }
 
 const browser = await launch();
@@ -542,21 +579,25 @@ try{
   if(!process.argv.includes("--jadmin")){
   for(const size of matrix)for(const theme of ["light","dark"]){
     const extended = size[0]===320&&theme==="light" || size[0]===1280&&theme==="dark";
-    if(!smoke||extended||(size[0]===1024&&theme==="light"))await run(browser,size,theme,"personal",extended);
+    if(!smoke||extended||(size[0]===1024&&theme==="light"))await checkCase("navigation "+size.join("×")+" "+theme,()=>run(browser,size,theme,"personal",extended));
   }
-  for(const account of ["guest","company","reviewer"])await run(browser,[1280,900],"dark",account);
+  for(const account of ["guest","company","reviewer"])await checkCase("navigation "+account,()=>run(browser,[1280,900],"dark",account));
   for(const size of [[320,569],[1280,900]])for(const theme of ["light","dark"]){
-    await authSurfaces(browser,size,theme);
-    await securitySurfaces(browser,size,theme);
+    for(const scenario of coordinatorCases){
+      await checkCase("UI-UNIFY-01 "+scenario.name+" "+size.join("×")+" "+theme,
+        ()=>coordinatorCase(browser,size,theme,scenario));
+    }
   }
   }
-  await adminMfa(browser);
+  await checkCase("JAdmin MFA",()=>adminMfa(browser));
   for(const size of (smoke?[[320,569],[1280,900]]:matrix))for(const theme of ["light","dark"]){
-    if(!smoke||size[0]===320&&theme==="light"||size[0]===1280&&theme==="dark")await reviewCases(browser,size,theme,size[0]===320||size[0]===1280);
+    if(!smoke||size[0]===320&&theme==="light"||size[0]===1280&&theme==="dark")await checkCase("JAdmin reviews "+size.join("×")+" "+theme,()=>reviewCases(browser,size,theme,size[0]===320||size[0]===1280));
   }
   for(const size of matrix.slice(0,3))for(const theme of ["light","dark"]){
-    if(!smoke||size[0]===320&&theme==="light")await jadmin(browser,size,theme,"identity");
+    if(!smoke||size[0]===320&&theme==="light")await checkCase("JAdmin identity "+size.join("×")+" "+theme,()=>jadmin(browser,size,theme,"identity"));
   }
-  await jadmin(browser,[320,569],"light","personal");
-  if(process.argv.includes("--strict"))assert.deepEqual([...known],[]);
+  await checkCase("JAdmin personal",()=>jadmin(browser,[320,569],"light","personal"));
+  if(process.argv.includes("--strict"))await checkCase("known findings",async()=>assert.deepEqual([...known],[]));
+  console.log("Navigation failures:",failures.length,failures.map(f=>f.label));
+  if(failures.length)throw new AggregateError(failures.map(f=>f.error),failures.map(f=>f.label).join("\n"));
 }finally{await browser.close();}
