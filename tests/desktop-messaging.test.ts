@@ -9,7 +9,8 @@ test("Desktop and mobile use the same conversation implementation",()=>{
  assert.ok(inbox.includes("<ConversationPane"));
  assert.ok(inbox.includes("desktopSplit(desktopMode,contentWidth)"));
  assert.ok(inbox.includes("focused&&verified&&!loading"));
- assert.ok(inbox.includes('visibleDirectThreads.find(thread=>thread.id===selection.id)'));
+ assert.ok(inbox.includes('personalThreads.find(thread=>thread.id===personalId)'));
+ assert.ok(inbox.includes('availableContacts.find(contact=>contact.id===personalId)'));
  assert.ok(inbox.includes('visibleShopThreads.find(thread=>thread.id===selection.id)'));
  assert.ok(inbox.includes('pathname:"/message",params:{user:thread.id,name:thread.name}'));
  assert.ok(inbox.includes('pathname:"/message",params:{user:thread.otherId,name:thread.otherName,conversation:thread.id}'));
