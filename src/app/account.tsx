@@ -1,4 +1,5 @@
 import { loginPalette as palette } from "../theme/auth-silver";
+import { JOBEEN_CONTROL } from "../theme/control-metrics";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -68,8 +69,8 @@ export default function Account() {
      <AuthField label="Contraseña" placeholder="Entre 8 y 128 caracteres" value={password} onChangeText={setPassword} secure/>
      <AuthField label="Confirmar contraseña" placeholder="Repite tu contraseña" value={confirmPassword} onChangeText={setConfirmPassword} secure/>
      {!!notice&&<Text accessibilityLiveRegion="polite" style={{color:palette.error,fontSize:13}}>{notice}</Text>}
-     <Pressable accessibilityRole="button" accessibilityLabel="Registrarse" disabled={busy} onPress={()=>void submit()} style={{minHeight:47,borderRadius:9,backgroundColor:palette.black,alignItems:"center",justifyContent:"center",opacity:busy?0.6:1,marginTop:4}}><Text style={{fontSize:15,fontWeight:"700",color:palette.white}}>{busy?"Creando cuenta…":"Registrarse"}</Text></Pressable>
-     <Pressable accessibilityRole="button" onPress={()=>router.replace("/login")} style={{paddingVertical:12,alignItems:"center"}}><Text style={{fontSize:13,color:palette.black}}>¿Ya tienes cuenta? <Text style={{fontWeight:"700"}}>Iniciar sesión</Text></Text></Pressable>
+     <Pressable accessibilityRole="button" accessibilityLabel="Registrarse" disabled={busy} onPress={()=>void submit()} style={{minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:9,backgroundColor:palette.black,alignItems:"center",justifyContent:"center",opacity:busy?0.6:1,marginTop:4}}><Text style={{fontSize:15,fontWeight:"700",color:palette.white}}>{busy?"Creando cuenta…":"Registrarse"}</Text></Pressable>
+     <Pressable accessibilityRole="button" onPress={()=>router.replace("/login")} style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",alignItems:"center"}}><Text style={{fontSize:13,color:palette.black}}>¿Ya tienes cuenta? <Text style={{fontWeight:"700"}}>Iniciar sesión</Text></Text></Pressable>
     </View>
    </ScrollView>
   </KeyboardAvoidingView>

@@ -93,3 +93,16 @@ Aplicar DESIGN_RULES, no imponer una pastilla a filtros multi-select ni un drawe
 ## Primer aporte del coordinador
 
 Corrección del estilo serif compartido h1/h2, títulos semánticos y PageState; se mantienen tamaños aprobados y arte JCard independiente. Términos, Seguridad, Verificar teléfono e identidad migran a PageFrame con encabezado de Stack y controles compartidos, manteniendo avisos y lógica. JAssist reutiliza interruptor y drawer aprobados, sin activar IA. Incluye pruebas de regresión específicas. Resto de rutas de este grupo todavía requiere comprobación de render; no declarar entrega completa sin evidencia de los tres grupos y CI conjunto.
+
+## Segundo aporte del coordinador
+
+Revisión estática de las 18 rutas del grupo:
+- Términos, seguridad, identidad y teléfono: cambios del primer aporte.
+- Inicio y settings: redirecciones existentes, sin superficie que rediseñar.
+- Menú, settings/[item], cuenta, datos personales, tipo de cuenta y cierre: PageFrame, PageState o SettingsMenuRow existentes; se conservan estados y acciones reales.
+- Login, registro, selección de usuario, recuperación y cambio de contraseña: se mantiene la excepción visual de autenticación (paletas aprobadas), se ajustan objetivos táctiles y textos de ayuda/reintento sin alterar contratos ni lógica.
+- security-loading: indicador compartido solo después del splash; recuperación de error accesible en una superficie centrada y adaptable.
+- ProfileSegmentedSelector: reserva de 4 dp para redondeos de medición de texto, sin alterar altura, tamaño tipográfico, animación o selección. Requiere comprobar el render y desplazamiento en tamaños compactos.
+- JAssist y estilos comunes: primer aporte; sin IA activada.
+
+Pruebas estáticas añadidas al candidato. La validación de render, teclado, navegación y selector con los tres aportes reunidos sigue pendiente; no se declara prueba física ni CI de una revisión aún no ejecutada.

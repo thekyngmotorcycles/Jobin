@@ -33,3 +33,25 @@ test("JAssist reuses the exact shared switch and profile options drawer without 
  assert.doesNotMatch(ui,/<Switch\b|trackColor=|<JobeenActionDialog\b|requireSupabase|AsyncStorage/);
  assert.match(ui,/Vista previa privada/);
 });
+
+test("Authentication recovery keeps its approved surface, accessible controls and meaningful loading",()=>{
+ const loading=src("src/app/security-loading.tsx");
+ assert.match(loading,/if\(!failed&&startupVisible\)return null/);
+ assert.match(loading,/actionLabel="Reintentar" onAction=\{retry\}/);
+ assert.match(loading,/<JobinLoadingIndicator size=\{28\} label="Verificando sesión"\/>/);
+ assert.doesNotMatch(loading,/ActivityIndicator/);
+ const forms=src("src/components/AuthForms.tsx");
+ assert.match(forms,/minHeight:JOBEEN_CONTROL.inputHeight/);
+ assert.match(forms,/width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget/);
+ assert.match(forms,/minHeight:JOBEEN_CONTROL.touchTarget/);
+ assert.match(forms,/authSilver.tone14,fontSize:JOBEEN_TYPE.body/);
+ for(const name of ["change-password","recover-account"]){
+  assert.match(src("src/app/"+name+".tsx"),/<AuthCopy notice>\{notice\}<\/AuthCopy>/);
+ }
+});
+test("Shared segmented control reserves rounding room without shrinking its typography or touch area",()=>{
+ const selector=src("src/components/ProfileSegmentedSelector.tsx");
+ assert.match(selector,/fontWeight:metrics.activeWeight,opacity:0,paddingHorizontal:2/);
+ assert.match(selector,/minWidth:JOBEEN_CONTROL.touchTarget,flexGrow:1,flexShrink:0/);
+ assert.match(selector,/fontSize:typography.type.segmented/);
+});
