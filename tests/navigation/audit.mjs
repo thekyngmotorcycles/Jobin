@@ -472,10 +472,15 @@ async function authSurfaces(browser,size,theme){
     await password.fill("synthetic-password");
     await button(page,"Mostrar contraseña").click();
     await hitTarget(button(page,"Ocultar contraseña"));
-    assert.equal(await password.getAttribute("type"),"text");
+    // HTML inputs default to text even when the type attribute is omitted by React Native Web.
+    await page.waitForFunction(()=>document.querySelector('input[aria-label="Contraseña"]')?.type==="text");
+    assert.equal(await password.evaluate(input=>input.type),"text");
+    assert.equal(await password.inputValue(),"synthetic-password");
     await button(page,"Ocultar contraseña").click();
     await hitTarget(button(page,"Mostrar contraseña"));
-    assert.equal(await password.getAttribute("type"),"password");
+    await page.waitForFunction(()=>document.querySelector('input[aria-label="Contraseña"]')?.type==="password");
+    assert.equal(await password.evaluate(input=>input.type),"password");
+    assert.equal(await password.inputValue(),"synthetic-password");
     await page.getByText("¿Olvidaste tu contraseña?",{exact:true}).click();
     await destination(page,"/recover-account",button(page,"✓ Correo electrónico"));
     await hitTarget(button(page,"✓ Correo electrónico"));
