@@ -462,6 +462,7 @@ async function authSurfaces(browser,size,theme){
     await email.fill("synthetic@example.invalid");
     await hitTarget(button(page,"Borrar correo"));
     await button(page,"Borrar correo").click();
+    await page.waitForFunction(()=>document.querySelector('input[aria-label="Correo electrónico"]')?.value==="");
     assert.equal(await email.inputValue(),"");
     await email.fill("synthetic@example.invalid");
     await button(page,"Continuar").click();
@@ -473,6 +474,7 @@ async function authSurfaces(browser,size,theme){
     await hitTarget(button(page,"Ocultar contraseña"));
     assert.equal(await password.getAttribute("type"),"text");
     await button(page,"Ocultar contraseña").click();
+    await hitTarget(button(page,"Mostrar contraseña"));
     assert.equal(await password.getAttribute("type"),"password");
     await page.getByText("¿Olvidaste tu contraseña?",{exact:true}).click();
     await destination(page,"/recover-account",button(page,"✓ Correo electrónico"));

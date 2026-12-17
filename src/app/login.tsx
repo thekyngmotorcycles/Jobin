@@ -29,6 +29,9 @@ export default function Login(){
  function updatePassword(value:string){setPassword(previous=>{setLastTyped(value.length>previous.length?value.slice(-1):"");return value;});}
  const scrollRef=useRef<ScrollView>(null);
  const [keyboardVisible,setKeyboardVisible]=useState(false);
+ // On web, input blur precedes click. Keep the form stationary so adjacent actions
+ // remain under the pointer. Native retains its existing keyboard layout behavior.
+ const alignForKeyboard=Platform.OS!=="web"&&keyboardVisible;
  function continueEmail(){
   setError("");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())){setError("Escribe un correo electrónico válido.");return;}
@@ -58,7 +61,7 @@ export default function Login(){
  const button=(label:string,onPress:()=>void,secondary=false)=> <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={busy} style={{minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:9,backgroundColor:secondary?palette.background:palette.black,borderWidth:secondary?1:0,borderColor:palette.border,justifyContent:"center",alignItems:"center",opacity:busy?0.65:1}}><Text style={{fontSize:15,fontWeight:"700",color:secondary?palette.black:palette.white}}>{label}</Text></Pressable>;
  return <SafeAreaView style={{flex:1,backgroundColor:palette.background}}>
   <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":"height"} style={{flex:1}}>
-   <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets={Platform.OS==="ios"} contentContainerStyle={{flexGrow:1,justifyContent:keyboardVisible?"flex-start":"center",paddingHorizontal:26,paddingVertical:24}}>
+   <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets={Platform.OS==="ios"} contentContainerStyle={{flexGrow:1,justifyContent:alignForKeyboard?"flex-start":"center",paddingHorizontal:26,paddingVertical:24}}>
     <View style={{width:"100%",maxWidth:380,alignSelf:"center"}}>
      <View style={{alignItems:"center",marginBottom:38}}><JobinWordmark width={compact?112:124}/></View>
      <Text style={{fontSize:compact?19:21,fontWeight:"700",color:palette.black,textAlign:"center",marginBottom:20}}>{step==="email"?"Inicia sesión o regístrate":"Introduce tu contraseña"}</Text>

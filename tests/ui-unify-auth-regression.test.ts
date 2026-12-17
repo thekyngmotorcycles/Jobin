@@ -36,3 +36,10 @@ test("Visual auth changes retain authenticated session and recovery boundaries",
  assert.match(recover,/if\(error\|\|!data\.session\)throw Error/);
  assert.match(recover,/await startJobinSession\(data\.session\.user\.id,data\.session\.access_token\)/);
 });
+
+test("Web login does not reposition the form when focus moves from a field to an action",()=>{
+ const login=src("src/app/login.tsx");
+ assert.match(login,/const alignForKeyboard=Platform\.OS!=="web"&&keyboardVisible/);
+ assert.match(login,/justifyContent:alignForKeyboard\?"flex-start":"center"/);
+ assert.match(login,/accessibilityLabel="Borrar correo" onPress=\{\(\)=>setEmail\(""\)\}/);
+});
