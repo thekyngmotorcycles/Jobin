@@ -3,21 +3,23 @@ import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {createContext,useContext,useCallback,useImperativeHandle,useRef,useState,type Ref,type ReactNode} from "react";
 import {CardFlipInteractionContext} from "./BusinessCard3D";
-import {ActivityIndicator,Pressable,Text,TextInput,View,type LayoutChangeEvent} from "react-native";
+import {Pressable,Text,TextInput,View,type LayoutChangeEvent} from "react-native";
 import {requireSupabase} from "../lib/supabase";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
 import {contactCount,myContacts,replyContactRequest,removeContactRequest,type ContactPerson} from "../lib/professional-contacts";
 import {rememberOwnCounts,type OwnCounts} from "../lib/own-profile-memory";
-import {useUi} from "./ui";
+import {PageState,useUi} from "./ui";
 import {BottomSheet} from "./social-ui";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
-import {JOBEEN_TYPE,JOBEEN_LINE_HEIGHT} from "../theme/typography";
+import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
 import {AccountAvatar} from "./AccountAvatar";
 import {jobeenTokens} from "../theme/jobeen";
 import {useTheme} from "../state/ThemeProvider";
 
-type ListType="followers"|"following"|"contacts";
+const lists=["followers","following","contacts"] as const;
+type ListType=typeof lists[number];
+const networkTabs=lists.map(option=>({id:option,label:option==="followers"?"Seguidores":option==="following"?"Siguiendo":"Contactos"}));
 type Connection={id:string;name:string;following:boolean};
 export type ProfileContactsHandle={openContacts:(expectedOwner:string)=>void};
 type CountSummary={followers:number|null;contacts:number};
@@ -190,58 +192,46 @@ function ScopedProfileFollowCounts({userId,refreshKey=0,contactsMenuRef,children
   {!countsInCard&&<ProfileConnectionCountRow/>}
   <BottomSheet visible={sheet&&!pendingRemove} onClose={()=>{if(!contactMutation.current)setSheet(false);}} title="Mi red">
    <View style={{gap:12,paddingVertical:8}}>
-    <View style={{flexDirection:"row",gap:5}}>
-     {(["followers","following","contacts"] as const).map(option=><Pressable key={option} accessibilityRole="tab" accessibilityState={{selected:tab===option}}
-      onPress={()=>changeTab(option)} style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:12,borderWidth:1,borderColor:tab===option?colors.ink:colors.line,
-       backgroundColor:tab===option?colors.accent:colors.paper,alignItems:"center",justifyContent:"center",paddingHorizontal:3}}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
-       style={{color:colors.ink,fontWeight:tab===option?"800":"600",fontSize:12}}>
-       {option==="followers"?"Seguidores":option==="following"?"Siguiendo":"Contactos"}
-      </Text>
-     </Pressable>)}
-    </View>
-    <TextInput accessibilityLabel="Buscar en mi red" value={query} onChangeText={setQuery} placeholder="Buscar personas" placeholderTextColor={colors.muted}
-     style={{minHeight:JOBEEN_CONTROL.inputHeight,borderRadius:JOBEEN_CONTROL.inputRadius,borderWidth:1,borderColor:colors.outline,paddingHorizontal:12,color:colors.ink,fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input}}/>
-    {loading&&<ActivityIndicator color={colors.ink}/>}
-    {!!error&&<Text accessibilityLiveRegion="polite" style={s.muted}>{error}</Text>}
-    {!loading&&!(tab==="contacts"?visibleContacts:visible).length&&<Text style={[s.muted,{paddingVertical:16,textAlign:"center"}]}>
-     {query.trim()?"No se encontraron personas.":tab==="contacts"?"Aún no tienes contactos ni solicitudes.":"Todavía no hay personas en esta lista."}
-    </Text>}
-    {tab==="contacts"?visibleContacts.map(person=><View key={person.requestId} style={{flexDirection:"row",alignItems:"center",gap:7,minHeight:60}}>
+    <ProfileSegmentedSelector options={networkTabs} value={tab} onSelect={changeTab} label="Mi red" testID="profile-network-tabs"/>
+    <TextInput accessibilityLabel="Buscar en mi red" value={query} onChangeText={setQuery} placeholder="Buscar personas" placeholderTextColor={colors.muted} style={s.formInput}/>
+    {loading&&<PageState kind="loading"/>}
+    {!!error&&<PageState kind="error" message={error}/>}
+    {!loading&&!error&&!(tab==="contacts"?visibleContacts:visible).length&&<PageState kind="empty"
+     message={query.trim()?"No se encontraron personas.":tab==="contacts"?"Aún no tienes contactos ni solicitudes.":"Todavía no hay personas en esta lista."}/>}
+    {tab==="contacts"?visibleContacts.map(person=><View key={person.requestId} style={[s.row,{minHeight:60}]}>
      <Pressable accessibilityRole="button" accessibilityLabel={"Ver perfil de "+person.name}
       onPress={()=>{setSheet(false);router.push({pathname:"/jcard",params:{user:person.id}});}}
-      style={{flex:1,flexDirection:"row",alignItems:"center",gap:8}}>
+      style={{flexGrow:1,flexShrink:1,flexBasis:152,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:8}}>
       <AccountAvatar accountId={person.id} fallbackName={person.name} size={38}/>
       <View style={{flex:1,gap:2}}>
-       <Text numberOfLines={1} style={[s.text,{fontWeight:"700",fontSize:13}]}>{person.name}</Text>
-       <Text style={{color:colors.muted,fontSize:11}}>{person.direction==="incoming"?"Solicita conectar":person.direction==="outgoing"?"Pendiente de aceptación":"Contacto profesional"}</Text>
+       <Text numberOfLines={1} style={[s.text,{fontWeight:"600"}]}>{person.name}</Text>
+       <Text style={s.muted}>{person.direction==="incoming"?"Solicita conectar":person.direction==="outgoing"?"Pendiente de aceptación":"Contacto profesional"}</Text>
       </View>
      </Pressable>
      {person.direction==="incoming"?<View style={{flexDirection:"row",gap:4}}>
       <Pressable accessibilityRole="button" accessibilityLabel={"Aceptar invitación de "+person.name} disabled={!!busy}
-       onPress={()=>void contactAction(person,true)} style={{minHeight:JOBEEN_CONTROL.touchTarget,minWidth:JOBEEN_CONTROL.touchTarget,paddingHorizontal:9,alignItems:"center",justifyContent:"center",borderRadius:12,backgroundColor:colors.ink}}>
-       <Ionicons name="checkmark" size={18} color={colors.paper}/>
+       onPress={()=>void contactAction(person,true)} style={[s.button,{minWidth:JOBEEN_CONTROL.touchTarget,paddingHorizontal:9},!!busy&&s.disabledButton]}>
+       <Ionicons name="checkmark" size={18} color={busy?colors.onDisabled:colors.onPrimary}/>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={"Rechazar invitación de "+person.name} disabled={!!busy}
-       onPress={()=>void contactAction(person,false)} style={{minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:9,alignItems:"center",justifyContent:"center",borderRadius:12,backgroundColor:colors.accent}}>
-       <Ionicons name="close" size={18} color={colors.ink}/>
+       onPress={()=>void contactAction(person,false)} style={[s.button,s.secondary,{minWidth:JOBEEN_CONTROL.touchTarget,paddingHorizontal:9},!!busy&&s.disabledButton]}>
+       <Ionicons name="close" size={18} color={busy?colors.onDisabled:colors.ink}/>
       </Pressable>
      </View>:<Pressable accessibilityRole="button" disabled={!!busy}
       accessibilityLabel={person.direction==="outgoing"?"Cancelar solicitud de "+person.name:"Eliminar contacto "+person.name}
       onPress={()=>person.direction==="outgoing"?void contactAction(person):confirmRemove(person)}
-      style={{minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:10,alignItems:"center",justifyContent:"center",borderRadius:12,borderWidth:1,borderColor:colors.line}}>
-      <Text style={{fontSize:JOBEEN_TYPE.action,color:colors.ink,fontWeight:"600"}}>{person.direction==="outgoing"?"Cancelar":"Eliminar"}</Text>
+      style={[s.button,s.secondary,!!busy&&s.disabledButton]}>
+      <Text style={[s.buttonText,s.secondaryText,!!busy&&s.disabledButtonText]}>{person.direction==="outgoing"?"Cancelar":"Eliminar"}</Text>
      </Pressable>}
-    </View>):visible.map(person=><View key={person.id} style={{flexDirection:"row",alignItems:"center",gap:9,minHeight:58}}>
+    </View>):visible.map(person=><View key={person.id} style={[s.row,{minHeight:58}]}>
      <Pressable accessibilityRole="button" accessibilityLabel={"Ver perfil de "+person.name} onPress={()=>{setSheet(false);router.push({pathname:"/jcard",params:{user:person.id}});}}
-      style={{flex:1,flexDirection:"row",alignItems:"center",gap:10}}>
+      style={{flexGrow:1,flexShrink:1,flexBasis:152,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:8}}>
       <AccountAvatar accountId={person.id} fallbackName={person.name} size={40}/>
       <Text numberOfLines={1} style={[s.text,{fontWeight:"700",flex:1}]}>{person.name}</Text>
      </Pressable>
      <Pressable accessibilityRole="button" accessibilityLabel={person.following?"Dejar de seguir a "+person.name:"Seguir a "+person.name}
-      onPress={()=>void toggleFollow(person)} style={{minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:12,borderRadius:JOBEEN_CONTROL.buttonRadius,
-       backgroundColor:person.following?colors.accent:colors.ink,alignItems:"center",justifyContent:"center"}}>
-      <Text style={{fontSize:JOBEEN_TYPE.action,fontWeight:"700",color:person.following?colors.ink:colors.paper}}>{person.following?"Siguiendo":"Seguir"}</Text>
+      onPress={()=>void toggleFollow(person)} style={[s.button,person.following&&s.secondary]}>
+      <Text style={[s.buttonText,person.following&&s.secondaryText]}>{person.following?"Siguiendo":"Seguir"}</Text>
      </Pressable>
     </View>)}
     {tab!=="contacts"&&rows.length>=200&&<Text style={s.muted}>Mostrando las primeras 200 conexiones.</Text>}

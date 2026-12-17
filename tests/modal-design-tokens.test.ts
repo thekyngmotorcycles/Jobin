@@ -15,7 +15,6 @@ test("One Royal Hive surface is shared by all major Jobeen windows",()=>{
   "src/components/JCardShareSheet.tsx",
   "src/components/social-ui.tsx",
   "src/components/PostComposerSheets.tsx",
-  "src/components/ProfileCommunityActions.tsx",
   "src/components/ProfileOptionsDrawer.tsx",
   "src/app/jshop/location.tsx",
   "src/app/jshop/sale-location.tsx",
@@ -47,6 +46,8 @@ test("Notice tones are semantic; normal windows keep a neutral surface",()=>{
  assert.ok(buttons.includes('dangerButtonText: { color: danger.foreground }'));
  assert.ok(notice.includes("JOBEEN_TYPE.modalTitle"));
  const profile=src("src/components/ProfileCommunityActions.tsx");
+ assert.ok(profile.includes("<ProfileOptionsDrawer visible={menuOpen}"),"Visitor menus delegate to the themed profile drawer");
+ assert.ok(!profile.includes("<Modal "));
  assert.ok(profile.includes('<JobeenNoticeDialog visible={confirm!==null}'));
  assert.ok(profile.includes('tone="danger"'));
  assert.ok(profile.includes("removeContactRequest(contact.id,scope)"));

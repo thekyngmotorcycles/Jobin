@@ -2,11 +2,13 @@ import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect} from "expo-router";
 import {useCallback,useRef,useState} from "react";
 import {ActivityIndicator,Modal,Pressable,ScrollView,Text,View} from "react-native";
-import {SafeAreaView,useSafeAreaInsets} from "react-native-safe-area-context";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {AccountAvatar} from "../components/AccountAvatar";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {BottomSheet} from "../components/social-ui";
-import {Button} from "../components/ui";
+import {Button,PageFrame,PageState,useUi} from "../components/ui";
+import {ProfileSegmentedSelector} from "../components/ProfileSegmentedSelector";
+import {ProfilePreferenceSwitch} from "../components/ProfilePreferenceSwitch";
 import {blockMessageUser,decideMessageRequest,loadIncomingRequests,loadMessagePrivacy,reportMessageUser,saveMessagePrivacy,
  type MessagePrivacy,type MessageRequest} from "../lib/message-requests";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
@@ -23,6 +25,7 @@ const reportReasons=[{label:"Spam",reason:"spam"},{label:"Estafa",reason:"estafa
 type ReportReason=typeof reportReasons[number]["reason"];
 export default function MessageRequests(){
  const {theme}=useTheme(),t=jobeenTokens(theme),modal=jobeenModalTokens(theme);const insets=useSafeAreaInsets();
+ const {s}=useUi();
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0);
  const [filter,setFilter]=useState<Filter>("Solicitudes");
  const [rows,setRows]=useState<MessageRequest[]>([]);
@@ -113,65 +116,49 @@ export default function MessageRequests(){
  const unreviewed=rows.filter(x=>x.status==="pending").length;
  return <>
   <Stack.Screen options={{title:"Solicitudes de mensajes"}}/>
-  <SafeAreaView edges={["bottom"]} style={{flex:1,backgroundColor:t.bg}}>
-   <ScrollView contentContainerStyle={{padding:JOBEEN_CONTROL.pageHorizontalPadding,paddingBottom:45,gap:12}} keyboardShouldPersistTaps="handled">
-    <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}>
-     <Text style={{flex:1,fontSize:JOBEEN_TYPE.secondary,color:t.ink2}}>Contactos que todavía no aceptaste</Text>
+  <PageFrame kind="list" bottomPadding={45}>
+    <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
+     <View style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center"}}>
+      <Text style={[s.muted,{flex:1}]}>Contactos que todavía no aceptaste</Text>
+     </View>
      <Pressable accessibilityRole="button" accessibilityLabel="Privacidad de mensajes" onPress={()=>{setPrivacyError("");setSettingsOpen(true);}} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,borderRadius:16,alignItems:"center",justifyContent:"center",backgroundColor:t.surface,borderWidth:1,borderColor:t.line}}>
       <Ionicons name="settings-outline" size={22} color={t.ink}/>
      </Pressable>
     </View>
-    <View style={{flexDirection:"row",gap:10}}>
-     {(["Solicitudes","Spam"] as const).map(value=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:filter===value}} onPress={()=>setFilter(value)}
-      style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7,
-       borderRadius:16,backgroundColor:filter===value?t.cream:t.surface,borderWidth:1,borderColor:filter===value?t.yellow:t.line}}>
-      <Ionicons name={value==="Spam"?"shield-outline":"mail-unread-outline"} size={20} color={t.ink}/>
-      <Text style={{fontSize:14,fontWeight:filter===value?"800":"600",color:t.ink}}>{value}</Text>
-      {value==="Solicitudes"&&unreviewed>0&&<Text style={{fontSize:12,color:t.ink}}>({unreviewed})</Text>}
-     </Pressable>)}
-    </View>
-    {!!error&&<Text accessibilityLiveRegion="polite" style={{fontSize:13,color:t.ink}}>{error}</Text>}
-    {loading?<ActivityIndicator color={t.yellow}/>:visible.length===0?<View style={{backgroundColor:t.surface,padding:24,gap:12,borderWidth:1,borderColor:t.line,borderRadius:20,alignItems:"center"}}>
-     <Ionicons name={filter==="Spam"?"shield-checkmark-outline":"mail-open-outline"} size={36} color={t.ink2}/>
-     <Text style={{color:t.ink,fontSize:16,fontWeight:"800"}}>{filter==="Spam"?"No hay mensajes marcados como spam":"No hay nuevas solicitudes"}</Text>
-     <Text style={{color:t.ink2,textAlign:"center",fontSize:13,lineHeight:19}}>{filter==="Spam"?"Los mensajes potencialmente no deseados se mostrarán aquí. Podrás recuperarlos.":"Los nuevos contactos aparecerán aquí antes de entrar a tus chats."}</Text>
-    </View>:visible.map(request=><View key={request.id} style={{padding:13,borderRadius:20,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,gap:12}}>
+    <ProfileSegmentedSelector<Filter> label="Bandejas de solicitudes" testID="message-request-folders"
+     options={[{id:"Solicitudes",label:unreviewed?"Solicitudes ("+unreviewed+")":"Solicitudes"},{id:"Spam",label:"Spam"}]}
+     value={filter} onSelect={setFilter}/>
+    {!!error&&<PageState kind="error" message={error}/>}
+    {loading?<PageState kind="loading"/>:visible.length===0?!error&&<PageState kind="empty"
+     title={filter==="Spam"?"No hay mensajes marcados como spam":"No hay nuevas solicitudes"}
+     message={filter==="Spam"?"Los mensajes potencialmente no deseados se mostrarán aquí. Podrás recuperarlos.":"Los nuevos contactos aparecerán aquí antes de entrar a tus chats."}
+    />:visible.map(request=><View key={request.id} style={s.panel}>
      <View style={{flexDirection:"row",alignItems:"center",gap:11}}>
       <AccountAvatar accountId={request.senderId} fallbackName={request.senderName} size={46}/>
       <View style={{flex:1,gap:2}}>
-       <Text numberOfLines={1} style={{color:t.ink,fontSize:15,fontWeight:"800"}}>{request.senderName}</Text>
-       <Text style={{color:t.ink2,fontSize:11}}>{new Date(request.createdAt).toLocaleDateString("es")}</Text>
+       <Text numberOfLines={1} style={s.formLabel}>{request.senderName}</Text>
+       <Text style={s.muted}>{new Date(request.createdAt).toLocaleDateString("es")}</Text>
       </View>
       {request.status==="spam"&&<Ionicons name="shield-outline" size={22} color={t.ink2}/>}
      </View>
-     <Text style={{fontSize:14,lineHeight:21,color:t.ink}}>{request.body}</Text>
-     <Text style={{fontSize:12,color:t.ink2}}>Si aceptás, esta conversación pasará a Chats. No se han habilitado archivos ni llamadas.</Text>
-     <View style={{flexDirection:"row",gap:8}}>
-      <Pressable accessibilityRole="button" disabled={busy===request.id} onPress={()=>void accept(request)}
-       style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:14,backgroundColor:t.ink,alignItems:"center",justifyContent:"center",opacity:busy===request.id?0.5:1}}>
-       <Text style={{color:t.bg,fontWeight:"800"}}>Aceptar</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" disabled={busy===request.id}
-       onPress={()=>openAction("dismiss",request)}
-       style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:14,borderWidth:1,borderColor:t.line,backgroundColor:t.bg,alignItems:"center",justifyContent:"center"}}>
-       <Text style={{color:t.ink,fontWeight:"700"}}>Eliminar</Text>
-      </Pressable>
+     <Text style={s.text}>{request.body}</Text>
+     <Text style={s.muted}>Si aceptás, esta conversación pasará a Chats. No se han habilitado archivos ni llamadas.</Text>
+     <View style={s.row}>
+      <Button title="Aceptar" disabled={busy===request.id} onPress={()=>void accept(request)}
+       style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:14,minWidth:104,paddingHorizontal:8}}/>
+      <Button title="Eliminar" secondary disabled={busy===request.id} onPress={()=>openAction("dismiss",request)}
+       style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:14,minWidth:104,paddingHorizontal:8}}/>
      </View>
-     <View style={{flexDirection:"row",gap:10,alignItems:"center",justifyContent:"space-between"}}>
-      {request.status==="pending"&&<Pressable accessibilityRole="button" accessibilityLabel="Mover a Spam" disabled={busy===request.id} onPress={()=>void classify(request)} style={{padding:9,flexDirection:"row",gap:6,alignItems:"center"}}>
-       <Ionicons name="shield-outline" size={18} color={t.ink2}/><Text style={{color:t.ink2,fontSize:12}}>Mover a Spam</Text>
-      </Pressable>}
-      <Pressable accessibilityRole="button" accessibilityLabel="Bloquear" disabled={busy===request.id}
-       onPress={()=>openAction("block",request)}
-       style={{padding:9,flexDirection:"row",gap:5,alignItems:"center"}}>
-       <Ionicons name="ban-outline" color={t.ink2} size={17}/><Text style={{color:t.ink2,fontSize:12}}>Bloquear</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Reportar" disabled={busy===request.id} onPress={()=>openAction("report",request)} style={{padding:9,flexDirection:"row",gap:5,alignItems:"center"}}>
-       <Ionicons name="flag-outline" color={t.ink2} size={17}/><Text style={{color:t.ink2,fontSize:12}}>Reportar</Text>
-      </Pressable>
+     <View style={[s.row,{gap:4,justifyContent:"space-between"}]}>
+      {request.status==="pending"&&<Button title="Mover a Spam" variant="tertiary" disabled={busy===request.id}
+       onPress={()=>void classify(request)} style={{paddingHorizontal:8}}/>}
+      <Button title="Bloquear" variant="tertiary" disabled={busy===request.id}
+       onPress={()=>openAction("block",request)} style={{paddingHorizontal:8}}/>
+      <Button title="Reportar" variant="tertiary" disabled={busy===request.id}
+       onPress={()=>openAction("report",request)} style={{paddingHorizontal:8}}/>
      </View>
     </View>)}
-   </ScrollView>
+  </PageFrame>
    {pendingAction&&pendingAction.kind!=="report"&&<JobeenNoticeDialog visible tone="danger"
     title={pendingAction.kind==="dismiss"?"Eliminar solicitud":"Bloquear usuario"}
     description={pendingAction.kind==="dismiss"?"La persona no podrá enviarte otra solicitud sin tu autorización.":"Esta cuenta no podrá volver a enviarte mensajes."}
@@ -179,7 +166,7 @@ export default function MessageRequests(){
     onCancel={()=>setPendingAction(null)} onConfirm={()=>confirmAction()}/>}
    {pendingAction?.kind==="report"&&<BottomSheet visible title="Reportar mensaje" onClose={()=>setPendingAction(null)}>
     <View style={{gap:10}}>
-     <Text style={{color:t.ink2}}>Selecciona el motivo. Revisaremos el reporte antes de tomar medidas sobre la cuenta.</Text>
+     <Text style={s.muted}>Selecciona el motivo. Revisaremos el reporte antes de tomar medidas sobre la cuenta.</Text>
      {reportReasons.map(option=><Button key={option.reason} title={option.label} secondary onPress={()=>confirmAction(option.reason)}/>)}
      <Button title="Cancelar" secondary onPress={()=>setPendingAction(null)}/>
     </View>
@@ -188,7 +175,7 @@ export default function MessageRequests(){
     <View style={{flex:1,justifyContent:"flex-end"}}>
      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar configuración de mensajes" onPress={closePrivacy}
       style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim}}/>
-     <View accessibilityViewIsModal style={{maxHeight:"88%",backgroundColor:modal.surface,
+     <View accessibilityViewIsModal style={{maxHeight:"88%",width:"100%",maxWidth:700,alignSelf:"center",backgroundColor:modal.surface,
       borderTopLeftRadius:modal.radius.sheet,borderTopRightRadius:modal.radius.sheet,overflow:"hidden",
       borderWidth:1,borderColor:modal.border}}>
       <View style={{alignItems:"center",paddingTop:10,paddingBottom:4}}>
@@ -212,14 +199,17 @@ export default function MessageRequests(){
          borderRadius:modal.radius.control,borderColor:privacy.requestsFrom===option.id?modal.accent:modal.border,
          backgroundColor:privacy.requestsFrom===option.id?modal.soft:modal.inner,paddingHorizontal:12}}>
         <Ionicons name={privacy.requestsFrom===option.id?"radio-button-on":"radio-button-off"} size={20} color={modal.text}/>
-        <Text style={{color:modal.text,fontSize:JOBEEN_TYPE.body}}>{option.label}</Text>
+        <Text style={[s.text,{flex:1,color:modal.text}]}>{option.label}</Text>
        </Pressable>)}
-       <Pressable accessibilityRole="switch" accessibilityLabel="Filtrar automáticamente mensajes sospechosos" aria-checked={privacy.filterSpam} accessibilityState={{checked:privacy.filterSpam,disabled:saving}} disabled={saving} onPress={()=>void updatePrivacy({...privacy,filterSpam:!privacy.filterSpam})}
-        style={{minHeight:JOBEEN_CONTROL.touchTarget,padding:12,borderRadius:modal.radius.control,
-         backgroundColor:modal.inner,borderWidth:1,borderColor:modal.border,flexDirection:"row",alignItems:"center",gap:10}}>
-        <Text style={{flex:1,color:modal.text,fontSize:JOBEEN_TYPE.body,fontWeight:"700"}}>Filtrar automáticamente mensajes sospechosos</Text>
-        <Ionicons name={privacy.filterSpam?"toggle":"toggle-outline"} size={30} color={modal.text}/>
-       </Pressable>
+       <View style={{minHeight:JOBEEN_CONTROL.touchTarget,paddingHorizontal:12,borderRadius:modal.radius.control,
+        backgroundColor:modal.inner,borderWidth:1,borderColor:modal.border,flexDirection:"row",alignItems:"center",gap:10}}>
+        <Pressable accessible={false} focusable={false} disabled={saving} onPress={()=>void updatePrivacy({...privacy,filterSpam:!privacy.filterSpam})}
+         style={{flex:1,minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",paddingVertical:8}}>
+         <Text style={[s.formLabel,{color:modal.text}]}>Filtrar automáticamente mensajes sospechosos</Text>
+        </Pressable>
+        <ProfilePreferenceSwitch accessibilityLabel="Filtrar automáticamente mensajes sospechosos" aria-checked={privacy.filterSpam}
+         value={privacy.filterSpam} disabled={saving} onValueChange={filterSpam=>void updatePrivacy({...privacy,filterSpam})}/>
+       </View>
        <Text style={{color:modal.muted,fontSize:JOBEEN_TYPE.secondary,lineHeight:18}}>
         El filtrado usa reglas de comportamiento y contenido; no supone que una persona desconocida sea spam. Los reportes no generan sanciones automáticas.
        </Text>
@@ -228,6 +218,5 @@ export default function MessageRequests(){
      </View>
     </View>
    </Modal>
-  </SafeAreaView>
  </>;
 }

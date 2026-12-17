@@ -7,6 +7,7 @@ import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
+import {Button,useUi} from "./ui";
 import {BusinessReviewSummary} from "./BusinessReviewSummary";
 
 type Review={id:string;rating:number;comment:string|null;created_at:string};
@@ -14,6 +15,7 @@ const pageSize=20;
 
 /** Reviews remain available in About even when their summary is hidden on the card. */
 export function ProfileBusinessReviews({target,scope,rating,count}:{target:string;scope:MessageScope;rating:number|null;count:number}){
+ const {s}=useUi();
  const {theme}=useTheme(),colors=jobeenTokens(theme);
  const {type,lineHeight}=useRoyalHiveTypography();
  const [expanded,setExpanded]=useState(false);
@@ -53,7 +55,7 @@ export function ProfileBusinessReviews({target,scope,rating,count}:{target:strin
   }
  }
  return <View style={{gap:8}}>
-  <Text accessibilityRole="header" style={{color:colors.ink,fontSize:type.sectionTitle,lineHeight:lineHeight.sectionTitle,fontWeight:"700"}}>Reseñas</Text>
+  <Text accessibilityRole="header" style={s.h3}>Reseñas</Text>
   <BusinessReviewSummary rating={rating} reviewCount={count} ink={colors.ink} muted={colors.ink2}/>
   <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>{
    if(expanded){generation.current++;loading.current=false;setExpanded(false);setRows([]);setMore(true);setBusy(false);setError("");return;}
@@ -67,12 +69,10 @@ export function ProfileBusinessReviews({target,scope,rating,count}:{target:strin
     {!!row.comment?.trim()&&<Text style={{color:colors.ink,fontSize:type.body,lineHeight:lineHeight.body}}>{row.comment}</Text>}
     <Text style={{color:colors.ink2,fontSize:type.micro}}>{new Date(row.created_at).toLocaleDateString()}</Text>
    </View>)}
-   {busy&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink2}}>Cargando reseñas…</Text>}
-   {!busy&&error&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink2}}>{error}</Text>}
-   {!busy&&!error&&!rows.length&&<Text style={{color:colors.ink2}}>Sin reseñas publicadas</Text>}
-   {!busy&&(error||(more&&rows.length>0))&&<Pressable accessibilityRole="button" onPress={()=>void load(rows.length)} style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center"}}>
-    <Text style={{color:colors.ink,fontWeight:"700"}}>{error?"Reintentar":"Ver más reseñas"}</Text>
-   </Pressable>}
+   {busy&&<Text accessibilityLiveRegion="polite" style={s.muted}>Cargando reseñas…</Text>}
+   {!busy&&error&&<Text accessibilityLiveRegion="polite" style={s.muted}>{error}</Text>}
+   {!busy&&!error&&!rows.length&&<Text style={s.muted}>Sin reseñas publicadas</Text>}
+   {!busy&&(error||(more&&rows.length>0))&&<Button secondary title={error?"Reintentar":"Ver más reseñas"} onPress={()=>void load(rows.length)}/>}
   </>}
  </View>;
 }

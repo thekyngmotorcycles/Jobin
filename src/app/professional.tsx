@@ -7,6 +7,7 @@ import {usePreventRemove} from "@react-navigation/native";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import { Button, Chips, Notice, PageFrame, useUi } from "../components/ui";
+import { IconButton } from "../components/social-ui";
 import { ProfessionPicker } from "../components/ProfessionPicker";
 import { SpecialtyPicker } from "../components/SpecialtyPicker";
 import { ProfessionalStatus } from "../components/ProfessionalStatus";
@@ -247,21 +248,21 @@ export default function Professional() {
       <Text style={s.formLabel}>Estado o región</Text><TextInput accessibilityLabel="Estado o región" value={region} onChangeText={setRegion} style={input}/>
       {(["email_primary","email_secondary","phone_primary","phone_secondary"] as const).map(key=><View key={key} style={{gap:5}}><Text style={s.formLabel}>{{email_primary:"Correo electrónico principal (opcional)",email_secondary:"Correo electrónico secundario (opcional)",phone_primary:"Teléfono principal (opcional)",phone_secondary:"Teléfono secundario (opcional)"}[key]}</Text><TextInput accessibilityLabel={key} value={personalContacts[key]} onChangeText={value=>setPersonalContacts(p=>({...p,[key]:value}))} keyboardType={key.startsWith("email")?"email-address":"phone-pad"} autoCapitalize="none" maxLength={key.startsWith("email")?254:40} style={input}/></View>)}
       <Text style={s.formLabel}>Disponibilidad profesional</Text><Chips values={["AVAILABLE","ACTIVE"] as const} value={availability} onChange={setAvailability} getLabel={v=>v==="AVAILABLE"?"Disponible para trabajar":"Trabajando actualmente"} label="Disponibilidad profesional"/>
-      <View style={{gap:8,padding:12,borderWidth:1,borderColor:colors.line,borderRadius:12}}><Text style={s.muted}>{availability==="ACTIVE"?"Para mostrar una empresa en tu JCard, envíale una solicitud. Solo aparecerá después de que la empresa la apruebe.":"Puedes administrar o finalizar vínculos laborales anteriores. El nombre de la empresa solo se muestra mientras indiques que estás trabajando."}</Text><Button secondary title="Gestionar vínculos laborales" onPress={()=>router.push("/employer-links")}/></View>
+      <View style={s.panel}><Text style={s.muted}>{availability==="ACTIVE"?"Para mostrar una empresa en tu JCard, envíale una solicitud. Solo aparecerá después de que la empresa la apruebe.":"Puedes administrar o finalizar vínculos laborales anteriores. El nombre de la empresa solo se muestra mientras indiques que estás trabajando."}</Text><Button secondary title="Gestionar vínculos laborales" onPress={()=>router.push("/employer-links")}/></View>
       <Button title="Guardar cambios" busy={action.busy} busyLabel="Guardando…" onPress={()=>saveSection("identity")}/>
      </View>}
     </View>
     <View onLayout={e=>{positions.current.languages=e.nativeEvent.layout.y;}} style={[s.panel,{padding:JOBEEN_CONTROL.panelPadding,gap:JOBEEN_CONTROL.panelGap}]}>
      {sectionRow("languages","Idiomas","globe-outline")}
      {section==="languages"&&<View style={{gap:16,paddingBottom:12}}>
-      {languages.map((l,index)=><View key={index} style={{gap:12,padding:14,borderWidth:1,borderColor:colors.line,borderRadius:14}}>
-       <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
+      {languages.map((l,index)=><View key={index} style={s.panel}>
+       <View style={s.row}>
         <LanguageRing name={l.name} value={Number(l.fluency)||0} color={colors.ink} track={colors.line}/>
-        <View style={{flex:1,gap:5}}><LanguagePicker value={l.name} selected={languages.filter((_,i)=>i!==index).map(item=>item.name)} onChange={value=>setLanguages(items=>items.map((item,i)=>i===index?{...item,name:value}:item))}/><Text style={s.muted}>{languageLabel(Number(l.fluency)||0)}</Text></View>
+        <View style={{flexGrow:1,flexBasis:160,gap:5}}><LanguagePicker value={l.name} selected={languages.filter((_,i)=>i!==index).map(item=>item.name)} onChange={value=>setLanguages(items=>items.map((item,i)=>i===index?{...item,name:value}:item))}/><Text style={s.muted}>{languageLabel(Number(l.fluency)||0)}</Text></View>
        </View>
-       <Text style={[s.text,{fontWeight:"600"}]}>Nivel</Text>
-       <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{LANGUAGE_LEVELS.map(level=><Pressable key={level.value} accessibilityRole="radio" accessibilityState={{checked:Number(l.fluency)===level.value}} onPress={()=>setLanguages(items=>items.map((item,i)=>i===index?{...item,fluency:String(level.value)}:item))} style={{borderWidth:1,borderColor:colors.line,borderRadius:JOBEEN_CONTROL.buttonRadius,minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center",paddingHorizontal:12,paddingVertical:9,backgroundColor:Number(l.fluency)===level.value?colors.accent:colors.paper}}>
-        <Text style={{color:colors.ink,fontSize:JOBEEN_TYPE.action,fontWeight:Number(l.fluency)===level.value?"700":"400"}}>{level.label}</Text>
+       <Text style={s.formLabel}>Nivel</Text>
+       <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="Nivel">{LANGUAGE_LEVELS.map(level=><Pressable key={level.value} accessibilityRole="radio" accessibilityState={{checked:Number(l.fluency)===level.value}} onPress={()=>setLanguages(items=>items.map((item,i)=>i===index?{...item,fluency:String(level.value)}:item))} style={({pressed})=>[s.chip,{maxWidth:"100%"},Number(l.fluency)===level.value&&s.chipSelected,pressed&&s.pressed]}>
+        <Text style={[s.chipText,Number(l.fluency)===level.value&&{color:colors.inverse}]}>{level.label}</Text>
        </Pressable>)}</View>
        <Button secondary title="Quitar idioma" onPress={()=>setLanguages(items=>items.filter((_,i)=>i!==index))}/>
       </View>)}
@@ -273,25 +274,25 @@ export default function Professional() {
      {sectionRow("professions","Profesiones y formación","school-outline")}
      {section==="professions"&&<View style={{gap:14,paddingBottom:12}}>
       <Text style={s.muted}>Una profesión declarada no equivale a una credencial verificada.</Text>
-      {w.professions.map(p=><View key={p.id} style={{gap:10,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12}}>
-       <View style={{flexDirection:"row",alignItems:"flex-start",gap:12}}>
-        <View style={{flex:1,gap:5}}><Text style={[s.h3,{fontSize:JOBEEN_TYPE.sectionTitle}]}><ProfessionGlyph profession={p.profession_code} size={20} color={colors.ink}/>  {p.label}{p.primary_profession?" · Principal":""}</Text><Text style={s.muted}>{p.training_status==="in_academy"?"En formación":p.training_status==="practica"?"Aprendido en la práctica":"Graduado"} · {p.verified?"Verificado":"Sin verificar"}{p.school?" · "+p.school:""}</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel={"Editar "+p.label} onPress={()=>openProfession(p.profession_code,p.primary_profession)} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:JOBEEN_CONTROL.buttonRadius,borderWidth:1,borderColor:colors.outline}}><Ionicons name="create-outline" size={23} color={colors.ink}/></Pressable>
-        {!p.verified&&<Pressable accessibilityRole="button" accessibilityLabel={"Eliminar "+p.label} onPress={()=>removeProfession(p.profession_code,p.primary_profession)} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center",borderRadius:JOBEEN_CONTROL.buttonRadius,borderWidth:1,borderColor:colors.outline}}><Ionicons name="trash-outline" size={23} color={colors.ink}/></Pressable>}
-       </View>
+      {w.professions.map(p=><View key={p.id} style={[s.panel,{flexDirection:"row",flexWrap:"wrap",alignItems:"flex-start"}]}>
+        <View style={{flexGrow:1,flexBasis:160,gap:5}}><Text accessibilityRole="header" style={s.h3}><ProfessionGlyph profession={p.profession_code} size={20} color={colors.ink}/>  {p.label}{p.primary_profession?" · Principal":""}</Text><Text style={s.muted}>{p.training_status==="in_academy"?"En formación":p.training_status==="practica"?"Aprendido en la práctica":"Graduado"} · {p.verified?"Verificado":"Sin verificar"}{p.school?" · "+p.school:""}</Text></View>
+        <View style={s.row}>
+         <IconButton icon="create-outline" label={"Editar "+p.label} onPress={()=>openProfession(p.profession_code,p.primary_profession)}/>
+         {!p.verified&&<IconButton icon="trash-outline" label={"Eliminar "+p.label} onPress={()=>removeProfession(p.profession_code,p.primary_profession)}/>}
+        </View>
       </View>)}
       {!professionFormOpen&&<Button secondary title="+ Agregar profesión" onPress={addProfession}/>}
-      {professionFormOpen&&<View ref={professionFormRef} onLayout={()=>{if(professionFormOpen)requestAnimationFrame(scrollToProfessionForm);}} style={{gap:12,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12}}>
-       <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}><Text style={[s.h3,{fontSize:JOBEEN_TYPE.sectionTitle,flex:1}]}>{formMode==="edit"?"Editar profesión":"Agregar profesión"}</Text><Pressable accessibilityRole="button" accessibilityLabel="Cerrar formulario de profesión" onPress={()=>{setProfessionFormOpen(false);setEditingProfession(null);}} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="close-circle-outline" size={25} color={colors.ink}/></Pressable></View>
+      {professionFormOpen&&<View ref={professionFormRef} onLayout={()=>{if(professionFormOpen)requestAnimationFrame(scrollToProfessionForm);}} style={[s.panel,{padding:12}]}>
+       <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}><Text style={[s.h3,{fontSize:JOBEEN_TYPE.sectionTitle,flex:1}]}>{formMode==="edit"?"Editar profesión":"Agregar profesión"}</Text><IconButton icon="close-circle-outline" label="Cerrar formulario de profesión" onPress={()=>{setProfessionFormOpen(false);setEditingProfession(null);}}/></View>
        {!!catalog.error&&<Notice text={catalog.error} onClose={catalog.reload}/>}
        <ProfessionPicker catalog={catalog.data} value={profession} onChange={choose}/>
-       <Text style={[s.h3,{fontSize:JOBEEN_TYPE.body}]}>Especialidades (opcional)</Text>
+       <Text style={s.formLabel}>Especialidades (opcional)</Text>
        <Text style={s.muted}>Las especialidades son declaradas por el usuario.</Text>
        <SpecialtyPicker key={profession} options={specialtyCatalog.data?.[profession]??[]} selected={specialties} onChange={setSpecialties} loading={specialtyCatalog.loading}/>
        <Chips values={["graduado","in_academy","practica"] as const} value={training} onChange={v=>{setTraining(v);if(v==="practica")setInstitution(null);}} getLabel={v=>v==="graduado"?"Graduado":v==="in_academy"?"En formación":"Aprendido en la práctica"} label="Formación"/>
        {training!=="practica"&&<Text style={s.formLabel}>Institución educativa (opcional)</Text>}
        {training!=="practica"&&<Button secondary title={institution?"Quitar institución":"Sin institución seleccionada"} onPress={()=>setInstitution(null)}/>}
-       {training!=="practica"&&(education.loading?<Text style={s.muted}>Buscando instituciones…</Text>:education.error?<Text style={s.muted}>{education.error}</Text>:education.data?.map(school=><Button key={school.id} secondary title={(institution===school.id?"✓ ":"")+school.name} onPress={()=>setInstitution(school.id)}/>))}
+       {training!=="practica"&&(education.loading?<Text style={s.muted}>Buscando instituciones…</Text>:education.error?<Text style={s.muted}>{education.error}</Text>:education.data?.map(school=><Button key={school.id} secondary selected={institution===school.id} title={(institution===school.id?"✓ ":"")+school.name} onPress={()=>setInstitution(school.id)}/>))}
        {training!=="practica"&&!education.loading&&!education.error&&education.data?.length===0&&<Text style={s.muted}>No hay instituciones preaprobadas para esta profesión. Puedes continuar sin seleccionar una.</Text>}
        {formMode==="edit"?<Button title="Guardar" busy={action.busy} busyLabel="Guardando…" onPress={()=>void saveProfession(editedPrimary)}/>:<>
         <Button secondary title="Guardar como secundaria" disabled={action.busy} onPress={()=>void saveProfession(false)}/>
@@ -330,23 +331,25 @@ export default function Professional() {
    <View style={{flex:1,justifyContent:"flex-end"}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Cerrar aviso de cambios sin guardar"
      onPress={keepEditing} style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim}}/>
-    <View accessibilityViewIsModal style={{width:"100%",maxWidth:640,alignSelf:"center",
+    <View accessibilityViewIsModal style={{width:"100%",maxWidth:640,maxHeight:"100%",alignSelf:"center",
      borderTopLeftRadius:modal.radius.sheet,borderTopRightRadius:modal.radius.sheet,backgroundColor:modal.surface,
      borderTopWidth:1,borderLeftWidth:1,borderRightWidth:1,borderColor:modal.border,
      paddingHorizontal:22,paddingTop:13,paddingBottom:Math.max(insets.bottom,20),
      shadowColor:jt.floatingCardShadow,shadowOpacity:0.2,shadowRadius:24,
      shadowOffset:{width:0,height:-6},elevation:16}}>
      <View style={{width:44,height:5,borderRadius:5,alignSelf:"center",backgroundColor:modal.handle,marginBottom:14}}/>
-     <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.modalTitle,lineHeight:22,fontWeight:"800",color:modal.text,marginBottom:8}}>
+     <ScrollView keyboardShouldPersistTaps="handled" style={{flexShrink:1}}>
+     <Text accessibilityRole="header" style={{fontSize:JOBEEN_TYPE.modalTitle,lineHeight:JOBEEN_LINE_HEIGHT.modalTitle,fontWeight:"800",color:modal.text,marginBottom:8}}>
       ¿Descartar cambios?
      </Text>
-     <Text style={{fontSize:JOBEEN_TYPE.body,lineHeight:21,color:modal.muted,marginBottom:18}}>
+     <Text style={{fontSize:JOBEEN_TYPE.body,lineHeight:JOBEEN_LINE_HEIGHT.body,color:modal.muted,marginBottom:18}}>
       Los cambios de tu JCard que no guardaste se perderán.
      </Text>
      <View style={{gap:10}}>
       <Button title="Descartar cambios" label="Descartar cambios sin guardar" variant="danger" disabled={action.busy} onPress={discardChanges}/>
       <Button title="Seguir editando" secondary onPress={keepEditing}/>
      </View>
+     </ScrollView>
     </View>
    </View>
   </Modal>

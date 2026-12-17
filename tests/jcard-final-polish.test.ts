@@ -31,7 +31,7 @@ test("Profile actions follow shared private dimensions and singular counter labe
  assert.ok(counts.includes('counts?.followers===1?"Seguidor":"Seguidores"')&&counts.includes('counts?.contacts===1?"Contacto":"Contactos"'));
  assert.ok(!actions.includes("marginVertical:10")&&!actions.includes("minHeight:52"));
  const ownerRow=card.slice(card.indexOf("{showOwnerActions&&ownerQuickActions&&"),card.indexOf("{showOwnerActions&&!ownerQuickActions"));
- const visitorRow=actions.slice(actions.indexOf(" return <View>"),actions.indexOf("  <Modal visible={menuOpen}"));
+ const visitorRow=actions.slice(actions.indexOf(" return <View>"),actions.indexOf("  <ProfileOptionsDrawer visible={menuOpen}"));
  for(const s of [visitorRow,ownerRow]){
   assert.equal(s.split("minHeight:actionHeight").length-1,3,"Every action retains a full touch target");
   assert.equal(s.split("profileActionSurface(").length-1,3,"All actions share the independent compact painted surface");
