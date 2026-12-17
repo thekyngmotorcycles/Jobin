@@ -22,7 +22,7 @@ test("Stack-owned security pages share PageFrame and preserve meaningful disclos
  assert.match(src("src/app/terms.tsx"),/BORRADOR PENDIENTE DE REVISIÓN LEGAL/);
  assert.match(src("src/app/safety.tsx"),/jobin_appeal_safety/);
  const identity=src("src/app/verify-identity.tsx");
- assert.match(identity,/accessibilityRole="checkbox"/);
+ assert.match(identity,/accessibilityRole="checkbox" accessibilityState=\{\{checked:consent\}\} aria-checked=\{consent\}/);
  assert.match(identity,/if\(!consent\)/);
  assert.match(identity,/await assertMessageScope\(scope\)/);
 });

@@ -105,7 +105,7 @@ export default function VerifyIdentity(){
     {(side==="front"?front:back)&&<Image source={{uri:(side==="front"?front:back)!.preview}} style={{width:190,height:115,borderRadius:8}} resizeMode="contain"/>}
    </Pressable>)}
    <Text style={s.muted}>Usa un documento propio, vigente y legible. No se utiliza reconocimiento facial automático. No envíes documentos de terceros.</Text>
-   <Pressable accessibilityRole="checkbox" accessibilityState={{checked:consent}} onPress={()=>setConsent(v=>!v)} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Text style={[s.text,{flex:1,minWidth:0}]}>{consent?"☑":"☐"} Confirmo que el documento es mío y autorizo su almacenamiento privado y revisión manual.</Text></Pressable>
+   <Pressable accessibilityRole="checkbox" accessibilityState={{checked:consent}} aria-checked={consent} onPress={()=>setConsent(v=>!v)} style={{flexDirection:"row",gap:12,alignItems:"center",paddingVertical:8,minHeight:JOBEEN_CONTROL.touchTarget}}><Text style={[s.text,{flex:1,minWidth:0}]}>{consent?"☑":"☐"} Confirmo que el documento es mío y autorizo su almacenamiento privado y revisión manual.</Text></Pressable>
    <Button title="Enviar para revisión" busy={busy} busyLabel="Enviando…" onPress={()=>void submit()}/>
   </>}
  </PageFrame>;

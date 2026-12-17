@@ -519,12 +519,15 @@ async function securitySurfaces(browser,size,theme){
     assert.equal(await code.inputValue(),"123456");
     await historyEntry(page,"/verify-identity");
     await destination(page,"/verify-identity",button(page,"Enviar para revisión"));
-    const consent=page.getByRole("checkbox");
+    const consent=page.getByRole("checkbox",{name:/Confirmo que el documento es mío/});
     await visible(consent);
+    await visible(page.getByRole("checkbox",{name:/Confirmo que el documento es mío/,checked:false}));
     await consent.click();
-    assert.equal(await consent.getAttribute("aria-checked"),"true");
+    await visible(page.getByRole("checkbox",{name:/Confirmo que el documento es mío/,checked:true}));
+    assert.match(await consent.innerText(),/☑/);
     await consent.click();
-    assert.equal(await consent.getAttribute("aria-checked"),"false");
+    await visible(page.getByRole("checkbox",{name:/Confirmo que el documento es mío/,checked:false}));
+    assert.match(await consent.innerText(),/☐/);
     await historyEntry(page,"/safety");
     await destination(page,"/safety",button(page,"Leer borrador de Términos"));
     await button(page,"Leer borrador de Términos").click();
