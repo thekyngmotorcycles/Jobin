@@ -13,7 +13,7 @@ import {nextServiceCaseStatus,type RequestTransition,type ServiceCase,type CaseS
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {loadServiceCasePage,mergeServiceCasePage} from "../lib/service-case-inbox";
 const filters=REQUEST_FILTERS.map(id=>({id,label:REQUEST_FILTER_LABELS[id]}));
-type Props={context:"panel"|"inbox";role?:CaseRole;repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;operationId?:()=>string};
+type Props={initialFilter?:RequestFilter;context:"panel"|"inbox";role?:CaseRole;repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;operationId?:()=>string};
 type PageStateValue={repository:ServiceCaseRepository;rows:CaseSummary[];nextCursor:string|null;loading:boolean;error:boolean};
 export function CaseDetail({repository,quoteHistory,editorAccess,decisionAccess,role,id,onClose,onDecisionReviewed,operationId}:{repository:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;role:CaseSummary["role"];id:string;onClose:()=>void;onDecisionReviewed:()=>void;operationId?:()=>string}){
  const {s}=useUi();
@@ -84,9 +84,9 @@ function CaseList({repository,quoteHistory,editorAccess,decisionAccess,filter,op
  </View>;
 }
 /** Existing segmented selector and rows for both entry points. Optional decision capability requires the same verified session. */
-export function ServiceCaseInbox({context,repository,quoteHistory,editorAccess,decisionAccess,operationId,role}:Props){
+export function ServiceCaseInbox({context,repository,quoteHistory,editorAccess,decisionAccess,operationId,role,initialFilter="all"}:Props){
  const {s}=useUi();
- const [filter,setFilter]=useState<RequestFilter>("all");
+ const [filter,setFilter]=useState<RequestFilter>(initialFilter);
  return <View style={{gap:12}}>
   <ProfileSegmentedSelector<RequestFilter> options={filters} value={filter} onSelect={setFilter} label="Estado de las solicitudes" testID={"quote-requests-"+context}/>
   <View style={s.panel}><CaseList key={filter} role={role} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess} filter={filter} operationId={operationId}/></View>

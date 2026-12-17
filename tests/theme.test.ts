@@ -65,7 +65,7 @@ test("Real stories and inbox preserve account avatars without fictitious convers
  assert.equal(ACCOUNT_IDENTITIES.refri.name,"Refri-Air");
  const inbox=readFileSync("src/app/(tabs)/inbox.tsx","utf8"),stories=readFileSync("src/components/StoryStrip.tsx","utf8"),header=readFileSync("src/components/SocialHeader.tsx","utf8");
  assert.ok(inbox.includes("<AccountAvatar")&&stories.includes("<PublicProfileAvatar"));
- assert.ok(header.includes("<StoryStrip")&&inbox.includes("<SocialHeader"));
+ assert.ok(header.includes("<StoryStrip")&&!inbox.includes("<SocialHeader"));
  assert.ok(inbox.includes("<AccountAvatar accountId={thread.id}")&&inbox.includes("<AccountAvatar accountId={thread.otherId}"));
  assert.ok(inbox.includes("visibleDirectThreads.map(thread=>")&&inbox.includes("visibleShopThreads.map(thread=>"));
  assert.ok(inbox.includes('router.push("/message-requests")'));

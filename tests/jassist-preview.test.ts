@@ -27,9 +27,9 @@ test("Assistant preview remains in authorized Panel and explicit commercial exam
  const panel=readFileSync("src/app/panel-module.tsx","utf8"),inbox=readFileSync("src/app/(tabs)/inbox.tsx","utf8");
  const ui=readFileSync("src/components/JAssistPanel.tsx","utf8")+readFileSync("src/components/JAssistInboxPreview.tsx","utf8");
  assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('<JAssistPanel key='));
- assert.match(inbox,/tab==="commercial"&&!!previewChannel&&verified&&!loading/);
- assert.match(inbox,/assistVisible&&assistFiltered&&previewChannel\?<JAssistInboxPreview/);
- assert.match(inbox,/commercialFilter==="services"\?<JQuoteEntry preview=\{<QuoteRequestsWorkspace/);
+ assert.match(inbox,/tab==="commercial"&&!!previewChannel&&verifiedNow/);
+ assert.match(inbox,/showingAssist\?<JAssistInboxPreview/);
+ assert.match(inbox,/<JQuoteEntry preview=\{commercialFilter==="services"&&!showingAssist\?<QuoteRequestsWorkspace/);
  assert.match(ui,/title="Enviar · En preparación" disabled/);
  assert.doesNotMatch(ui,/requireSupabase|AsyncStorage|fetch\(|\.insert\(|\.upsert\(|sendContactRequest|loadJShopConversation/);
 });
