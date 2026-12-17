@@ -1,8 +1,10 @@
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useFocusEffect} from "expo-router";
 import {useCallback,useMemo,useRef,useState,type ComponentProps} from "react";
-import {ActivityIndicator,FlatList,Pressable,Text,View} from "react-native";
+import {FlatList,Pressable,Text,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
+import {Button,PageState,usePageLayout,useUi} from "../components/ui";
+import {ProfileSegmentedSelector} from "../components/ProfileSegmentedSelector";
 import {useAuthSessionKey} from "../components/AuthGate";
 import {useJobinNotices} from "../state/NoticeProvider";
 import {cvRequests,respondCV,type CVRequest} from "../lib/cv-access";
@@ -12,7 +14,9 @@ import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/m
 import {useTheme} from "../state/ThemeProvider";
 import {jobeenTokens} from "../theme/jobeen";
 
-type Tab="Todas"|"Solicitudes"|"Sistema";
+const tabs=(["Todas","Solicitudes","Sistema"] as const).map(id=>({id,label:id}));
+type Tab=typeof tabs[number]["id"];
+const responseStyle={flex:1,minWidth:108,paddingHorizontal:8};
 type LocalNotice=ReturnType<typeof useJobinNotices>["notices"][number];
 type NotificationRow=
  |{key:string;kind:"cv";request:CVRequest}
@@ -34,6 +38,7 @@ export default function Notifications(){
  return session?<NotificationsScreen key={session} session={session}/>:null;
 }
 function NotificationsScreen({session}:{session:string}){
+ const {s}=useUi(),layout=usePageLayout("list");
  const {theme}=useTheme();const t=jobeenTokens(theme);
  const {notices:temporary,markActivityRead}=useJobinNotices();
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0);
@@ -130,32 +135,25 @@ function NotificationsScreen({session}:{session:string}){
  },[items,legacyCV,loading,pendingContacts,tab,temporary]);
  const unread=items.filter(n=>!n.readAt).length+temporary.filter(n=>!n.read).length;
  const renderRow=({item}:{item:NotificationRow})=>{
-    if(item.kind==="cv"){const req=item.request;return <View style={{borderRadius:17,borderWidth:1,borderColor:t.line,backgroundColor:t.surface,padding:14,gap:12}}>
-     <Text style={{color:t.ink,fontWeight:"700",fontSize:15}}>Nueva solicitud de historial profesional</Text>
-     <Text style={{color:t.ink2,fontSize:13}}>Una cuenta quiere consultar tu CV.</Text>
-     <View style={{flexDirection:"row",gap:9}}>
-      <Pressable accessibilityRole="button" disabled={busy===req.id} onPress={()=>void respond(req.id,true)} style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:t.ink,alignItems:"center",justifyContent:"center"}}><Text style={{color:t.bg,fontWeight:"700"}}>Autorizar</Text></Pressable>
-      <Pressable accessibilityRole="button" disabled={busy===req.id} onPress={()=>void respond(req.id,false)} style={{flex:1,minHeight:44,borderRadius:12,borderWidth:1,borderColor:t.line,alignItems:"center",justifyContent:"center"}}><Text style={{color:t.ink,fontWeight:"700"}}>Rechazar</Text></Pressable>
+    if(item.kind==="cv"){const req=item.request;return <View style={s.panel}>
+     <Text style={s.formLabel}>Nueva solicitud de historial profesional</Text>
+     <Text style={s.muted}>Una cuenta quiere consultar tu CV.</Text>
+     <View style={s.row}>
+      <Button title="Autorizar" disabled={busy===req.id} onPress={()=>void respond(req.id,true)} style={responseStyle}/>
+      <Button title="Rechazar" secondary disabled={busy===req.id} onPress={()=>void respond(req.id,false)} style={responseStyle}/>
      </View>
     </View>;}
-    if(item.kind==="incoming"){const person=item.person;return <View
-      style={{borderRadius:17,borderWidth:1,borderColor:t.line,backgroundColor:t.surface,padding:14,gap:9}}>
-     <Text style={{color:t.ink,fontWeight:"700",fontSize:14}}>{person.name+" quiere ser tu contacto profesional"}</Text>
-     <View style={{flexDirection:"row",gap:9}}>
-      <Pressable accessibilityRole="button" accessibilityLabel={"Aceptar contacto de "+person.name} disabled={!!busy}
-       onPress={()=>void respondContact(person.requestId,true)}
-       style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:t.ink,alignItems:"center",justifyContent:"center"}}>
-       <Text style={{color:t.surface,fontWeight:"700"}}>Aceptar</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={"Rechazar contacto de "+person.name} disabled={!!busy}
-       onPress={()=>void respondContact(person.requestId,false)}
-       style={{flex:1,minHeight:44,borderRadius:12,borderWidth:1,borderColor:t.line,alignItems:"center",justifyContent:"center"}}>
-       <Text style={{color:t.ink,fontWeight:"700"}}>Rechazar</Text>
-      </Pressable>
+    if(item.kind==="incoming"){const person=item.person;return <View style={s.panel}>
+     <Text style={s.formLabel}>{person.name+" quiere ser tu contacto profesional"}</Text>
+     <View style={s.row}>
+      <Button title="Aceptar" label={"Aceptar contacto de "+person.name} disabled={!!busy}
+       onPress={()=>void respondContact(person.requestId,true)} style={responseStyle}/>
+      <Button title="Rechazar" secondary label={"Rechazar contacto de "+person.name} disabled={!!busy}
+       onPress={()=>void respondContact(person.requestId,false)} style={responseStyle}/>
      </View>
     </View>;}
-    if(item.kind==="local"){const n=item.notice;return <View style={{borderRadius:17,padding:14,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,gap:5}}>
-     <Text style={{color:t.ink,fontWeight:"700"}}>{n.title}</Text><Text style={{color:t.ink2,fontSize:13}}>{n.detail}</Text>
+    if(item.kind==="local"){const n=item.notice;return <View style={s.panel}>
+     <Text style={s.formLabel}>{n.title}</Text><Text style={s.muted}>{n.detail}</Text>
     </View>;}
     const n=item.note;
      const details=noticeDescription(n);
@@ -167,67 +165,44 @@ function NotificationsScreen({session}:{session:string}){
       pendingByRequest.get(payloadId(n,"request_id")):undefined;
      return <View style={{gap:7}}><Pressable accessibilityRole="button" accessibilityLabel={details.title+", "+(n.readAt?"leída":"sin leer")}
       onPress={()=>void openNotice(n)}
-      style={({pressed})=>({minHeight:83,flexDirection:"row",alignItems:"center",gap:12,padding:12,
-       borderRadius:17,borderWidth:1,borderColor:t.line,backgroundColor:pressed?t.cream:n.readAt?t.surface:t.cream})}>
+      style={({pressed})=>[s.panel,{minHeight:83,flexDirection:"row",alignItems:"center",padding:12,
+       backgroundColor:pressed||!n.readAt?t.cream:t.surface}]}>
       <View style={{width:43,height:43,borderRadius:22,backgroundColor:t.surface,alignItems:"center",justifyContent:"center"}}>
        <Ionicons name={icon} size={21} color={t.ink}/>
       </View>
       <View style={{flex:1,gap:4}}>
-       <Text style={{color:t.ink,fontSize:14,fontWeight:n.readAt?"600":"800",lineHeight:20}}>{details.title}</Text>
-       <Text numberOfLines={2} style={{color:t.ink2,fontSize:12}}>{details.detail}</Text>
-       <Text style={{color:t.ink2,fontSize:11}}>{dateText(n.createdAt)}</Text>
+       <Text style={[s.text,{fontWeight:n.readAt?"500":"700"}]}>{details.title}</Text>
+       <Text numberOfLines={2} style={s.muted}>{details.detail}</Text>
+       <Text style={s.muted}>{dateText(n.createdAt)}</Text>
       </View>
       {!n.readAt&&<View style={{width:8,height:8,borderRadius:4,backgroundColor:t.yellow}}/>}
      </Pressable>
-     {!!pendingContact&&<View style={{flexDirection:"row",gap:8,marginLeft:56}}>
-      <Pressable accessibilityRole="button" accessibilityLabel={"Aceptar solicitud de "+pendingContact.name}
-       disabled={!!busy} onPress={()=>void respondContact(pendingContact.requestId,true)}
-       style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:t.ink,alignItems:"center",justifyContent:"center"}}>
-       <Text style={{fontSize:12,color:t.surface,fontWeight:"700"}}>Aceptar</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={"Rechazar solicitud de "+pendingContact.name}
-       disabled={!!busy} onPress={()=>void respondContact(pendingContact.requestId,false)}
-       style={{flex:1,minHeight:44,borderRadius:12,borderWidth:1,borderColor:t.line,alignItems:"center",justifyContent:"center"}}>
-       <Text style={{fontSize:12,color:t.ink,fontWeight:"700"}}>Rechazar</Text>
-      </Pressable>
+     {!!pendingContact&&<View style={s.row}>
+      <Button title="Aceptar" label={"Aceptar solicitud de "+pendingContact.name} disabled={!!busy}
+       onPress={()=>void respondContact(pendingContact.requestId,true)} style={responseStyle}/>
+      <Button title="Rechazar" secondary label={"Rechazar solicitud de "+pendingContact.name} disabled={!!busy}
+       onPress={()=>void respondContact(pendingContact.requestId,false)} style={responseStyle}/>
      </View>}
      </View>;
  };
  return <>
   <Stack.Screen options={{title:"Notificaciones"}}/>
-  <SafeAreaView edges={["bottom"]} style={{flex:1,backgroundColor:t.bg}}>
+  <SafeAreaView edges={["bottom","left","right"]} style={s.screen}>
    <FlatList data={rows} keyExtractor={notificationKey} renderItem={renderRow}
     initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7}
     ItemSeparatorComponent={rowSeparator}
-    contentContainerStyle={{paddingHorizontal:16,paddingTop:18,paddingBottom:40}} showsVerticalScrollIndicator={false}
+    contentContainerStyle={[layout,{gap:0,paddingBottom:40}]} showsVerticalScrollIndicator={false}
     ListHeaderComponent={<View style={{gap:16,paddingBottom:16}}>
-    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:10}}>
-     <View style={{flex:1,gap:3}}>
-      <Text accessibilityRole="header" style={{fontSize:22,fontWeight:"800",color:t.ink}}>Notificaciones</Text>
-      <Text style={{fontSize:13,color:t.ink2}}>{unread?unread+" sin leer":loading?"Cargando notificaciones…":error?"No se pudieron cargar":pendingContacts.length?"Solicitudes de contacto pendientes":"Todo al día"}</Text>
+     <View style={[s.row,{justifyContent:"space-between"}]}>
+      <Text style={[s.muted,{flex:1,minWidth:100}]}>{unread?unread+" sin leer":loading?"Cargando notificaciones…":error?"No se pudieron cargar":pendingContacts.length?"Solicitudes de contacto pendientes":"Todo al día"}</Text>
+      <Button title="Leer todas" label="Marcar todas como leídas" variant="tertiary"
+       disabled={!unread||busy==="all"} onPress={()=>void markAll()}/>
      </View>
-     <Pressable accessibilityRole="button" accessibilityLabel="Marcar todas como leídas" disabled={!unread||busy==="all"} onPress={()=>void markAll()}
-      style={{minHeight:44,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:7,opacity:unread?1:0.45,paddingHorizontal:8}}>
-      <Ionicons name="checkmark-done-outline" size={22} color={t.ink}/>
-      <Text style={{fontSize:12,color:t.ink,fontWeight:"700"}}>Leer todas</Text>
-     </Pressable>
-    </View>
-    <View accessibilityRole="tablist" style={{flexDirection:"row",gap:7}}>
-     {(["Todas","Solicitudes","Sistema"] as const).map(option=><Pressable key={option} accessibilityRole="tab"
-      accessibilityState={{selected:tab===option}} onPress={()=>setTab(option)}
-      style={{flex:1,minHeight:43,borderWidth:1,borderColor:tab===option?t.yellow:t.line,
-       borderRadius:15,backgroundColor:tab===option?t.cream:t.surface,alignItems:"center",justifyContent:"center"}}>
-      <Text style={{fontSize:13,color:t.ink,fontWeight:tab===option?"800":"600"}}>{option}</Text>
-     </Pressable>)}
-    </View>
-    {loading&&<ActivityIndicator color={t.yellow}/>}
-    {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink,fontSize:13}}>{error}</Text>}
+     <ProfileSegmentedSelector<Tab> options={tabs} value={tab} onSelect={setTab} label="Notificaciones" testID="notifications-tabs"/>
+     {loading&&<PageState kind="loading"/>}
+     {!!error&&<PageState kind="error" message={error}/>}
     </View>}
-    ListEmptyComponent={!loading&&!error?<View style={{alignItems:"center",paddingVertical:36,paddingTop:52,gap:11}}>
-     <Ionicons name="notifications-off-outline" size={34} color={t.ink2}/>
-     <Text style={{color:t.ink,fontSize:16,fontWeight:"700"}}>No hay notificaciones</Text>
-     <Text style={{color:t.ink2,fontSize:13,textAlign:"center"}}>Las novedades de tu cuenta aparecerán aquí.</Text>
-    </View>:null}/>
+    ListEmptyComponent={!loading&&!error?<PageState kind="empty" title="No hay notificaciones" message="Las novedades de tu cuenta aparecerán aquí."/>:null}/>
   </SafeAreaView>
  </>;
 }

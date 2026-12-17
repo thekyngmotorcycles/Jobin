@@ -3,6 +3,9 @@ import {JCARD_MATERIAL_METRICS} from "../theme/jcard-material-finish";
 import {JCardMaterialText,JCardMaterialMark,JCardTextFinish} from "./JCardMaterialDetails";
 import {Ionicons} from "@expo/vector-icons";
 import {CategoryGlyph} from "./CategoryGlyph";
+import {Button,PageState,useUi} from "./ui";
+import {jobeenModalTokens} from "../theme/modals";
+import {JobeenActionDialog} from "./JobeenActionDialog";
 import {WalletStack} from "./WalletStack";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {JobeenHoneycomb} from "./JobinCard";
@@ -61,6 +64,7 @@ function WalletSkeleton(){
 export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDragging}:{owner:string;expectedSession:string;scrollY?:Animated.Value;scrollTo?:(y:number)=>void;onDragging?:(active:boolean)=>void}){
  const {theme,colors:themeColors}=useTheme();const colors=jobeenTokens(theme);
  const {type:ty,lineHeight:lh}=useRoyalHiveTypography();
+ const {s}=useUi();const modal=jobeenModalTokens(theme);
  const {height,fontScale}=useWindowDimensions();const insets=useSafeAreaInsets();
  const [catalog,setCatalog]=useState<WalletCatalogCategory[]>([]);
  const [removal,setRemoval]=useState<{item:SavedJCard;scope:MessageScope;generation:number}|null>(null);
@@ -272,7 +276,10 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
  };
  const glyph=(category:ReturnType<typeof walletCategory>,size:number,color:string)=><CategoryGlyph icon={category.icon} motorcycle={category.motorcycle} size={size} color={color}/>;
  const groupChoices=walletUnifiedGroups({groups:[...selectedGroups,...privateGroups.map(g=>g.label)]});
- const modalMaxHeight=Math.max(160,height-insets.top-insets.bottom-32);
+ const overlay={flex:1,backgroundColor:modal.scrim,justifyContent:"center",alignItems:"center",
+  paddingHorizontal:JOBEEN_CONTROL.modalHorizontalPadding,paddingTop:insets.top+8,paddingBottom:insets.bottom+8} as const;
+ const dialog={maxHeight:"100%",width:"100%",maxWidth:420,flexShrink:1,backgroundColor:modal.surface,
+  borderRadius:modal.radius.dialog,borderWidth:1,borderColor:modal.border,overflow:"hidden"} as const;
  const categoryTileWidth=walletCategoryTileWidth(viewport,fontScale);
  const renderHeader=(item:SavedJCard,expanded:boolean)=>{
   const category=walletCategory(item,catalog),available=item.available;
@@ -336,13 +343,10 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
   </View>
   {loading&&!ready&&!error&&<WalletSkeleton/>}
   {ready&&retentionWarning>0&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink2,fontSize:ty.secondary}}>Hay {retentionWarning} JCards no favoritas próximas a vencer. Ábrelas o márcalas como favoritas para conservarlas.</Text>}
-  {!!error&&<View style={{gap:8}}><Text accessibilityLiveRegion="polite" style={{color:colors.ink,fontSize:ty.body,lineHeight:lh.body}}>{error}</Text>
-   <Pressable accessibilityRole="button" onPress={()=>void refresh()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink,fontWeight:"600"}}>Volver a intentar</Text></Pressable>
-  </View>}
-  {!loading&&!error&&ready&&items.length===0&&<View style={{borderRadius:16,borderWidth:1,borderColor:colors.line,backgroundColor:colors.surface,padding:20,alignItems:"center",gap:8}}>
-   <Ionicons name="wallet-outline" size={30} color={colors.ink}/>
-   <Text style={{fontSize:ty.sectionTitle,lineHeight:lh.sectionTitle,fontWeight:"600",textAlign:"center",color:colors.ink}}>Todavía no guardaste ninguna JCard</Text>
-   <Text style={{fontSize:ty.body,lineHeight:lh.body,textAlign:"center",color:colors.ink2}}>Guarda una JCard desde las opciones de un perfil público.</Text>
+  {!!error&&<PageState kind="error" message={error} actionLabel="Volver a intentar" onAction={()=>void refresh()}/>}
+  {!loading&&!error&&ready&&items.length===0&&<View style={s.panel}>
+   <Ionicons name="wallet-outline" size={30} color={colors.ink} style={{alignSelf:"center"}}/>
+   <PageState kind="empty" title="Todavía no guardaste ninguna JCard" message="Guarda una JCard desde las opciones de un perfil público."/>
   </View>}
   {!error&&ready&&groups.length>0&&mode==="categories"&&<View style={{gap:8}}>
    
@@ -360,40 +364,48 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
   </View>}
   {!error&&ready&&items.length>0&&<View style={{gap:8}}>
    {manual&&snapshot&&snapshot.total>250&&<Text style={{color:colors.ink2,fontSize:ty.secondary}}>El orden manual requiere que toda la colección esté visible.</Text>}
-   {visible.length===0?<Text style={{color:colors.ink2,fontSize:ty.body,lineHeight:lh.body}}>No hay JCards con estos filtros.</Text>:<>
+   {visible.length===0?<PageState kind="empty" message="No hay JCards con estos filtros."/>:<>
     <WalletStack items={visible} limit={renderLimit} selected={selected} order="manual" canDrag={canDrag} disabled={!!busy} scrollY={scrollY} scrollTo={scrollTo} onDragging={onDragging} onSelect={item=>void selectCard(item)} onMove={(item,anchor,after)=>void moveTo(item,anchor,after)} renderHeader={renderHeader} renderDetails={renderDetails}/>
     {visible.length>renderLimit&&<View ref={listEnd} collapsable={false} onLayout={()=>maybeExpand(true)} style={{height:8}}/>}
    </>}
   </View>}
   {!!actionError&&!contact&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink,fontSize:ty.secondary}}>{actionError}</Text>}
-  <Modal visible={!!contact&&ready&&contact.generation===revision.current} transparent animationType="none" onRequestClose={()=>{if(!busyRef.current)setContact(null);}}>
-   <View style={{flex:1,justifyContent:"center",padding:16,backgroundColor:colors.uploadScrim}}><View style={{backgroundColor:colors.surface,borderRadius:20,padding:16,gap:8,maxHeight:modalMaxHeight}}><Text style={{fontSize:ty.modalTitle,color:colors.ink,fontWeight:"600"}}>Contacto rápido</Text><Text numberOfLines={2} style={{fontSize:ty.body,color:colors.ink2}}>{contact?.item.title}</Text><ScrollView style={{flexShrink:1}}>{([{kind:"message",label:"Enviar mensaje",icon:"paper-plane-outline"},{kind:"phone",label:"Llamar",icon:"call-outline"},{kind:"email",label:"Enviar correo",icon:"mail-outline"}] as const).map(a=><Pressable key={a.kind} accessibilityRole="button" disabled={!!busy} onPress={()=>void contactAction(a.kind)} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:12}}><Ionicons name={a.icon} size={22} color={colors.ink}/><Text style={{fontSize:ty.action,color:colors.ink}}>{a.label}</Text></Pressable>)}{!!actionError&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink2,fontSize:ty.secondary}}>{actionError}</Text>}</ScrollView><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>setContact(null)} style={{minHeight:48,justifyContent:"center",alignItems:"center"}}><Text style={{color:colors.ink,fontSize:ty.action}}>Cerrar</Text></Pressable></View></View>
-  </Modal>
+  {contact&&ready&&contact.generation===revision.current&&
+   <JobeenActionDialog visible title="Contacto rápido" description={contact.item.title} busy={!!busy}
+    onClose={()=>{if(!busyRef.current)setContact(null);}} error={actionError}
+    actions={[
+     {label:"Enviar mensaje",icon:"paper-plane-outline",onPress:()=>void contactAction("message")},
+     {label:"Llamar",icon:"call-outline",onPress:()=>void contactAction("phone")},
+     {label:"Enviar correo",icon:"mail-outline",onPress:()=>void contactAction("email")}
+    ]}/>}
   <Modal visible={!!edit&&ready} transparent animationType="none" onRequestClose={()=>{if(!busyRef.current)setEdit(null);}}>
-   <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":undefined} style={{flex:1,backgroundColor:colors.uploadScrim,justifyContent:"center",paddingHorizontal:16,paddingTop:insets.top+8,paddingBottom:insets.bottom+8}}>
-    <View style={{maxHeight:modalMaxHeight,flexShrink:1,backgroundColor:colors.surface,borderRadius:20,overflow:"hidden"}}>
+   <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":undefined} style={overlay}>
+    <View accessibilityViewIsModal style={dialog}>
      <View style={{paddingHorizontal:16,minHeight:48,flexDirection:"row",alignItems:"center",gap:8}}><Text accessibilityRole="header" style={{flex:1,fontSize:ty.modalTitle,lineHeight:lh.modalTitle,fontWeight:"600",color:colors.ink}}>Organizar JCard</Text><Pressable accessibilityRole="button" accessibilityLabel="Cerrar editor" disabled={!!busy} onPress={()=>setEdit(null)} style={{minWidth:48,minHeight:48,alignItems:"center",justifyContent:"center"}}><Ionicons name="close" size={20} color={colors.ink}/></Pressable></View>
      <ScrollView keyboardShouldPersistTaps="handled" style={{flexShrink:1}} contentContainerStyle={{paddingHorizontal:16,paddingBottom:12,gap:8}}>
       <Text style={{fontSize:ty.secondary,lineHeight:lh.secondary,color:colors.ink2}}>Solo tú puedes ver estas notas y grupos.</Text>
-      <Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>Nota privada</Text>
-      <TextInput accessibilityLabel="Nota privada" value={note} onChangeText={setNote} multiline maxLength={500} underlineColorAndroid={themeColors.transparent} placeholder="Ej. Recomendado por mi hermana" placeholderTextColor={colors.ink2} style={{minHeight:80,textAlignVertical:"top",borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,lineHeight:lh.input,color:colors.ink}}/>
+      <Text style={s.formLabel}>Nota privada</Text>
+      <TextInput accessibilityLabel="Nota privada" value={note} onChangeText={setNote} multiline maxLength={500} underlineColorAndroid={themeColors.transparent} placeholder="Ej. Recomendado por mi hermana" placeholderTextColor={colors.ink2} style={[s.formInput,{minHeight:80,textAlignVertical:"top"}]}/>
       <Text style={{textAlign:"right",fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{note.length}/500</Text>
-      <Text style={{fontSize:ty.action,lineHeight:lh.action,color:colors.ink,fontWeight:"600"}}>Mis grupos</Text>
-      <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
-       <TextInput accessibilityLabel="Nombre del nuevo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={40} returnKeyType="done" onSubmitEditing={addGroup} underlineColorAndroid={themeColors.transparent} placeholder="Nombre del grupo" placeholderTextColor={colors.ink2} style={{flex:1,minWidth:0,minHeight:48,borderWidth:1,borderColor:colors.line,borderRadius:12,padding:12,fontSize:ty.input,color:colors.ink}}/>
-       <Pressable accessibilityRole="button" accessibilityLabel="Agregar grupo" accessibilityState={{disabled:!newGroup.trim()||!!busy}} disabled={!newGroup.trim()||!!busy} onPress={addGroup} style={{minWidth:48,minHeight:48,paddingHorizontal:10,borderRadius:12,backgroundColor:colors.ink,opacity:!newGroup.trim()||!!busy?0.45:1,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.surface,fontWeight:"600"}}>Agregar</Text></Pressable>
+      <Text style={s.formLabel}>Mis grupos</Text>
+      <View style={s.row}>
+       <TextInput accessibilityLabel="Nombre del nuevo grupo" value={newGroup} onChangeText={setNewGroup} maxLength={40} returnKeyType="done" onSubmitEditing={addGroup} underlineColorAndroid={themeColors.transparent} placeholder="Nombre del grupo" placeholderTextColor={colors.ink2} style={[s.formInput,{flexGrow:1,flexShrink:1,flexBasis:165}]}/>
+       <Button title="Agregar" label="Agregar grupo" disabled={!newGroup.trim()||!!busy} onPress={addGroup}/>
       </View>
       <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{groupChoices.map(label=>chip(label,selectedGroups.some(x=>walletSearchKey(x)===walletSearchKey(label)),()=>toggleGroup(label)))}</View>
       <Text style={{fontSize:ty.micro,lineHeight:lh.micro,color:colors.ink2}}>{selectedGroups.length}/16 grupos seleccionados</Text>
       {!!editError&&<Text accessibilityLiveRegion="polite" style={{fontSize:ty.body,color:colors.ink}}>{editError}</Text>}
      </ScrollView>
-     <View style={{borderTopWidth:1,borderTopColor:colors.line,padding:12,flexDirection:"row",gap:8,justifyContent:"flex-end",flexWrap:"wrap"}}><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>setEdit(null)} style={{minHeight:48,padding:12,justifyContent:"center"}}><Text style={{fontSize:ty.action,color:colors.ink}}>Cancelar</Text></Pressable><Pressable accessibilityRole="button" disabled={!!busy} onPress={()=>void saveEdit()} style={{minHeight:48,padding:12,borderRadius:12,justifyContent:"center",backgroundColor:colors.ink}}><Text style={{fontSize:ty.action,fontWeight:"600",color:colors.surface}}>Guardar</Text></Pressable></View>
+     <View style={[s.row,{borderTopWidth:1,borderTopColor:colors.line,padding:12,justifyContent:"flex-end"}]}>
+      <Button variant="tertiary" title="Cancelar" disabled={!!busy} onPress={()=>setEdit(null)}/>
+      <Button title="Guardar" disabled={!!busy} onPress={()=>void saveEdit()}/>
+     </View>
     </View>
    </KeyboardAvoidingView>
   </Modal>
   <Modal visible={!!readNote&&ready&&readNote.generation===revision.current&&scopeRef.current===readNote.scope} transparent animationType="none" onRequestClose={()=>setReadNote(null)}>
-   <View style={{flex:1,backgroundColor:colors.uploadScrim,justifyContent:"center",paddingHorizontal:16,paddingTop:insets.top+8,paddingBottom:insets.bottom+8}}>
-    <View style={{maxHeight:modalMaxHeight,flexShrink:1,backgroundColor:colors.surface,borderRadius:20,overflow:"hidden"}}>
+   <View style={overlay}>
+    <View accessibilityViewIsModal style={dialog}>
      <View style={{paddingHorizontal:16,minHeight:48,flexDirection:"row",alignItems:"center",gap:8}}><Text accessibilityRole="header" style={{flex:1,fontSize:ty.modalTitle,lineHeight:lh.modalTitle,fontWeight:"600",color:colors.ink}}>Nota privada</Text><Pressable accessibilityRole="button" accessibilityLabel="Cerrar nota" onPress={()=>setReadNote(null)} style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}><Ionicons name="close" color={colors.ink} size={20}/></Pressable></View>
      <ScrollView style={{flexShrink:1}} contentContainerStyle={{padding:16,gap:8}}><Text style={{fontSize:ty.body,lineHeight:lh.body,color:colors.ink}}>{readNote?.item.note}</Text></ScrollView>
     </View>
@@ -403,10 +415,12 @@ export function SavedJCardsGallery({owner,expectedSession,scrollY,scrollTo,onDra
    <JobeenNoticeDialog visible title="Quitar JCard" description="¿Quitar esta tarjeta de tu colección?" tone="danger"
     confirmLabel="Quitar" onCancel={()=>setRemoval(null)} onConfirm={executeRemove} busy={!!busy}/>}
   <Modal visible={sortOpen&&ready} transparent animationType="fade" onRequestClose={()=>setSortOpen(false)}>
-   <View style={{flex:1,justifyContent:"center",alignItems:"center",backgroundColor:colors.uploadScrim,padding:16}}>
-    <Pressable accessibilityLabel="Cerrar filtros" onPress={()=>setSortOpen(false)} style={{position:"absolute",top:0,bottom:0,left:0,right:0}}/>
-    <View style={{width:"100%",maxWidth:240,borderRadius:16,padding:12,backgroundColor:colors.surface}}>
+   <View style={overlay}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Cerrar filtros" onPress={()=>setSortOpen(false)} style={{position:"absolute",top:0,bottom:0,left:0,right:0}}/>
+    <View accessibilityViewIsModal style={[dialog,{maxWidth:240,borderRadius:modal.radius.popover}]}>
+     <ScrollView style={{flexShrink:1}} contentContainerStyle={{padding:12}}>
      {filterOptions.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:mode===option.id}} onPress={()=>selectMode(option.id)} style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:10}}><Ionicons name={option.icon} size={20} color={colors.ink}/><Text style={{fontSize:ty.action,color:colors.ink,flex:1}}>{option.label}</Text>{mode===option.id&&<Ionicons name="checkmark" size={20} color={colors.ink}/>}</Pressable>)}
+     </ScrollView>
     </View>
    </View>
   </Modal>
