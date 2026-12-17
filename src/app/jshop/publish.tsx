@@ -1,3 +1,4 @@
+import {useUi} from "../../components/ui";
 import {Ionicons} from "@expo/vector-icons";
 import {router,Stack,useLocalSearchParams,useFocusEffect} from "expo-router";
 import {pickSecuredPhotos,previewSecuredPhoto,watchAttachmentScope} from "../../lib/private-attachment-android";
@@ -17,7 +18,7 @@ import {jobeenTokens} from "../../theme/jobeen";
 
 export default function JShopPublish(){
  const {draft}=useLocalSearchParams<{draft?:string}>();
- const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {s}=useUi();const {theme}=useTheme();const t=jobeenTokens(theme);
  const [ownerId,setOwnerId]=useState("");
  const [existing,setExisting]=useState<JShopDraft|null>(null);
  const [title,setTitle]=useState("");
@@ -151,11 +152,11 @@ export default function JShopPublish(){
   finally{saving.current=false;setBusy(false);}
  }
  const field=(label:string,value:string,onChangeText:(value:string)=>void,placeholder:string,options?:{multiline?:boolean;numeric?:boolean;maxLength?:number})=>
-  <View style={{gap:7}}><Text style={{fontSize:14,color:t.ink,fontWeight:"700"}}>{label}</Text>
+  <View style={{gap:7}}><Text style={s.formLabel}>{label}</Text>
    <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={t.ink2}
     multiline={options?.multiline} keyboardType={options?.numeric?"decimal-pad":"default"} maxLength={options?.maxLength}
     textAlignVertical={options?.multiline?"top":"center"}
-    style={{minHeight:options?.multiline?118:50,borderWidth:1,borderColor:t.line,borderRadius:16,backgroundColor:t.surface,color:t.ink,fontSize:15,paddingHorizontal:14,paddingVertical:12}}/>
+    style={[s.formInput,{backgroundColor:t.surface},options?.multiline&&{minHeight:118}]}/>
   </View>;
  return <>
   <Stack.Screen options={{title:existing?"Editar borrador":"Nuevo anuncio"}}/>
@@ -164,7 +165,7 @@ export default function JShopPublish(){
    {loading?<ActivityIndicator color={t.yellow}/>:<>
     <View style={{gap:10}}>
      <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}>
-      <Text style={{fontSize:16,fontWeight:"800",color:t.ink}}>Fotografías</Text>
+      <Text accessibilityRole="header" style={s.h3}>Fotografías</Text>
       <Text style={{color:t.ink2}}>{photos.length}/5</Text>
      </View>
      <View style={{flexDirection:"row",flexWrap:"wrap",gap:10}}>
@@ -180,12 +181,12 @@ export default function JShopPublish(){
        <Ionicons name="camera-outline" color={t.ink} size={27}/><Text style={{fontSize:12,color:t.ink,fontWeight:"700"}}>Añadir fotos</Text>
       </Pressable>}
      </View>
-     <Text style={{fontSize:12,color:t.ink2,lineHeight:18}}>Las fotos del borrador se guardan de forma privada en este dispositivo. Máximo 2 MiB por foto.</Text>
+     <Text style={s.muted}>Las fotos del borrador se guardan de forma privada en este dispositivo. Máximo 2 MiB por foto.</Text>
     </View>
     {field("Título",title,setTitle,"¿Qué estás vendiendo?",{maxLength:100})}
     {field("Descripción",description,setDescription,"Características, estado y detalles del artículo",{multiline:true,maxLength:2000})}
     <View style={{gap:9}}>
-     <Text style={{fontSize:14,fontWeight:"700",color:t.ink}}>Categoría</Text>
+     <Text style={s.formLabel}>Categoría</Text>
      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
       {JSHOP_CATEGORIES.filter(c=>c!=="Todo").map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:category===item}} onPress={()=>setCategory(item as JShopCategory)}
        style={{minHeight:44,paddingHorizontal:12,justifyContent:"center",borderRadius:20,borderWidth:1,borderColor:category===item?t.ink:t.line,backgroundColor:category===item?t.ink:t.surface}}>
@@ -194,7 +195,7 @@ export default function JShopPublish(){
      </View>
     </View>
     <View style={{gap:9}}>
-     <Text style={{fontSize:14,fontWeight:"700",color:t.ink}}>Estado</Text>
+     <Text style={s.formLabel}>Estado</Text>
      <View style={{flexDirection:"row",gap:10}}>
       {JSHOP_CONDITIONS.map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:condition===item}} onPress={()=>setCondition(item)}
        style={{minHeight:44,flex:1,alignItems:"center",justifyContent:"center",borderRadius:16,backgroundColor:condition===item?t.cream:t.surface,borderWidth:1,borderColor:condition===item?t.yellow:t.line}}>
@@ -203,7 +204,7 @@ export default function JShopPublish(){
      </View>
     </View>
     <View style={{gap:9}}>
-     <Text style={{fontSize:14,fontWeight:"700",color:t.ink}}>Moneda</Text>
+     <Text style={s.formLabel}>Moneda</Text>
      <View style={{flexDirection:"row",gap:9}}>
       {JSHOP_CURRENCIES.map(item=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:currency===item}} onPress={()=>setCurrency(item)}
        style={{minHeight:44,flex:1,alignItems:"center",justifyContent:"center",borderRadius:16,borderWidth:1,borderColor:currency===item?t.ink:t.line,backgroundColor:currency===item?t.ink:t.surface}}>
@@ -232,7 +233,7 @@ export default function JShopPublish(){
     </View>
     <View style={{borderRadius:18,backgroundColor:t.cream,padding:14,gap:5}}>
      <Text style={{fontWeight:"800",fontSize:13,color:t.ink}}>Publicación de anuncios</Text>
-     <Text style={{color:t.ink2,fontSize:12,lineHeight:18}}>Al publicar, el título, las fotografías, el precio y la ubicación serán visibles para otras personas. Los pagos no se gestionan en JShop; contactá al vendedor mediante Mensajes.</Text>
+     <Text style={s.muted}>Al publicar, el título, las fotografías, el precio y la ubicación serán visibles para otras personas. Los pagos no se gestionan en JShop; contactá al vendedor mediante Mensajes.</Text>
     </View>
     {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink,fontWeight:"600"}}>{error}</Text>}
     <JShopButton title={busy?"Procesando...":"Publicar anuncio"} icon="cloud-upload-outline" disabled={busy||!ownerId||!defaultPlace||!selectedLocation||!!(draft&&!existing)} onPress={()=>{const scope=scopeRef.current;if(scope&&scope.owner===ownerId&&!busy)setPublishIntent({scope,revision:focusRevision.current});}}/>

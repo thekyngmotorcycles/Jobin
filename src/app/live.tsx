@@ -3,7 +3,7 @@ import {router,Stack,useLocalSearchParams} from "expo-router";
 import {Pressable,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {Ionicons} from "@expo/vector-icons";
-import {Button,Notice,PageFrame,PageState,useUi} from "../components/ui";
+import {Button,Notice,PageFrame,useUi} from "../components/ui";
 import {BottomSheet} from "../components/social-ui";
 import {WorkRulesText} from "../components/WorkRulesFields";
 import {MyWorkMedia} from "../components/MyWorkMedia";
@@ -132,7 +132,7 @@ function LiveForm({safety,options,scope,suggested}:{safety:Resource<SafetyStatus
     <Ionicons name="information-circle-outline" size={JOBEEN_CONTROL.secondaryIcon} color={colors.muted}/>
     <Text style={[s.muted,{flex:1}]}>{status}</Text><Ionicons name="chevron-forward" size={JOBEEN_CONTROL.secondaryIcon} color={colors.muted}/>
    </Pressable>
-   <TextInput accessibilityLabel="Título del Live" placeholder="¿En qué estás trabajando?" placeholderTextColor={colors.muted} value={title} onChangeText={setTitle} maxLength={160} editable={verified&&!action.busy} style={s.formInput}/>
+   <View style={{gap:4}}><Text style={s.formLabel}>Título del Live</Text><TextInput accessibilityLabel="Título del Live" placeholder="¿En qué estás trabajando?" placeholderTextColor={colors.muted} value={title} onChangeText={setTitle} maxLength={160} editable={verified&&!action.busy} style={s.formInput}/></View>
    <View style={[s.panel,{padding:4,gap:0}]}>
     <SettingRow label="Profesión" value={professions.find(p=>p.code===profession)?.label??"Seleccionar"} disabled={!verified||action.busy} onPress={()=>openSheet("profession")}/>
     <SettingRow label="Actividad" value={WORK_ACTIVITIES.find(a=>a.value===activity)?.label??"Seleccionar"} disabled={!verified||action.busy} onPress={()=>openSheet("activity")}/>

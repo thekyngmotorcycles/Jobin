@@ -1,12 +1,12 @@
 import {router,Stack,useFocusEffect,useLocalSearchParams} from "expo-router";
 import {useCallback,useState} from "react";
-import {ActivityIndicator,Pressable,ScrollView,Text,View} from "react-native";
+import {ScrollView} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {useAuthSessionKey} from "../../components/AuthGate";
 import {HomePostCard} from "../../components/HomePublishedPosts";
 import {readMessageScope,assertMessageScope} from "../../lib/message-session";
 import {loadHomePosts,type FeedPost} from "../../lib/social-content";
-import {useUi} from "../../components/ui";
+import {PageState,usePageLayout,useUi} from "../../components/ui";
 import {useTabClearance} from "../../theme/navigation";
 
 const postIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +19,8 @@ export default function PostDetail(){
 }
 
 function PostDetailScreen({session,id}:{session:string;id:string}){
- const {s,colors}=useUi();
+ const {s}=useUi();
+ const layout=usePageLayout("list");
  const {contentBottom}=useTabClearance();
  const [post,setPost]=useState<FeedPost|null>(null);
  const [viewer,setViewer]=useState("");
@@ -45,15 +46,11 @@ function PostDetailScreen({session,id}:{session:string;id:string}){
  return <>
   <Stack.Screen options={{title:"Publicación"}}/>
   <SafeAreaView edges={["bottom"]} style={s.screen}>
-   <ScrollView contentContainerStyle={{paddingTop:12,paddingBottom:contentBottom+20,gap:16}} showsVerticalScrollIndicator={false}>
-    {loading&&<ActivityIndicator color={colors.ink}/>}
-    {!!error&&<Text style={[s.muted,{paddingHorizontal:16}]}>{error}</Text>}
-    {!loading&&!error&&!post&&<View style={{gap:10,padding:16}}>
-     <Text style={s.text}>Esta publicación no está disponible.</Text>
-     <Pressable accessibilityRole="button" onPress={()=>router.canGoBack()?router.back():router.replace("/(tabs)")} style={{minHeight:44,justifyContent:"center"}}>
-      <Text style={s.muted}>Volver</Text>
-     </Pressable>
-    </View>}
+   <ScrollView contentContainerStyle={[layout,{paddingTop:12,paddingBottom:contentBottom+20}]} showsVerticalScrollIndicator={false}>
+    {loading&&<PageState kind="loading" message="Cargando publicación…"/>}
+    {!!error&&<PageState kind="error" message={error}/>}
+    {!loading&&!error&&!post&&<PageState kind="empty" message="Esta publicación no está disponible."
+     actionLabel="Volver" onAction={()=>router.canGoBack()?router.back():router.replace("/(tabs)")}/>}
     {post&&<HomePostCard post={post} viewer={viewer} onHide={()=>router.canGoBack()?router.back():router.replace("/(tabs)")}/>}
    </ScrollView>
   </SafeAreaView>

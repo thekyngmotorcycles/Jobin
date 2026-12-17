@@ -1,3 +1,4 @@
+import {useUi} from "../../../components/ui";
 import {previewSecuredPhoto,watchAttachmentScope} from "../../../lib/private-attachment-android";
 import {useIsFocused} from "@react-navigation/native";
 import {Ionicons} from "@expo/vector-icons";
@@ -26,7 +27,7 @@ export default function JShopItemDetail(){
 }
 function JShopItemScreen({id,session}:{id:string;session:string}){
  const focused=useIsFocused();
- const {theme}=useTheme();const t=jobeenTokens(theme);
+ const {s}=useUi();const {theme}=useTheme();const t=jobeenTokens(theme);
  const scopeRef=useRef<MessageScope|null>(null);
  const [viewer,setViewer]=useState("");
  const [item,setItem]=useState<JShopListing|JShopDraft|null>(null);
@@ -164,8 +165,8 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
      </Pressable>)}
     </View>}
     <View style={{gap:8}}>
-     <Text style={{fontSize:23,fontWeight:"800",color:t.ink}}>{item.title}</Text>
-     <Text style={{fontSize:21,fontWeight:"800",color:t.ink}}>{formatJShopPrice(item.price,item.currency)}</Text>
+     <JShopTitle title={item.title}/>
+     <Text style={s.h3}>{formatJShopPrice(item.price,item.currency)}</Text>
      <View style={{flexDirection:"row",alignItems:"center",gap:7,flexWrap:"wrap"}}>
       <View style={{backgroundColor:t.cream,paddingHorizontal:11,paddingVertical:7,borderRadius:14}}>
        <Text style={{color:t.ink,fontWeight:"700",fontSize:12}}>{item.category}</Text>
@@ -180,16 +181,16 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
      </View>}
     </View>
     <View style={{padding:15,borderRadius:20,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,gap:10}}>
-     <Text style={{fontSize:16,fontWeight:"800",color:t.ink}}>Descripción</Text>
-     <Text style={{fontSize:14,lineHeight:21,color:item.description?t.ink:t.ink2}}>{item.description||"Todavía no hay descripción."}</Text>
+     <Text accessibilityRole="header" style={s.h3}>Descripción</Text>
+     <Text style={item.description?s.text:s.muted}>{item.description||"Todavía no hay descripción."}</Text>
     </View>
     <View style={{padding:15,borderRadius:20,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,gap:12}}>
-     <Text style={{fontSize:16,fontWeight:"800",color:t.ink}}>Vendedor</Text>
+     <Text accessibilityRole="header" style={s.h3}>Vendedor</Text>
      <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
       <PublicProfileAvatar userId={listing?.sellerId??viewer} name={listing?.sellerName??"Mi cuenta"} size={48}/>
       <View style={{flex:1,gap:3}}>
        <Text style={{color:t.ink,fontWeight:"700"}}>{listing?.sellerName??"Mi cuenta"}</Text>
-       <Text style={{color:t.ink2,fontSize:12}}>{listing?.sellerHandle?"@"+listing.sellerHandle:"Perfil profesional Jobeen"}</Text>
+       <Text style={s.muted}>{listing?.sellerHandle?"@"+listing.sellerHandle:"Perfil profesional Jobeen"}</Text>
       </View>
      </View>
      <JShopButton title={draft||owner?"Ver mi JCard":"Ver JCard"} secondary icon="id-card-outline"
@@ -198,7 +199,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
     {draft?<View style={{gap:9}}>
      <JShopButton title="Editar borrador" icon="create-outline" onPress={()=>router.push({pathname:"/jshop/publish",params:{draft:draft.id}})}/>
      <JShopButton title={busy?"Eliminando...":"Eliminar borrador"} secondary icon="trash-outline" disabled={busy} onPress={requestDelete}/>
-     <Text style={{color:t.ink2,fontSize:12,lineHeight:19}}>Este borrador no está publicado. Entrá en Editar borrador para publicarlo.</Text>
+     <Text style={s.muted}>Este borrador no está publicado. Entrá en Editar borrador para publicarlo.</Text>
     </View>:owner&&listing?<View style={{gap:9}}>
      <JShopTitle title="Administrar anuncio" subtitle="Solo vos puedes modificar su estado."/>
      {listing.status==="published"?<>
@@ -219,7 +220,7 @@ function JShopItemScreen({id,session}:{id:string;session:string}){
     {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink,fontWeight:"600"}}>{error}</Text>}
     <View style={{borderRadius:18,padding:14,backgroundColor:t.cream,gap:5}}>
      <Text style={{color:t.ink,fontWeight:"700"}}>Compra entre usuarios</Text>
-     <Text style={{color:t.ink2,fontSize:12,lineHeight:18}}>JShop permite descubrir artículos y contactar vendedores. No procesa cobros ni garantiza transacciones. Evitá adelantos de dinero y verifica el producto y al vendedor.</Text>
+     <Text style={s.muted}>JShop permite descubrir artículos y contactar vendedores. No procesa cobros ni garantiza transacciones. Evitá adelantos de dinero y verifica el producto y al vendedor.</Text>
     </View>
    </>:<JShopEmpty icon="alert-circle-outline" title="Artículo no disponible"
     description="El anuncio no existe, no está publicado o no pertenece a esta cuenta."

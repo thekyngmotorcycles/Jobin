@@ -25,7 +25,7 @@ import { useLocalSearchParams } from "expo-router";
 
 import { JobinCard } from "../components/JobinCard";
 import {resolveProfileCardSide} from "../lib/jcard-profile-side";
-import {useUi} from "../components/ui";
+import {Button,useUi} from "../components/ui";
 import {JCardLoadState} from "../components/JCardConnectionState";
 import { loadPublicCard,loadCatalog } from "../lib/professional-api";
 import {useProfessionalData} from "../state/useProfessionalData";
@@ -277,19 +277,17 @@ function PublicJCardScreen(){
       {cvOpen&&cvTarget.current===user&&<View style={{gap:8,padding:12}}>
        {user!==viewer&&cvStatus!=="approved"?<>
         <Text style={s.text}>El currículum es privado. El propietario debe autorizar tu solicitud.</Text>
-        <Pressable disabled={cvStatus==="pending"} accessibilityRole="button" onPress={()=>void sendCVRequest()}
-         style={{minHeight:48,justifyContent:"center"}}>
-         <Text style={{fontWeight:"500",fontSize:JOBEEN_TYPE.action,lineHeight:JOBEEN_LINE_HEIGHT.action,color:colors.ink}}>{cvStatus==="pending"?"Solicitud pendiente":"Solicitar CV"}</Text>
-        </Pressable>
+        <Button secondary title={cvStatus==="pending"?"Solicitud pendiente":"Solicitar CV"}
+         disabled={cvStatus==="pending"} onPress={()=>void sendCVRequest()}/>
        </>:<>
         {cvRows.length?<ProfessionalHistoryGrid key={user+":"+publicScope?.session} catalog={historyCatalog.data?.professions??[]} rows={cvRows.map((row,i)=>({id:String(i),company:row.company,role:row.role,from:row.from_year,to:row.to_year}))}/> :
          <Text style={s.muted}>No hay experiencias registradas o disponibles.</Text>}
        </>}
-       {!!cvMessage&&<Text style={s.muted}>{cvMessage}</Text>}
+       {!!cvMessage&&<Text accessibilityLiveRegion="polite" style={s.muted}>{cvMessage}</Text>}
       </View>}
     </View>}
-    {section==="live"&&<View style={{padding:14,gap:10,borderWidth:1,borderColor:colors.line,borderRadius:14}}>
-     <Text style={s.h3}>Transmisiones en vivo</Text>
+    {section==="live"&&<View style={s.panel}>
+     <Text accessibilityRole="header" style={s.h3}>Transmisiones en vivo</Text>
      <Text style={s.muted}>Consulta las transmisiones públicas de este perfil. Las emisiones de demostración no se mostrarán como directos reales.</Text>
     </View>}
     {(section==="grid"||section==="videos"||section==="live")&&

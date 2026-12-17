@@ -9,6 +9,7 @@ import {captureMessageScope,assertMessageScope,type MessageScope} from "../../li
 import {deleteStory,loadActiveStories,type SocialStory} from "../../lib/social-content";
 import {useTheme} from "../../state/ThemeProvider";
 import {JobeenNoticeDialog} from "../../components/JobeenNoticeDialog";
+import {Button,PageState} from "../../components/ui";
 import {jobeenTokens} from "../../theme/jobeen";
 
 export default function StoryViewer(){
@@ -90,22 +91,14 @@ export default function StoryViewer(){
      </View>:<Text style={{color:t.ink,fontSize:26,lineHeight:36,fontWeight:"700",textAlign:"center"}}>{current.body}</Text>}
     </View>
     <View style={{flexDirection:"row",gap:10}}>
-     <Pressable accessibilityRole="button" accessibilityLabel="Historia anterior" disabled={index===0||busy} onPress={prev}
-      style={{flex:1,minHeight:49,borderWidth:1,borderColor:t.line,borderRadius:16,justifyContent:"center",alignItems:"center",opacity:index===0?0.4:1}}>
-      <Text style={{color:t.ink,fontWeight:"700"}}>Anterior</Text>
-     </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={index+1<stories.length?"Siguiente historia":"Cerrar"} disabled={busy} onPress={next}
-      style={{flex:1,minHeight:49,borderRadius:16,backgroundColor:t.ink,justifyContent:"center",alignItems:"center"}}>
-      <Text style={{color:t.bg,fontWeight:"700"}}>{index+1<stories.length?"Siguiente":"Terminar"}</Text>
-     </Pressable>
+     <Button secondary title="Anterior" label="Historia anterior" disabled={index===0||busy} onPress={prev} style={{flex:1}}/>
+     <Button title={index+1<stories.length?"Siguiente":"Terminar"} label={index+1<stories.length?"Siguiente historia":"Cerrar"}
+      disabled={busy} onPress={next} style={{flex:1}}/>
     </View>
-    {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink}}>{error}</Text>}
-   </View>:<View style={{padding:26,gap:16}}>
-    <Text style={{color:t.ink,fontWeight:"800",fontSize:19}}>Historia no disponible</Text>
-    <Text style={{color:t.ink2}}>{error||"La historia pudo haber caducado o fue eliminada."}</Text>
-    <Pressable accessibilityRole="button" onPress={closeStory} style={{backgroundColor:t.cream,padding:16,borderRadius:15}}>
-     <Text style={{color:t.ink,textAlign:"center"}}>Volver</Text>
-    </Pressable>
+    {!!error&&<PageState kind="error" message={error}/>}
+   </View>:<View style={{paddingHorizontal:24}}>
+    <PageState kind={error?"error":"empty"} title="Historia no disponible"
+     message={error||"La historia pudo haber caducado o fue eliminada."} actionLabel="Volver" onAction={closeStory}/>
    </View>}
   </SafeAreaView>
   {removal&&scopeRef.current===removal.scope&&generation.current===removal.revision&&

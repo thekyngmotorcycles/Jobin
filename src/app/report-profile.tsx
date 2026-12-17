@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Pressable,ScrollView,Text,TextInput} from "react-native";
-import {useLocalSearchParams,router} from "expo-router";
+import {Pressable,Text,TextInput,View} from "react-native";
+import {useLocalSearchParams,router,Stack} from "expo-router";
 import {pickSecuredPhotos,uploadSecuredFile,watchAttachmentScope} from "../lib/private-attachment-android";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import type {PendingEvidence} from "../lib/private-attachment";
+import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {Ionicons} from "@expo/vector-icons";
-import {Screen,useUi} from "../components/ui";
+import {Button,PageFrame,useUi} from "../components/ui";
 import {requireSupabase} from "../lib/supabase";
 const reasons=["Acoso o amenazas","Suplantación de identidad","Estafa o publicidad engañosa","Contenido peligroso o ilegal","Discriminación u odio","Otro motivo"];
 export default function ReportProfile(){
@@ -53,22 +54,31 @@ export default function ReportProfile(){
   }catch(e){setStatus(e instanceof Error?e.message:"No se pudo enviar la denuncia.");}
   finally{setBusy(false);}
  }
- return <Screen demo={false} title="Denunciar perfil" subtitle="El equipo de seguridad revisará tu denuncia. Las pruebas se almacenan de forma privada.">
-  <ScrollView contentContainerStyle={{gap:15,paddingBottom:45}}>
-   <Text style={s.h3}>¿Por qué denuncias este perfil?</Text>
-   {reasons.map(item=><Pressable key={item} accessibilityRole="radio" accessibilityState={{checked:reason===item}} onPress={()=>setReason(item)} style={{flexDirection:"row",alignItems:"center",gap:10,padding:12,borderWidth:1,borderColor:reason===item?colors.ink:colors.line,borderRadius:12}}>
-    <Ionicons name={reason===item?"radio-button-on":"radio-button-off"} size={21} color={colors.ink}/><Text style={[s.text,{flex:1}]}>{item}</Text>
-   </Pressable>)}
-   <Text style={s.h3}>Explica lo ocurrido</Text>
-   <TextInput accessibilityLabel="Detalles de la denuncia" multiline value={details} onChangeText={setDetails} maxLength={1800} placeholder="Describe lo sucedido, fechas y cualquier información que ayude a verificarlo." placeholderTextColor={colors.muted} style={{minHeight:135,textAlignVertical:"top",padding:14,borderWidth:1,borderColor:colors.line,borderRadius:12,color:colors.ink}}/>
-   <Pressable accessibilityRole="button" onPress={()=>void pick()} style={{padding:15,borderWidth:1,borderColor:colors.line,borderRadius:12,flexDirection:"row",gap:10,alignItems:"center"}}>
-    <Ionicons name="image-outline" size={23} color={colors.ink}/><Text style={s.text}>{proof?"Prueba seleccionada: "+proof.name:"Adjuntar captura o fotografía (opcional)"}</Text>
-   </Pressable>
+ return <>
+  <Stack.Screen options={{title:"Denunciar perfil"}}/>
+  <PageFrame kind="form">
+   <Text style={s.muted}>El equipo de seguridad revisará tu denuncia. Las pruebas se almacenan de forma privada.</Text>
+   <Text accessibilityRole="header" style={s.h3}>¿Por qué denuncias este perfil?</Text>
+   <View accessibilityRole="radiogroup" accessibilityLabel="Motivo de la denuncia" style={{gap:8}}>
+    {reasons.map(item=>{
+     const selected=reason===item;
+     return <Pressable key={item} accessibilityRole="radio" accessibilityLabel={item} accessibilityState={{checked:selected}} aria-checked={selected}
+      onPress={()=>setReason(item)}
+      style={({pressed})=>[s.panel,{flexDirection:"row",alignItems:"center",minHeight:JOBEEN_CONTROL.touchTarget,padding:12},selected&&{borderColor:colors.ink},pressed&&s.pressed]}>
+      <Ionicons name={selected?"radio-button-on":"radio-button-off"} size={JOBEEN_CONTROL.secondaryIcon} color={colors.ink}/>
+      <Text style={[s.text,{flex:1}]}>{item}</Text>
+     </Pressable>;
+    })}
+   </View>
+   <View style={{gap:8}}>
+    <Text style={s.formLabel}>Explica lo ocurrido</Text>
+    <TextInput accessibilityLabel="Detalles de la denuncia" multiline value={details} onChangeText={setDetails} maxLength={1800} placeholder="Describe lo sucedido, fechas y cualquier información que ayude a verificarlo." placeholderTextColor={colors.muted} style={[s.formInput,{minHeight:135,textAlignVertical:"top"}]}/>
+   </View>
+   <Button secondary title={proof?"Prueba seleccionada: "+proof.name:"Adjuntar captura o fotografía (opcional)"} onPress={()=>void pick()}/>
    <Text style={s.muted}>No publiques datos privados de terceros. Solo se aceptan imágenes de hasta 2 MiB.</Text>
-   {busy&&<ActivityIndicator color={colors.ink}/>}
    {!!status&&<Text accessibilityLiveRegion="polite" style={s.text}>{status}</Text>}
-   <Pressable accessibilityRole="button" disabled={busy} onPress={()=>void submit()} style={{padding:15,backgroundColor:colors.ink,borderRadius:12,alignItems:"center"}}><Text style={{color:colors.paper,fontWeight:"700"}}>Enviar denuncia</Text></Pressable>
-   <Pressable accessibilityRole="button" onPress={()=>router.back()} style={{padding:10,alignItems:"center"}}><Text style={s.muted}>Volver</Text></Pressable>
-  </ScrollView>
- </Screen>;
+   <Button title="Enviar denuncia" busy={busy} busyLabel="Enviando denuncia…" onPress={()=>void submit()}/>
+   <Button title="Volver" variant="tertiary" onPress={()=>router.back()}/>
+  </PageFrame>
+ </>;
 }

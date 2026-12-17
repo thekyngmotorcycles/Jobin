@@ -119,7 +119,7 @@ function QuoteCasePreview({onClose}:{onClose:()=>void}){
  </BottomSheet>;
 }
 /** Same list surface in Panel and Messages. Real case access requires server authorization. */
-export function QuoteRequestsWorkspace({context,repository,quoteHistory,editorAccess,decisionAccess,requestAccess}:{context:"panel"|"inbox";repository?:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;requestAccess?:RequestAccess}){
+export function QuoteRequestsWorkspace({context,repository,quoteHistory,editorAccess,decisionAccess,requestAccess,initialCaseFilter}:{context:"panel"|"inbox";repository?:ServiceCaseRepository;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;requestAccess?:RequestAccess;initialCaseFilter?:RequestFilter}){
  const {s,colors}=useUi();
  const [filter,setFilter]=useState<RequestFilter>("all");
  const [preview,setPreview]=useState<"request"|"case"|null>(null);
@@ -142,7 +142,7 @@ export function QuoteRequestsWorkspace({context,repository,quoteHistory,editorAc
    {requestAccess&&context==="panel"&&direction==="recipient"&&<ReceivingControl receive={requestAccess.receive}/>}
    {requestAccess&&direction==="requester"&&<Button title="Solicitar presupuesto" secondary onPress={()=>setHub(true)}/>}
    <View key={direction}>
-    <ServiceCaseInbox key={listEpoch} role={direction} context={context} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess} operationId={requestAccess?newJQuoteOperationId:undefined}/>
+    <ServiceCaseInbox key={listEpoch} initialFilter={initialCaseFilter} role={direction} context={context} repository={repository} quoteHistory={quoteHistory} editorAccess={editorAccess} decisionAccess={decisionAccess} operationId={requestAccess?newJQuoteOperationId:undefined}/>
    </View>
   </>}
  </View>:null;

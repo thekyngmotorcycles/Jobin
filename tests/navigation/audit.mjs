@@ -185,6 +185,12 @@ async function browse(page,theme,extended){
 
   await tab(bar,"Mensajes").click();
   await destination(page,"/inbox",role(page,"heading","Mensajes personales"));
+  const inboxSurface=page.getByTestId("messages-inbox");
+  await visible(inboxSurface.getByRole("heading",{name:"Mensajes",exact:true}));
+  assert.equal(await inboxSurface.getByText(/Tu historia|Agregar historia/).filter({visible:true}).count(),0);
+  await button(page,"Buscar conversaciones").click();
+  await visible(page.getByLabel("Buscar chats personales",{exact:true}));
+  await button(page,"Cerrar búsqueda").click();
   await tab(page,"Comercial").click();
   await text(page,"Conversaciones comerciales");
   await tab(page,"Personal").click();

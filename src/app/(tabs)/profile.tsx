@@ -1,7 +1,7 @@
 import Animated from "react-native-reanimated";
 import {useProfileSectionNavigation} from "../../state/useProfileSectionNavigation";
 import {consumePersonalPhotoChange} from "../../lib/personal-jcard-photo";
-import {ProfileTypographyScope,useRoyalHiveTypography} from "../../theme/ProfileTypographyScope";
+import {ProfileTypographyScope} from "../../theme/ProfileTypographyScope";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM} from "../../theme/control-metrics";
 import {jobeenTokens} from "../../theme/jobeen";
 import {useTheme} from "../../state/ThemeProvider";
@@ -50,9 +50,24 @@ import { JobinCard } from "../../components/JobinCard";
 import {JobeenShareSheet,JCardShareSheet} from "../../components/JCardShareSheet";
 
 import type { BusinessCardData, JCardSeal } from "../../lib/jcard";
-import { Button, Notice, PageState, useUi } from "../../components/ui";
+import { Button, Chips, Notice, PageState, useUi } from "../../components/ui";
 import { canDeleteApprovedEmployment, canSendHistory } from "../../lib/rules";
 import { DEMO_PROFILE, DEMO_REQUESTING_COMPANIES, type EmploymentEntry } from "../../lib/me";
+
+const businessLabels={name:"Nombre de empresa (opcional)",
+ category:"Categoría profesional (opcional)",
+ opened:"Año de apertura (opcional)",
+ closed:"Año de cierre (opcional)",
+ email:"Correo electrónico empresarial (opcional)",
+ emailSecondary:"Correo electrónico secundario (opcional)",
+ phone:"Teléfono empresarial (opcional)",
+ phoneLabel:"Identificador teléfono 1 (opcional)",
+ phoneSecondary:"Teléfono secundario (opcional)",
+ phoneSecondaryLabel:"Identificador teléfono 2 (opcional)",
+ location:"Dirección empresarial (opcional)",
+ services:"Servicios (máximo 3, separados por comas) (opcional)"};
+const monthLabels=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const monthValues=monthLabels.map((_,index)=>String(index+1));
 
 function validPhoneLabel(value:string):boolean{
  const label=value.trim();if(!label)return true;
@@ -61,7 +76,6 @@ function validPhoneLabel(value:string):boolean{
 }
 export default function Profile(){return <ProfileTypographyScope><ProfileScreen/></ProfileTypographyScope>;}
 function ProfileScreen(){
- const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT}=useRoyalHiveTypography();
   const { s, colors } = useUi();const {theme}=useTheme();const jt=jobeenTokens(theme);const {contentBottom}=useTabClearance();const {view,card}=useLocalSearchParams<{view?:string;card?:string}>();
   const {top:statusInset}=useSafeAreaInsets();
   const {section:mode,setSection:setMode,selectSection,profileScroll,profileScrollY,scrollY,setTabOffset,pin,androidSticky,heroStyle,tabsStyle,onProfileScroll,onScrollBeginDrag}=useProfileSectionNavigation(true,statusInset);
@@ -443,10 +457,10 @@ function ProfileScreen(){
              onAdd={historyEditable?()=>openEmployment():undefined}/>
             <View style={{gap:8}}>
               <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
-               <Text style={s.h3}>Solicitudes de CV</Text>
+               <Text accessibilityRole="header" style={[s.h3,{flex:1}]}>Solicitudes de CV</Text>
                <Pressable accessibilityRole="button" accessibilityLabel="Actualizar solicitudes de CV" onPress={()=>void refreshCV()} style={{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}><Ionicons name="refresh-outline" size={23} color={jt.ink}/></Pressable>
               </View>
-              {incomingCV.filter(req=>req.owner_id===ownerId).map(req=><View key={req.id} style={{gap:12,padding:12,borderWidth:1,borderColor:jt.line,borderRadius:16,backgroundColor:jt.surface}}>
+              {incomingCV.filter(req=>req.owner_id===ownerId).map(req=><View key={req.id} style={s.panel}>
                <View style={{flexDirection:"row",alignItems:"center",gap:10}}>
                 {req.requester?<Avatar uri={req.requester.avatar} name={req.requester.name} size={44} shape={req.requester.kind==="company"?"portrait":"circle"} framed={false}/>:<View style={{width:44,height:44,borderRadius:12,backgroundColor:jt.line,alignItems:"center",justifyContent:"center"}}><Ionicons name="person-outline" size={22} color={jt.ink}/></View>}
                 <View style={{flex:1,minWidth:0,gap:3}}><Text style={s.h3}>{req.requester?.name??"Solicitante no disponible"}</Text><Text style={s.muted}>Solicitó acceso a tu CV</Text><Text style={s.text}>{cvStatusLabel[req.status]}</Text></View>
@@ -472,8 +486,30 @@ function ProfileScreen(){
        <View style={{gap:12,paddingVertical:12}}>
         <Text style={s.muted}>Si no tienes empresa, deja el nombre vacío y usa esta cara para presentarte profesionalmente.</Text>
         {(["name","category","opened","closed","email","emailSecondary","phone","phoneLabel","phoneSecondary","phoneSecondaryLabel","location","services"] as const).map(key=><View key={key} style={{gap:4}}>
-         <Text style={s.muted}>{{name:"Nombre de empresa (opcional)",category:"Categoría profesional (opcional)",opened:"Año de apertura (opcional)",closed:"Año de cierre (opcional)",email:"Correo electrónico empresarial (opcional)",emailSecondary:"Correo electrónico secundario (opcional)",phone:"Teléfono empresarial (opcional)",phoneLabel:"Identificador teléfono 1 (opcional)",phoneSecondary:"Teléfono secundario (opcional)",phoneSecondaryLabel:"Identificador teléfono 2 (opcional)",location:"Dirección empresarial (opcional)",services:"Servicios (máximo 3, separados por comas) (opcional)"}[key]}</Text>
-         {key==="category"?<View style={{gap:6}}><Pressable accessibilityRole="button" accessibilityLabel="Elegir categoría empresarial" accessibilityState={{expanded:businessCategoryOpen}} onPress={()=>{Keyboard.dismiss();setBusinessCategoryOpen(v=>!v);}} style={{borderColor:colors.line,borderWidth:1,padding:12,borderRadius:10,flexDirection:"row",alignItems:"center",justifyContent:"space-between",minHeight:48}}><Text style={{color:businessDraft.category?colors.ink:colors.muted,flex:1}}>{professionCatalog.data?.categories.find(c=>c.code===businessDraft.category||c.label===businessDraft.category)?.label??(businessDraft.category||"Seleccionar categoría")}</Text><Ionicons name={businessCategoryOpen?"chevron-up":"chevron-down"} size={20} color={colors.muted}/></Pressable>{businessCategoryOpen&&<View style={{gap:6}}><TextInput accessibilityLabel="Buscar categoría empresarial" placeholder="Buscar sector o categoría…" placeholderTextColor={colors.muted} value={businessCategoryQuery} onChangeText={setBusinessCategoryQuery} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,borderRadius:8,padding:10}}/><ScrollView nestedScrollEnabled style={{maxHeight:230,borderWidth:1,borderColor:colors.line,borderRadius:10}} keyboardShouldPersistTaps="handled">{!professionCatalog.data?<Text style={[s.muted,{padding:12}]}>Cargando categorías...</Text>:<><Pressable onPress={()=>{setBusinessDraft(d=>({...d,category:""}));setBusinessCategoryOpen(false);}} style={{padding:12}}><Text style={{color:colors.muted}}>Ninguna (opcional)</Text></Pressable>{["Climatización HVAC","Refrigeración"].filter(label=>!professionCatalog.data?.categories.some(c=>c.label===label)).map(label=><Pressable key={label} accessibilityRole="button" onPress={()=>{setBusinessDraft(d=>({...d,category:label}));setBusinessCategoryOpen(false);}} style={{padding:12,borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="grid-outline" size={17} color={colors.muted}/><Text style={{color:colors.ink}}>{label}</Text></Pressable>)} {professionCatalog.data.categories.filter(c=>c.label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(businessCategoryQuery.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim())).map(c=><Pressable key={c.code} accessibilityRole="button" accessibilityState={{selected:businessDraft.category===c.code||businessDraft.category===c.label}} onPress={()=>{setBusinessDraft(d=>({...d,category:c.code}));setBusinessCategoryOpen(false);}} style={{padding:12,borderTopWidth:1,borderTopColor:colors.line,flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="grid-outline" size={17} color={colors.muted}/><Text style={{color:colors.ink}}>{c.label}</Text></Pressable>)}</>}</ScrollView></View>}</View>:<TextInput accessibilityLabel={key} value={businessDraft[key]} maxLength={key==="name"?30:key==="services"?100:(key==="phoneLabel"||key==="phoneSecondaryLabel")?16:undefined} keyboardType={(key==="email"||key==="emailSecondary")?"email-address":(key==="phone"||key==="phoneSecondary")?"phone-pad":key==="opened"||key==="closed"?"number-pad":"default"} autoCapitalize={key==="email"||key==="emailSecondary"?"none":"sentences"} onChangeText={v=>setBusinessDraft(d=>({...d,[key]:v}))} placeholderTextColor={colors.muted} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:12,borderRadius:10}}/>}{key==="services"&&<Text style={[s.muted,{textAlign:"right"}]}>{businessDraft.services.length}/100</Text>}
+         <Text style={s.formLabel}>{businessLabels[key]}</Text>
+         {key==="category"?<View style={{gap:6}}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Elegir categoría empresarial" accessibilityState={{expanded:businessCategoryOpen}}
+           onPress={()=>{Keyboard.dismiss();setBusinessCategoryOpen(v=>!v);}}
+           style={[s.secondary,{borderRadius:JOBEEN_CONTROL.inputRadius,minHeight:JOBEEN_CONTROL.inputHeight,padding:12,flexDirection:"row",alignItems:"center",gap:8}]}>
+           <Text style={[s.text,{color:businessDraft.category?colors.ink:colors.muted,flex:1}]}>{professionCatalog.data?.categories.find(c=>c.code===businessDraft.category||c.label===businessDraft.category)?.label??(businessDraft.category||"Seleccionar categoría")}</Text>
+           <Ionicons name={businessCategoryOpen?"chevron-up":"chevron-down"} size={20} color={colors.muted}/>
+          </Pressable>
+          {businessCategoryOpen&&<View style={{gap:6}}>
+           <TextInput accessibilityLabel="Buscar categoría empresarial" placeholder="Buscar sector o categoría…" placeholderTextColor={colors.muted} value={businessCategoryQuery} onChangeText={setBusinessCategoryQuery} style={s.formInput}/>
+           <ScrollView nestedScrollEnabled style={{maxHeight:230,borderWidth:1,borderColor:colors.line,borderRadius:JOBEEN_CONTROL.inputRadius}} keyboardShouldPersistTaps="handled">
+            {!professionCatalog.data?<Text style={[s.muted,{padding:12}]}>Cargando categorías...</Text>:<>
+             <SettingsMenuRow variant="action" title="Ninguna (opcional)" selected={!businessDraft.category}
+              onPress={()=>{setBusinessDraft(d=>({...d,category:""}));setBusinessCategoryOpen(false);}}/>
+             {["Climatización HVAC","Refrigeración"].filter(label=>!professionCatalog.data?.categories.some(c=>c.label===label)).map(label=>
+              <SettingsMenuRow key={label} variant="action" icon="grid-outline" title={label} selected={businessDraft.category===label}
+               onPress={()=>{setBusinessDraft(d=>({...d,category:label}));setBusinessCategoryOpen(false);}}/>)}
+             {professionCatalog.data.categories.filter(c=>c.label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(businessCategoryQuery.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim())).map(c=>
+              <SettingsMenuRow key={c.code} variant="action" icon="grid-outline" title={c.label} selected={businessDraft.category===c.code||businessDraft.category===c.label}
+               onPress={()=>{setBusinessDraft(d=>({...d,category:c.code}));setBusinessCategoryOpen(false);}}/>)}
+            </>}
+           </ScrollView>
+          </View>}
+         </View>:<TextInput accessibilityLabel={businessLabels[key]} value={businessDraft[key]} maxLength={key==="name"?30:key==="services"?100:(key==="phoneLabel"||key==="phoneSecondaryLabel")?16:undefined} keyboardType={(key==="email"||key==="emailSecondary")?"email-address":(key==="phone"||key==="phoneSecondary")?"phone-pad":key==="opened"||key==="closed"?"number-pad":"default"} autoCapitalize={key==="email"||key==="emailSecondary"?"none":"sentences"} onChangeText={v=>setBusinessDraft(d=>({...d,[key]:v}))} placeholderTextColor={colors.muted} style={s.formInput}/>}{key==="services"&&<Text style={[s.muted,{textAlign:"right"}]}>{businessDraft.services.length}/100</Text>}
         </View>)}
         <Text style={s.muted}>Los años deben tener cuatro dígitos, por ejemplo 2020. El año de cierre puede quedar vacío si el negocio sigue activo.</Text><Text style={s.muted}>El check de licencia comercial solo se activa después de verificar la documentación, no al editar estos datos.</Text>
         <Button secondary title="Editar apariencia" onPress={()=>{setBusinessOpen(false);router.push("/jcard-business-backgrounds");}}/>
@@ -491,39 +527,40 @@ function ProfileScreen(){
       <BottomSheet visible={addOpen&&historyEditable} onClose={() => {if(!historySaving.current){historyFormScope.current=null;setAddOpen(false);}}} title={confirmHistoryDelete?"Eliminar experiencia":editingId?"Editar experiencia":"Agregar experiencia"}>
         {confirmHistoryDelete?<View style={{gap:12,paddingVertical:16}}>
           <Text style={s.text}>Se eliminarán esta experiencia y sus datos de contacto. Esta acción no se puede deshacer.</Text>
-          {!!formError&&<Text accessibilityRole="alert" style={{color:colors.reaction}}>{formError}</Text>}
+          {!!formError&&<Text accessibilityRole="alert" style={[s.text,{color:colors.reaction}]}>{formError}</Text>}
           <Button title="Eliminar" variant="danger" busy={historyBusy} onPress={()=>void removeEmployment()}/>
           <Button title="Cancelar" secondary disabled={historyBusy} onPress={()=>{setConfirmHistoryDelete(false);setFormError("");}}/>
         </View>:<View style={{ gap: 12, paddingVertical: 16 }}>
-          <View style={{gap:6}}><Text style={s.muted}>Empresa</Text>
-           <TextInput accessibilityLabel="Empresa" placeholder="Empresa" placeholderTextColor={colors.muted} value={draft.company} onChangeText={v=>setDraft(d=>({...d,company:v}))} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
+          <View style={{gap:6}}><Text style={s.formLabel}>Empresa</Text>
+           <TextInput accessibilityLabel="Empresa" placeholder="Empresa" placeholderTextColor={colors.muted} value={draft.company} onChangeText={v=>setDraft(d=>({...d,company:v}))} style={s.formInput}/>
           </View>
           <View style={{gap:8}}>
-           <Text style={s.muted}>Cargo / profesión ejercida</Text>
-           <Pressable accessibilityRole="button" accessibilityLabel="Elegir cargo del catálogo" onPress={()=>setShowEmploymentProfessionPicker(v=>!v)} style={{borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
-            <Text style={{color:selectedEmploymentProfession?colors.ink:colors.muted,flex:1}}>{selectedEmploymentProfession?.label||(editingId?draft.role:"Selecciona una profesión")}</Text>
+           <Text style={s.formLabel}>Cargo / profesión ejercida</Text>
+           <Pressable accessibilityRole="button" accessibilityLabel="Elegir cargo del catálogo" accessibilityState={{expanded:showEmploymentProfessionPicker}} onPress={()=>setShowEmploymentProfessionPicker(v=>!v)} style={[s.secondary,{borderRadius:JOBEEN_CONTROL.inputRadius,minHeight:JOBEEN_CONTROL.inputHeight,padding:12,flexDirection:"row",alignItems:"center",gap:8}]}>
+            <Text style={[s.text,{color:selectedEmploymentProfession?colors.ink:colors.muted,flex:1}]}>{selectedEmploymentProfession?.label||(editingId?draft.role:"Selecciona una profesión")}</Text>
             <Ionicons name={showEmploymentProfessionPicker?"chevron-up":"chevron-down"} size={20} color={colors.ink}/>
            </Pressable>
            {showEmploymentProfessionPicker&&<ProfessionPicker catalog={professionCatalog.data??null} value={selectedEmploymentProfession?.code??""} onChange={code=>{const match=catalogProfessions.find(p=>p.code===code);if(match){setDraft(d=>({...d,role:match.label,profession:match.code}));setShowEmploymentProfessionPicker(false);setFormError("");}}}/>}
            {!selectedEmploymentProfession&&!!draft.role&&<Text style={s.muted}>Puedes conservar el cargo anterior o seleccionar uno del catálogo.</Text>}
           </View>
           {(["from","to"] as const).map(key=><View key={key} style={{gap:6}}>
-           <Text style={s.muted}>{key==="from"?"Año de inicio":"Año de término (opcional)"}</Text>
-           <TextInput accessibilityLabel={key==="from"?"Año de inicio":"Año de término"} placeholder="AAAA" placeholderTextColor={colors.muted} value={draft[key]} onChangeText={v=>setDraft(d=>({...d,[key]:v}))} keyboardType="number-pad" style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
+           <Text style={s.formLabel}>{key==="from"?"Año de inicio":"Año de término (opcional)"}</Text>
+           <TextInput accessibilityLabel={key==="from"?"Año de inicio":"Año de término"} placeholder="AAAA" placeholderTextColor={colors.muted} value={draft[key]} onChangeText={v=>setDraft(d=>({...d,[key]:v}))} keyboardType="number-pad" style={s.formInput}/>
           </View>)}
-          {!!formError&&<Text accessibilityRole="alert" style={{color:colors.reaction}}>{formError}</Text>}
+          {!!formError&&<Text accessibilityRole="alert" style={[s.text,{color:colors.reaction}]}>{formError}</Text>}
           <Text style={s.h3}>Meses de trabajo</Text>
           <Text style={s.muted}>Selecciona el mes de inicio y de finalización.</Text>
           {(["fromMonth","toMonth"] as const).map(key=><View key={key} style={{gap:6}}>
-           <Text style={s.muted}>{key==="fromMonth"?"Mes de inicio":"Mes de término"}</Text>
-           <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>{["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"].map((month,index)=><Pressable key={month} accessibilityRole="button" accessibilityState={{selected:Number(draft[key])===index+1}} onPress={()=>setDraft(d=>({...d,[key]:String(index+1)}))} style={{minWidth:"22%",minHeight:42,borderWidth:1,borderColor:colors.line,borderRadius:10,alignItems:"center",justifyContent:"center",backgroundColor:Number(draft[key])===index+1?colors.ink:colors.card}}><Text style={{color:Number(draft[key])===index+1?colors.inverse:colors.ink,fontWeight:Number(draft[key])===index+1?"800":"400"}}>{Number(draft[key])===index+1?"✓ "+month:month}</Text></Pressable>)}</View>
+           <Text style={s.formLabel}>{key==="fromMonth"?"Mes de inicio":"Mes de término"}</Text>
+           <Chips values={monthValues} value={String(Number(draft[key]))} label={key==="fromMonth"?"Mes de inicio":"Mes de término"}
+            getLabel={value=>monthLabels[Number(value)-1]} onChange={value=>setDraft(d=>({...d,[key]:value}))}/>
           </View>)}
           <Text style={s.h3}>Contacto de la empresa (opcional)</Text>
           <Text style={s.muted}>Estos datos ayudan a identificar a tu empleador. No implican que la experiencia esté verificada.</Text>
-          <Text style={s.muted}>Dirección de la empresa</Text>
-          <TextInput accessibilityLabel="Dirección de la empresa" placeholder="Calle, ciudad, estado" placeholderTextColor={colors.muted} value={draft.address} onChangeText={v=>setDraft(d=>({...d,address:v}))} style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
-          <Text style={s.muted}>Teléfono o correo de la empresa</Text>
-          <TextInput accessibilityLabel="Teléfono o correo de la empresa" placeholder="Teléfono o email de contacto" placeholderTextColor={colors.muted} value={draft.contact} onChangeText={v=>setDraft(d=>({...d,contact:v}))} autoCapitalize="none" style={{fontSize:JOBEEN_TYPE.input,lineHeight:JOBEEN_LINE_HEIGHT.input,color:colors.ink,borderColor:colors.line,borderWidth:1,padding:14,borderRadius:10}}/>
+          <Text style={s.formLabel}>Dirección de la empresa</Text>
+          <TextInput accessibilityLabel="Dirección de la empresa" placeholder="Calle, ciudad, estado" placeholderTextColor={colors.muted} value={draft.address} onChangeText={v=>setDraft(d=>({...d,address:v}))} style={s.formInput}/>
+          <Text style={s.formLabel}>Teléfono o correo de la empresa</Text>
+          <TextInput accessibilityLabel="Teléfono o correo de la empresa" placeholder="Teléfono o email de contacto" placeholderTextColor={colors.muted} value={draft.contact} onChangeText={v=>setDraft(d=>({...d,contact:v}))} autoCapitalize="none" style={s.formInput}/>
           <Button title="Guardar" busy={historyBusy} busyLabel="Guardando…" onPress={add}/>
           {!!editingId&&<Button title="Eliminar experiencia" variant="danger" disabled={historyBusy} onPress={()=>{setConfirmHistoryDelete(true);setFormError("");}}/>}
         </View>}

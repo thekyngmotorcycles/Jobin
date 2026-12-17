@@ -57,7 +57,7 @@ export default function Home() {
         <HomeFeedFilters value={filter} onChange={setFilter}/>
         <HomePublishedPosts filter={filter} featuredPostId={newlyPublished||(published??"")} androidPhotos={androidPhotos} feedWindow={feedWindow}>
         {filter==="all"&&<PublishedWorkMedia kind="video"/>}
-        {filter==="all"&&videoDemoEnabled&&cards.length>0&&<Text style={[s.muted,{paddingHorizontal:16,fontSize:12}]}>Contenido de ejemplo</Text>}
+        {filter==="all"&&videoDemoEnabled&&cards.length>0&&<Text style={[s.muted,{paddingHorizontal:16}]}>Contenido de ejemplo</Text>}
         {filter==="all"&&cards.map(card => (
           <View key={card.key}>
             {card.kind === "video" ? (
