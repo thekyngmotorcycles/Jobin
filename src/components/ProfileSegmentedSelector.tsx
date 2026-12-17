@@ -67,9 +67,10 @@ export function ProfileSegmentedSelector<T extends string>({options,value,onSele
       paddingHorizontal:metrics.innerGap,alignItems:"center",justifyContent:"center",borderRadius:metrics.trackRadius}}>
      {initialSelected&&<View pointerEvents="none" accessible={false} testID={testID+"-capsule"} style={[activeSurface,{right:0}]}/>}
      <View>
-      {/* Reserve the selected weight's footprint so a label never moves during the slide. */}
+      {/* Reserve the selected weight's footprint plus a small rounding allowance.
+          The visible label and sliding overlay keep the original typography and track geometry. */}
       <Text aria-hidden accessible={false} importantForAccessibility="no-hide-descendants" numberOfLines={1} maxFontSizeMultiplier={2}
-       style={[labelStyle,{fontWeight:metrics.activeWeight,opacity:0}]}>{option.label}</Text>
+       style={[labelStyle,{fontWeight:metrics.activeWeight,opacity:0,paddingHorizontal:2}]}>{option.label}</Text>
       <Text accessible={false} numberOfLines={1} maxFontSizeMultiplier={2}
        style={[labelStyle,{position:"absolute",left:0,right:0,top:0,fontWeight:initialSelected?metrics.activeWeight:metrics.inactiveWeight,
         color:initialSelected?colors.surface:colors.ink}]}>{option.label}</Text>
