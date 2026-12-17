@@ -444,6 +444,89 @@ async function adminMfa(browser){
   }finally{await page.context().close();}
 }
 
+// UI-UNIFY-01 coordinator: test the actual signed-out form, not an auth provider.
+async function authSurfaces(browser,size,theme){
+  const {page,errors}=await openApp(browser,{width:size[0],height:size[1]},theme,"guest","/panel");
+  try{
+    const email=page.getByRole("textbox",{name:"Correo electrónico",exact:true});
+    await destination(page,"/login",email);
+    async function hitTarget(locator){
+      await visible(locator);
+      const box=await locator.boundingBox();
+      assert.ok(box&&Math.min(box.width,box.height)>=JOBEEN_CONTROL.touchTarget-0.5,
+        "Auth control too small: "+JSON.stringify(box));
+    }
+    await hitTarget(button(page,"Continuar"));
+    await button(page,"Continuar").click();
+    await text(page,"Escribe un correo electrónico válido.");
+    await email.fill("synthetic@example.invalid");
+    await hitTarget(button(page,"Borrar correo"));
+    await button(page,"Borrar correo").click();
+    assert.equal(await email.inputValue(),"");
+    await email.fill("synthetic@example.invalid");
+    await button(page,"Continuar").click();
+    const password=page.getByLabel("Contraseña",{exact:true});
+    await visible(password);
+    await hitTarget(button(page,"Mostrar contraseña"));
+    await password.fill("synthetic-password");
+    await button(page,"Mostrar contraseña").click();
+    await hitTarget(button(page,"Ocultar contraseña"));
+    assert.equal(await password.getAttribute("type"),"text");
+    await button(page,"Ocultar contraseña").click();
+    assert.equal(await password.getAttribute("type"),"password");
+    await page.getByText("¿Olvidaste tu contraseña?",{exact:true}).click();
+    await destination(page,"/recover-account",button(page,"✓ Correo electrónico"));
+    await hitTarget(button(page,"✓ Correo electrónico"));
+    await button(page,"Teléfono verificado").click();
+    await visible(page.getByLabel("Teléfono registrado (+código de país)",{exact:true}));
+    await hitTarget(button(page,"Enviar instrucciones"));
+    await button(page,"Volver a iniciar sesión").click();
+    await destination(page,"/login",email);
+    assert.deepEqual(errors,[]);
+    console.log("UI-UNIFY-01 auth surfaces",size.join("×"),theme);
+  }finally{await page.context().close();}
+}
+
+async function securitySurfaces(browser,size,theme){
+  const {page,errors}=await openApp(browser,{width:size[0],height:size[1]},theme,"personal");
+  try{
+    await visible(button(page,"Opciones"));
+    await historyEntry(page,"/settings/cuenta");
+    await destination(page,"/settings/cuenta",button(page,"Información personal"));
+    await button(page,"Información personal").click();
+    await destination(page,"/settings/datos-personales",button(page,"Nombre y datos de la JCard"));
+    await page.goBack();
+    await destination(page,"/settings/cuenta",button(page,"Tipo de cuenta"));
+    await button(page,"Tipo de cuenta").click();
+    await destination(page,"/settings/tipo-cuenta",button(page,"Editar JCard"));
+    await page.goBack();
+    await destination(page,"/settings/cuenta",button(page,"Desactivar o eliminar cuenta"));
+    await button(page,"Desactivar o eliminar cuenta").click();
+    await destination(page,"/settings/cierre-cuenta",page.getByText("Todavía no disponible",{exact:true}));
+    await historyEntry(page,"/terms");
+    await destination(page,"/terms",page.getByText("BORRADOR PENDIENTE DE REVISIÓN LEGAL",{exact:true}));
+    await historyEntry(page,"/verify-phone");
+    await destination(page,"/verify-phone",button(page,"Verificar número"));
+    const code=page.getByLabel("Código SMS",{exact:true});
+    await code.fill("123456");
+    assert.equal(await code.inputValue(),"123456");
+    await historyEntry(page,"/verify-identity");
+    await destination(page,"/verify-identity",button(page,"Enviar para revisión"));
+    const consent=page.getByRole("checkbox");
+    await visible(consent);
+    await consent.click();
+    assert.equal(await consent.getAttribute("aria-checked"),"true");
+    await consent.click();
+    assert.equal(await consent.getAttribute("aria-checked"),"false");
+    await historyEntry(page,"/safety");
+    await destination(page,"/safety",button(page,"Leer borrador de Términos"));
+    await button(page,"Leer borrador de Términos").click();
+    await destination(page,"/terms",page.getByText("BORRADOR PENDIENTE DE REVISIÓN LEGAL",{exact:true}));
+    assert.deepEqual(errors,[]);
+    console.log("UI-UNIFY-01 security surfaces",size.join("×"),theme);
+  }finally{await page.context().close();}
+}
+
 const browser = await launch();
 try{
   if(!process.argv.includes("--jadmin")){
@@ -452,6 +535,10 @@ try{
     if(!smoke||extended||(size[0]===1024&&theme==="light"))await run(browser,size,theme,"personal",extended);
   }
   for(const account of ["guest","company","reviewer"])await run(browser,[1280,900],"dark",account);
+  for(const size of [[320,569],[1280,900]])for(const theme of ["light","dark"]){
+    await authSurfaces(browser,size,theme);
+    await securitySurfaces(browser,size,theme);
+  }
   }
   await adminMfa(browser);
   for(const size of (smoke?[[320,569],[1280,900]]:matrix))for(const theme of ["light","dark"]){
