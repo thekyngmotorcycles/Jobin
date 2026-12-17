@@ -18,15 +18,18 @@ update public.account_preferences set professional_mode=true where profile_id='c
 insert into private.jobin_clients_pilot values ('c3333333-3333-4333-8333-333333333333');
 set local role authenticated;
 select pg_temp.f06(public.jobin_clients_available() and not public.jobin_jquote_available(),'CRM independent from JQuote');
+select pg_temp.f06_actor('b2222222-2222-4222-8222-222222222222','a1111111-aaaa-4111-8111-111111111111');
+select pg_temp.f06(not public.jobin_clients_available(),'CRM rejects another account session');
+select pg_temp.f06_actor('b2222222-2222-4222-8222-222222222222','b2222222-bbbb-4222-8222-222222222222');
 select pg_temp.f06(public.jobin_clients_write('create',current_setting('test.crm.op')::uuid,current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,null,
  '{"name":"Synthetic customer","contact":"test@example.invalid","state":"prospect"}')->>'revision'='1','CRM create');
 select pg_temp.f06(public.jobin_clients_write('create',current_setting('test.crm.op')::uuid,current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,null,
  '{"name":"Synthetic customer","contact":"test@example.invalid","state":"prospect"}')->>'revision'='1','CRM retry');
-do $ begin
+do $crm$ begin
  begin perform public.jobin_clients_write('create',current_setting('test.crm.op')::uuid,current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,null,
  '{"name":"Changed","contact":"test@example.invalid","state":"prospect"}'); raise exception 'Expected changed replay rejection';
  exception when invalid_parameter_value then null; end;
-end $;
+end $crm$;
 select pg_temp.f06(jsonb_array_length(public.jobin_clients_read('list',null,null,25,'synthetic','all',null,null)->'items')=1,'CRM search and no duplicate');
 select pg_temp.f06(not(public.jobin_clients_read('list',null,null,25,'','all',null,null)->'items'->0 ? 'contact'),'CRM summary omits contact');
 select pg_temp.f06(public.jobin_clients_read('detail',current_setting('test.crm.id')::uuid,null,20,'','all',null,null)->>'contact'='test@example.invalid','CRM reopen persisted detail');
@@ -38,6 +41,8 @@ select pg_temp.f06(jsonb_array_length(public.jobin_clients_read('agenda',null,nu
 select pg_temp.f06_denied($q$select public.jobin_clients_write('case_link',gen_random_uuid(),current_setting('test.f06.case')::uuid,current_setting('test.crm.id')::uuid,2,'{}')$q$);
 select pg_temp.f06_actor('c3333333-3333-4333-8333-333333333333','c3333333-cccc-4333-8333-333333333333');
 select pg_temp.f06(public.jobin_clients_available(),'CRM second authorized scope');
+select pg_temp.f06_denied($q$select public.jobin_clients_read('tasks',current_setting('test.crm.id')::uuid,null,20,'','all',null,null)$q$);
+select pg_temp.f06_denied($q$select public.jobin_clients_write('task_update',gen_random_uuid(),current_setting('test.crm.task')::uuid,current_setting('test.crm.id')::uuid,1,'{"title":"Other","dueDay":null,"completed":true}')$q$);
 select pg_temp.f06(public.jobin_clients_read('detail',current_setting('test.crm.id')::uuid,null,20,'','all',null,null) is null,'CRM cross-account detail denied');
 select pg_temp.f06(jsonb_array_length(public.jobin_clients_read('agenda',null,null,20,'','dated','2026-12-17','2026-12-23')->'items')=0,'CRM cross-account tasks hidden');
 select pg_temp.f06_denied($q$select public.jobin_clients_write('delete',gen_random_uuid(),current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,2,'{}')$q$);

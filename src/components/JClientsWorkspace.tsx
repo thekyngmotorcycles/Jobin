@@ -208,7 +208,7 @@ function ClientRecord({repo,id,onClose,onChanged,onDeleted}:{repo:ClientsReposit
     <WriteError error={write.error}/>
    </View>:section==="history"?<ClientHistory repo={repo} id={id}/>:section==="tasks"?<ClientTasks repo={repo} record={row}/>:<ClientQuotes repo={repo} record={row} onChanged={onChanged}/>}
    {edit&&<ClientForm repo={repo} record={row} onClose={()=>setEdit(false)} onSaved={()=>{setEdit(false);onChanged();}}/>}
-   {deleting&&<JobeenNoticeDialog visible title="Eliminar relación" description="Se eliminarán el cliente, sus seguimientos y vínculos de JClients. Los expedientes y presupuestos originales no se eliminan."
+   {deleting&&<JobeenNoticeDialog visible title="Eliminar relación" description={write.error||"Se eliminarán el cliente, sus seguimientos y vínculos de JClients. Los expedientes y presupuestos originales no se eliminan."}
     tone="danger" confirmLabel="Eliminar" busy={write.busy} onCancel={()=>{if(!write.busy)setDeleting(false);}}
     onConfirm={()=>void write.run("delete",id,id,row.revision,{},()=>{setDeleting(false);onDeleted();})}/>}
   </>}

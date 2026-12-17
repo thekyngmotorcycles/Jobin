@@ -37,3 +37,16 @@ test("JClients dates are calendar days, never UTC reinterpretations of appointme
  assert.equal(validClientDay("2026-02-30"),false);assert.equal(validClientDay("2028-02-29"),true);
  assert.equal(shiftClientDay("2026-12-29",6),"2027-01-04");
 });
+
+test("JClients rejects a task projection from another client and out-of-window agenda",async()=>{
+ const other="d2222222-2222-4222-8222-222222222222";
+ const task={id,clientId:other,title:"Synthetic",dueDay:"2026-12-30",completed:false,revision:1,clientName:"Synthetic"};
+ const repo=createClientsRepository(scope,async()=>{},async()=>({data:{items:[task],nextCursor:null},error:null}));
+ await assert.rejects(repo.tasks(id,null),/Seguimiento no válido/);
+ await assert.rejects(repo.agenda("2026-12-17","2026-12-23",false,null),/Agenda no válida/);
+});
+test("JClients refuses a mismatched write acknowledgement",async()=>{
+ const command=clientCommand("create",id,id,null,{name:"Synthetic",contact:"",state:"prospect"});
+ const repo=createClientsRepository(scope,async()=>{},async()=>({data:{id:"d2222222-2222-4222-8222-222222222222",revision:1},error:null}));
+ await assert.rejects(repo.write(command),/No se confirmó/);
+});
