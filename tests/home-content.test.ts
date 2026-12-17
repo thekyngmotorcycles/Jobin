@@ -13,13 +13,14 @@ test("Create menu contains exactly post, story, Flash and live actions",()=>{
  assert.ok(menu.includes("<JobeenFlashIcon"));
 });
 
-test("Home and Messages share stories while Home offers an optional quick composer",()=>{
+test("Stories and the optional quick composer remain in Home, not Messages",()=>{
  const home=read("src/app/(tabs)/index.tsx");
  const inbox=read("src/app/(tabs)/inbox.tsx");
  const header=read("src/components/SocialHeader.tsx");
  const strip=read("src/components/StoryStrip.tsx");
  assert.ok(home.includes("<SocialHeader showComposer/>"));
- assert.ok(inbox.includes("<SocialHeader />"));
+ assert.ok(inbox.includes("<InboxHeader"));
+ assert.doesNotMatch(inbox,/SocialHeader|StoryStrip/);
  assert.ok(header.includes("showComposer&&<>"));
  assert.ok(header.includes("<PostQuickComposer/>"));
  assert.ok(header.includes("pointerEvents={composerVisible?"));

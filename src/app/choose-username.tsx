@@ -7,6 +7,7 @@ import {requireSupabase} from "../lib/supabase";
 import {completeUsernameOnboarding} from "../components/AuthGate";
 import {loginPalette as palette,accountSetupPalette as setup} from "../theme/auth-silver";
 import {JobinWordmark} from "../components/JobinWordmark";
+import {JOBEEN_CONTROL} from "../theme/control-metrics";
 
 const VALID=/^[a-z][a-z0-9_]{2,29}$/;
 const GOALS=[
@@ -153,7 +154,7 @@ export default function ChooseUsername(){
      <View style={{marginTop:"auto",paddingTop:32}}>
       {step===2&&<Text style={{color:muted,fontSize:12,textAlign:"center",marginBottom:14}}>{selected.length} de 3 seleccionados</Text>}
       <Pressable accessibilityRole="button" disabled={busy||!loaded} onPress={()=>void(step===1?saveIdentity():finish())} style={{backgroundColor:setup.button,borderRadius:12,minHeight:54,alignItems:"center",justifyContent:"center",opacity:busy?.6:1}}>{busy?<ActivityIndicator color={setup.white}/>:<Text style={{color:setup.white,fontSize:16,fontWeight:"700"}}>{step===1?"Continuar":"Finalizar"}</Text>}</Pressable>
-      {step===2&&<><Pressable accessibilityRole="button" disabled={busy} onPress={()=>void finish(true)} style={{paddingVertical:18,alignItems:"center"}}><Text style={{color:muted,fontSize:14}}>Omitir por ahora</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>setStep(1)} style={{paddingVertical:8}}><Text style={{color:muted,fontSize:13}}>‹ Atrás</Text></Pressable></>}
+      {step===2&&<><Pressable accessibilityRole="button" disabled={busy} onPress={()=>void finish(true)} style={{paddingVertical:18,alignItems:"center"}}><Text style={{color:muted,fontSize:14}}>Omitir por ahora</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>setStep(1)} style={{minHeight:JOBEEN_CONTROL.touchTarget,justifyContent:"center"}}><Text style={{color:muted,fontSize:13}}>‹ Atrás</Text></Pressable></>}
      </View>
      <Text style={{color:setup.footer,fontSize:10,textAlign:"center",marginTop:28}}>JOBEEN · CONECTA. APRENDE. CRECE.</Text>
     </View>

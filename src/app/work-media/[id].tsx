@@ -3,7 +3,7 @@ import { AppState,Text,View } from "react-native";
 import { router,Stack,useLocalSearchParams } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
 import { useVideoPlayer,VideoView } from "expo-video";
-import { Screen,Button,useUi } from "../../components/ui";
+import { PageFrame,PageState,Button,useUi } from "../../components/ui";
 import { EmployerReportButton } from "../../components/EmployerReportButton";
 import {AuthorizedLiveViewer} from "../../components/AuthorizedLiveViewer";
 import {supabase} from "../../lib/supabase";
@@ -13,7 +13,7 @@ import { bindPlaybackLifecycle } from "../../lib/playback-lifecycle";
 function Playback({url}:{url:string}){
  const focused=useIsFocused();const player=useVideoPlayer({uri:url,useCaching:false},p=>{p.muted=false;});
  useEffect(()=>bindPlaybackLifecycle(player,focused,AppState.currentState,listener=>{const sub=AppState.addEventListener("change",listener);return()=>sub.remove();}),[player,focused]);
- return <VideoView player={player} nativeControls contentFit="contain" style={{width:"100%",aspectRatio:9/16}}/>;
+ return <VideoView player={player} nativeControls contentFit="contain" style={{width:"100%",maxWidth:405,alignSelf:"center",aspectRatio:9/16}}/>;
 }
 function WorkMediaContent({id}:{id:string}){
  const focused=useIsFocused();const {s}=useUi();
@@ -59,11 +59,12 @@ function WorkMediaContent({id}:{id:string}){
  if(focused&&snapshot&&media?.kind==="live"&&media.status==="live"&&media.playbackUrl){
   return <><Stack.Screen options={{headerShown:false}}/><AuthorizedLiveViewer key={snapshot.scope.owner+":"+snapshot.scope.session+":"+id+media.playbackUrl} media={media} scope={snapshot.scope} url={media.playbackUrl}/></>;
  }
- return <><Stack.Screen options={{headerShown:true,title:"Trabajo profesional"}}/><Screen demo={false} title={media?.title??"Trabajo profesional."} subtitle={media?.author??"Contenido con controles de seguridad."}>
-  {media?.playbackUrl?<Playback key={id+media.playbackUrl} url={media.playbackUrl}/>:<View style={s.notice}><Text style={s.text}>{loading?"Consultando estado de publicación…":error||"Este contenido no está disponible para reproducir. Puede estar pendiente, finalizado o retirado."}</Text></View>}
+ return <><Stack.Screen options={{headerShown:true,title:"Trabajo profesional"}}/><PageFrame kind="management">
+  {!!media&&<View style={{gap:4}}><Text accessibilityRole="header" style={s.h3}>{media.title}</Text>{!!media.author&&<Text style={s.muted}>{media.author}</Text>}</View>}
+  {media?.playbackUrl?<Playback key={id+media.playbackUrl} url={media.playbackUrl}/>:<PageState kind={loading?"loading":error?"error":"info"} message={loading?"Consultando estado de publicación…":error||"Este contenido no está disponible para reproducir. Puede estar pendiente, finalizado o retirado."}/>}
   {media&&<EmployerReportButton mediaId={media.id} creatorId={media.creatorId}/>}
   <Button secondary title="Volver" onPress={()=>router.canGoBack()?router.back():router.replace("/streams")}/>
- </Screen></>;
+ </PageFrame></>;
 }
 export default function WorkMediaRoom(){
  const {id}=useLocalSearchParams<{id:string}>();const focused=useIsFocused();const {s}=useUi();

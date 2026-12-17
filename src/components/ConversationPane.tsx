@@ -5,7 +5,9 @@ import {Ionicons} from "@expo/vector-icons";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {requireSupabase} from "../lib/supabase";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/message-session";
-import {useUi} from "./ui";
+import {Button,PageState,usePageLayout,useUi} from "./ui";
+import {IconButton} from "./social-ui";
+import {JOBEEN_CONTROL} from "../theme/control-metrics";
 import {MessageStarter} from "./MessageStarter";
 import {jobeenTokens} from "../theme/jobeen";
 import {useTheme} from "../state/ThemeProvider";
@@ -21,7 +23,8 @@ export type ConversationTarget={user?:string;name?:string;conversation?:string};
 export function ConversationPane({user,name,conversation,onClose,embedded=false,onInboxChange,spamInInbox}:ConversationTarget&{
  onClose:()=>void;embedded?:boolean;onInboxChange?:(change:InboxChange)=>void;spamInInbox?:boolean;
 }){
- const {colors}=useUi();const {theme}=useTheme();const brand=jobeenTokens(theme);const buttonBackground=theme==="light"?brand.yellow:colors.ink;const buttonText=theme==="light"?brand.ink:colors.inverse;
+ const {s,colors}=useUi(),layout=usePageLayout("list");
+ const {theme}=useTheme();const brand=jobeenTokens(theme);const buttonBackground=theme==="light"?brand.yellow:colors.ink;const buttonText=theme==="light"?brand.ink:colors.inverse;
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0),threadRef=useRef("");
  const [me,setMe]=useState("");const [items,setItems]=useState<Message[]>([]);
  const [draft,setDraft]=useState("");const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
@@ -169,57 +172,56 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false,
   catch(e){setBlockError(e instanceof Error?e.message:"No se pudo bloquear.");}
   finally{setMenuBusy(false);}
  }
- return <SafeAreaView style={{flex:1,backgroundColor:brand.bg}} edges={embedded?[]:["top","left","right","bottom"]}>
-  <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":undefined} style={{flex:1}}>
-   <View style={{paddingHorizontal:16,paddingVertical:12,flexDirection:"row",alignItems:"center",gap:12,borderBottomWidth:1,borderBottomColor:brand.line}}>
-    <Pressable accessibilityRole="button" accessibilityLabel={embedded?"Cerrar conversación":"Volver"} onPress={onClose} style={{padding:6}}><Ionicons name={embedded?"close-outline":"arrow-back"} size={24} color={colors.ink}/></Pressable>
-    <Text numberOfLines={1} style={{flex:1,fontSize:18,fontWeight:"700",color:colors.ink}}>{name||"Mensaje"}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel="Opciones de seguridad del chat"
-     onPress={()=>{setMenuError("");setMenuStep("options");}}
-     style={{width:48,height:48,alignItems:"center",justifyContent:"center"}}>
-     <Ionicons name="ellipsis-horizontal" size={24} color={brand.ink}/>
+ return <SafeAreaView style={s.screen} edges={embedded?[]:["top","left","right","bottom"]}>
+  <KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":undefined} style={{flex:1,width:layout.width,maxWidth:layout.maxWidth,alignSelf:layout.alignSelf}}>
+   <View style={{paddingHorizontal:layout.padding,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:8,borderBottomWidth:1,borderBottomColor:brand.line}}>
+    <Pressable accessibilityRole="button" accessibilityLabel={embedded?"Cerrar conversación":"Volver"} onPress={onClose}
+     style={({pressed})=>[{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"},pressed&&s.pressed]}>
+     <Ionicons name={embedded?"close-outline":"arrow-back"} size={JOBEEN_CONTROL.icon} color={colors.ink}/>
     </Pressable>
+    <Text accessibilityRole="header" numberOfLines={1} style={[s.h3,{flex:1}]}>{name||"Mensaje"}</Text>
+    <IconButton icon="ellipsis-horizontal" label="Opciones de seguridad del chat" onPress={()=>{setMenuError("");setMenuStep("options");}}/>
    </View>
-   {!!notice&&<Text accessibilityLiveRegion="polite" style={{paddingHorizontal:16,paddingTop:8,
-    color:brand.ink2,fontSize:12}}>{notice}</Text>}
+   {!!notice&&<Text accessibilityLiveRegion="polite" style={[s.muted,{paddingHorizontal:layout.padding,paddingTop:8}]}>{notice}</Text>}
    {listingThread&&<Pressable accessibilityRole="button" accessibilityLabel={listingThread.listingId?"Ver artículo "+listingThread.title:"Anuncio eliminado"}
     disabled={!listingThread.listingId}
     onPress={()=>listingThread.listingId&&router.push({pathname:"/jshop/item/[id]",params:{id:listingThread.listingId}})}
-    style={{marginHorizontal:12,marginTop:10,padding:10,borderRadius:17,borderColor:brand.line,borderWidth:1,backgroundColor:brand.surface,
-     flexDirection:"row",alignItems:"center",gap:12}}>
+    style={[s.panel,{marginHorizontal:layout.padding,marginTop:10,padding:10,flexDirection:"row",alignItems:"center"}]}>
     {listingThread.photoUrl?<Image source={{uri:listingThread.photoUrl}} style={{width:64,height:64,borderRadius:12,backgroundColor:brand.cream}} resizeMode="cover"/>:
      <View style={{width:64,height:64,borderRadius:12,alignItems:"center",justifyContent:"center",backgroundColor:brand.cream}}>
       <Ionicons name="bag-handle-outline" size={25} color={brand.ink}/>
      </View>}
     <View style={{flex:1,gap:4}}>
-     <Text numberOfLines={1} style={{color:brand.ink,fontSize:14,fontWeight:"800"}}>{listingThread.title}</Text>
-     <Text style={{color:brand.ink,fontSize:14,fontWeight:"700"}}>{jshopConversationPrice(listingThread)}</Text>
-     <Text style={{color:brand.ink2,fontSize:11}}>{listingThread.listingId?"Conversación de JShop":"Anuncio eliminado"}</Text>
+     <Text numberOfLines={1} style={s.formLabel}>{listingThread.title}</Text>
+     <Text style={s.text}>{jshopConversationPrice(listingThread)}</Text>
+     <Text style={s.muted}>{listingThread.listingId?"Conversación de JShop":"Anuncio eliminado"}</Text>
     </View>
     {listingThread.listingId&&<Ionicons name="chevron-forward" size={21} color={brand.ink2}/>}
    </Pressable>}
-   {!conversation&&contactAccess.kind!=="accepted"&&<View style={{marginHorizontal:14,marginTop:12,borderRadius:17,backgroundColor:brand.cream,padding:13,gap:6}}>
-    <Text style={{fontWeight:"800",color:brand.ink,fontSize:14}}>{contactAccess.kind==="none"?"Nueva solicitud de mensajes":contactAccess.kind==="outgoing"?"Solicitud enviada":contactAccess.kind==="incoming"?"Solicitud recibida":"No se pueden enviar nuevos mensajes"}</Text>
-    <Text style={{color:brand.ink2,fontSize:12,lineHeight:19}}>{contactAccess.kind==="none"?"Puedes enviar un único mensaje de texto (máximo 500 caracteres). La otra persona deberá aceptar para continuar.":contactAccess.kind==="outgoing"?"Esperá a que la otra persona acepte la solicitud. No puedes enviar más mensajes mientras tanto.":contactAccess.kind==="incoming"?"Revisa la solicitud y aceptala antes de comenzar el chat.":"Esta solicitud ya fue cerrada."}</Text>
-    {contactAccess.kind==="incoming"&&<Pressable accessibilityRole="button" onPress={()=>router.push("/message-requests")} style={{alignSelf:"flex-start",padding:9,borderRadius:12,backgroundColor:brand.surface}}>
-     <Text style={{color:brand.ink,fontWeight:"700"}}>Revisar solicitud</Text>
-    </Pressable>}
-   </View>}
-   <ScrollView style={{flex:1}} contentContainerStyle={{padding:16,gap:10,flexGrow:1,justifyContent:"flex-end"}}>
-    {loading?<ActivityIndicator color={brand.yellow}/>:items.length===0?<Text style={{color:colors.muted,textAlign:"center"}}>{conversation?"Preguntá por este artículo. El vendedor recibirá tu mensaje.":"Inicia una conversación profesional."}</Text>:items.map(item=><View key={item.id} style={{alignSelf:item.sender_id===me?"flex-end":"flex-start",maxWidth:"85%",padding:12,borderRadius:16,backgroundColor:item.sender_id===me?brand.cream:brand.surface,borderWidth:1,borderColor:brand.line}}>
-      <Text style={{color:brand.ink}}>{item.body}</Text>
-     </View>)}
-    {!!error&&<Text accessibilityLiveRegion="polite" style={{color:colors.ink}}>{error}</Text>}
-   </ScrollView>
+   <ScrollView style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:layout.padding,gap:10,flexGrow:1}}>
+    {!loading&&scopeRef.current&&!conversation&&contactAccess.kind!=="accepted"&&<View style={[s.panel,{backgroundColor:brand.cream,gap:6}]}>
+    <Text style={s.formLabel}>{contactAccess.kind==="none"?"Nueva solicitud de mensajes":contactAccess.kind==="outgoing"?"Solicitud enviada":contactAccess.kind==="incoming"?"Solicitud recibida":"No se pueden enviar nuevos mensajes"}</Text>
+    <Text style={s.muted}>{contactAccess.kind==="none"?"Puedes enviar un único mensaje de texto (máximo 500 caracteres). La otra persona deberá aceptar para continuar.":contactAccess.kind==="outgoing"?"Esperá a que la otra persona acepte la solicitud. No puedes enviar más mensajes mientras tanto.":contactAccess.kind==="incoming"?"Revisa la solicitud y aceptala antes de comenzar el chat.":"Esta solicitud ya fue cerrada."}</Text>
+    {contactAccess.kind==="incoming"&&<Button title="Revisar solicitud" secondary onPress={()=>router.push("/message-requests")}/>}
+    </View>}
+    <View style={{flexGrow:1,justifyContent:"flex-end",gap:10}}>
+     {loading?<PageState kind="loading"/>:items.length===0?!error&&canCompose&&<PageState kind="empty"
+      message={conversation?"Preguntá por este artículo. El vendedor recibirá tu mensaje.":"Inicia una conversación profesional."}/>:
+      items.map(item=><View key={item.id} style={[s.panel,{alignSelf:item.sender_id===me?"flex-end":"flex-start",maxWidth:"85%",padding:12,backgroundColor:item.sender_id===me?brand.cream:brand.surface}]}>
+       <Text style={s.text}>{item.body}</Text>
+      </View>)}
+     {!!error&&<PageState kind="error" message={error}/>}
+    </View>
    {showStarter&&<MessageStarter key={me+":"+user+":"+revision.current} onPersonalDraft={text=>{if(scopeRef.current?.owner===me&&showStarter)setDraft(current=>current.trim()?current:text);}}/>}
-   <View style={{flexDirection:"row",alignItems:"flex-end",gap:8,padding:12,borderTopWidth:1,borderTopColor:brand.line}}>
+   </ScrollView>
+   <View style={{flexDirection:"row",alignItems:"flex-end",gap:8,paddingHorizontal:layout.padding,paddingVertical:12,borderTopWidth:1,borderTopColor:brand.line}}>
     <TextInput multiline editable={canCompose&&!busy} value={draft} onChangeText={setDraft} maxLength={!conversation&&contactAccess.kind==="none"?500:2000}
      placeholder={!canCompose?"Solicitud pendiente de aceptación":contactAccess.kind==="none"&&!conversation?"Escribe tu solicitud…":"Escribe un mensaje…"}
      placeholderTextColor={colors.muted} accessibilityLabel="Mensaje"
-     style={{flex:1,minHeight:42,maxHeight:130,borderRadius:20,borderWidth:1,borderColor:brand.line,backgroundColor:brand.surface,paddingHorizontal:14,paddingVertical:9,color:brand.ink,opacity:canCompose?1:0.6}}/>
+     style={[s.formInput,{flex:1,minWidth:0,maxHeight:130,backgroundColor:brand.surface,opacity:canCompose?1:0.6}]}/>
     <Pressable accessibilityRole="button" accessibilityLabel={!conversation&&contactAccess.kind==="none"?"Enviar solicitud":"Enviar mensaje"}
      disabled={busy||!draft.trim()||!me||!valid||!canCompose} onPress={()=>void send()}
-     style={{width:44,height:44,borderRadius:22,backgroundColor:buttonBackground,alignItems:"center",justifyContent:"center",opacity:busy||!draft.trim()||!canCompose?0.6:1}}>
+     style={[s.button,{width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget,paddingHorizontal:0,borderRadius:JOBEEN_CONTROL.touchTarget/2,backgroundColor:buttonBackground,opacity:busy||!draft.trim()||!canCompose?0.6:1}]}>
      {busy?<ActivityIndicator color={buttonText}/>:<Ionicons name="send" size={20} color={buttonText}/>}
     </Pressable>
    </View>

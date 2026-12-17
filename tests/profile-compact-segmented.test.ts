@@ -44,7 +44,7 @@ test("Profile action capsules preserve their existing 52 dp surface and touch ge
  assert.deepEqual(profileActionSurface("test"),{position:"absolute",left:0,right:0,top:4,bottom:4,borderRadius:20,backgroundColor:"test"});
  for(const [path,start,end] of [
   ["src/components/JobinCard.tsx","{showOwnerActions&&ownerQuickActions&&","{showOwnerActions&&!ownerQuickActions"],
-  ["src/components/ProfileCommunityActions.tsx"," return <View>","  <Modal visible={menuOpen}"]
+  ["src/components/ProfileCommunityActions.tsx"," return <View>","  <ProfileOptionsDrawer visible={menuOpen}"]
  ]){
   const src=readFileSync(path,"utf8");const row=src.slice(src.indexOf(start),src.indexOf(end,src.indexOf(start)));
   assert.equal(row.split("profileActionSurface(").length-1,3);

@@ -1,8 +1,8 @@
 import {useRef,useState} from "react";
 import {runSignedOutAuth} from "../lib/auth-entry";
-import {Text,View} from "react-native";
+import {View} from "react-native";
 import {router} from "expo-router";
-import {AuthAction,AuthField,AuthShell} from "../components/AuthForms";
+import {AuthAction,AuthCopy,AuthField,AuthShell} from "../components/AuthForms";
 import {requireSupabase} from "../lib/supabase";
 import {startJobinSession} from "../components/AuthGate";
 export default function RecoverAccount(){
@@ -34,10 +34,10 @@ export default function RecoverAccount(){
   catch{setNotice("No se pudo verificar el código.");}finally{running.current=false;setBusy(false);}
  }
  return <AuthShell title="Recuperar cuenta" footer={<AuthAction secondary label="Volver a iniciar sesión" onPress={()=>router.replace("/login")}/>}>
- <Text>Elige cómo recuperar tu acceso:</Text>
+ <AuthCopy>Elige cómo recuperar tu acceso:</AuthCopy>
  <View style={{gap:8}}><AuthAction secondary label={(method==="email"?"✓ ":"")+"Correo electrónico"} disabled={busy} onPress={()=>{requestedPhone.current="";setCode("");setMethod("email");setSent(false);setValue("");}}/><AuthAction secondary label={(method==="phone"?"✓ ":"")+"Teléfono verificado"} disabled={busy} onPress={()=>{requestedPhone.current="";setCode("");setMethod("phone");setSent(false);setValue("");}}/></View>
  <AuthField label={method==="email"?"Correo registrado":"Teléfono registrado (+código de país)"} placeholder={method==="email"?"correo@ejemplo.com":"+15550000000"} value={value} onChangeText={v=>{if(running.current)return;requestedPhone.current="";setSent(false);setCode("");setValue(v);}} keyboardType={method==="email"?"email-address":"phone-pad"}/>
  {!sent?<AuthAction label={busy?"Enviando…":"Enviar instrucciones"} disabled={busy} onPress={()=>void send()}/>:<><AuthField label="Código SMS" placeholder="Código recibido" value={code} onChangeText={setCode} keyboardType="phone-pad"/><AuthAction label={busy?"Verificando…":"Recuperar acceso"} disabled={busy} onPress={()=>void verify()}/></>}
- {!!notice&&<Text accessibilityLiveRegion="polite">{notice}</Text>}
+ {!!notice&&<AuthCopy notice>{notice}</AuthCopy>}
  </AuthShell>;
 }

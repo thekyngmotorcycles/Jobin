@@ -1,5 +1,5 @@
 import {useRef,useState,type ReactNode} from "react";
-import {ActivityIndicator,Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
+import {Pressable,ScrollView,Text,View,useWindowDimensions} from "react-native";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Ionicons} from "@expo/vector-icons";
 import {useTheme} from "../state/ThemeProvider";
@@ -10,6 +10,7 @@ import {JCARD_ENGRAVINGS} from "../theme/jcard-engraving";
 import {engravingSources} from "../theme/jcard-engraving-assets";
 import {appearanceEditorOptions,appearanceFamilyBackground,type AppearanceSelection} from "../lib/jcard-appearance-editor";
 import type {AppearanceSide} from "../lib/jcard-appearance";
+import {Button,PageState,useUi} from "./ui";
 import {ProfileAboutSelector} from "./ProfileSharedSections";
 import {ProfileSegmentedSelector} from "./ProfileSegmentedSelector";
 import {JCardPremiumTexture} from "./JCardPremiumTexture";
@@ -53,7 +54,7 @@ export function JCardAppearanceHeader({side,onSelect,onBack}:{side:AppearanceSid
 }
 
 export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving,error,onSelect,onApply,onRetry}:Props){
- const {colors,theme}=useTheme();
+ const {colors,theme}=useTheme(),{s}=useUi();
  const {width,height,fontScale}=useWindowDimensions();
  const insets=useSafeAreaInsets();
  const optionsScroll=useRef<ScrollView>(null);
@@ -68,20 +69,19 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
  const tileHeight=Math.max(JOBEEN_CONTROL.touchTarget,Math.round(cell*.60));
  const blocked=saving||!ready;
  const changeBackground=(background:JCardPremiumBackgroundId)=>onSelect({...selection,id:background});
- const heading=(label:string)=><Text accessibilityRole="header" style={{fontSize:16,fontWeight:"700",color:colors.ink}}>{label}</Text>;
+ const heading=(label:string)=><Text accessibilityRole="header" style={s.h3}>{label}</Text>;
  const paint=(active:boolean)=>({width:cell,height:tileHeight,borderRadius:12,overflow:"hidden" as const,
   borderWidth:active?2:1,borderColor:active?colors.ink:colors.line});
  const choice=(label:string,active:boolean)=><View key={label} style={{minHeight:48,paddingHorizontal:12,paddingVertical:8,
   borderRadius:12,borderWidth:1,borderColor:colors.line,backgroundColor:colors.card,
   flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
-  <Text style={{flex:1,color:colors.ink,fontSize:14}}>{label}</Text>
+  <Text style={[s.text,{flex:1}]}>{label}</Text>
   {active&&<Ionicons name="checkmark" size={18} color={colors.ink}/>}
  </View>;
  const top=<View testID="jcard-appearance-top" style={{paddingTop:8,paddingBottom:8,gap:8}}>
-  {ready?preview:<View style={{height:geometry.height,justifyContent:"center",alignItems:"center",paddingHorizontal:inset,gap:8}}>{
-   error?<><Text style={{textAlign:"center",color:colors.ink}}>{error}</Text>
-    <Pressable accessibilityRole="button" onPress={onRetry} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:colors.ink}}>Reintentar</Text></Pressable></>:<ActivityIndicator color={colors.ink}/>
-  }</View>}
+  {ready?preview:<View style={{minHeight:geometry.height,width:contentWidth,alignSelf:"center",justifyContent:"center"}}>
+   {error?<PageState kind="error" message={error} actionLabel="Reintentar" onAction={onRetry}/>:<PageState kind="loading"/>}
+  </View>}
   <View style={{width:contentWidth,alignSelf:"center"}}>
    <ProfileSegmentedSelector options={tabs} value={tab} label="Opciones de apariencia" testID="jcard-appearance-tabs"
     onSelect={id=>{if(id!==tab){setTab(id);optionsScroll.current?.scrollTo({y:0,animated:false});}}}/>
@@ -104,7 +104,7 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
         <View pointerEvents="none" style={[paint(active),{backgroundColor:representative.base}]}>
          <JCardPremiumTexture id={representative.id} width={cell} height={tileHeight}/>
         </View>
-        <Text style={{fontSize:12,textAlign:"center",color:colors.ink}}>{group.label}</Text>
+        <Text style={[s.muted,{textAlign:"center",color:colors.ink}]}>{group.label}</Text>
        </Pressable>;
       })}
      </View>
@@ -123,7 +123,7 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
           <Ionicons name="lock-closed-outline" size={11} color={colors.ink}/>
          </View>}
         </View>
-        <Text style={{fontSize:11,textAlign:"center",color:colors.ink}}>{color.label}</Text>
+        <Text style={[s.muted,{textAlign:"center",color:colors.ink}]}>{color.label}</Text>
        </Pressable>;
       })}
      </View>
@@ -141,19 +141,17 @@ export function JCardAppearanceEditor({side,selection,saved,preview,ready,saving
        <View pointerEvents="none" style={paint(engraving===item.id)}>
         <JCardPremiumTexture id={id} width={cell} height={tileHeight} engraving={item.id} side={side}/>
        </View>
-       <Text style={{fontSize:11,textAlign:"center",color:colors.ink}}>{item.name}</Text>
+       <Text style={[s.muted,{textAlign:"center",color:colors.ink}]}>{item.name}</Text>
       </Pressable>)}
-     </View>:<Text style={{color:colors.muted,fontSize:14}}>Este material no admite grabados.</Text>}
+     </View>:<Text style={s.muted}>Este material no admite grabados.</Text>}
     </>}
     {tab==="typography"&&typography.map(option=>choice(option.label,option.id==="current"))}
    </View>}
   </ScrollView>
   <View style={{paddingTop:8,paddingBottom:Math.max(insets.bottom,8),borderTopWidth:1,borderColor:colors.line,backgroundColor:colors.paper}}>
-   <Pressable testID="jcard-appearance-apply" accessibilityRole="button" accessibilityState={{disabled:blocked}}
-    disabled={blocked} onPress={onApply} style={{alignSelf:"center",width:contentWidth,minHeight:48,borderRadius:24,
-     backgroundColor:colors.ink,opacity:blocked?0.5:1,alignItems:"center",justifyContent:"center",paddingVertical:8}}>
-    <Text style={{color:colors.paper,fontWeight:"700",fontSize:14}}>{saving?"Guardando…":"Aplicar apariencia"}</Text>
-   </Pressable>
+   <View testID="jcard-appearance-apply" style={{alignSelf:"center",width:contentWidth}}>
+    <Button title="Aplicar apariencia" disabled={blocked} busy={saving} busyLabel="Guardando…" onPress={onApply}/>
+   </View>
   </View>
  </View>;
 }

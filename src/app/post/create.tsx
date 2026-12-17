@@ -25,6 +25,9 @@ import {jobeenTokens} from "../../theme/jobeen";
 import {jobeenModalTokens} from "../../theme/modals";
 import {JOBEEN_TYPE} from "../../theme/typography";
 
+import {Button,PageState,useUi} from "../../components/ui";
+import {JOBEEN_CONTROL} from "../../theme/control-metrics";
+
 const kinds=[
  {kind:"photos",label:"Foto",icon:"image-outline"},
  {kind:"video",label:"Video",icon:"videocam-outline"},
@@ -35,6 +38,7 @@ export default function PostCreate(){
  const {kind:requested,view}=useLocalSearchParams<{kind?:string;view?:string}>();
  const navigation=useNavigation();
  const openInitialDrafts=useRef(view==="drafts");
+ const {s}=useUi();
  const {theme}=useTheme();const t=jobeenTokens(theme);const modal=jobeenModalTokens(theme);
  const {width:windowWidth,height:windowHeight}=useWindowDimensions();
  const [kind,setKind]=useState<FeedPostKind>(requested==="photo"?"photos":requested==="video"?"video":requested==="live"?"live":"text");
@@ -398,8 +402,7 @@ export default function PostCreate(){
        const next=Math.max(56,Math.min(240,Math.ceil(event.nativeEvent.contentSize.height)+14));
        setComposerHeight(previous=>Math.abs(previous-next)>2?next:previous);
       }} scrollEnabled={composerHeight>=240}
-      style={{backgroundColor:t.surface,borderWidth:1,borderColor:t.line,borderRadius:17,
-       paddingHorizontal:15,paddingVertical:12,height:composerHeight,color:t.ink,fontSize:15,lineHeight:22}}/>
+      style={[s.formInput,{backgroundColor:t.surface,height:composerHeight}]}/>
      {!!mentionQuery&&mentionQuery.length>=2&&(mentionSearching||mentionResults.length>0)&&<View
       style={{position:"absolute",top:composerHeight+5,left:0,right:0,zIndex:9,elevation:12,
        maxHeight:215,borderRadius:14,overflow:"hidden",backgroundColor:t.surface,
@@ -424,7 +427,7 @@ export default function PostCreate(){
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
      {kinds.map(option=><Pressable key={option.kind} accessibilityRole="button" accessibilityState={{selected:kind===option.kind}} accessibilityLabel={kind===option.kind?"Quitar "+option.label:"Añadir "+option.label} onPress={()=>switchKind(option.kind)}
-      style={{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:12,minHeight:45,borderRadius:18,borderWidth:1,borderColor:kind===option.kind?t.yellow:t.line,backgroundColor:kind===option.kind?t.cream:t.surface}}>
+      style={{flexDirection:"row",alignItems:"center",gap:7,paddingHorizontal:12,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:18,borderWidth:1,borderColor:kind===option.kind?t.yellow:t.line,backgroundColor:kind===option.kind?t.cream:t.surface}}>
       <Ionicons name={option.icon} size={18} color={t.ink}/>
       <Text style={{color:t.ink,fontWeight:kind===option.kind?"700":"500",fontSize:13}}>{option.label}</Text>
      </Pressable>)}
@@ -433,7 +436,7 @@ export default function PostCreate(){
      <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}>
       <Text style={{color:t.ink,fontWeight:"700"}}>Fotografías ({photos.length}/{POST_PHOTO_LIMIT})</Text>
       {photos.length<POST_PHOTO_LIMIT&&<Pressable accessibilityRole="button" accessibilityLabel="Añadir fotografías" onPress={()=>void choosePhotos()}
-       style={{paddingHorizontal:12,minHeight:44,backgroundColor:t.cream,borderRadius:14,flexDirection:"row",alignItems:"center",gap:6}}>
+       style={{paddingHorizontal:12,minHeight:JOBEEN_CONTROL.touchTarget,backgroundColor:t.cream,borderRadius:14,flexDirection:"row",alignItems:"center",gap:6}}>
        <Ionicons name="add" size={17} color={t.ink}/><Text style={{color:t.ink,fontWeight:"700"}}>Añadir</Text>
       </Pressable>}
      </View>
@@ -466,7 +469,7 @@ export default function PostCreate(){
     </View>}
     {(kind==="video"||kind==="live")&&<View style={{gap:10,borderRadius:18,backgroundColor:t.surface,borderWidth:1,borderColor:t.line,padding:15}}>
      <Pressable accessibilityRole="button" accessibilityState={{expanded:mediaHelpOpen}} accessibilityLabel="Información sobre publicaciones de video y Live" onPress={()=>setMediaHelpOpen(v=>!v)}
-      style={{minHeight:44,flexDirection:"row",alignItems:"center",gap:10}}>
+      style={{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:10}}>
       <View style={{flex:1,gap:3}}>
        <Text numberOfLines={1} style={{color:t.ink,fontWeight:"800",fontSize:15}}>{kind==="video"?"Video publicado · Solo aprobados":"Live pasado · Clips aprobados"}</Text>
        {mediaHelpOpen&&<Text style={{color:t.ink2,fontSize:12,lineHeight:18}}>{kind==="video"?"Selecciona uno de tus videos aprobados. Los archivos nuevos pasan primero por moderación.":"Comparte la vista previa de un Live publicado. Los recortes editables estarán disponibles cuando el proveedor entregue grabaciones."}</Text>}
@@ -506,12 +509,12 @@ export default function PostCreate(){
     <View style={{borderWidth:1,borderColor:t.line,borderRadius:16,backgroundColor:t.surface,paddingHorizontal:12,paddingVertical:7}}>
      <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
       <Pressable accessibilityRole="checkbox" accessibilityLabel="Acepto las normas de publicación" accessibilityState={{checked:consent}} onPress={()=>setConsent(value=>!value)}
-       style={{flex:1,flexDirection:"row",alignItems:"center",minHeight:44,gap:8}}>
+       style={{flex:1,flexDirection:"row",alignItems:"center",minHeight:JOBEEN_CONTROL.touchTarget,gap:8}}>
        <Ionicons name={consent?"checkbox":"square-outline"} size={23} color={t.ink}/>
        <Text numberOfLines={1} style={{flex:1,fontSize:13,fontWeight:"600",color:t.ink}}>Acepto las normas de Jobeen</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={termsExpanded?"Ocultar normas":"Leer normas"} accessibilityState={{expanded:termsExpanded}} onPress={()=>setTermsExpanded(value=>!value)}
-       style={{minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center"}}>
+       style={{minWidth:44,minHeight:JOBEEN_CONTROL.touchTarget,alignItems:"center",justifyContent:"center"}}>
        <Ionicons name={termsExpanded?"chevron-up":"chevron-down"} size={20} color={t.ink2}/>
       </Pressable>
      </View>
@@ -520,12 +523,9 @@ export default function PostCreate(){
      </Text>}
     </View>
     {loading&&<ActivityIndicator color={t.yellow}/>}
-    {!!error&&<Text accessibilityLiveRegion="polite" style={{color:t.ink,fontSize:13}}>{error}</Text>}
-    <Pressable accessibilityRole="button" disabled={busy||!author||!eligible||!consent} onPress={()=>void submit()}
-     style={({pressed})=>({minHeight:52,borderRadius:18,backgroundColor:t.ink,justifyContent:"center",alignItems:"center",opacity:busy||!author||!eligible||!consent?0.45:pressed?0.75:1})}>
-     <Text style={{color:t.bg,fontWeight:"800"}}>{busy?"Publicando...":"Publicar"}</Text>
-    </Pressable>
-    <Pressable accessibilityRole="button" onPress={requestExit} style={{minHeight:44,alignItems:"center",justifyContent:"center"}}><Text style={{color:t.ink2}}>Cancelar</Text></Pressable>
+    {!!error&&<PageState kind="error" message={error}/>}
+    <Button title="Publicar" busy={busy} busyLabel="Publicando..." disabled={!author||!eligible||!consent} onPress={()=>void submit()}/>
+    <Button title="Cancelar" variant="tertiary" onPress={requestExit}/>
    </ScrollView>
    {busy&&<View accessibilityLiveRegion="polite" style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:modal.scrim,alignItems:"center",justifyContent:"center"}}>
     <View style={{backgroundColor:t.surface,borderRadius:20,paddingHorizontal:32,paddingVertical:23,alignItems:"center",gap:13}}>
@@ -568,20 +568,20 @@ export default function PostCreate(){
      <Text style={{fontSize:JOBEEN_TYPE.sectionTitle,fontWeight:"700",color:modal.text}}>Compartir con</Text>
      <Pressable accessibilityRole="checkbox" accessibilityState={{checked:audienceFollowers}}
       accessibilityLabel="Compartir con mis seguidores" onPress={()=>setAudienceFollowers(current=>!current)}
-      style={{flexDirection:"row",alignItems:"center",minHeight:44,gap:10}}>
+      style={{flexDirection:"row",alignItems:"center",minHeight:JOBEEN_CONTROL.touchTarget,gap:10}}>
       <Ionicons name={audienceFollowers?"checkmark-circle":"ellipse-outline"} size={23} color={audienceFollowers?t.ink:t.ink2}/>
       <Text style={{fontSize:13,color:t.ink}}>Mis seguidores</Text>
      </Pressable>
      <Pressable accessibilityRole="checkbox" accessibilityState={{checked:audienceContacts}}
       accessibilityLabel="Compartir con mis contactos" onPress={()=>setAudienceContacts(current=>!current)}
-      style={{flexDirection:"row",alignItems:"center",minHeight:44,gap:10}}>
+      style={{flexDirection:"row",alignItems:"center",minHeight:JOBEEN_CONTROL.touchTarget,gap:10}}>
       <Ionicons name={audienceContacts?"checkmark-circle":"ellipse-outline"} size={23} color={audienceContacts?t.ink:t.ink2}/>
       <Text style={{fontSize:13,color:t.ink}}>Mis contactos</Text>
      </Pressable>
      <Pressable accessibilityRole="button" accessibilityLabel="Aplicar audiencia privada"
       disabled={!audienceFollowers&&!audienceContacts}
       onPress={()=>{setAudience("private");setAudienceMenuOpen(false);setError("");}}
-      style={{minHeight:44,borderRadius:13,backgroundColor:t.ink,justifyContent:"center",alignItems:"center",
+      style={{minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:13,backgroundColor:t.ink,justifyContent:"center",alignItems:"center",
        opacity:audienceFollowers||audienceContacts?1:0.4}}>
       <Text style={{color:t.surface,fontWeight:"700",fontSize:13}}>Aplicar</Text>
      </Pressable>

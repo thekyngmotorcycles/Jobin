@@ -6,6 +6,7 @@ import {Platform,Text,View} from "react-native";
 import {Button,Chips,Notice,PageFrame,PageState,useUi} from "../components/ui";
 import {MyWorkMedia} from "../components/MyWorkMedia";
 import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
+import {ProfileSegmentedSelector} from "../components/ProfileSegmentedSelector";
 import {SettingsMenuRow} from "../components/SettingsMenuRow";
 import {JQuotePrivateDrafts} from "../components/JQuotePrivateDrafts";
 import {JQuoteEntry} from "../components/JQuoteEntry";
@@ -89,13 +90,16 @@ function PostManager({statistics,owner,session}:{statistics:boolean;owner:string
    confirmLabel="Eliminar publicación" onConfirm={confirmDelete} onCancel={()=>setDeletePostId(null)}/>}
  </>;
 }
-const contentKinds=["posts","video","live"] as const;
-const contentLabels={posts:"Publicaciones",video:"Videos y Flashes",live:"Lives"};
+const contentKinds=[
+ {id:"posts",label:"Publicaciones"},
+ {id:"video",label:"Videos y Flashes"},
+ {id:"live",label:"Lives"},
+] as const;
 function ContentManager({statistics,owner,session}:{statistics:boolean;owner:string;session:string}){
- const [kind,setKind]=useState<(typeof contentKinds)[number]>("posts");
+ const [kind,setKind]=useState<(typeof contentKinds)[number]["id"]>("posts");
  if(statistics)return <PostManager statistics owner={owner} session={session}/>;
  return <>
-  <Chips values={contentKinds} value={kind} onChange={setKind} label="Tipo de contenido" getLabel={value=>contentLabels[value]}/>
+  <ProfileSegmentedSelector options={contentKinds} value={kind} onSelect={setKind} label="Tipo de contenido" testID="panel-content-kind"/>
   {kind==="posts"?<PostManager statistics={false} owner={owner} session={session}/>:<MyWorkMedia key={kind} kind={kind} managementScope={{owner,session}}/>}
  </>;
 }

@@ -89,8 +89,9 @@ test("Approved minimalist menus render titles only while keeping search metadata
  assert.ok(row.includes("flex:1,minWidth:0"));
  assert.ok(row.includes("!!description"),"Essential explanations remain possible");
  assert.ok(owned.includes('width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget'));
- assert.ok(visitor.includes("maxHeight:Math.max(0,height-insets.top-insets.bottom-81)"));
- assert.ok(visitor.includes("<ScrollView"));
+ assert.ok(visitor.includes("<ProfileOptionsDrawer visible={menuOpen}"));
+ assert.ok(src("src/components/ProfileOptionsDrawer.tsx").includes("<SettingsDrawerViewport>"));
+ assert.ok(src("src/components/SettingsDrawerSurface.tsx").includes("<ScrollView"));
  assert.ok(visitor.includes("await assertMessageScope(scope)"));
  assert.ok(visitor.includes("await removeContactRequest(contact.id,scope)"));
  assert.ok(home.includes("await endJobinSession(scope)"));

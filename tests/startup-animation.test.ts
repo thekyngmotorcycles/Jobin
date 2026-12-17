@@ -27,7 +27,11 @@ test("The root startup surface is once per runtime and dismisses by route or rec
  assert.match(layout,/<StartupBoundary><IconFontGate><AuthGate>/);
  assert.match(layout,/useFinishStartup\(!!error&&!loaded&&!recovered\)/);
  assert.match(layout,/if\(startupVisible&&!error\)return null/);
- assert.match(read("src/app/security-loading.tsx"),/if\(startupVisible\)return null/);
+ const securityLoading=read("src/app/security-loading.tsx");
+ // Hide only the pending-session indicator during startup, never the recovery error.
+ assert.match(securityLoading,/if\(!failed&&startupVisible\)return null/);
+ assert.match(securityLoading,/\{failed\?<PageState kind="error"[^>]*onAction=\{retry\}\/>:<JobinLoadingIndicator/);
+ assert.doesNotMatch(securityLoading,/if\(startupVisible\)return null/);
  assert.match(layout,/useFinishStartup\(failed\|\|\(phase!=="checking"&&!!route&&route!=="security-loading"\)\)/);
  assert.match(startup,/useState\(\(\)=>!startupShown\)/);
  assert.match(startup,/useLayoutEffect\(\(\)=>\{startupShown=true;\},\[\]\)/);

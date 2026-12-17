@@ -44,7 +44,7 @@ export async function openApp(browser, viewport, theme, account="personal", path
   const responses = {
     usernames:[{user_id:id,username:handle}], profiles:[{id,display_name:card.name}],
     jcard_profiles:[{profile_id:id,handle}], jobin_professional_workspace:workspace,
-    jobin_safety_status:{accountBlocked:false,moderator:reviews,providersReady:false}, jobin_professional_catalog:{categories:[],professions:[]},
+    jobin_safety_status:{contentCount:0,employerCount:0,permanent:false,accountBlocked:false,mediaBlocked:false,contentUntil:null,employerUntil:null,reason:null,moderator:reviews,providersReady:false,incidents:[],appeals:[]}, jobin_professional_catalog:{categories:[],professions:[]},
     is_identity_reviewer:identity,
     identity_review_queue:[],identity_review_history:[],
     jobeen_own_employment_review_pending:false, jobeen_wallet_availability_preference:false,

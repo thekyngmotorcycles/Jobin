@@ -2,7 +2,8 @@ import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {useCallback,useRef,useState} from "react";
-import {ActivityIndicator,Alert,Pressable,Text,View} from "react-native";
+import {SettingsMenuRow} from "./SettingsMenuRow";
+import {Alert,Pressable,Text,View} from "react-native";
 import {deleteHomePost,loadAllProfilePosts,loadHomePosts,type FeedPost} from "../lib/social-content";
 import {loadPublishedMedia,type PublishedMedia} from "../lib/safety-api";
 import {getSavedPostIds,setSavedPost} from "../lib/feed-preferences";
@@ -126,10 +127,10 @@ function ProfilePublicationGrid({userId,editable,filter,limit,heading,onSeeAll}:
  const visibleTiles=limit?tiles.slice(0,limit):tiles;
  const emptyMessage=filter==="videos"?"Todavía no hay videos publicados.":filter==="live"?"Todavía no hay transmisiones publicadas.":showSaved?"Todavía no has guardado publicaciones.":"Todavía no hay publicaciones.";
  return <View style={{gap:12}}>
-  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",minHeight:40,gap:8}}>
-   <Text style={[s.h3,{flex:1,minWidth:0}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}>{heading??(filter==="videos"?"Videos":filter==="live"?"Transmisiones":"Publicaciones")}</Text>
+  <View style={{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",minHeight:40,gap:8}}>
+   <Text accessibilityRole="header" style={[s.h3,{flexGrow:1,flexShrink:1}]}>{heading??(filter==="videos"?"Videos":filter==="live"?"Transmisiones":"Publicaciones")}</Text>
    {!!onSeeAll&&<Pressable accessibilityRole="button" accessibilityLabel="Ver todas las publicaciones" onPress={onSeeAll}
-     style={{minHeight:44,paddingHorizontal:10,flexDirection:"row",gap:5,alignItems:"center",justifyContent:"center"}}>
+     style={{minHeight:48,paddingHorizontal:10,flexDirection:"row",gap:5,alignItems:"center",justifyContent:"center"}}>
      <Text style={{color:t.ink,fontSize:adaptive?JOBEEN_TYPE.action:13,fontWeight:adaptive?"500":"700",...(adaptive?{lineHeight:JOBEEN_LINE_HEIGHT.action}:{})}}>Ver todo</Text>
      <Ionicons name="chevron-forward" size={16} color={t.ink}/>
     </Pressable>}
@@ -139,24 +140,15 @@ function ProfilePublicationGrid({userId,editable,filter,limit,heading,onSeeAll}:
     <Text style={[s.muted,{color:t.ink,fontWeight:"600"}]}>{savedView?"Mías":"Guardadas"}</Text>
    </Pressable><Pressable accessibilityRole="button" accessibilityLabel="Crear publicación" onPress={()=>router.push("/post/create")} style={{width:48,height:48,alignItems:"center",justifyContent:"center",borderRadius:14,backgroundColor:t.yellow}}><Ionicons name="add" size={22} color={t.onYellow}/></Pressable></View>}
   </View>
-  {loading&&showIndicator&&<ActivityIndicator accessibilityLabel="Cargando publicaciones del perfil" color={t.ink}/>}
+  {loading&&showIndicator&&<PageState kind="loading" message="Cargando publicaciones del perfil"/>}
   {!!error&&<PageState kind="error" message={error} actionLabel="Reintentar" onAction={()=>setRequest(++retryRevision.current)}/>}
   {canShow&&<ProfileMediaGrid items={visibleTiles} emptyMessage={emptyMessage}/>}
   <BottomSheet visible={canShow&&!!selected} onClose={()=>setSelected(null)} title="Opciones de publicación">
    {!!selected&&<View style={{gap:5,paddingVertical:8}}>
-    <Pressable accessibilityRole="button" onPress={()=>{const post=selected;setSelected(null);openPost(post);}}
-     style={{minHeight:52,flexDirection:"row",alignItems:"center",gap:12,paddingHorizontal:12}}>
-     <Ionicons name="eye-outline" size={22} color={t.ink}/><Text style={[s.text,{fontWeight:"600"}]}>Ver publicación</Text>
-    </Pressable>
+    <SettingsMenuRow variant="action" title="Ver publicación" icon="eye-outline" onPress={()=>{const post=selected;setSelected(null);openPost(post);}}/>
     {showSaved?
-     <Pressable accessibilityRole="button" onPress={()=>void unSave(selected)}
-      style={{minHeight:52,flexDirection:"row",alignItems:"center",gap:12,paddingHorizontal:12}}>
-      <Ionicons name="bookmark-outline" size={22} color={t.ink}/><Text style={[s.text,{fontWeight:"600"}]}>Quitar de guardados</Text>
-     </Pressable>:
-     <Pressable accessibilityRole="button" onPress={()=>confirmDelete(selected)}
-      style={{minHeight:52,flexDirection:"row",alignItems:"center",gap:12,paddingHorizontal:12}}>
-      <Ionicons name="trash-outline" size={22} color={t.ink}/><Text style={[s.text,{fontWeight:"600"}]}>Eliminar publicación</Text>
-     </Pressable>}
+     <SettingsMenuRow variant="action" title="Quitar de guardados" icon="bookmark-outline" onPress={()=>void unSave(selected)}/>:
+     <SettingsMenuRow variant="action" tone="danger" title="Eliminar publicación" icon="trash-outline" onPress={()=>confirmDelete(selected)}/>}
    </View>}
   </BottomSheet>
  </View>;

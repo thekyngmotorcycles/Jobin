@@ -2,10 +2,10 @@ import {useEffect,useRef,useState} from "react";
 import {pickSecuredEvidence,pickSecuredPhotos,uploadSecuredFile,watchAttachmentScope} from "../lib/private-attachment-android";
 import type {PendingEvidence,PrivateAttachment} from "../lib/private-attachment";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
-import {ScrollView,Text,TextInput,Pressable,View} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {Button,useUi} from "../components/ui";
-import {BottomSheet} from "../components/social-ui";
+import {Text,TextInput,Pressable,View} from "react-native";
+import {Stack} from "expo-router";
+import {Button,PageFrame,PageState,useUi} from "../components/ui";
+import {BottomSheet,IconButton} from "../components/social-ui";
 import {requireSupabase} from "../lib/supabase";
 const EXCELLENCE=[{key:"service",label:"Atención al cliente"},{key:"prices",label:"Precios competitivos"},{key:"punctuality",label:"Puntualidad"},{key:"professionalism",label:"Profesionalismo"}] as const;
 type Review={id:string;rating:number;comment:string;created_at:string;reviewer_id:string};
@@ -84,5 +84,58 @@ export default function BusinessReviews(){
    setDispute(null);setReason("");setEvidence([]);setNotice("Disputa enviada para revisión. La calificación seguirá visible hasta la decisión.");
   }catch(e){setNotice(e instanceof Error?e.message:"No se pudo presentar la disputa.");}
  }
- return <SafeAreaView style={s.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:14}}><Text style={s.h2}>Reseñas de empresas</Text><Text style={s.muted}>Para valorar una empresa necesitas una cuenta con 30 días de antigüedad, correo y teléfono verificados. Solo se permite una reseña por empresa. Silver y Gold requieren al menos 20 reseñas.</Text><TextInput accessibilityLabel="Usuario de empresa" placeholder="@usuario_de_empresa" placeholderTextColor={colors.muted} value={handle} onChangeText={setHandle} autoCapitalize="none" style={{padding:14,borderWidth:1,borderColor:colors.line,borderRadius:12,color:colors.ink}}/><Button title="Buscar empresa" onPress={()=>void search()}/>{!!notice&&<Text style={s.muted}>{notice}</Text>}{!!owner&&<><Text style={s.h2}>{name}</Text><Button title="Escribir una reseña" onPress={()=>setReviewPanelOpen(true)}/><BottomSheet translucent visible={reviewPanelOpen} onClose={()=>setReviewPanelOpen(false)} title={"Reseñar a "+name}><View style={{gap:14,paddingVertical:12}}><View style={{flexDirection:"row",gap:10}}>{[1,2,3,4,5].map(n=><Pressable accessibilityRole="button" accessibilityLabel={n+" estrellas"} key={n} onPress={()=>setRating(n)}><Text style={{fontSize:30,color:colors.ink}}>{n<=rating?"★":"☆"}</Text></Pressable>)}</View><Text style={s.h3}>Distinciones de excelencia (opcional)</Text><Text style={s.muted}>Puedes reconocer una o varias cualidades del negocio.</Text><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{EXCELLENCE.map(item=><Pressable key={item.key} accessibilityRole="checkbox" accessibilityState={{checked:votes.includes(item.key)}} onPress={()=>setVotes(current=>current.includes(item.key)?current.filter(v=>v!==item.key):[...current,item.key])} style={{paddingHorizontal:12,paddingVertical:9,borderRadius:12,borderWidth:1,borderColor:votes.includes(item.key)?colors.ink:colors.line,backgroundColor:votes.includes(item.key)?colors.ink:colors.card}}><Text style={{fontWeight:"700",color:votes.includes(item.key)?colors.paper:colors.ink}}>{votes.includes(item.key)?"✓ ":""}{item.label}</Text></Pressable>)}</View><TextInput accessibilityLabel="Comentario" multiline placeholder="Cuenta tu experiencia con esta empresa" placeholderTextColor={colors.muted} value={comment} onChangeText={setComment} style={{minHeight:95,borderWidth:1,borderColor:colors.line,color:colors.ink,borderRadius:12,padding:12,textAlignVertical:"top"}}/><Button secondary title={"Adjuntar fotos ("+reviewPhotos.length+"/5)"} onPress={()=>void chooseReviewPhotos()}/>{reviewPhotos.map((photo,i)=><Pressable key={photo.ref.id} onPress={()=>setReviewPhotos(current=>current.filter((_,index)=>index!==i))}><Text style={s.muted}>Foto {i+1} · Quitar</Text></Pressable>)}<Button title={busy?"Publicando…":"Publicar reseña"} onPress={()=>void publish()}/></View></BottomSheet>{reviews.map(r=><View key={r.id} style={[s.panel,{padding:14,gap:8}]}><Text style={s.h3}>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</Text><Text style={{color:colors.ink}}>{r.comment||"Sin comentario"}</Text><Text style={s.muted}>{new Date(r.created_at).toLocaleDateString()}</Text>{viewerId===owner&&r.rating<=3&&<Pressable accessibilityRole="button" onPress={()=>{setDispute(r.id);setEvidence([]);}}><Text style={s.muted}>Disputar reseña</Text></Pressable>}{dispute===r.id&&<View style={{gap:8}}><TextInput multiline accessibilityLabel="Motivo de la disputa" placeholder="Describe por qué la reseña es incorrecta" placeholderTextColor={colors.muted} value={reason} onChangeText={setReason} style={{padding:12,borderWidth:1,borderColor:colors.line,color:colors.ink}}/><Button secondary title="Adjuntar fotos (máx. 5)" onPress={()=>void chooseEvidence()}/><Text style={s.muted}>{evidence.length} archivos seleccionados · hasta 2 MiB por foto. Solo el equipo autorizado podrá revisar las pruebas.</Text><Button title="Enviar disputa" onPress={()=>void submitDispute()}/></View>}</View>)}</>}</ScrollView></SafeAreaView>;
+ return <PageFrame kind="management">
+  <Stack.Screen options={{title:"Reseñas de empresas"}}/>
+  <View style={s.panel}>
+   <Text style={s.muted}>Para valorar una empresa necesitas una cuenta con 30 días de antigüedad, correo y teléfono verificados. Solo se permite una reseña por empresa. Silver y Gold requieren al menos 20 reseñas.</Text>
+   <Text style={s.formLabel}>Usuario de empresa</Text>
+   <TextInput accessibilityLabel="Usuario de empresa" placeholder="@usuario_de_empresa" placeholderTextColor={colors.muted} value={handle} onChangeText={setHandle} autoCapitalize="none" style={s.formInput}/>
+   <Button title="Buscar empresa" onPress={()=>void search()}/>
+  </View>
+  {!!notice&&!reviewPanelOpen&&<PageState kind="info" message={notice}/>}
+  {!!owner&&<>
+   <Text accessibilityRole="header" style={s.h3}>{name}</Text>
+   <Button title="Escribir una reseña" onPress={()=>setReviewPanelOpen(true)}/>
+   <BottomSheet translucent visible={reviewPanelOpen} onClose={()=>setReviewPanelOpen(false)} title={"Reseñar a "+name}>
+    <View style={{gap:12,paddingVertical:12}}>
+     <Text style={s.formLabel}>Calificación · {rating}/5</Text>
+     <View style={{flexDirection:"row",flexWrap:"wrap"}}>
+      {[1,2,3,4,5].map(n=><IconButton key={n} icon={n<=rating?"star":"star-outline"} selected={n===rating}
+       label={n===1?"1 estrella":n+" estrellas"} onPress={()=>setRating(n)}/>)}
+     </View>
+     <Text accessibilityRole="header" style={s.h3}>Distinciones de excelencia (opcional)</Text>
+     <Text style={s.muted}>Puedes reconocer una o varias cualidades del negocio.</Text>
+     <View style={s.row}>
+      {EXCELLENCE.map(item=>{
+       const checked=votes.includes(item.key);
+       return <Pressable key={item.key} accessibilityRole="checkbox" accessibilityState={{checked}}
+        onPress={()=>setVotes(current=>current.includes(item.key)?current.filter(v=>v!==item.key):[...current,item.key])}
+        style={({pressed})=>[s.chip,{maxWidth:"100%"},checked&&s.chipSelected,pressed&&s.pressed]}>
+        <Text style={[s.chipText,checked&&{color:colors.inverse}]}>{checked?"✓ ":""}{item.label}</Text>
+       </Pressable>;
+      })}
+     </View>
+     <Text style={s.formLabel}>Comentario</Text>
+     <TextInput accessibilityLabel="Comentario" multiline placeholder="Cuenta tu experiencia con esta empresa" placeholderTextColor={colors.muted} value={comment} onChangeText={setComment} style={[s.formInput,{minHeight:95,textAlignVertical:"top"}]}/>
+     <Button secondary title={"Adjuntar fotos ("+reviewPhotos.length+"/5)"} onPress={()=>void chooseReviewPhotos()}/>
+     {reviewPhotos.map((photo,i)=><Button variant="tertiary" key={photo.ref.id} title={"Foto "+(i+1)+" · Quitar"} onPress={()=>setReviewPhotos(current=>current.filter((_,index)=>index!==i))}/>)}
+     {!!notice&&<PageState kind="info" message={notice}/>}
+     <Button title={busy?"Publicando…":"Publicar reseña"} onPress={()=>void publish()}/>
+    </View>
+   </BottomSheet>
+   {reviews.map(r=><View key={r.id} style={s.panel}>
+    <Text accessibilityLabel={r.rating+" de 5 estrellas"} style={s.h3}>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</Text>
+    <Text style={s.text}>{r.comment||"Sin comentario"}</Text>
+    <Text style={s.muted}>{new Date(r.created_at).toLocaleDateString()}</Text>
+    {viewerId===owner&&r.rating<=3&&<Button secondary title="Disputar reseña" onPress={()=>{setDispute(r.id);setEvidence([]);}}/>}
+    {dispute===r.id&&<View style={{gap:12}}>
+     <Text style={s.formLabel}>Motivo de la disputa</Text>
+     <TextInput multiline accessibilityLabel="Motivo de la disputa" placeholder="Describe por qué la reseña es incorrecta" placeholderTextColor={colors.muted} value={reason} onChangeText={setReason} style={[s.formInput,{minHeight:95,textAlignVertical:"top"}]}/>
+     <Button secondary title="Adjuntar fotos (máx. 5)" onPress={()=>void chooseEvidence()}/>
+     <Text style={s.muted}>{evidence.length} archivos seleccionados · hasta 2 MiB por foto. Solo el equipo autorizado podrá revisar las pruebas.</Text>
+     <Button title="Enviar disputa" onPress={()=>void submitDispute()}/>
+    </View>}
+   </View>)}
+  </>}
+ </PageFrame>;
 }

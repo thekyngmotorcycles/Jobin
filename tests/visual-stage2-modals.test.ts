@@ -50,7 +50,7 @@ test("Privacy settings cannot close during an in-flight save",()=>{
 test("Message requests controls have uniform accessible 48dp targets",()=>{
  const s=src("src/app/message-requests.tsx");
  assert.ok(s.includes('width:JOBEEN_CONTROL.touchTarget,height:JOBEEN_CONTROL.touchTarget'),"Privacy settings trigger has a full touch target");
- assert.ok(s.includes('flex:1,minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row"'),"Request tabs share the same minimum height");
+ assert.ok(s.includes('<ProfileSegmentedSelector<Filter> label="Bandejas de solicitudes"'),"Request tabs inherit shared touch targets");
  assert.equal((s.match(/flex:1,minHeight:JOBEEN_CONTROL.touchTarget,borderRadius:14/g)??[]).length,2,"Accept and delete controls match");
 });
 test("Destructive public profile action uses the shared premium menu row with restrained emphasis",()=>{

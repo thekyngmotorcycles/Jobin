@@ -1,7 +1,6 @@
 import {useEffect,useRef,useState} from "react";
-import {Text} from "react-native";
 import {router} from "expo-router";
-import {AuthAction,AuthField,AuthShell} from "../components/AuthForms";
+import {AuthAction,AuthCopy,AuthField,AuthShell} from "../components/AuthForms";
 import {confirmPasswordChange,currentPasswordSession,requestPasswordConfirmation} from "../lib/password-reauth";
 export default function ChangePassword(){
  const [password,setPassword]=useState(""),[confirm,setConfirm]=useState(""),[nonce,setNonce]=useState(""),[notice,setNotice]=useState("");
@@ -27,7 +26,7 @@ export default function ChangePassword(){
   finally{running.current=false;if(mounted.current)setBusy(false);}
  }
  return <AuthShell title="Nueva contraseña" footer={<AuthAction secondary label="Volver" onPress={()=>router.back()}/>}>
- <Text>Confirma tu identidad con un código enviado al método de acceso registrado de tu cuenta.</Text>
+ <AuthCopy>Confirma tu identidad con un código enviado al método de acceso registrado de tu cuenta.</AuthCopy>
  <AuthAction secondary label={busy?"Procesando…":sent?"Reenviar código":"Enviar código de verificación"} disabled={busy||!ownerSession} onPress={()=>void send()}/>
  {sent&&<>
  <AuthField label="Código de verificación" value={nonce} onChangeText={setNonce} placeholder="Código recibido" keyboardType="number-pad"/>
@@ -35,6 +34,6 @@ export default function ChangePassword(){
  <AuthField label="Repetir contraseña" value={confirm} onChangeText={setConfirm} placeholder="Repetir contraseña" secure/>
  <AuthAction label={busy?"Guardando…":"Actualizar contraseña"} disabled={busy||!nonce.trim()} onPress={()=>void save()}/>
  </>}
- {!!notice&&<Text accessibilityLiveRegion="polite">{notice}</Text>}
+ {!!notice&&<AuthCopy notice>{notice}</AuthCopy>}
  </AuthShell>;
 }

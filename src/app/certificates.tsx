@@ -56,15 +56,17 @@ export default function Certificates(){
   <View style={s.panel}>
    <Text accessibilityRole="header" style={s.h3}>{w.organization?"Solicitar sello preaprobado":"Certificados y licencias personales"}</Text>
    <Text style={s.muted}>{w.organization?"La revisión acredita a esta organización para el rubro elegido. No permite otorgar otros sellos.":"Primero agrega la profesión a tu JCard. Los sellos aprobados por documentos propios se conservan al salir de una empresa."}</Text>
-   {!!catalog.error&&<Text style={s.muted}>{catalog.error}</Text>}
+   {!!catalog.error&&<PageState kind="error" message={catalog.error}/>}
    <ProfessionPicker catalog={catalog.data} value={profession} onChange={setProfession}/>
+   <Text style={s.formLabel}>Documento privado</Text>
    <Button secondary title={file?.asset.name??"Seleccionar PDF, JPEG o PNG · máx. 2 MiB"} onPress={()=>void pick()}/>
    <Button title={action.busy?"Enviando…":"Enviar a revisión"} onPress={()=>void submit()}/>
    <Button secondary title="Editar mis profesiones" onPress={()=>router.push("/professional")}/>
   </View>
   <View style={s.panel}><Text accessibilityRole="header" style={s.h3}>Mis solicitudes</Text>
    {w.requests.length===0?<PageState kind="empty" message="Aún no has enviado documentos."/>:w.requests.filter(r=>r.owner_id===scope?.owner).map(r=><View key={r.id} style={{gap:5}}>
-    <Text style={s.h3}>{r.label}</Text><Text style={s.tag}>{CREDENTIAL_STATUS[r.status]}</Text>
+    <Text accessibilityRole="header" style={s.formLabel}>{r.label}</Text>
+    <Text style={s.tag}>{CREDENTIAL_STATUS[r.status]}</Text>
     {!!r.reason&&<Text style={s.text}>{r.reason}</Text>}
     <Text style={s.muted}>{new Date(r.created_at).toLocaleDateString()}</Text>
    </View>)}

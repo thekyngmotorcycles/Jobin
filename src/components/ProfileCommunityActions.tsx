@@ -1,11 +1,11 @@
 import {jcardProfileScale} from "../theme/jcard";
 import {useRoyalHiveTypography} from "../theme/ProfileTypographyScope";
 import {jobeenTokens} from "../theme/jobeen";
-import {jobeenModalTokens} from "../theme/modals";
+import {ProfileOptionsDrawer} from "./ProfileOptionsDrawer";
+import {SettingsDrawerSection} from "./SettingsDrawerSurface";
 import {JOBEEN_CONTROL,PROFILE_CONTROL_RHYTHM,profileActionSurface} from "../theme/control-metrics";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Modal,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from "react-native";
-import {useSafeAreaInsets} from "react-native-safe-area-context";
+import {Pressable,Text,View,useWindowDimensions} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {router,useFocusEffect} from "expo-router";
 import {contactState,inviteContact,replyContactRequest,removeContactRequest,type ContactRequest} from "../lib/professional-contacts";
@@ -17,7 +17,7 @@ import {JobeenShareSheet} from "./JCardShareSheet";
 import {JobeenNoticeDialog} from "./JobeenNoticeDialog";
 import {SettingsMenuRow} from "./SettingsMenuRow";
 export function ProfileCommunityActions({user,name,url,menuOpen=false,onMenuClose,onToggleSaved,onSaveContact,savedJCard=false,savingJCard=false,visibleCardSide="personal"}:{user:string;name:string;url:string;menuOpen?:boolean;onMenuClose?:()=>void;onToggleSaved?:()=>void;onSaveContact?:()=>void;savedJCard?:boolean;savingJCard?:boolean;visibleCardSide?:"personal"|"business"}){
- const {s,colors}=useUi();const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();const {theme}=useTheme();const modal=jobeenModalTokens(theme);const insets=useSafeAreaInsets();const {width,height}=useWindowDimensions();const jobeen=jobeenTokens("light");const [shareOpen,setShareOpen]=useState(false);const [confirm,setConfirm]=useState<"remove"|"block"|null>(null);const [followed,setFollowed]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+ const {s,colors}=useUi();const {type:JOBEEN_TYPE,lineHeight:JOBEEN_LINE_HEIGHT,adaptive}=useRoyalHiveTypography();const {theme}=useTheme();const {width}=useWindowDimensions();const jobeen=jobeenTokens("light");const [shareOpen,setShareOpen]=useState(false);const [confirm,setConfirm]=useState<"remove"|"block"|null>(null);const [followed,setFollowed]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  const scale=jcardProfileScale(width);
  const actionHeight=Math.max(JOBEEN_CONTROL.touchTarget,PROFILE_CONTROL_RHYTHM.actionTouchHeight*scale);
  const scopeRef=useRef<MessageScope|null>(null);
@@ -100,26 +100,22 @@ export function ProfileCommunityActions({user,name,url,menuOpen=false,onMenuClos
     <Ionicons name="paper-plane-outline" size={PROFILE_CONTROL_RHYTHM.icon*scale} color={jobeen.ink}/>
    </Pressable>
   </View>
-  <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={()=>onMenuClose?.()}>
-   <View style={{flex:1,backgroundColor:modal.scrim,paddingTop:insets.top+65,paddingHorizontal:16,alignItems:"flex-end"}}>
-    <Pressable accessibilityLabel="Cerrar opciones del perfil" onPress={()=>onMenuClose?.()} style={StyleSheet.absoluteFill}/>
-    <View style={{width:Math.min(330,width-32),padding:8,borderWidth:1,borderColor:modal.border,
-     backgroundColor:modal.surface,borderRadius:modal.radius.popover,maxHeight:Math.max(0,height-insets.top-insets.bottom-81)}}>
-     <ScrollView keyboardShouldPersistTaps="handled" style={{flexShrink:1}} contentContainerStyle={{gap:2}}>
+  <ProfileOptionsDrawer visible={menuOpen} title="Opciones del perfil" dismissLabel="Cerrar opciones del perfil" onClose={()=>onMenuClose?.()}>
+   <SettingsDrawerSection title="JCard">
      {onToggleSaved&&<SettingsMenuRow variant="action" title={savingJCard?"Actualizando…":savedJCard?"Quitar de mis JCards":visibleCardSide==="business"?"Guardar JCard empresarial":"Guardar JCard personal"} icon={savedJCard?"bookmark":"bookmark-outline"} disabled={savingJCard} onPress={()=>{onMenuClose?.();onToggleSaved();}}/>}
      {onSaveContact&&<SettingsMenuRow variant="action" title="Guardar contacto" icon="person-add-outline" onPress={()=>{onMenuClose?.();onSaveContact();}}/>}
      <SettingsMenuRow variant="action" title="Compartir perfil"
       icon="share-social-outline"
       onPress={()=>{onMenuClose?.();setTimeout(()=>setShareOpen(true),350);}}/>
+   </SettingsDrawerSection>
+   <SettingsDrawerSection title="Seguridad">
      <SettingsMenuRow variant="action" tone="danger" title="Bloquear perfil"
       icon="ban-outline" onPress={block}/>
      <SettingsMenuRow variant="action" title="Denunciar perfil"
       icon="flag-outline"
       onPress={()=>{onMenuClose?.();router.push({pathname:"/report-profile",params:{user}});}}/>
-     </ScrollView>
-    </View>
-   </View>
-  </Modal>
+   </SettingsDrawerSection>
+  </ProfileOptionsDrawer>
   <JobeenShareSheet visible={shareOpen} onClose={()=>setShareOpen(false)} label={name} link={url} theme={theme}
    contentTitle="Compartir perfil" contentMessage={"JCard de "+name+" · "+url} onError={setMessage}/>
   <JobeenNoticeDialog visible={confirm!==null}

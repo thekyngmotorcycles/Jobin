@@ -1,6 +1,6 @@
 import {useCallback,useRef,useState} from "react";
 import {Stack,useFocusEffect} from "expo-router";
-import {Alert} from "react-native";
+import {JobeenNoticeDialog} from "../components/JobeenNoticeDialog";
 import {captureMessageScope,assertMessageScope,type MessageScope} from "../lib/message-session";
 import {readJCardAppearance,saveJCardAppearance,type AppearanceSide} from "../lib/jcard-appearance";
 import type {AppearanceSelection} from "../lib/jcard-appearance-editor";
@@ -29,6 +29,7 @@ export default function JCardBackgroundGallery({side:initialSide="personal"}:{si
  const [loaded,setLoaded]=useState<FaceDraft|null>(null);
  const preview=loaded?.side===side?loaded:null;
  const [saving,setSaving]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
+ const [notice,setNotice]=useState<{title:string;description:string;tone:"success"|"warning"}|null>(null);
  const scopeRef=useRef<MessageScope|null>(null),writing=useRef(false);
  const drafts=useRef<Partial<Record<AppearanceSide,FaceDraft>>>({});
  useFocusEffect(useCallback(()=>()=>{drafts.current={};},[]));
@@ -36,7 +37,7 @@ export default function JCardBackgroundGallery({side:initialSide="personal"}:{si
   let active=true;
   scopeRef.current=null;
   setLoaded(null);
-  setError("");
+  setError("");setNotice(null);
   void(async()=>{try{
    const scope=await captureMessageScope();
    if(!active)return;
@@ -91,9 +92,9 @@ export default function JCardBackgroundGallery({side:initialSide="personal"}:{si
     const draft={...preview,saved:preview.selection};
     drafts.current[side]=draft;
     setLoaded(draft);
-    Alert.alert("JCard actualizada","La apariencia se guardó y estará visible en tu perfil.");
+    setNotice({title:"JCard actualizada",description:"La apariencia se guardó y estará visible en tu perfil.",tone:"success"});
    }
-  }catch(e){if(scopeRef.current===scope)Alert.alert("No se pudo guardar",e instanceof Error?e.message:"Inténtalo de nuevo.");}
+  }catch(e){if(scopeRef.current===scope)setNotice({title:"No se pudo guardar",description:e instanceof Error?e.message:"Inténtalo de nuevo.",tone:"warning"});}
   finally{writing.current=false;setSaving(false);}
  };
  const changeSide=(next:AppearanceSide)=>{if(!writing.current)setSide(next);};
@@ -105,5 +106,6 @@ export default function JCardBackgroundGallery({side:initialSide="personal"}:{si
    card={preview.card} scope={preview.scope} visibility={preview.visibility}/>}
   ready={!!preview} saving={saving} error={error}
   onSelect={select} onApply={()=>void apply()} onRetry={()=>setRetry(value=>value+1)}/>
+  {notice&&preview&&<JobeenNoticeDialog visible {...notice} singleAction onConfirm={()=>setNotice(null)} onCancel={()=>setNotice(null)}/>}
  </>;
 }
