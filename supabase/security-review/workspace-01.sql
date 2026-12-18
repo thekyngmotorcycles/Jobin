@@ -1,4 +1,4 @@
--- WORKSPACE-01 candidate: new private operational spaces, not public company identities.
+-- IDENTITY-01 transition guard: collaboration pilot only; canonical business identity not implemented.
 -- No automatic migration; existing profiles, companies, employment and JQuote are untouched.
 create table private.jobin_workspace_pilot(
  actor_id uuid primary key references public.profiles(id) on delete cascade
@@ -87,6 +87,8 @@ begin
  if p_space is null or p_space='00000000-0000-0000-0000-000000000000'::uuid or p_name is null
  or char_length(btrim(p_name)) not between 1 and 120 or p_kind is null or p_kind not in ('business','collaboration')
  then raise exception 'Invalid workspace' using errcode='22023';end if;
+ -- A business must be created through the canonical company identity, never as an orphan operational space.
+ if p_kind='business' then raise exception 'Canonical business identity required' using errcode='42501';end if;
  perform pg_advisory_xact_lock(hashtextextended('jobin_workspace_actor:'||a::text,0));
  perform private.jobin_workspace_actor();
  select * into w from private.jobin_workspaces x where x.id=p_space;
