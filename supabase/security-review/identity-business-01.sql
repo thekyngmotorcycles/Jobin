@@ -52,9 +52,9 @@ end $fn$;
 
 create or replace function private.jobin_workspace_require(p_space uuid,p_permission text) returns uuid
 language plpgsql stable security definer set search_path='' as $fn$
-declare a uuid:=private.jobin_workspace_actor(); member_role text;
+declare a uuid:=private.jobin_workspace_actor(); member_role text; w_business boolean;
 begin
- select m.role into member_role from private.jobin_workspace_members m join private.jobin_workspaces w on w.id=m.workspace_id
+ select m.role,w.kind='business' into member_role,w_business from private.jobin_workspace_members m join private.jobin_workspaces w on w.id=m.workspace_id
  where m.workspace_id=p_space and m.member_id=a and m.state='active'
  and (w.kind='collaboration' or exists(select 1 from public.profiles p where p.id=w.id and p.identity_kind='business' and p.deactivated_at is null));
  if not found or not coalesce(case p_permission
@@ -64,6 +64,7 @@ begin
  when 'projects.manage' then member_role in ('owner','admin','supervisor')
  when 'assignments.manage' then member_role in ('owner','admin','supervisor')
  when 'commercial.manage' then member_role in ('owner','admin','sales')
+ when 'employment.manage' then w_business and member_role in ('owner','admin')
  when 'assigned.read' then true
  else false end,false)
  then raise exception 'Workspace permission denied' using errcode='42501';end if;

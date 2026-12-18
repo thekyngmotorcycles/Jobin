@@ -16,6 +16,23 @@ update public.jcard_profiles set handle='legacy_company' where profile_id='c3333
 \ir ../supabase/security-review/workspace-01.sql
 \ir ../supabase/security-review/identity-handles-01.sql
 \ir ../supabase/security-review/identity-business-01.sql
+-- Hosted table is missing from versioned migrations. Reproduce catalog shape only in CI.
+create table public.jobin_employer_links(
+ id uuid primary key default gen_random_uuid(),
+ worker_id uuid not null references public.profiles(id) on delete cascade,
+ company_id uuid not null references public.organizations(profile_id) on delete cascade,
+ status text not null default 'pending' check(status in ('pending','approved','rejected','withdrawn','ended')),
+ requested_at timestamptz not null default now(),decided_at timestamptz,ended_at timestamptz
+);
+create unique index jobin_one_approved_employer on public.jobin_employer_links(worker_id) where status='approved';
+create unique index jobin_one_pending_employer on public.jobin_employer_links(worker_id) where status='pending';
+create unique index jobin_one_active_pair on public.jobin_employer_links(worker_id,company_id) where status in ('pending','approved');
+alter table public.jobin_employer_links enable row level security;
+-- Deliberately simulate legacy grants as defense-in-depth, not as a hosted finding.
+grant all on public.jobin_employer_links to authenticated,anon;
+grant update(status) on public.jobin_employer_links to authenticated;
+\ir ../supabase/security-review/employer-links-authorization.sql
+\ir ../supabase/security-review/identity-employer-links-01.sql
 create function pg_temp.bi_ok(ok boolean,label text) returns void language plpgsql as $$begin if not coalesce(ok,false) then raise exception 'Business identity: %',label;end if;end$$;
 create function pg_temp.bi_actor(a text,s text) returns void language plpgsql as $$begin perform set_config('request.jwt.claim.sub',a,true);perform set_config('request.jwt.claims',jsonb_build_object('session_id',s)::text,true);end$$;
 create function pg_temp.bi_denied(stmt text) returns void language plpgsql as $$begin begin execute stmt;exception when insufficient_privilege then return;end;raise exception 'Expected denial';end$$;
@@ -68,4 +85,5 @@ select pg_temp.bi_denied($q$select private.jobin_workspace_require('d1111111-111
 -- Signup must still create an account backed by auth.users.
 insert into auth.users(id,raw_user_meta_data) values('f4444444-4444-4444-8444-444444444444','{"account_type":"personal","display_name":"New human"}');
 select pg_temp.bi_ok((select login_user_id=id and identity_kind='account' from public.profiles where id='f4444444-4444-4444-8444-444444444444'),'new human signup unaffected');
+\ir identity-employer-links-01.test.sql
 rollback;

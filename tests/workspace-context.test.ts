@@ -25,3 +25,9 @@ test("workspace roles separate operations, membership administration and sales",
  assert.equal(workspaceMayShow({...m,role:"member"},"assigned.read"),true);
  assert.equal(workspaceMayShow({...m,role:"member"},"teams.manage"),false);
 });
+
+test("employment administration requires active owner/admin of a business, not collaboration",()=>{
+ for(const role of ["owner","admin"] as const){assert.equal(workspaceMayShow({...m,role},"employment.manage"),true);assert.equal(workspaceMayShow({...m,role,kind:"collaboration"},"employment.manage"),false);}
+ for(const role of ["supervisor","sales","member"] as const)assert.equal(workspaceMayShow({...m,role},"employment.manage"),false);
+ assert.equal(workspaceMayShow({...m,role:"admin",state:"invited"},"employment.manage"),false);
+});
