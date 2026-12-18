@@ -115,3 +115,4 @@ rollback;
 \ir jadmin-owner.test.sql
 \ir jquote-f06-local.test.sql
 \ir jadmin-mfa.test.sql
+\ir workspace-01.test.sql
