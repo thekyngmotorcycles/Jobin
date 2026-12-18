@@ -1,3 +1,4 @@
+import type {WorkspaceContext} from "./workspace-context";
 import {uploadSecuredFile} from "./private-attachment-android";
 import type {PendingEvidence} from "./private-attachment";
 import { requireSupabase } from "./supabase";
@@ -166,3 +167,24 @@ export async function findAllAccounts(query:string,city:string,expectedScope?:Me
  await assertMessageScope(scope);
  return (data??[]) as AllAccountSearchResult[];
 }
+
+/** Scoped verified employment. No legacy fallback or company impersonation. */
+export type CompanyVerifiedEmployment={id:string;company_id:string;worker_id:string;job_title:string;worker_name:string;started_on:string;ended_on:string|null;worker_consented_at:string|null;company_approved_at:string|null;can_represent:boolean};
+async function companyProfessionalRpc<T>(context:WorkspaceContext,name:string,args:Record<string,unknown>):Promise<T>{
+ if(context.space.kind!=="shared"||!context.space.id)throw Error("Selecciona una empresa autorizada.");
+ const scope=await captureMessageScope({...context.identity});
+ const {data,error}=await (requireSupabase() as any).rpc(name,{...args,p_company:context.space.id});
+ if(error)throw Error(error.message);
+ await assertMessageScope(scope);
+ return data as T;
+}
+export async function getCompanyVerifiedEmployment(context:WorkspaceContext,after:string|null=null,limit=25){
+ const result=await companyProfessionalRpc<{items:CompanyVerifiedEmployment[];nextCursor:string|null}>(context,"jobin_company_verified_employment",{p_after:after,p_limit:limit});
+ if(context.space.kind!=="shared")throw Error("Selecciona una empresa autorizada.");
+ const company=context.space.id;
+ if(!result||!Array.isArray(result.items)||result.items.some(row=>!row||row.company_id!==company)||!(result.nextCursor===null||typeof result.nextCursor==="string"))throw Error("Respuesta empresarial no válida.");
+ return result;
+}
+export function approveCompanyEmployment(context:WorkspaceContext,id:string){return companyProfessionalRpc<void>(context,"jobin_company_approve_employment",{p_record:id});}
+export function endCompanyEmployment(context:WorkspaceContext,id:string,endDate:string){return companyProfessionalRpc<void>(context,"jobin_company_end_employment",{p_record:id,p_end_date:endDate});}
+export function setCompanyRepresentative(context:WorkspaceContext,id:string,approved:boolean){return companyProfessionalRpc<void>(context,"jobin_company_set_representative",{p_record:id,p_approved:approved});}
