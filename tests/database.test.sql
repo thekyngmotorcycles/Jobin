@@ -117,3 +117,4 @@ rollback;
 \ir jadmin-mfa.test.sql
 \ir workspace-01.test.sql
 \ir identity-handles-01.test.sql
+\ir identity-business-01.test.sql
