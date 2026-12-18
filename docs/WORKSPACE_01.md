@@ -8,6 +8,10 @@ Siguiente recorrido funcional de IDENTITY: modelar identidad de empresa estable 
 
 TEAM-PROJECTS-01 #391 conserva archivos exclusivos y contrato de membresía; usar espacios de colaboración en pruebas, no abrir negocios por RPC anterior. Mantener el alcance aprobado del recorrido de equipos/proyectos/trabajos/visitas/asignaciones. JClients #389 queda candidato sin activar; adaptar ámbitos antes de integración conjunta. No cambiar ramas ajenas. CI nuevo pendiente; no SQL alojado, merge ni publicación.
 
+## Reserva de handles (candidato, 2026-12-18)
+
+El esquema actual exige profiles.id = auth.users.id y empresas/organizaciones referencian profiles; no quitar esa FK ni crear usuarios Auth ficticios sin adaptar las políticas y todos los módulos. Se incorpora una restricción transversal de handles sobre jcard_profiles, usernames y la tabla legacy jcard_business_details (ausente del bootstrap estándar, fixture explícito en test). Índice privado por handle normalizado, dos espejos de una misma identidad permitidos, cara de negocio distinta, escritura atómica mediante PK, trigger y rollback. La instalación requiere transacción, tabla legacy real y ausencia de colisiones históricas; si existen, aborta sin reasignar ni borrar nombres. El RPC de disponibilidad comercial existente conserva firma y consulta la reserva; el servidor protege también los clientes antiguos. No es aún un sistema completo de creación de empresas; en el siguiente recorrido se debe conectar la empresa canónica al mismo índice y sustituir la cara legacy solo con migración verificada. Pruebas de colisión, privacidad, renombre de espejos y compatibilidad incorporadas; carrera real concurrente y tabla alojada no verificadas. No instalar este SQL en Supabase alojado.
+
 ## Registro anterior (histórico, no vigente como arquitectura empresarial)
 # WORKSPACE-01 / TEAM-PROJECTS-01
 
