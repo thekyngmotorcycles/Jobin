@@ -76,4 +76,5 @@ select pg_temp.f06(not(public.jobin_quote_version_read(current_setting('test.f06
 select pg_temp.f06(public.jobin_quote_version_decide(current_setting('test.f06.case')::uuid,current_setting('test.f06.version2')::uuid,5,2,'reject',gen_random_uuid())->>'status'='rejected','customer rejects exact new version');
 reset role;
 \ir jquote-rollout-control.test.sql
+\ir jclients-01.test.sql
 rollback;

@@ -548,6 +548,18 @@ const coordinatorCases = [
     await visible(page.getByRole("checkbox",{name:/Confirmo que el documento es mío/,checked:false}));
     assert.match(await consent.innerText(),/☐/);
   }},
+  {name:"clients disabled by default",account:"personal",async check(page){
+    const requests=[];
+    const observe=request=>{if(/\/rpc\/jobin_clients_/.test(request.url()))requests.push(request.url());};
+    page.on("request",observe);
+    try{
+      await historyEntry(page,"/panel-module?module=clients");
+      await destination(page,"/panel-module",role(page,"heading","Clientes en preparación"));
+      assert.equal(await button(page,"Nuevo cliente").count(),0);
+      assert.equal(await page.getByTestId("jclients-view").count(),0);
+      assert.deepEqual(requests,[]);
+    }finally{page.off("request",observe);}
+  }},
   {name:"safety and terms",account:"personal",async check(page){
     await historyEntry(page,"/safety");
     await destination(page,"/safety",button(page,"Leer borrador de Términos"));
