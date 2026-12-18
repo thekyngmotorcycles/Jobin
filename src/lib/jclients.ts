@@ -51,8 +51,10 @@ function detail(v:unknown):ClientDetail|null{
  return {...s,contact:v.contact,createdAt:v.createdAt,source:v.source};
 }
 function task(v:unknown):ClientTask|null{
- if(!record(v)||!clientId(v.id)||!clientId(v.clientId)||!rev(v.revision)||!validTaskFields(v))return null;
- return {id:v.id,clientId:v.clientId,revision:v.revision,title:v.title,dueDay:v.dueDay,completed:v.completed};
+ if(!record(v))return null;
+ const {id,clientId:client,revision}=v;
+ if(!clientId(id)||!clientId(client)||!rev(revision)||!validTaskFields(v))return null;
+ return {id,clientId:client,revision,title:v.title,dueDay:v.dueDay,completed:v.completed};
 }
 function agenda(v:unknown):AgendaTask|null{
  const t=task(v);return t&&record(v)&&bounded(v.clientName,120)?{...t,clientName:v.clientName}:null;

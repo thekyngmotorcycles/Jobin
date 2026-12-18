@@ -35,6 +35,11 @@ select pg_temp.f06(not(public.jobin_clients_read('list',null,null,25,'','all',nu
 select pg_temp.f06(public.jobin_clients_read('detail',current_setting('test.crm.id')::uuid,null,20,'','all',null,null)->>'contact'='test@example.invalid','CRM reopen persisted detail');
 select pg_temp.f06(public.jobin_clients_write('update',gen_random_uuid(),current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,1,
  '{"name":"Synthetic customer","contact":"test@example.invalid","state":"client"}')->>'revision'='2','CRM prospect conversion');
+do $crm$ begin
+ begin perform public.jobin_clients_write('update',gen_random_uuid(),current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,1,
+ '{"name":"Stale","contact":"","state":"client"}'); raise exception 'Expected stale revision rejection';
+ exception when serialization_failure then null; end;
+end $crm$;
 select pg_temp.f06(public.jobin_clients_write('task_create',gen_random_uuid(),current_setting('test.crm.task')::uuid,current_setting('test.crm.id')::uuid,null,
  '{"title":"Follow up","dueDay":"2026-12-18","completed":false}')->>'revision'='1','CRM follow-up');
 select pg_temp.f06(jsonb_array_length(public.jobin_clients_read('agenda',null,null,20,'','dated','2026-12-17','2026-12-23')->'items')=1,'CRM agenda same task');
@@ -63,6 +68,8 @@ select pg_temp.f06(jsonb_array_length(public.jobin_clients_read('list',null,null
 select pg_temp.f06(public.jobin_clients_write('delete',gen_random_uuid(),current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,4,'{}')->>'revision'='5','CRM purge');
 select pg_temp.f06(public.jobin_clients_read('detail',current_setting('test.crm.id')::uuid,null,20,'','all',null,null) is null,'CRM removed');
 select pg_temp.f06(public.jobin_service_case_read(current_setting('test.f06.case')::uuid) is not null,'CRM purge preserves JQuote');
+select pg_temp.f06_denied($q$select public.jobin_clients_write('create',current_setting('test.crm.op')::uuid,current_setting('test.crm.id')::uuid,current_setting('test.crm.id')::uuid,null,
+ '{"name":"Synthetic customer","contact":"test@example.invalid","state":"prospect"}')$q$);
 reset role;
 delete from private.jobin_clients_pilot where owner_id='b2222222-2222-4222-8222-222222222222';
 set local role authenticated;

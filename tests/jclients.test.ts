@@ -50,3 +50,9 @@ test("JClients refuses a mismatched write acknowledgement",async()=>{
  const repo=createClientsRepository(scope,async()=>{},async()=>({data:{id:"d2222222-2222-4222-8222-222222222222",revision:1},error:null}));
  await assert.rejects(repo.write(command),/No se confirmó/);
 });
+
+test("JClients preserves task identity and revision while narrowing its validated fields",async()=>{
+ const task={id:"d2222222-2222-4222-8222-222222222222",clientId:id,title:"Follow up",dueDay:null,completed:false,revision:3};
+ const repo=createClientsRepository(scope,async()=>{},async()=>({data:{items:[task],nextCursor:null},error:null}));
+ assert.deepEqual(await repo.tasks(id,null),{items:[task],nextCursor:null});
+});

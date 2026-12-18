@@ -154,26 +154,26 @@ end $$;
 
 -- One receipt per operation. Replays do not reapply changes or return PII.
 -- All writes are serialized per owner and checked again after the lock.
-create function private.jobin_clients_write(action_name text,operation_id uuid,target uuid,client_id uuid,expected bigint,payload jsonb) returns jsonb
+create function private.jobin_clients_write(action_name text,operation_id uuid,p_target uuid,p_client uuid,p_expected bigint,payload jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=private.jobin_clients_actor(); c private.jobin_clients%rowtype; t private.jobin_client_tasks%rowtype;
- prior private.jobin_client_operations%rowtype; p_client alias for $4; peer uuid; answer jsonb; name_value text; contact_value text; state_value text; day_value date; rev bigint;
+ prior private.jobin_client_operations%rowtype; peer uuid; answer jsonb; name_value text; contact_value text; state_value text; day_value date; rev bigint;
 begin
  if action_name is null or action_name not in ('create','update','delete','task_create','task_update','case_link')
- or operation_id is null or target is null or p_client is null
+ or operation_id is null or p_target is null or p_client is null
  or operation_id='00000000-0000-0000-0000-000000000000'::uuid
- or target='00000000-0000-0000-0000-000000000000'::uuid
+ or p_target='00000000-0000-0000-0000-000000000000'::uuid
  or jsonb_typeof(payload) is distinct from 'object' or octet_length(payload::text)>4096
  then raise exception 'Invalid operation' using errcode='22023';end if;
- if (action_name in ('create','task_create') and expected is not null)
- or (action_name not in ('create','task_create') and (expected is null or expected<1 or expected>=9007199254740991))
- or (action_name in ('create','update','delete') and target<>p_client)
+ if (action_name in ('create','task_create') and p_expected is not null)
+ or (action_name not in ('create','task_create') and (p_expected is null or p_expected<1 or p_expected>=9007199254740991))
+ or (action_name in ('create','update','delete') and p_target<>p_client)
  then raise exception 'Invalid revision' using errcode='22023';end if;
  perform pg_advisory_xact_lock(hashtextextended('jobin_clients:'||actor::text,0));
  perform private.jobin_clients_actor();
  select * into prior from private.jobin_client_operations o where o.owner_id=actor and o.op=operation_id;
  if found then
-  if prior.action<>action_name or prior.target<>target or prior.client_id<>p_client or prior.expected is distinct from expected or prior.payload_digest<>sha256(convert_to(payload::text,'UTF8'))
+  if prior.action<>action_name or prior.target<>p_target or prior.client_id<>p_client or prior.expected is distinct from p_expected or prior.payload_digest<>sha256(convert_to(payload::text,'UTF8'))
   then raise exception 'Operation reused' using errcode='22023';end if;
   if action_name<>'delete' and not exists(select 1 from private.jobin_clients x where x.owner_id=actor and x.id=p_client)
   then raise exception 'Client unavailable' using errcode='42501';end if;
@@ -192,27 +192,27 @@ begin
   or (action_name='create' and state_value='archived') then raise exception 'Invalid client fields' using errcode='22023';end if;
   if action_name='create' then
    -- An explicit deletion cannot be undone by replaying the old creation.
-   if exists(select 1 from private.jobin_client_operations o where o.owner_id=actor and o.client_id=target and o.action='delete')
+   if exists(select 1 from private.jobin_client_operations o where o.owner_id=actor and o.client_id=p_target and o.action='delete')
    then raise exception 'Client unavailable' using errcode='42501';end if;
-   insert into private.jobin_clients(id,owner_id,name,contact,state) values(target,actor,name_value,contact_value,state_value) returning revision into rev;
+   insert into private.jobin_clients(id,owner_id,name,contact,state) values(p_target,actor,name_value,contact_value,state_value) returning revision into rev;
   else
-   if c.revision<>expected then raise exception 'Client changed' using errcode='40001';end if;
+   if c.revision<>p_expected then raise exception 'Client changed' using errcode='40001';end if;
    update private.jobin_clients x set name=name_value,contact=contact_value,state=state_value,revision=x.revision+1
-   where x.id=target and x.owner_id=actor returning revision into rev;
+   where x.id=p_target and x.owner_id=actor returning revision into rev;
   end if;
  elsif action_name='delete' then
-  if payload<>'{}'::jsonb or c.revision<>expected then raise exception 'Client changed' using errcode='40001';end if;
+  if payload<>'{}'::jsonb or c.revision<>p_expected then raise exception 'Client changed' using errcode='40001';end if;
   -- Purge relation, tasks, links, audit and old receipts; do not delete original JQuote.
   delete from private.jobin_client_operations o where o.owner_id=actor and o.client_id=p_client;
-  delete from private.jobin_clients x where x.owner_id=actor and x.id=target;
-  rev:=expected+1;
+  delete from private.jobin_clients x where x.owner_id=actor and x.id=p_target;
+  rev:=p_expected+1;
  elsif action_name='case_link' then
-  if payload<>'{}'::jsonb or c.state='archived' or c.revision<>expected then raise exception 'Client changed' using errcode='40001';end if;
+  if payload<>'{}'::jsonb or c.state='archived' or c.revision<>p_expected then raise exception 'Client changed' using errcode='40001';end if;
   if not private.jobin_jquote_available() then raise exception 'Quote access unavailable' using errcode='42501';end if;
-  select x.requester_id into peer from private.jobin_service_cases x where x.id=target and x.recipient_id=actor
+  select x.requester_id into peer from private.jobin_service_cases x where x.id=p_target and x.recipient_id=actor
   and private.jobin_service_case_pair_ok(x.requester_id,x.recipient_id);
   if not found or (c.peer_id is not null and c.peer_id<>peer) then raise exception 'Case unavailable' using errcode='42501';end if;
-  insert into private.jobin_client_cases(owner_id,client_id,case_id) values(actor,p_client,target);
+  insert into private.jobin_client_cases(owner_id,client_id,case_id) values(actor,p_client,p_target);
   update private.jobin_clients x set peer_id=peer,revision=x.revision+1 where x.owner_id=actor and x.id=p_client returning revision into rev;
  else
   if c.state='archived' or not(payload ?& array['title','dueDay','completed']) or payload-array['title','dueDay','completed']<>'{}'::jsonb
@@ -223,19 +223,19 @@ begin
   else raise exception 'Invalid date' using errcode='22023';end if;
   if action_name='task_create' then
    insert into private.jobin_client_tasks(id,owner_id,client_id,title,due_day,completed)
-   values(target,actor,p_client,btrim(payload->>'title'),day_value,(payload->>'completed')::boolean) returning revision into rev;
+   values(p_target,actor,p_client,btrim(payload->>'title'),day_value,(payload->>'completed')::boolean) returning revision into rev;
   else
-   select * into t from private.jobin_client_tasks x where x.id=target and x.owner_id=actor and x.client_id=p_client for update;
+   select * into t from private.jobin_client_tasks x where x.id=p_target and x.owner_id=actor and x.client_id=p_client for update;
    if not found then raise exception 'Task unavailable' using errcode='42501';end if;
-   if t.revision<>expected then raise exception 'Task changed' using errcode='40001';end if;
+   if t.revision<>p_expected then raise exception 'Task changed' using errcode='40001';end if;
    update private.jobin_client_tasks x set title=btrim(payload->>'title'),due_day=day_value,completed=(payload->>'completed')::boolean,revision=x.revision+1
-   where x.id=target and x.owner_id=actor returning revision into rev;
+   where x.id=p_target and x.owner_id=actor returning revision into rev;
   end if;
  end if;
  if action_name<>'delete' then insert into private.jobin_client_events(owner_id,client_id,action) values(actor,p_client,action_name);end if;
- answer:=jsonb_build_object('id',target,'revision',rev);
+ answer:=jsonb_build_object('id',p_target,'revision',rev);
  insert into private.jobin_client_operations(owner_id,op,action,target,client_id,expected,payload_digest,result)
- values(actor,operation_id,action_name,target,p_client,expected,sha256(convert_to(payload::text,'UTF8')),answer);
+ values(actor,operation_id,action_name,p_target,p_client,p_expected,sha256(convert_to(payload::text,'UTF8')),answer);
  return answer;
 end $$;
 -- Public wrappers are invoker-only. Privileged functions live in the unexposed schema.
