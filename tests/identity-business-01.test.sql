@@ -93,6 +93,8 @@ select pg_temp.bi_ok((select login_user_id=id and identity_kind='account' from p
 \ir identity-company-feed-photos-01.test.sql
 \ir ../supabase/security-review/identity-company-jshop-01.sql
 \ir identity-company-jshop-01.test.sql
+\ir ../supabase/security-review/identity-company-jshop-chat-01.sql
+\ir identity-company-jshop-chat-01.test.sql
 \ir identity-business-documents-01.test.sql
 \ir ../supabase/security-review/work-media-privacy.sql
 \ir ../supabase/security-review/identity-company-work-media-01.sql
