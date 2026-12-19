@@ -12,6 +12,11 @@ const ownerProfile={id:me,display_name:"Nav Test"};
 const makeMessage=(sender_id,sequence)=>({id:id(100+sequence),sender_id,recipient_id:me,body:"Mensaje local "+sequence,created_at:`2026-12-16T12:${String(sequence).padStart(2,"0")}:00Z`,jshop_conversation_id:null});
 const messages=[makeMessage(id(1),57),makeMessage(id(1),56),makeMessage(id(2),55),makeMessage(id(3),54),makeMessage(id(4),53),makeMessage(id(5),52),makeMessage(id(7),51),makeMessage(reverseBlocked,50)];
 const directory=profiles.map(({id:peer},i)=>({id:id(200+i),requester_id:peer,recipient_id:me,status:"accepted",created_at:"2026-12-16T11:00:00Z",responded_at:"2026-12-16T11:30:00Z"}));
+const time="2026-12-16T12:00:00Z";
+const cases=[
+ {id:id(301),revision:3,status:"sent",createdAt:time,updatedAt:time,kind:"repair",role:"recipient",counterpartyId:id(9)},
+ {id:id(302),revision:1,status:"new",createdAt:time,updatedAt:time,kind:"maintenance",role:"requester",counterpartyId:id(10)},
+];
 const origin=new URL(backendConfig.url).origin;
 const browser=await launch();
 const checks=[];
@@ -25,7 +30,16 @@ try{
    const request=route.request(),url=new URL(request.url()),name=url.pathname.split("/").at(-1);
    const q=url.searchParams;
    if(name==="jobin_jquote_available"){requests.push([name]);return route.fulfill({json:pilot});}
-   if(name==="jobin_service_case_list"){requests.push([name,request.postDataJSON().filter_name]);return route.fulfill({json:{items:[],nextCursor:null}});}
+   if(name==="jobin_service_case_list"){requests.push([name,request.postDataJSON().filter_name]);return route.fulfill({json:cases});}
+   if(name==="jobin_service_case_read"){
+    const selected=cases.find(item=>item.id===request.postDataJSON().target);
+    requests.push([name,selected?.id]);
+    if(!selected)return route.fulfill({json:null});
+    const received=selected.role==="recipient";
+    return route.fulfill({json:{id:selected.id,revision:selected.revision,status:selected.status,createdAt:time,updatedAt:time,
+     requesterId:received?selected.counterpartyId:me,
+     request:{kind:selected.kind,recipientId:received?me:selected.counterpartyId,description:"Expediente sintético sin chat",source:"inbox",area:"",availability:""}}});
+   }
    if(name==="jobin_quote_draft_list"){requests.push([name]);return route.fulfill({json:{items:[],nextCursor:null}});}
    if(name==="jobeen_direct_messages")return route.fulfill({json:messages});
    if(name==="jobeen_contact_requests"){
@@ -115,32 +129,55 @@ try{
    await page.goBack();await role("heading","Mensajes").waitFor();
   }
   await role("tab","Comercial").click();
-  const drafts=role("button","Presupuestos");
+  const quotes=role("button","Presupuestos");
+  assert.equal(await quotes.count(),0);
+  assert.equal(requests.filter(([name])=>name==="jobin_jquote_available").length,0);
+  await role("tab","Servicios").click();
   if(pilot){
-   await drafts.waitFor();
-   assert.equal(requests.filter(([name])=>name==="jobin_service_case_list").length,0);
-   if(snaps&&(width===320||width===768||width===1280))await page.screenshot({path:`${snaps}/mensajes-comercial-${width}-${theme}.png`});
-   await role("button","Pendientes").click();
-   await page.waitForFunction(()=>document.body.innerText.includes("Nuevas"));
-   await role("tab","Nuevas").waitFor();
-   await role("button","Seguimiento").click();
-   await role("tab","En curso").waitFor();
-   await page.getByTestId("messages-inbox").getByRole("tab",{name:"JShop",exact:true}).click();
-   await role("tab","Filtrar Compras").waitFor();
-   assert.ok(requests.some(([name,filter])=>name==="jobin_service_case_list"&&filter==="recipient:new"));
-   assert.ok(requests.some(([name,filter])=>name==="jobin_service_case_list"&&filter==="recipient:active"));
+   await quotes.waitFor();
+   assert.equal(await quotes.count(),1);
+   assert.equal(await role("button","Pendientes").count(),0);
+   assert.equal(await role("button","Seguimiento").count(),0);
+   for(const label of ["Recibidas","Enviadas","Nuevas","En curso","Cerradas"])
+    assert.equal(await role("tab",label).count(),0);
+   const inbox=page.getByTestId("messages-inbox");
+   const received=inbox.getByRole("button",{name:"Reparación, Solicitud recibida · Presupuesto enviado",exact:true});
+   const sent=inbox.getByRole("button",{name:"Mantenimiento, Solicitud enviada · Nueva",exact:true});
+   await received.waitFor(); await sent.waitFor();
+   assert.deepEqual(requests.filter(([name])=>name==="jobin_service_case_list").map(([,filter])=>filter),["all"]);
+   if(snaps)await page.screenshot({path:`${snaps}/mensajes-servicios-${width}-${theme}.png`});
+   await received.click();
+   await page.getByText("Expediente de servicio",{exact:true}).waitFor();
+   await role("button","Información de la solicitud").click();
+   await page.getByText("Expediente sintético sin chat",{exact:true}).waitFor();
+   await role("button","Cerrar").click();
+   await sent.click();
+   await role("button","Información de la solicitud").click();
+   await page.getByText("Expediente sintético sin chat",{exact:true}).waitFor();
+   await role("button","Cerrar").click();
+   assert.deepEqual(requests.filter(([name])=>name==="jobin_service_case_read").map(([,target])=>target),cases.map(row=>row.id));
    if(width===1280){
-    await drafts.click();
-    await page.waitForURL(url=>url.pathname==="/panel-module"&&url.searchParams.get("quote")==="new");
+    await quotes.click();
+    await page.waitForURL(url=>url.pathname==="/panel-module"&&url.searchParams.get("module")==="quotes"&&!url.searchParams.has("quote"));
+    await role("button","Nuevo presupuesto").waitFor();
+    await role("button","Solicitudes").click();
+    await role("tab","Enviadas").click();
+    await role("button","Solicitar presupuesto").waitFor();
+    await page.goBack();
+    await role("button","Nuevo presupuesto").waitFor();
+    await page.goBack();
+    await role("heading","Mensajes").waitFor();
    }
   }else{
-   await role("tab","Servicios").click();
-   await page.getByText("Vista previa de las herramientas. No hay solicitudes reales disponibles.").waitFor();
-   assert.equal(await drafts.count(),0);
+   await page.getByText("Las solicitudes de servicios aparecen aquí cuando JQuote está disponible para tu cuenta.").waitFor();
+   assert.equal(await quotes.count(),0);
    assert.equal(requests.filter(([name])=>name==="jobin_service_case_list").length,0);
   }
+  await page.getByTestId("messages-inbox").getByRole("tab",{name:"JShop",exact:true}).click();
+  await role("tab","Filtrar Compras").waitFor();
+  assert.equal(await quotes.count(),0);
   assert.deepEqual(errors.filter(error=>!error.startsWith("Recurso bloqueado:")),[]);
-  checks.push({width,theme,pilot,checked:"header, contacts, search, pin, compose, shortcuts, filters"});
+  checks.push({width,theme,pilot,checked:"header, contacts, search, pin, compose, single Services list and JShop filters"});
   console.log(JSON.stringify(checks.at(-1)));
   await page.close();
  }
