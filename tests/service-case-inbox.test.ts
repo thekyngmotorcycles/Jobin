@@ -20,7 +20,8 @@ test("Shared workspace uses optional repository; existing entrypoints remain ina
  const workspace=readFileSync("src/components/QuoteRequestsWorkspace.tsx","utf8"),screen=readFileSync("src/components/ServiceCaseInbox.tsx","utf8");
  assert.ok(workspace.includes("if(repository)return focused?<View")&&workspace.includes("<ServiceCaseInbox key={listEpoch}"));
  assert.ok(workspace.includes('title="Enviar solicitud · En preparación" disabled'));
- assert.ok(screen.includes("key={filter}"));
+ assert.ok(screen.includes("key={activeFilter}"));
+ assert.ok(screen.includes('const activeFilter=showFilters?filter:"all"'));
  assert.ok(screen.includes("repository.read(id)"));
  assert.ok(screen.includes("return ()=>{active=false;}"));
  assert.ok(screen.includes("state?.repository===repository"));
