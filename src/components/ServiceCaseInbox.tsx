@@ -61,7 +61,7 @@ export function CaseDetail({repository,quoteHistory,editorAccess,decisionAccess,
  </View>{pending&&<JobeenNoticeDialog visible title={changedActions.find(x=>x[0]===pending)?.[1]??"Actualizar expediente"}
   description="Se actualizará el estado de este expediente. No implica contratación ni cobro." confirmLabel="Confirmar" onConfirm={()=>void transition()} onCancel={()=>setPending(null)}/>}</BottomSheet>;
 }
-function CaseList({repository,quoteHistory,editorAccess,decisionAccess,filter,operationId,role,compact}:{repository:ServiceCaseRepository;role?:CaseRole;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;filter:RequestFilter;operationId?:()=>string}){
+function CaseList({repository,quoteHistory,editorAccess,decisionAccess,filter,operationId,role,compact}:{repository:ServiceCaseRepository;role?:CaseRole;quoteHistory?:QuoteVersionHistoryRepository;editorAccess?:CaseEditorAccess;decisionAccess?:QuoteDecisionAccess;filter:RequestFilter;operationId?:()=>string;compact:boolean}){
  const [cursor,setCursor]=useState<string|null>(null),[retry,setRetry]=useState(0);
  const [state,setState]=useState<PageStateValue|null>(null),[opened,setOpened]=useState<{repository:ServiceCaseRepository;id:string;role:CaseSummary["role"]}|null>(null);
  useEffect(()=>{
