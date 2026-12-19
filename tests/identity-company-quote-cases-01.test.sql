@@ -1,6 +1,10 @@
 -- Use the existing JQuote schema and RPCs in the canonical identity transaction.
 -- No hosted rollout is changed, and no provider/service is contacted.
 savepoint company_quote;
+-- Fixture prerequisites: the terminal employer-link revocation scenario
+-- must run later. Do not bypass or restore a revoked session in application SQL.
+select pg_temp.bi_ok(exists(select 1 from auth.sessions where id='a1111111-aaaa-4111-8111-111111111111' and user_id='a1111111-1111-4111-8111-111111111111'),'owner fixture session is active before JQuote');
+select pg_temp.bi_ok(not exists(select 1 from auth.sessions where id='f4444444-aaaa-4444-8444-444444444444'),'sales fixture session not yet created');
 select pg_temp.bi_actor('a1111111-1111-4111-8111-111111111111','a1111111-aaaa-4111-8111-111111111111');
 set local role authenticated;
 select pg_temp.bi_ok(not public.jobin_company_quote_available('d1111111-1111-4111-8111-111111111111'),'rollout off');
@@ -49,6 +53,12 @@ select pg_temp.bi_ok(not public.jobin_company_quote_available('d1111111-1111-411
 select pg_temp.bi_denied($q$select public.jobin_company_quote_case_read('d1111111-1111-4111-8111-111111111111',current_setting('test.identity.quote_case')::uuid)$q$);
 select pg_temp.bi_actor('b2222222-2222-4222-8222-222222222222','b2222222-bbbb-4222-8222-222222222222');
 select pg_temp.bi_ok(public.jobin_service_case_transition(current_setting('test.identity.quote_case')::uuid,3,gen_random_uuid(),'cancel')->>'status'='cancelled','original requester transition retained');
+reset role;
+delete from auth.sessions where id='a1111111-aaaa-4111-8111-111111111111';
+select pg_temp.bi_actor('a1111111-1111-4111-8111-111111111111','a1111111-aaaa-4111-8111-111111111111');
+set local role authenticated;
+select pg_temp.bi_ok(not public.jobin_company_quote_available('d1111111-1111-4111-8111-111111111111'),'revoked owner session cannot access JQuote');
+select pg_temp.bi_denied($q$select public.jobin_company_quote_case_list('d1111111-1111-4111-8111-111111111111','all',null,25)$q$);
 reset role;
 rollback to savepoint company_quote;
 release savepoint company_quote;

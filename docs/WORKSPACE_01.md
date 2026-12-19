@@ -80,6 +80,10 @@ CI buscador/Panel FIX 50443959834 aprobado. Se añade inventario privado de las 
 
 CI transición legacy 50444793936 aprobado. Se reutilizan tablas, preferencias, historial, validación de solicitudes y rollout JQuote; recepción por empresa, lista/detalle de recibidas y transiciones con actor humano auditado. Se centraliza la transición F03, sin suplantar Auth ni duplicar expedientes. Owner/admin/sales activos, piloto independiente vacío por defecto y rollout vigente para actor/empresa/cliente. La cuenta cliente usa RPC existente; la cuenta personal del administrador no ve expedientes recibidos por empresa. Cliente scoped con credencial humana, comprobación de contexto antes/después y sin reintento SDK. Pruebas conjuntas de SQL original JQuote + identidad, recepción por empresa, separación, idempotencia, revocación y continuidad cliente. No habilitar el piloto hasta completar borradores/catálogo/versiones empresariales y envío real; no se ha conectado UI, JClients ni JAssist. #389 permanece independiente, JAssist sigue preview; rama TEAM-PROJECTS-01 sigue en commit base 0ed1127, no se ha sobrescrito. PR visual #393–396 separados. Próximo: editor/catálogo/versiones JQuote empresariales y JClients integrado. Sin SQL alojado.
 
+## FIX — aislamiento de escenarios JQuote y revocación de sesión
+
+CI 50543889848: validate aprobado, database falló en capacidad empresarial positiva porque el escenario terminal de vínculos laborales ya había eliminado la sesión del propietario. Se ordena JQuote antes del escenario terminal, comprobando precondiciones de sesiones del fixture; la revocación de sesión también se prueba dentro del savepoint propio de JQuote y se revierte exclusivamente en la base desechable. No se modifica ninguna función de producción, autorización ni rollout. CI nuevo pendiente. Sin cambios visuales ni SQL alojado.
+
 ## Registro anterior (histórico, no vigente como arquitectura empresarial)
 # WORKSPACE-01 / TEAM-PROJECTS-01
 
