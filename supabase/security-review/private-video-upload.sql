@@ -102,6 +102,15 @@ as $gateway$
      select public.jobin_submit_work_video(p_value->>'title',p_value->>'profession',p_value->>'activity',t.path,
        (p_value->>'start_ms')::integer,(p_value->>'end_ms')::integer,nullif(p_value->>'employer','')::uuid,
        (p_value->>'consent')::boolean) into generated_id;
+     -- An explicit enterprise submission is atomic with the existing upload
+     -- receipt. Reject if the identity candidate is absent or authorization fails.
+     if p_value ? 'company_id' then
+      if nullif(p_value->>'company_id','') is null
+      or to_regprocedure('private.jobin_bind_company_media(uuid,uuid)') is null then
+       raise insufficient_privilege using message='Company video unavailable';
+      end if;
+      perform private.jobin_bind_company_media(generated_id,(p_value->>'company_id')::uuid);
+     end if;
      update jobeen_private.work_video_uploads set media_id=generated_id,submission_hash=body_hash
       where id=t.id returning * into t;
     elsif t.submission_hash is distinct from body_hash then

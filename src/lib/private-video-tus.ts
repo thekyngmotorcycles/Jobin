@@ -4,7 +4,7 @@ import type {MessageScope} from "./session-continuity";
 const version="1.0.0",contract="jobeen-private-tus-v1";
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 export type WorkVideoSubmission={
- title:string;profession:string;activity:string;employer?:string;consent:boolean;start_ms:number;end_ms:number;
+ title:string;profession:string;activity:string;employer?:string;company_id?:string;consent:boolean;start_ms:number;end_ms:number;
 };
 
 export type VideoRequest=(url:string,init:RequestInit)=>Promise<Response>;
