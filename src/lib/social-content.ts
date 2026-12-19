@@ -316,3 +316,27 @@ export async function removeCompanyPost(context:WorkspaceContext,postId:string):
  await assertMessageScope(scope);
  if(error)throw Error(error.message);
 }
+
+/** Prepared business photos are immutable and private until the post is
+ * committed. Keep returned paths with the same post ID for exact retries. */
+export async function prepareCompanyPostPhotos(context:WorkspaceContext,photos:readonly PrivateAttachment[],onProgress?:(completed:number,total:number)=>void){
+ if(context.space.kind!=="shared"||!context.space.id||photos.length>POST_PHOTO_LIMIT)throw Error("Publicación empresarial no disponible.");
+ const company=context.space.id,scope=await captureMessageScope({...context.identity}),paths:string[]=[];
+ for(const photo of photos){
+  paths.push(await uploadSecuredFile(scope,"draft-photo",photo,PRIVATE_POSTS_BUCKET,"",company));
+  await assertMessageScope(scope);onProgress?.(paths.length,photos.length);
+ }
+ return paths;
+}
+export async function publishCompanyPost(context:WorkspaceContext,postId:string,payload:{body:string;paths:readonly string[];altTexts?:readonly string[];audience:FeedAudience;audienceFollowers?:boolean;audienceContacts?:boolean}){
+ if(context.space.kind!=="shared"||!context.space.id||payload.paths.length>POST_PHOTO_LIMIT||payload.body.trim().length>2000)throw Error("Publicación empresarial no disponible.");
+ const company=context.space.id;
+ const args={p_company:company,p_post:postId,p_body:payload.body.trim(),p_paths:[...payload.paths],p_alt:[...(payload.altTexts??[])],p_audience:payload.audience,p_followers:payload.audience==="private"&&!!payload.audienceFollowers,p_contacts:payload.audience==="private"&&!!payload.audienceContacts};
+ if(args.p_paths.some(path=>!path.startsWith(company+"/")))throw Error("Fotografía empresarial no disponible.");
+ const scope=await captureMessageScope({...context.identity});
+ const {data,error}=await (requireSupabase() as any).rpc("jobin_company_publish_post",args);
+ await assertMessageScope(scope);
+ if(error)throw Error(error.message);
+ if(data!==postId)throw Error("No se pudo confirmar la publicación.");
+ return postId;
+}

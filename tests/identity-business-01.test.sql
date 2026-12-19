@@ -89,6 +89,8 @@ select pg_temp.bi_ok((select login_user_id=id and identity_kind='account' from p
 \ir ../supabase/security-review/identity-business-documents-01.sql
 \ir ../supabase/security-review/identity-company-feed-01.sql
 \ir identity-company-feed-01.test.sql
+\ir ../supabase/security-review/identity-company-feed-photos-01.sql
+\ir identity-company-feed-photos-01.test.sql
 \ir identity-business-documents-01.test.sql
 \ir identity-verified-employment-01.test.sql
 \ir identity-employer-links-01.test.sql
