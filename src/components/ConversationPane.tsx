@@ -8,6 +8,9 @@ import {assertMessageScope,captureMessageScope,type MessageScope} from "../lib/m
 import {Button,PageState,usePageLayout,useUi} from "./ui";
 import {IconButton} from "./social-ui";
 import {JOBEEN_CONTROL} from "../theme/control-metrics";
+import {ConversationQuotes} from "./ConversationQuotes";
+import {useAuthSessionKey} from "./AuthGate";
+import {hostedJQuoteEnabled,localJQuoteEnabled} from "../lib/jquote-runtime";
 import {MessageStarter} from "./MessageStarter";
 import {jobeenTokens} from "../theme/jobeen";
 import {useTheme} from "../state/ThemeProvider";
@@ -26,6 +29,8 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false,
  const {s,colors}=useUi(),layout=usePageLayout("list");
  const {theme}=useTheme();const brand=jobeenTokens(theme);const buttonBackground=theme==="light"?brand.yellow:colors.ink;const buttonText=theme==="light"?brand.ink:colors.inverse;
  const scopeRef=useRef<MessageScope|null>(null),revision=useRef(0),threadRef=useRef("");
+ const authSession=useAuthSessionKey();
+ const [quoteScope,setQuoteScope]=useState<MessageScope|null>(null);
  const [me,setMe]=useState("");const [items,setItems]=useState<Message[]>([]);
  const [draft,setDraft]=useState("");const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
  const [listingThread,setListingThread]=useState<JShopConversation|null>(null);
@@ -38,11 +43,13 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false,
  const valid=!!user&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user);
  const validConversation=!conversation||/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversation);
  const canCompose=!!scopeRef.current&&!loading&&(!conversation?(contactAccess.kind==="none"||contactAccess.kind==="accepted"):!!listingThread);
+ const quoteAvailable=(hostedJQuoteEnabled||localJQuoteEnabled)&&!conversation&&!loading&&contactAccess.kind==="accepted"
+  &&!!user&&!!scopeRef.current&&scopeRef.current.session===authSession;
  const showStarter=!conversation&&canCompose&&!busy&&valid&&!!me&&items.length===0&&!draft.trim()&&!error;
  const reload=useCallback(async()=>{
   const generation=++revision.current;
   const active=()=>revision.current===generation;
-  scopeRef.current=null;setItems([]);setListingThread(null);setMe("");
+  scopeRef.current=null;setQuoteScope(null);setItems([]);setListingThread(null);setMe("");
   const threadKey=String(user)+":"+String(conversation??"");
   if(threadRef.current!==threadKey){threadRef.current=threadKey;setDraft("");setContactAccess({kind:"none",request:null});}
   if(!valid||!validConversation){setError("Conversación inválida.");setLoading(false);return;}
@@ -235,6 +242,10 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false,
       onPress:()=>void reportConversation(reason)
      }))
     :[
+      ...(quoteAvailable?[{
+       label:"Presupuestos con este contacto",icon:"document-text-outline" as const,
+       onPress:()=>{setMenuStep(null);setQuoteScope(scopeRef.current);}
+      }]:[]),
       ...(conversation?[{
        label:jshopSpam?"Quitar de Spam":"Mover a Spam",
        icon:"mail-unread-outline" as const,onPress:()=>void toggleSpam()
@@ -244,6 +255,8 @@ export function ConversationPane({user,name,conversation,onClose,embedded=false,
       {label:"Bloquear",
        icon:"ban-outline" as const,tone:"danger" as const,onPress:openBlockConfirmation}
      ]}/>
+  {quoteAvailable&&quoteScope&&quoteScope===scopeRef.current&&user&&
+   <ConversationQuotes scope={quoteScope} peer={user} onClose={()=>setQuoteScope(null)}/>}
   <JobeenNoticeDialog visible={blockOpen} title="Bloquear usuario"
    description={blockError||"No podrá enviarte más mensajes."} tone="danger"
    confirmLabel="Bloquear" onConfirm={()=>void blockConversation()} busy={menuBusy}
