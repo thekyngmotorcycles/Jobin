@@ -72,6 +72,10 @@ CI JCards 50441396389 aprobado. RPC de búsqueda combina la proyección legacy i
 
 CI 50443183508: validate aprobado; database detenido en línea 6 de identity-search-panel-01.sql por delimitador de función reducido a un solo signo dólar al generar el archivo. Se corrige con delimitador etiquetado, conservando SECURITY INVOKER de la búsqueda, el filtro de bloqueos y las guardas de contexto. CI nuevo pendiente. Sin modificaciones visuales ni SQL alojado.
 
+## Transición legacy: inventario y propuesta explícita (candidato)
+
+CI buscador/Panel FIX 50443959834 aprobado. Se añade inventario privado de las dos fuentes antiguas (cuenta empresarial y cara JCard Negocio), solo del usuario real, con indicadores de datos existentes sin atribuirlos automáticamente a la empresa. Propuesta explícita a un borrador propio, revisión, reintento, detección de cambios de fuente/destino y cancelación. Una propuesta pendiente bloquea la publicación del destino incluso con piloto; cancelar permite publicar como negocio nuevo independiente, no como sucesor. No se copian seguidores, publicaciones, reseñas, acreditaciones, conversaciones, handles ni datos privados, ni se reasignan cuentas, URLs o QR. Se conservan login y Panel legacy. Decisión técnica: separar propuesta de ejecución de migración; no se autoriza cutover ni transferencia de nombre antiguo. Falta resolver continuidad de alias, derechos de cada dato, consentimiento y prueba de esquema alojado antes de ejecutar una migración real. SQL/TS y pruebas de dos fuentes, aislamiento, cancelación y bloqueo; sin archivos visuales ni despliegues. PR #393/#394/#395 de Dot separados. Próximo: completar integración de datos de herramientas/identidad y coordinar integración visual, no activar este bloque aún.
+
 ## Registro anterior (histórico, no vigente como arquitectura empresarial)
 # WORKSPACE-01 / TEAM-PROJECTS-01
 

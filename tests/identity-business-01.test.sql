@@ -101,6 +101,8 @@ select pg_temp.bi_ok((select login_user_id=id and identity_kind='account' from p
 \ir identity-company-jcards-01.test.sql
 \ir ../supabase/security-review/identity-search-panel-01.sql
 \ir identity-search-panel-01.test.sql
+\ir ../supabase/security-review/identity-legacy-transition-01.sql
+\ir identity-legacy-transition-01.test.sql
 \ir identity-business-documents-01.test.sql
 \ir ../supabase/security-review/work-media-privacy.sql
 \ir ../supabase/security-review/identity-company-work-media-01.sql
