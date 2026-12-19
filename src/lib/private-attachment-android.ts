@@ -41,10 +41,11 @@ export async function uploadSecuredFile(scope:MessageScope,kind:PrivateFileKind,
  return attachments().use(scope,kind,file,async(bytes,mime)=>{
   if(prefix&&!/^[0-9a-f-]{36}\/$/.test(prefix))throw Error("Destino privado no disponible.");
   const companyPhoto=company!==undefined&&kind==="draft-photo"&&bucket==="jobeen-private-post-photos"&&mime==="image/jpeg";
+  const companyShopPhoto=company!==undefined&&kind==="draft-photo"&&bucket==="jobeen-company-jshop-photos"&&mime==="image/jpeg";
   const companyDocument=company!==undefined&&kind==="report-evidence"&&["professional-certificates","company-documents"].includes(bucket)&&mime!=="image/webp";
-  if(company!==undefined&&((!companyPhoto&&!companyDocument)||prefix||
+  if(company!==undefined&&((!companyPhoto&&!companyShopPhoto&&!companyDocument)||prefix||
    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(company)))throw Error("Destino empresarial no disponible.");
-  const path=(company===undefined?scope.owner+"/"+prefix:companyPhoto?company+"/":"business/"+company+"/")+createAndroidPrivateFileStorage().randomId()+"."+attachmentExtension[mime];
+  const path=(company===undefined?scope.owner+"/"+prefix:companyPhoto?company+"/":companyShopPhoto?company+"/jshop/":"business/"+company+"/")+createAndroidPrivateFileStorage().randomId()+"."+attachmentExtension[mime];
   const client=requireSupabase();
   const {data:{session},error:authError}=await client.auth.getSession();
   if(authError||session?.user.id!==scope.owner||sessionMarkerKey(scope.owner,session.access_token)!==scope.session)

@@ -91,6 +91,7 @@ begin
  when 'employment.manage' then w_business and member_role in ('owner','admin')
  when 'documents.manage' then w_business and member_role in ('owner','admin')
  when 'content.publish' then w_business and member_role in ('owner','admin')
+ when 'jshop.manage' then w_business and member_role in ('owner','admin','sales')
  when 'assigned.read' then true
  else false end,false)
  then raise exception 'Workspace permission denied' using errcode='42501';end if;

@@ -48,6 +48,10 @@ CI 50435243588 aprobado. Se conserva creator_id humano, employer_id como context
 
 CI 50436328555: database aprobado, validate bloqueado por falta de prueba TypeScript modificada del área media. Se amplía la prueba HTTP de transferencia existente, sin modificar el control de seguridad: identidad empresarial explícita y empleador se conservan en reintentos, incluso si cambia el selector original; la ruta de carga sigue asociada al actor humano. Si la confirmación empresarial es denegada no existe recibo ni degradación a publicación personal. Nuevo CI pendiente. No prueba proveedor real ni cambia el estado de activación.
 
+## JShop empresarial (candidato)
+
+CI Live/Flashes FIX 50436854835 aprobado. Se reutilizan jshop_listings, jshop_seller_locations y búsqueda geográfica existente, destino de ubicación FK a profiles en vez de Auth. Permiso jshop.manage para owner/admin/sales activos (decisión técnica acorde a roles aprobados, sin permisos de acreditación). Vendedor canónico y actor privado, alta con ID de reintento, ubicación propia por empresa, paginación y estado publicado/pausado/vendido. Se agrega un bucket lógico privado en Storage existente: el bucket JShop anterior es público y sus bytes eluden RLS; las fotos nuevas tienen ruta empresa/jshop/archivo y URLs firmadas en lote, no nuevas copias ni proveedor. El cliente personal mantiene sus operaciones. SQL y tests TS incluyen separación, denegación de revocados, ubicación y lectura de fotos por estado. No habilitar aún: faltan conversación comprador/empresa (FK a Auth y autorización de mensajes legacy), adaptación de caché/URLs, limpieza de huérfanos, Storage HTTP y recorrido real; eliminación física empresarial no ofrecida para preservar historial. No UI conectada, no pagos ni despliegue. Siguiente: completar mensajería comercial de JShop, luego alta y perfiles/JCards. Sin SQL alojado.
+
 ## Registro anterior (histórico, no vigente como arquitectura empresarial)
 # WORKSPACE-01 / TEAM-PROJECTS-01
 
