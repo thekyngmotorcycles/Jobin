@@ -12,7 +12,6 @@ import {AccountAvatar} from "../../components/AccountAvatar";
 import {ProfileSegmentedSelector} from "../../components/ProfileSegmentedSelector";
 import {InboxHeader} from "../../components/InboxHeader";
 import {InboxContactShortcuts} from "../../components/InboxContactShortcuts";
-import {InboxCommercialShortcuts,type CommercialShortcut} from "../../components/InboxCommercialShortcuts";
 import {ProfileOptionsDrawer} from "../../components/ProfileOptionsDrawer";
 import {SettingsMenuRow} from "../../components/SettingsMenuRow";
 import {useAuthSessionKey} from "../../components/AuthGate";
@@ -20,10 +19,10 @@ import {matchesInboxSearch,rankInboxContacts,type QuickContact} from "../../lib/
 import {readInboxFavorites,toggleInboxFavorite} from "../../lib/inbox-favorites-store";
 import {loadPublicCard} from "../../lib/professional-api";
 import {myContactRequests} from "../../lib/professional-contacts";
-import type {RequestFilter} from "../../lib/quote-request-ui";
 import {PageState,usePageLayout,useUi} from "../../components/ui";
 import {JQuoteEntry} from "../../components/JQuoteEntry";
-import {QuoteRequestsWorkspace} from "../../components/QuoteRequestsWorkspace";
+import {ServiceCaseInbox} from "../../components/ServiceCaseInbox";
+import {newJQuoteOperationId} from "../../lib/jquote-local-config";
 import {JAssistInboxBar,JAssistInboxPreview} from "../../components/JAssistInboxPreview";
 import {assistChannelFilter} from "../../lib/jassist-preview";
 import {loadJShopInbox,jshopConversationPrice,type JShopInboxThread} from "../../lib/jshop-messaging";
@@ -68,7 +67,6 @@ export default function Messages(){
  const [pickerQuery,setPickerQuery]=useState("");
  const [searchOpen,setSearchOpen]=useState(false);
  const [query,setQuery]=useState("");
- const [serviceJump,setServiceJump]=useState<{filter:RequestFilter;sequence:number}|null>(null);
  const [directThreads,setDirectThreads]=useState<DirectThread[]>([]);
  const [shopThreads,setShopThreads]=useState<JShopInboxThread[]>([]);
  const [requestCounts,setRequestCounts]=useState({pending:0,spam:0});
@@ -180,13 +178,13 @@ export default function Messages(){
  },[]);
 
  function selectTab(next:InboxTab){
-  setSearchOpen(false);setQuery("");setServiceJump(null);
+  setSearchOpen(false);setQuery("");
   setSelection(null);
   if(next==="personal"&&previewChannel)closeAssistPreview();
   setTab(next);scroll.current?.scrollTo({y:0,animated:false});
  }
  function selectCommercial(next:CommercialFilter){
-  setServiceJump(null);if(next==="services"){setSearchOpen(false);setQuery("");}
+  if(next==="services"){setSearchOpen(false);setQuery("");}
   setSelection(null);
   setCommercialFilter(next);setShopFilter("Todo");
  }
@@ -225,12 +223,6 @@ export default function Messages(){
   if(tab==="commercial"&&commercialFilter==="services")selectCommercial("all");
   setSearchOpen(true);
  }
- function openShortcut(id:CommercialShortcut){
-  if(!verifiedNow)return;
-  if(id==="quotes"){router.push({pathname:"/panel-module",params:{module:"quotes",quote:"new"}});return;}
-  setAssistFiltered(false);setSelection(null);setCommercialFilter("services");setSearchOpen(false);setQuery("");
-  setServiceJump(old=>({filter:id==="pending"?"new":"active",sequence:(old?.sequence??0)+1}));
- }
  async function pin(id:string){
   const scope=inboxScope.current;
   if(!scope||!verifiedNow||!blockVerified||!favoriteIds||pinBusy.current||(!favoriteIds.includes(id)&&!availableContacts.some(contact=>contact.id===id)))return;
@@ -267,13 +259,16 @@ export default function Messages(){
     {assistVisible&&<JAssistInboxBar selected={assistFiltered} onSelect={()=>setAssistFiltered(v=>!v)} onClose={closeAssistPreview}/>}
     {(tab!=="commercial"||commercialFilter!=="services")&&!!error&&<PageState kind="error" message={error}/>}
     {(tab!=="commercial"||commercialFilter!=="services")&&loading&&<JobinLoadingIndicator size={26} label="Cargando conversaciones"/>}
-    {tab==="commercial"&&<JQuoteEntry preview={commercialFilter==="services"&&!showingAssist?<QuoteRequestsWorkspace context="inbox"/>:null}>
-     {(workspace,access)=><>
-      {verifiedNow&&<InboxCommercialShortcuts onSelect={openShortcut}/>}
-      {commercialFilter==="services"&&!showingAssist&&<QuoteRequestsWorkspace key={serviceJump?.sequence??0} context="inbox"
-       {...workspace.requests} requestAccess={access} initialCaseFilter={serviceJump?.filter}/>}
-     </>}
-    </JQuoteEntry>}
+    {tab==="commercial"&&commercialFilter==="services"&&!showingAssist&&
+     <JQuoteEntry preview={<PageState kind="info" message="Las solicitudes de servicios aparecen aquí cuando JQuote está disponible para tu cuenta."/>}>
+      {(workspace)=><>
+       {verifiedNow&&<View style={[s.panel,{padding:0}]}>
+        <SettingsMenuRow title="Presupuestos" icon="document-text-outline"
+         onPress={()=>router.push({pathname:"/panel-module",params:{module:"quotes"}})}/>
+       </View>}
+       <ServiceCaseInbox context="inbox" showFilters={false} {...workspace.requests} operationId={newJQuoteOperationId}/>
+      </>}
+     </JQuoteEntry>}
     {tab==="personal"?<View style={{gap:10}}>
      {!searchOpen&&<Pressable accessibilityRole="button" accessibilityLabel={"Abrir solicitudes de mensajes, "+(requestCounts.pending+requestCounts.spam)+" pendientes"}
       onPress={()=>router.push("/message-requests")}

@@ -14,9 +14,11 @@ test("Service request kinds and case sections are shared, closed and explicit",(
  }
  assert.equal(requestFilterMatches("__proto__","all"),false);
 });
-test("Inbox and verified private Panel reuse one workspace without real submissions",()=>{
+test("Inbox shows one authorized list and Panel still gates the submission workspace",()=>{
  const inbox=read("src/app/(tabs)/inbox.tsx"),panel=read("src/app/panel-module.tsx"),ui=read("src/components/QuoteRequestsWorkspace.tsx");
- assert.ok(inbox.includes('<QuoteRequestsWorkspace context="inbox"/>'));
+ assert.match(inbox,/<ServiceCaseInbox context="inbox" showFilters=\{false\} \{\.\.\.workspace\.requests\}/);
+ assert.doesNotMatch(inbox,/QuoteRequestSheet|InboxCommercialShortcuts/);
+ assert.match(inbox,/title="Presupuestos"[^]*?params:\{module:"quotes"\}/);
  assert.ok(panel.includes('<QuoteRequestsWorkspace context="panel"/>'));
  assert.ok(panel.indexOf("if(!item||!workspace.scope)")<panel.indexOf('item.id==="quotes"?<QuoteWorkspace'));
  assert.ok(ui.includes('title="Enviar solicitud · En preparación" disabled'));

@@ -56,10 +56,11 @@ test("JShop threads are checked against the initiating session before use",()=>{
  assert.ok(item.includes("if(scopeRef.current!==scope)return;"));
 });
 
-test("Commercial services is an honest placeholder and all restores non-spam JShop",()=>{
+test("Commercial services avoids synthetic rows while All restores non-spam JShop",()=>{
  const inbox=source("src/app/(tabs)/inbox.tsx");
  assert.ok(inbox.includes('setCommercialFilter(next);setShopFilter("Todo")'));
- assert.ok(inbox.includes('commercialFilter==="services"&&!showingAssist?<QuoteRequestsWorkspace context="inbox"/>'));
+ assert.match(inbox,/commercialFilter==="services"&&!showingAssist&&\s*<JQuoteEntry preview=\{<PageState kind="info"/);
+ assert.ok(inbox.includes('<ServiceCaseInbox context="inbox" showFilters={false}'));
  assert.ok(inbox.includes('commercialFilter==="jshop"&&<>'));
  assert.ok(inbox.includes('shop.status==="fulfilled"&&spamFolders.status==="fulfilled"'));
  assert.ok(!inbox.includes("CONVERSACIONES DE EJEMPLO"));
