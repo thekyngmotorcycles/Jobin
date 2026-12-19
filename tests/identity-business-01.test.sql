@@ -108,4 +108,14 @@ select pg_temp.bi_ok((select login_user_id=id and identity_kind='account' from p
 \ir ../supabase/security-review/identity-company-work-media-01.sql
 \ir identity-verified-employment-01.test.sql
 \ir identity-employer-links-01.test.sql
+\ir ../supabase/security-review/jquote-drafts.sql
+\ir ../supabase/security-review/jquote-library.sql
+\ir ../supabase/security-review/jquote-service-cases.sql
+\ir ../supabase/security-review/jquote-versions.sql
+\ir ../supabase/security-review/jquote-rpc-candidate.sql
+\ir ../supabase/security-review/jquote-f06-local-capabilities.sql
+\ir ../supabase/security-review/jquote-rollout-control.sql
+\ir ../supabase/security-review/jquote-fix-01.sql
+\ir ../supabase/security-review/identity-company-quote-cases-01.sql
+\ir identity-company-quote-cases-01.test.sql
 rollback;
