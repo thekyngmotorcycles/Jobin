@@ -1,0 +1,34 @@
+-- Existing canonical two-company fixture. Preserve the surrounding test state.
+savepoint business_cards;
+select pg_temp.bi_actor('a1111111-1111-4111-8111-111111111111','a1111111-aaaa-4111-8111-111111111111');
+set local role authenticated;
+select pg_temp.bi_ok(jsonb_array_length(public.jobin_personal_business_cards(auth.uid(),null,25)->'items')=2,'owner sees two owned active business faces');
+select public.jobin_personal_business_card_set('d2222222-2222-4222-8222-222222222222',false,true);
+select pg_temp.bi_ok(public.jobin_personal_business_cards(auth.uid(),null,25)->>'primaryId'='d2222222-2222-4222-8222-222222222222','private principal selection');
+select pg_temp.bi_ok(public.jobin_public_company_card('d1111111-1111-4111-8111-111111111111')->>'handle'='company_a','independent business profile');
+select pg_temp.bi_ok(not (public.jobin_public_company_card('d1111111-1111-4111-8111-111111111111') ? 'owner_id'),'no owner information in direct card');
+select pg_temp.bi_actor('b2222222-2222-4222-8222-222222222222','b2222222-bbbb-4222-8222-222222222222');
+select pg_temp.bi_ok(public.jobin_personal_business_cards('a1111111-1111-4111-8111-111111111111',null,25)->'items'='[]'::jsonb,'no automatic ownership disclosure');
+select pg_temp.bi_ok(public.jobin_public_company_card('d2222222-2222-4222-8222-222222222222')->>'handle'='company_b','private association does not hide company profile');
+select pg_temp.bi_denied($q$select public.jobin_personal_business_card_set('d1111111-1111-4111-8111-111111111111',true,true)$q$);
+select pg_temp.bi_actor('a1111111-1111-4111-8111-111111111111','a1111111-aaaa-4111-8111-111111111111');
+select public.jobin_personal_business_card_set('d1111111-1111-4111-8111-111111111111',true,false);
+select pg_temp.bi_actor('b2222222-2222-4222-8222-222222222222','b2222222-bbbb-4222-8222-222222222222');
+select pg_temp.bi_ok(jsonb_array_length(public.jobin_personal_business_cards('a1111111-1111-4111-8111-111111111111',null,25)->'items')=1,'only opt-in public link returned');
+select pg_temp.bi_ok(public.jobin_personal_business_cards('a1111111-1111-4111-8111-111111111111',null,25)->>'primaryId'='d1111111-1111-4111-8111-111111111111','hidden primary never leaked');
+reset role;
+insert into public.blocks(blocker_id,blocked_id) values('b2222222-2222-4222-8222-222222222222','d1111111-1111-4111-8111-111111111111');
+set local role authenticated;
+select pg_temp.bi_ok(public.jobin_public_company_card('d1111111-1111-4111-8111-111111111111') is null,'blocked direct card');
+select pg_temp.bi_ok(public.jobin_personal_business_cards('a1111111-1111-4111-8111-111111111111',null,25)->'items'='[]'::jsonb,'blocked linked company omitted');
+reset role;
+delete from public.blocks where blocker_id='b2222222-2222-4222-8222-222222222222' and blocked_id='d1111111-1111-4111-8111-111111111111';
+-- Simulate the future ownership change only inside the fixture.
+update private.jobin_workspace_members set role='admin' where workspace_id='d1111111-1111-4111-8111-111111111111' and member_id='a1111111-1111-4111-8111-111111111111';
+update private.jobin_workspace_members set role='owner',state='active' where workspace_id='d1111111-1111-4111-8111-111111111111' and member_id='b2222222-2222-4222-8222-222222222222';
+set local role authenticated;
+select pg_temp.bi_ok(public.jobin_personal_business_cards('a1111111-1111-4111-8111-111111111111',null,25)->'items'='[]'::jsonb,'former owner opt-in not exposed after transfer');
+select pg_temp.bi_ok(public.jobin_public_company_card('d1111111-1111-4111-8111-111111111111')->>'handle'='company_a','business ID and handle unchanged');
+reset role;
+rollback to savepoint business_cards;
+release savepoint business_cards;
