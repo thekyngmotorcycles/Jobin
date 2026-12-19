@@ -39,6 +39,7 @@ select pg_temp.bi_ok(public.jobin_company_quote_case_transition('d1111111-1111-4
 select pg_temp.bi_ok(public.jobin_company_quote_case_transition('d1111111-1111-4111-8111-111111111111',current_setting('test.identity.quote_case')::uuid,1,'e2222222-aaaa-4222-8222-222222222222','begin_review')->>'revision'='2','idempotent retry');
 reset role;
 select pg_temp.bi_ok(exists(select 1 from private.jobin_service_case_history where case_id=current_setting('test.identity.quote_case')::uuid and revision=2 and actor_id='a1111111-1111-4111-8111-111111111111'),'human actor preserved');
+\ir identity-company-quote-editor-01.test.sql
 insert into auth.sessions(id,user_id,not_after) values('f4444444-aaaa-4444-8444-444444444444','f4444444-4444-4444-8444-444444444444',null);
 insert into private.jobin_workspace_pilot(actor_id) values('f4444444-4444-4444-8444-444444444444');
 set local role authenticated;

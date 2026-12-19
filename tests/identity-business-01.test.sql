@@ -116,6 +116,7 @@ select pg_temp.bi_ok((select login_user_id=id and identity_kind='account' from p
 \ir ../supabase/security-review/jquote-rollout-control.sql
 \ir ../supabase/security-review/jquote-fix-01.sql
 \ir ../supabase/security-review/identity-company-quote-cases-01.sql
+\ir ../supabase/security-review/identity-company-quote-editor-01.sql
 \ir identity-company-quote-cases-01.test.sql
 -- This terminal scenario deletes the owner's session to prove revocation.
 \ir identity-employer-links-01.test.sql

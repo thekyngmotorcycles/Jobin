@@ -84,6 +84,10 @@ CI transición legacy 50444793936 aprobado. Se reutilizan tablas, preferencias, 
 
 CI 50543889848: validate aprobado, database falló en capacidad empresarial positiva porque el escenario terminal de vínculos laborales ya había eliminado la sesión del propietario. Se ordena JQuote antes del escenario terminal, comprobando precondiciones de sesiones del fixture; la revocación de sesión también se prueba dentro del savepoint propio de JQuote y se revierte exclusivamente en la base desechable. No se modifica ninguna función de producción, autorización ni rollout. CI nuevo pendiente. Sin cambios visuales ni SQL alojado.
 
+## JQuote empresarial: editor, biblioteca y versiones (candidato)
+
+CI recepción FIX 50544488170 aprobado. Se extraen implementaciones internas _as de operaciones existentes F01/F02/F04/F05, con wrappers legacy compatibles y wrappers scoped por empresa. Se preservan validadores, revisión, cálculo, privacidad de precios, tombstones, límites y versionado. Empresa titular efectiva de borrador/biblioteca, actor humano en historial de envío, bloqueo y piloto existentes; mutaciones serializan workspace antes de las cerraduras JQuote. Los helpers _as no se conceden a clientes. Transporte nuevo limitado a RPC empresariales, captura contexto y credencial real, sin fallback ni reintento SDK. Prueba integrada: borrador, catálogo/plantilla, vínculo a expediente, envío idempotente, total sin precios desglosados, aceptación por RPC cliente original, historial y aislamiento. CI pendiente. No se conecta todavía el editor UI ni se habilita recepción en producción. Falta integrar los repositorios de interfaz y pruebas reales, y revisar permisos por expediente al operar borradores ya vinculados. No se tocó ninguna rama o archivo visual de Dot. Siguiente JClients y recorrido conjunto. Sin SQL alojado.
+
 ## Registro anterior (histórico, no vigente como arquitectura empresarial)
 # WORKSPACE-01 / TEAM-PROJECTS-01
 
