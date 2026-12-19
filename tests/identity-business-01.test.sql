@@ -87,6 +87,8 @@ insert into auth.users(id,raw_user_meta_data) values('f4444444-4444-4444-8444-44
 select pg_temp.bi_ok((select login_user_id=id and identity_kind='account' from public.profiles where id='f4444444-4444-4444-8444-444444444444'),'new human signup unaffected');
 \ir ../supabase/security-review/identity-verified-employment-01.sql
 \ir ../supabase/security-review/identity-business-documents-01.sql
+\ir ../supabase/security-review/identity-company-feed-01.sql
+\ir identity-company-feed-01.test.sql
 \ir identity-business-documents-01.test.sql
 \ir identity-verified-employment-01.test.sql
 \ir identity-employer-links-01.test.sql

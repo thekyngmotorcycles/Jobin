@@ -1,3 +1,4 @@
+import type {WorkspaceContext} from "./workspace-context";
 import {uploadSecuredFile} from "./private-attachment-android";
 import {POST_PHOTO_LIMIT} from "./feed-photo-layout";
 import type {PrivateAttachment} from "./private-attachment";
@@ -293,4 +294,25 @@ export async function recordHomePostShare(postId:string,expectedScope?:MessageSc
   .insert({post_id:postId,profile_id:viewer} as never);
  if(error)throw error;
  await assertMessageScope(scope);
+}
+
+/** Explicit canonical company author. No personal fallback; the server derives
+ * the human actor from the current session. Only text/public is ready here. */
+export async function publishCompanyTextPost(context:WorkspaceContext,postId:string,body:string):Promise<string>{
+ if(context.space.kind!=="shared"||!context.space.id||!body.trim()||body.trim().length>2000)throw Error("Publicación empresarial no disponible.");
+ const company=context.space.id,scope=await captureMessageScope({...context.identity});
+ await assertMessageScope(scope);
+ const {data,error}=await (requireSupabase() as any).rpc("jobin_company_publish_text",{p_company:company,p_post:postId,p_body:body.trim()});
+ await assertMessageScope(scope);
+ if(error)throw Error(error.message);
+ if(data!==postId)throw Error("No se pudo confirmar la publicación.");
+ return postId;
+}
+export async function removeCompanyPost(context:WorkspaceContext,postId:string):Promise<void>{
+ if(context.space.kind!=="shared"||!context.space.id)throw Error("Publicación empresarial no disponible.");
+ const company=context.space.id,scope=await captureMessageScope({...context.identity});
+ await assertMessageScope(scope);
+ const {error}=await (requireSupabase() as any).rpc("jobin_company_remove_post",{p_company:company,p_post:postId});
+ await assertMessageScope(scope);
+ if(error)throw Error(error.message);
 }

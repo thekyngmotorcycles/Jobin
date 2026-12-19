@@ -31,3 +31,9 @@ test("employment administration requires active owner/admin of a business, not c
  for(const role of ["supervisor","sales","member"] as const)assert.equal(workspaceMayShow({...m,role},"employment.manage"),false);
  assert.equal(workspaceMayShow({...m,role:"admin",state:"invited"},"employment.manage"),false);
 });
+
+test("company publishing is distinct from sales, supervision and private collaboration",()=>{
+ for(const role of ["owner","admin"] as const){assert.equal(workspaceMayShow({...m,role},"content.publish"),true);assert.equal(workspaceMayShow({...m,role,kind:"collaboration"},"content.publish"),false);}
+ for(const role of ["supervisor","sales","member"] as const)assert.equal(workspaceMayShow({...m,role},"content.publish"),false);
+ assert.equal(workspaceMayShow({...m,role:"admin",state:"invited"},"content.publish"),false);
+});
