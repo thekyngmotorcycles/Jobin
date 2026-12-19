@@ -5,7 +5,7 @@ import {createServer} from "node:http";
 import test from "node:test";
 import {selectedBrowserVideo,selectedCachedVideo,type VideoFileHandle} from "../src/lib/private-video-source.ts";
 import {createPrivateVideoTransfer,VIDEO_CHUNK_BYTES,type SelectedVideoSource} from "../src/lib/private-video-transfer.ts";
-import {createPrivateVideoTus} from "../src/lib/private-video-tus.ts";
+import {createPrivateVideoTus,type WorkVideoSubmission} from "../src/lib/private-video-tus.ts";
 
 const owner="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const scope={owner,session:"jobeen.session.started.v3."+owner+".cccccccc-cccc-4ccc-8ccc-cccccccccccc"};
@@ -60,10 +60,10 @@ test("web reads only the selected browser Blob slice and refuses restored URI-on
  assert.throws(()=>selectedBrowserVideo({uri:"https://example.invalid/video",file}),/seleccionar/);
 });
 
-async function fixture(){
- let offset=0,files=0,confirmations=0,brokenPatch=true,brokenCommit=false,revoked=false,invalidLocation=false;
+async function fixture(input:WorkVideoSubmission=submission){
+ let offset=0,files=0,confirmations=0,brokenPatch=true,brokenCommit=false,revoked=false,invalidLocation=false,denyCompletion=false;
  let bearer="fixture-session-a";
- const routes:string[]=[],blocks:[number,number][]=[];
+ const routes:string[]=[],blocks:[number,number][]=[],submitted:WorkVideoSubmission[]=[];
  const server=createServer(async(req,res)=>{
   const headers:Record<string,string>={"Jobeen-Video-Protocol":protocol,"Cache-Control":"no-store","Tus-Resumable":"1.0.0"};
   routes.push(req.method+" "+req.url);
@@ -71,7 +71,12 @@ async function fixture(){
    req.resume();res.writeHead(403,headers).end();return;
   }
   let count=0;
-  for await(const bytes of req)count+=bytes.length;
+  const isCompletion=req.method==="POST"&&req.url===root+"/"+ticket+"/complete";
+  const chunks:Buffer[]=[];
+  for await(const bytes of req){
+   count+=bytes.length;
+   if(isCompletion)chunks.push(Buffer.from(bytes));
+  }
   if(req.method==="POST"&&req.url===root){
    res.writeHead(201,{...headers,"Jobeen-Upload-Id":ticket}).end();
   }else if(req.method==="POST"&&req.url===tusPath&&req.headers["upload-length"]===String(size)){
@@ -85,6 +90,8 @@ async function fixture(){
    if(brokenPatch){brokenPatch=false;res.destroy();return;}
    res.writeHead(204,{...headers,"Upload-Offset":String(offset)}).end();
   }else if(req.method==="POST"&&req.url===root+"/"+ticket+"/complete"&&offset===size){
+   submitted.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+   if(denyCompletion){res.writeHead(403,headers).end();return;}
    if(!confirmations)confirmations++;
    if(brokenCommit){brokenCommit=false;res.destroy();return;}
    res.writeHead(200,{...headers,"Jobeen-Media-Id":media,"Jobeen-Confirmed-Path":owner+"/"+ticket+".mp4",
@@ -103,7 +110,7 @@ async function fixture(){
   reads.push([start,length]);return new Uint8Array(length).fill(12);
  }};
  const channel=createPrivateVideoTus({
-  origin,scope,source,submission,async authorize(actor){assert.deepEqual(actor,scope);return bearer;},
+  origin,scope,source,submission:input,async authorize(actor){assert.deepEqual(actor,scope);return bearer;},
   async request(url,init){
    assert.equal(new URL(url).origin,origin);
    assert.equal(init.redirect,"error");
@@ -114,7 +121,8 @@ async function fixture(){
  const controller=createPrivateVideoTransfer(source,scope,channel.transport,async actor=>{
   assert.equal(actor.session,selectedSession);
  },channel.allocate);
- return {channel,controller,reads,blocks,routes,
+ return {channel,controller,reads,blocks,routes,submitted,
+  denyCompanyCompletion(){denyCompletion=true;},
   disconnectOnComplete(){brokenCommit=true;},
   changeSession(){selectedSession=scope.session+".different";},
   refresh(){bearer="fixture-session-a-refreshed";},
@@ -181,4 +189,42 @@ test("the professional editor uses the segmented flow and Flash stays local",()=
  assert.match(integration,/!=="1"\|\|!origin/);
  assert.doesNotMatch(integration,/arrayBuffer|createSignedUploadUrl|\.upload\(/);
  assert.match(flash,/No se enviará como un video normal/);
+});
+
+test("enterprise Flash retains the explicit company and human upload scope on every completion retry",async()=>{
+ const company="11111111-1111-4111-8111-111111111111";
+ const input:WorkVideoSubmission={...submission,employer:company,company_id:company};
+ const expected={...input};
+ const f=await fixture(input);
+ try{
+  // A subsequent selector edit must not rewrite the already captured request.
+  input.company_id="22222222-2222-4222-8222-222222222222";
+  input.employer=input.company_id;
+  await assert.rejects(f.controller.transfer(),/transferencia privada/);
+  f.disconnectOnComplete();
+  await assert.rejects(f.controller.transfer(),/transferencia privada/);
+  const result=await f.controller.transfer();
+  assert.equal(result.owner,owner);
+  assert.equal(result.path,owner+"/"+ticket+".mp4");
+  assert.equal(f.channel.receipt(),media);
+  assert.deepEqual(f.submitted,[expected,expected]);
+  assert.deepEqual(f.counts(),{files:1,confirmations:1});
+ }finally{await f.close();}
+});
+
+test("a denied enterprise Flash completion never retries as a personal publication",async()=>{
+ const company="11111111-1111-4111-8111-111111111111";
+ const input:WorkVideoSubmission={...submission,employer:company,company_id:company};
+ const f=await fixture(input);
+ try{
+  f.denyCompanyCompletion();
+  await assert.rejects(f.controller.transfer());
+  await assert.rejects(f.controller.transfer());
+  await assert.rejects(f.controller.transfer());
+  assert.equal(f.channel.receipt(),undefined);
+  assert.ok(f.submitted.length>=1);
+  assert.ok(f.submitted.every(value=>value.company_id===company&&value.employer===company));
+  assert.equal(f.counts().confirmations,0);
+  assert.equal(f.counts().files,1);
+ }finally{await f.close();}
 });

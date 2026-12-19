@@ -10,8 +10,8 @@ export interface SafetyStatus {
  contentUntil:string|null;employerUntil:string|null;reason:string|null;moderator:boolean;providersReady:boolean;incidents:SafetyIncident[];appeals:SafetyAppeal[];
 }
 export interface WorkMedia {id:string;title:string;kind:"live"|"video";status:string;publisherUrl:string|null;studioReady?:boolean;creator_id:string;employer_id:string|null}
-export interface MediaView {id:string;creatorId:string;author:string;title:string;kind:"live"|"video";status:string;employerId:string|null;playbackUrl:string|null}
-export interface PublishedMedia {id:string;title:string;kind:"live"|"video";creator_id:string}
+export interface MediaView {id:string;creatorId:string;author:string;title:string;kind:"live"|"video";status:string;employerId:string|null;businessAuthorId?:string|null;businessName?:string|null;playbackUrl:string|null}
+export interface PublishedMedia {id:string;title:string;kind:"live"|"video";creator_id:string;business_author_id?:string|null;business_name?:string|null}
 export interface SafetyQueue {
  reports:{id:string;company_id:string;accused_id:string;work_media_id:string;description:string;evidence_path:string}[];
  appeals:(SafetyAppeal&{user_id:string;reason:string})[];
@@ -89,4 +89,16 @@ export async function reportEvidencePreview(path:string,expectedScope?:MessageSc
  const scope=await captureMessageScope(expectedScope);
  const {data,error}=await requireSupabase().storage.from("employer-report-evidence").createSignedUrl(path,120);
  if(error)throw new Error(error.message);await assertMessageScope(scope);return privateHttpsLink(data.signedUrl);
+}
+
+/** Explicit enterprise identity chosen before starting a Live. Existing
+ * provider/moderation checks remain server-side; no personal fallback. */
+export async function requestCompanyLive(input:{company:string;title:string;profession:string;activity:string;visibility:"public"|"private";consent:boolean},expectedScope:MessageScope):Promise<string>{
+ const scope=await captureMessageScope(expectedScope);
+ const args={p_company:input.company,p_title:input.title,p_profession:input.profession,p_activity:input.activity,p_visibility:input.visibility,p_consent:input.consent};
+ const {data,error}=await (requireSupabase() as any).rpc("jobin_request_company_live",args);
+ await assertMessageScope(scope);
+ if(error)throw Error(error.message);
+ if(typeof data!=="string"||!data)throw Error("No se pudo confirmar la transmisión empresarial.");
+ return data;
 }
