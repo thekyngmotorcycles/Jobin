@@ -24,9 +24,10 @@ select pg_temp.bi_actor('b2222222-2222-4222-8222-222222222222','b2222222-bbbb-42
 select pg_temp.bi_ok((select count(*)=1 from storage.objects where name like 'd1111111-1111-4111-8111-111111111111/%'),'nonfollower sees public only');
 select pg_temp.bi_ok(not exists(select 1 from public.jobeen_feed_posts where id='e2222222-bbbb-4222-8222-222222222222'),'private row not visible even with broad policy');
 select pg_temp.bi_denied($q$insert into storage.objects(bucket_id,name) values('jobeen-private-post-photos','d1111111-1111-4111-8111-111111111111/e3333333-3333-4333-8333-333333333333.jpg')$q$);
-reset role;
+-- Exercise the actual authenticated follow path, not a privileged fixture.
 insert into public.profile_follows(follower_id,followed_id) values('b2222222-2222-4222-8222-222222222222','d1111111-1111-4111-8111-111111111111');
-set local role authenticated;
+select pg_temp.bi_ok(exists(select 1 from public.profile_follows where follower_id=auth.uid() and followed_id='d1111111-1111-4111-8111-111111111111'),'human follows canonical company without synthetic auth user');
+select pg_temp.bi_denied($q$insert into public.profile_follows(follower_id,followed_id) values('a1111111-1111-4111-8111-111111111111','d2222222-2222-4222-8222-222222222222')$q$);
 select pg_temp.bi_ok((select count(*)=2 from storage.objects where name like 'd1111111-1111-4111-8111-111111111111/%'),'follower sees authorized photos');
 reset role;
 insert into public.blocks(blocker_id,blocked_id) values('b2222222-2222-4222-8222-222222222222','d1111111-1111-4111-8111-111111111111');

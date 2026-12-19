@@ -14,6 +14,30 @@ alter table public.profiles
 alter table public.profiles drop constraint profiles_id_fkey;
 create unique index profiles_login_user_unique on public.profiles(login_user_id) where login_user_id is not null;
 
+-- The target of a follow is a public profile, not a login. Keep follower_id
+-- bound to auth.users; retain every existing relationship, timestamp and PK.
+-- Validate the replacement FK before removing the obsolete FK. If hosted
+-- historical rows have no matching profile, installation must abort.
+alter table public.profile_follows add constraint profile_follows_followed_profile_fkey
+ foreign key(followed_id) references public.profiles(id) on delete cascade;
+alter table public.profile_follows drop constraint profile_follows_followed_id_fkey;
+
+-- Old account follow behavior is unchanged; canonical business follows must
+-- target an active identity and originate from the actual human session.
+create function private.jobin_follow_identity_allowed(p_follower uuid,p_target uuid)
+returns boolean language sql stable security definer set search_path='' as $fn$
+ select exists(select 1 from public.profiles t where t.id=p_target and (
+ t.identity_kind='account' or (t.identity_kind='business' and t.deactivated_at is null
+ and p_follower=auth.uid() and p_follower<>p_target
+ and exists(select 1 from public.profiles a where a.id=p_follower and a.login_user_id=a.id and a.deactivated_at is null)
+ and not private.is_blocked(p_follower,p_target))))
+$fn$;
+revoke all on function private.jobin_follow_identity_allowed(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function private.jobin_follow_identity_allowed(uuid,uuid) to authenticated;
+create policy jobin_follow_identity_insert_boundary on public.profile_follows as restrictive for insert to authenticated
+ with check(private.jobin_follow_identity_allowed(follower_id,followed_id));
+
+
 -- An operational business scope must refer to the exact canonical company ID.
 -- Collaboration scopes remain unchanged. Historical company rows are not
 -- automatically claimed, cloned or assigned to a different actor.

@@ -36,6 +36,10 @@ CI almacenamiento documental 50428488046 aprobado. Se reutiliza jobeen_feed_post
 
 CI de autoría de texto 50432136600 aprobado. Se amplía Casa a texto/fotos públicas dentro de la app y privadas por seguidores/contactos, hasta diez fotos y descripciones accesibles. Reutiliza bucket privado existente incluso para fotos app-públicas, autor canónico y guardas content.publish. Las fotos tienen prefijo UUID empresarial compatible con el feed, se reservan al publicar, no se reutilizan entre publicaciones/audiencias y la lectura depende de RLS de la publicación vigente; no se publican en CDN público. Reutiliza bóveda de archivos y carga protegida, prepara rutas para reintentos con mismo ID. Mantiene resolución de URL firmada ya existente para feed. El CI usa metadata y no prueba Storage HTTP, caché del cliente, revocación de URL ya emitida (caduca), archivos huérfanos, borradores recuperables ni interfaz; estos siguen como condiciones previas a habilitar. Live/Flashes/JShop, selector de identidad, perfiles y transición legacy pendientes. Sin SQL alojado.
 
+## FIX — seguidores de identidades empresariales
+
+CI 50433965972: validación de cliente aprobada; base de datos falló al seguir una empresa sin usuario Auth (profile_follows_followed_id_fkey). La FK de destino se sustituye por profiles.id, validando la nueva antes de retirar la anterior; follower_id conserva auth.users.id. No se reescriben filas, ni se fabrican cuentas. Se añade guardia para empresas activas, actor humano y bloqueo; la prueba de audiencia se ejecuta con rol authenticated y comprueba seguimiento real y denegación de suplantación. La notificación existente referencia profiles y no necesita duplicarse. No equivale todavía a bandeja de notificaciones empresarial ni a seguimiento iniciado como empresa. Nuevo CI pendiente; verificar FK real y filas históricas en el esquema alojado antes de autorizar instalación. Sin cambios alojados.
+
 ## Registro anterior (histórico, no vigente como arquitectura empresarial)
 # WORKSPACE-01 / TEAM-PROJECTS-01
 
