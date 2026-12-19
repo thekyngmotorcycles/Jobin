@@ -3,7 +3,7 @@ export type WorkspaceRole="owner"|"admin"|"supervisor"|"sales"|"member";
 export type WorkspaceKind="business"|"collaboration";
 export type WorkspaceMembership={id:string;name:string;kind:WorkspaceKind;role:WorkspaceRole;state:"active"|"invited";revision:number};
 export type WorkspaceContext={identity:Readonly<MessageScope>;space:{kind:"personal"}|{kind:"legacy-company"}|{kind:"shared";id:string}};
-export type WorkspacePermission="workspace.read"|"members.manage"|"teams.manage"|"projects.manage"|"assignments.manage"|"commercial.manage"|"employment.manage"|"assigned.read";
+export type WorkspacePermission="workspace.read"|"members.manage"|"teams.manage"|"projects.manage"|"assignments.manage"|"commercial.manage"|"employment.manage"|"documents.manage"|"assigned.read";
 const roles:readonly WorkspaceRole[]=["owner","admin","supervisor","sales","member"];
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)&&v!=="00000000-0000-0000-0000-000000000000";
 const obj=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v);
@@ -21,7 +21,7 @@ export function workspaceMayShow(m:WorkspaceMembership,p:WorkspacePermission){
  case "workspace.read":case "assigned.read":return true;
  case "members.manage":return m.role==="owner";
  case "teams.manage":case "projects.manage":case "assignments.manage":return m.role==="owner"||m.role==="admin"||m.role==="supervisor";
- case "employment.manage":return m.kind==="business"&&(m.role==="owner"||m.role==="admin");
+ case "documents.manage":case "employment.manage":return m.kind==="business"&&(m.role==="owner"||m.role==="admin");
  case "commercial.manage":return m.role==="owner"||m.role==="admin"||m.role==="sales";
  default:return false;
  }

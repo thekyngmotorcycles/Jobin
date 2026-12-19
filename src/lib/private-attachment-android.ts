@@ -36,11 +36,13 @@ export async function previewSecuredPhoto(scope:MessageScope,kind:PrivateFileKin
   return "data:"+mime+";base64,"+btoa(binary);
  });
 }
-export async function uploadSecuredFile(scope:MessageScope,kind:PrivateFileKind,file:PrivateAttachment,bucket:string,prefix=""){
+export async function uploadSecuredFile(scope:MessageScope,kind:PrivateFileKind,file:PrivateAttachment,bucket:string,prefix="",company?:string){
  if(kind==="report-evidence")assertEvidenceSession(file as PendingEvidence,scope);
  return attachments().use(scope,kind,file,async(bytes,mime)=>{
   if(prefix&&!/^[0-9a-f-]{36}\/$/.test(prefix))throw Error("Destino privado no disponible.");
-  const path=scope.owner+"/"+prefix+createAndroidPrivateFileStorage().randomId()+"."+attachmentExtension[mime];
+  if(company!==undefined&&(kind!=="report-evidence"||!["professional-certificates","company-documents"].includes(bucket)||prefix||
+   !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(company)||mime==="image/webp"))throw Error("Destino empresarial no disponible.");
+  const path=(company===undefined?scope.owner+"/"+prefix:"business/"+company+"/")+createAndroidPrivateFileStorage().randomId()+"."+attachmentExtension[mime];
   const client=requireSupabase();
   const {data:{session},error:authError}=await client.auth.getSession();
   if(authError||session?.user.id!==scope.owner||sessionMarkerKey(scope.owner,session.access_token)!==scope.session)

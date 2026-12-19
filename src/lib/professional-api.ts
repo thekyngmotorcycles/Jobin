@@ -188,3 +188,45 @@ export async function getCompanyVerifiedEmployment(context:WorkspaceContext,afte
 export function approveCompanyEmployment(context:WorkspaceContext,id:string){return companyProfessionalRpc<void>(context,"jobin_company_approve_employment",{p_record:id});}
 export function endCompanyEmployment(context:WorkspaceContext,id:string,endDate:string){return companyProfessionalRpc<void>(context,"jobin_company_end_employment",{p_record:id,p_end_date:endDate});}
 export function setCompanyRepresentative(context:WorkspaceContext,id:string,approved:boolean){return companyProfessionalRpc<void>(context,"jobin_company_set_representative",{p_record:id,p_approved:approved});}
+
+/** The local vault remains bound to the human session; remote files belong to
+ * the selected canonical company. RLS is the authority, never uploader ID. */
+type CompanyDocumentBucket="professional-certificates"|"company-documents";
+function capturedCompanyDocumentContext(context:WorkspaceContext){
+ if(context.space.kind!=="shared"||!context.space.id)throw Error("Selecciona una empresa autorizada.");
+ return {identity:{...context.identity},space:{kind:"shared" as const,id:context.space.id}};
+}
+function assertCompanyDocumentPath(company:string,path:string){
+ if(!path.startsWith("business/"+company+"/")||!/^business\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|jpg|png)$/.test(path))throw Error("Documento empresarial no disponible.");
+}
+export async function submitCompanyCredential(context:WorkspaceContext,profession:string,file:PendingEvidence){
+ const captured=capturedCompanyDocumentContext(context);
+ const scope=await captureMessageScope(captured.identity);
+ const path=await uploadSecuredFile(scope,"report-evidence",file,"professional-certificates","",captured.space.id);
+ return companyProfessionalRpc<string>(captured,"jobin_company_submit_credential",{p_profession:profession,p_path:path});
+}
+export function requestCompanyVerification(context:WorkspaceContext,industry:string,municipality:string,state:string){
+ return companyProfessionalRpc<string>(capturedCompanyDocumentContext(context),"jobin_company_request_verification",{p_industry:industry,p_municipality:municipality,p_state:state});
+}
+export async function attachCompanyVerificationDocument(context:WorkspaceContext,request:string,kind:"license"|"authorization"|"insurance"|"other",authority:string,number:string,expires:string|null,file:PendingEvidence){
+ const captured=capturedCompanyDocumentContext(context);
+ const scope=await captureMessageScope(captured.identity);
+ const path=await uploadSecuredFile(scope,"report-evidence",file,"company-documents","",captured.space.id);
+ return companyProfessionalRpc<string>(captured,"jobin_company_attach_document",{p_request:request,p_kind:kind,p_path:path,p_authority:authority,p_number:number,p_expires:expires});
+}
+export async function listCompanyDocumentRequests(context:WorkspaceContext,kind:"credential"|"verification"|"document",after:string|null=null,limit=25){
+ const captured=capturedCompanyDocumentContext(context);
+ const result=await companyProfessionalRpc<{items:(Record<string,unknown>&{company_id:string})[];nextCursor:string|null}>(captured,"jobin_company_document_requests",{p_kind:kind,p_after:after,p_limit:limit});
+ if(!result||!Array.isArray(result.items)||result.items.some(row=>!row||row.company_id!==captured.space.id)||!(result.nextCursor===null||typeof result.nextCursor==="string"))throw Error("Respuesta empresarial no válida.");
+ return result;
+}
+/** Authenticated download, not a persistent bearer URL. Do not cache on disk. */
+export async function downloadCompanyDocument(context:WorkspaceContext,bucket:CompanyDocumentBucket,path:string){
+ const captured=capturedCompanyDocumentContext(context);
+ assertCompanyDocumentPath(captured.space.id,path);
+ const scope=await captureMessageScope(captured.identity);
+ const {data,error}=await requireSupabase().storage.from(bucket).download(path);
+ await assertMessageScope(scope);
+ if(error||!data)throw Error("No se pudo abrir el documento empresarial.");
+ return data;
+}
