@@ -3,7 +3,7 @@
 -- These helpers disclose only the caller's valid identity and a block result.
 grant execute on function private.jobin_jshop_human_actor() to authenticated;
 create function private.jobin_search_not_blocked(p_target uuid) returns boolean
-language sql stable security definer set search_path='' as $select auth.uid() is not null and not private.is_blocked(auth.uid(),p_target)$;
+language sql stable security definer set search_path='' as $body$select auth.uid() is not null and not private.is_blocked(auth.uid(),p_target)$body$;
 revoke all on function private.jobin_search_not_blocked(uuid) from public,anon,authenticated,service_role;
 grant execute on function private.jobin_search_not_blocked(uuid) to authenticated;
 create function private.jobin_identity_search(p_query text,p_city text,p_kind text,p_limit integer)

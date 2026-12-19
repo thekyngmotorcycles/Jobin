@@ -68,6 +68,10 @@ CI gestión empresarial 50439235927 aprobado. Se incorpora proyección pública 
 
 CI JCards 50441396389 aprobado. RPC de búsqueda combina la proyección legacy instalada bajo permisos del llamante y empresas canónicas activas por nombre, handle o categoría; excluye bloqueos y borradores, clasifica identidad empresarial separada de login y prioriza handle exacto. Mantiene ranking profesional legacy en su endpoint; nuevo resultado combinado usa nombre y coincidencia exacta, con límite 50. El filtro legacy por tipo se aplica a la página previa de hasta 50, por lo que puede devolver menos coincidencias: requiere integrar filtro antes del límite durante corte alojado. Panel confirma actor humano, sesión, tipo de contexto y membresía activa del espacio seleccionado; conserva personal/legacy sin suplantación y no arrastra revisión administrativa a contexto compartido. Modelo reutiliza IDs de herramientas y roles aprobados; módulos compartidos quedan no listos para rutas legacy hasta transporte/conexión real. No se crean páginas ni se modifica src/app, src/components o archivos visuales de Dot. SQL/TS de búsqueda, revocación, bloqueo y separación. Siguiente: transición legacy con mapeo explícito y preparación de integración, sin reescrituras automáticas ni transferencia activa. Sin SQL alojado.
 
+## FIX — delimitador SQL del buscador
+
+CI 50443183508: validate aprobado; database detenido en línea 6 de identity-search-panel-01.sql por delimitador de función reducido a un solo signo dólar al generar el archivo. Se corrige con delimitador etiquetado, conservando SECURITY INVOKER de la búsqueda, el filtro de bloqueos y las guardas de contexto. CI nuevo pendiente. Sin modificaciones visuales ni SQL alojado.
+
 ## Registro anterior (histórico, no vigente como arquitectura empresarial)
 # WORKSPACE-01 / TEAM-PROJECTS-01
 
