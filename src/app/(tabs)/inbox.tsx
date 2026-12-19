@@ -33,6 +33,7 @@ import {requireSupabase} from "../../lib/supabase";
 import {assertMessageScope,captureMessageScope,type MessageScope} from "../../lib/message-session";
 import {useJobinNotices} from "../../state/NoticeProvider";
 import {useTabClearance} from "../../theme/navigation";
+import {JOBEEN_CONTROL} from "../../theme/control-metrics";
 import {jobeenTokens} from "../../theme/jobeen";
 import {useTheme} from "../../state/ThemeProvider";
 import {royalHiveTypography} from "../../theme/typography";
@@ -242,6 +243,7 @@ export default function Messages(){
   finally{pinBusy.current=false;}
  }
  const chooser=sheet==="compose"||sheet==="favorites";
+ const requestCount=requestCounts.pending+requestCounts.spam;
  const pickerContacts=availableContacts.filter(contact=>matchesInboxSearch(pickerQuery,contact.name));
  return <SafeAreaView edges={["top","left","right"]} style={s.screen}>
   <View style={{flex:1,minWidth:0,flexDirection:split?"row":"column"}} onLayout={desktopMode==="desktop"?event=>{const w=event.nativeEvent.layout.width;setContentWidth(previous=>previous===w?previous:w);}:undefined}>
@@ -275,21 +277,17 @@ export default function Messages(){
      </>}
     </JQuoteEntry>}
     {tab==="personal"?<View style={{gap:10}}>
-     {!searchOpen&&<Pressable accessibilityRole="button" accessibilityLabel={"Abrir solicitudes de mensajes, "+(requestCounts.pending+requestCounts.spam)+" pendientes"}
+     {!searchOpen&&<Pressable accessibilityRole="button" accessibilityLabel={requestCount
+      ? "Abrir solicitudes de mensajes, "+requestCount+" por revisar":"Abrir solicitudes de mensajes"}
       onPress={()=>router.push("/message-requests")}
-      style={({pressed})=>[s.panel,{minHeight:72,flexDirection:"row",alignItems:"center",gap:8,padding:12,
-       backgroundColor:pressed?t.cream:t.surface}]}>
-      <View style={{width:42,height:42,alignItems:"center",justifyContent:"center",backgroundColor:t.cream,borderRadius:14}}>
-       <Ionicons name="mail-unread-outline" size={22} color={t.ink}/>
-      </View>
-      <View style={{flex:1,gap:3}}>
-       <Text style={s.formLabel}>Solicitudes de mensajes</Text>
-       <Text style={s.muted}>{requestCounts.spam?"Incluye "+requestCounts.spam+" posible(s) spam":"Revisar contactos que no has aceptado"}</Text>
-      </View>
-      {requestCounts.pending+requestCounts.spam>0&&<View style={{borderRadius:16,backgroundColor:t.cream,paddingHorizontal:10,paddingVertical:5}}>
-       <Text style={[s.muted,{color:t.ink,fontWeight:"600"}]}>{requestCounts.pending+requestCounts.spam}</Text>
+      style={({pressed})=>[s.panel,{minHeight:JOBEEN_CONTROL.touchTarget,flexDirection:"row",alignItems:"center",gap:8,
+       paddingHorizontal:12,paddingVertical:6,backgroundColor:pressed?t.cream:t.surface}]}>
+      <Ionicons name="mail-unread-outline" size={20} color={t.ink2}/>
+      <Text style={[s.formLabel,{flex:1,minWidth:0}]}>Solicitudes</Text>
+      {requestCount>0&&<View style={{borderRadius:12,backgroundColor:t.cream,paddingHorizontal:7,paddingVertical:2}}>
+       <Text style={[s.muted,{color:t.ink,fontWeight:"600"}]}>{requestCount}</Text>
       </View>}
-      <Ionicons name="chevron-forward" size={18} color={t.ink2}/>
+      <Ionicons name="chevron-forward" size={16} color={t.ink2}/>
      </Pressable>}
      <Text accessibilityRole="header" style={s.h3}>Mensajes personales</Text>
      {!loading&&!error&&visibleDirectThreads.length===0&&<PageState kind="empty"

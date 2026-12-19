@@ -20,7 +20,9 @@ test("Inbox preserves JShop separation, personal messages and request/Spam entri
  assert.ok(inbox.includes('label:"Comercial"'));
  assert.ok(inbox.includes('label:"JShop"'));
  assert.ok(inbox.includes('label:"Servicios"'));
- assert.ok(inbox.includes(">Solicitudes de mensajes</Text>"));
+ assert.ok(inbox.includes(">Solicitudes</Text>"));
+ assert.ok(inbox.includes("Abrir solicitudes de mensajes"));
+ assert.ok(!inbox.includes("Revisar contactos que no has aceptado"));
  assert.ok(inbox.includes('router.push("/message-requests")'));
  assert.ok(inbox.includes('Spam de JShop'));
  assert.ok(inbox.includes("loadJShopSpamIds"));
