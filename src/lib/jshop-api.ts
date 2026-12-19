@@ -1,3 +1,5 @@
+import type {WorkspaceContext} from "./workspace-context";
+import {COMPANY_JSHOP_BUCKET,companyJShopPhotoPath} from "./company-jshop-media";
 import {uploadSecuredFile} from "./private-attachment-android";
 import {requireSupabase} from "./supabase";
 import type {JShopDraft,JShopListing} from "./jshop-model";
@@ -16,14 +18,14 @@ type ListingRow={
 function client(){return requireSupabase();}
 function publicImage(path:string){return client().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
 type JShopPublishedPreview=(listings:JShopListing[])=>void;
-function projectListings(rows:ListingRow[]):JShopListing[]{
+function projectListings(rows:ListingRow[],signed=new Map<string,string>()):JShopListing[]{
  return rows.map(row=>{
   const paths=row.photo_paths.filter(path=>ownedPhotoPath(row.seller_id,path));
   return {
   id:row.id,sellerId:row.seller_id,sellerName:"",
   sellerHandle:"",title:row.title,description:row.description,
   category:row.category,condition:row.item_condition,price:Number(row.price),
-  currency:row.currency,location:row.location,locationLat:row.location_lat,locationLon:row.location_lon,photos:paths.map(publicImage),
+  currency:row.currency,location:row.location,locationLat:row.location_lat,locationLon:row.location_lon,photos:paths.map(path=>companyJShopPhotoPath(row.seller_id,path)?signed.get(path)??"":publicImage(path)).filter(Boolean),
   photoPaths:paths,createdAt:Date.parse(row.created_at),updatedAt:Date.parse(row.updated_at),
   status:row.status
  };});
@@ -31,9 +33,19 @@ function projectListings(rows:ListingRow[]):JShopListing[]{
 async function hydrate(rows:ListingRow[],scope:MessageScope,signal?:AbortSignal,onPublished?:JShopPublishedPreview):Promise<JShopListing[]>{
  await assertMessageScope(scope);
  if(signal?.aborted||!rows.length)return [];
- const listings=projectListings(rows);
+ const db=client();
+ const privatePaths=[...new Set(rows.flatMap(row=>row.photo_paths.filter(path=>companyJShopPhotoPath(row.seller_id,path))))];
+ const signed=new Map<string,string>();
+ if(privatePaths.length){
+  const {data,error}=await db.storage.from(COMPANY_JSHOP_BUCKET).createSignedUrls(privatePaths,120);
+  await assertMessageScope(scope);
+  if(signal?.aborted)return [];
+  if(error)throw error;
+  for(const link of data??[])if(link.path&&link.signedUrl)signed.set(link.path,link.signedUrl);
+ }
+ const listings=projectListings(rows,signed);
  onPublished?.(listings);
- const db=client();const sellers=[...new Set(rows.map(row=>row.seller_id))];
+ const sellers=[...new Set(rows.map(row=>row.seller_id))];
  const profilesQuery=db.from("profiles").select("id,display_name").in("id",sellers);
  const handlesQuery=db.from("jcard_profiles").select("profile_id,handle").in("profile_id",sellers);
  const [profileRows,handles]=await Promise.all([
@@ -228,4 +240,53 @@ export async function publishJShopDraft(ownerId:string,draft:JShopDraft,expected
   if(!insertStarted&&uploaded.length){try{await captureMessageScope(scope);await db.storage.from(BUCKET).remove(uploaded);}catch{/* retain for owner reconciliation */}}
   throw e;
  }
+}
+
+/** Explicit selected business; no personal fallback. The server checks role,
+ * active session and membership independently on every call. */
+function captureShopCompany(context:WorkspaceContext){
+ if(context.space.kind!=="shared"||!context.space.id)throw Error("Selecciona una empresa autorizada.");
+ return {company:context.space.id,scope:{...context.identity}};
+}
+async function shopCompanyRpc<T>(context:WorkspaceContext,name:string,args:Record<string,unknown>):Promise<T>{
+ const {company,scope:expected}=captureShopCompany(context);
+ const scope=await captureMessageScope(expected);
+ const {data,error}=await (client() as any).rpc(name,{...args,p_company:company});
+ await assertMessageScope(scope);
+ if(error)throw Error(error.message);
+ return data as T;
+}
+export async function prepareCompanyJShopPhotos(context:WorkspaceContext,draft:JShopDraft){
+ const {company,scope:expected}=captureShopCompany(context);
+ const scope=await captureMessageScope(expected),photos=draft.privatePhotos??[],paths:string[]=[];
+ if(draft.ownerId!==scope.owner||!photos.length||photos.length>5)throw Error("Borrador empresarial no disponible.");
+ for(const photo of photos){
+  paths.push(await uploadSecuredFile(scope,"draft-photo",photo,COMPANY_JSHOP_BUCKET,"",company));
+  await assertMessageScope(scope);
+ }
+ return paths;
+}
+export async function publishCompanyJShopListing(context:WorkspaceContext,id:string,draft:JShopDraft,paths:readonly string[]){
+ const {company,scope}=captureShopCompany(context);
+ if(draft.ownerId!==scope.owner||!paths.length||paths.length>5||paths.some(p=>!companyJShopPhotoPath(company,p)))throw Error("Borrador empresarial no disponible.");
+ if(draft.price===null||draft.locationLat==null||draft.locationLon==null)throw Error("Completa el precio y la ubicación.");
+ const result=await shopCompanyRpc<string>(context,"jobin_company_jshop_publish",{p_id:id,p_title:draft.title,p_description:draft.description,p_category:draft.category,p_condition:draft.condition,p_price:draft.price,p_currency:draft.currency,p_location:draft.location,p_lat:draft.locationLat,p_lon:draft.locationLon,p_paths:[...paths]});
+ if(result!==id)throw Error("No se pudo confirmar el anuncio.");
+ return result;
+}
+export function setCompanyJShopLocation(context:WorkspaceContext,point:{city:string;label:string;lat:number;lon:number}){
+ return shopCompanyRpc<void>(context,"jobin_company_jshop_location",{p_city:point.city,p_label:point.label,p_lat:point.lat,p_lon:point.lon});
+}
+export function readCompanyJShopLocation(context:WorkspaceContext){
+ return shopCompanyRpc<{seller_id:string;city:string;label:string;location_lat:number;location_lon:number}|null>(context,"jobin_company_jshop_read_location",{});
+}
+export function setCompanyJShopStatus(context:WorkspaceContext,id:string,status:JShopListing["status"]){
+ return shopCompanyRpc<void>(context,"jobin_company_jshop_status",{p_id:id,p_status:status});
+}
+export async function loadCompanyJShopListings(context:WorkspaceContext,after:string|null=null){
+ const {company,scope:expected}=captureShopCompany(context);
+ const scope=await captureMessageScope(expected);
+ const page=await shopCompanyRpc<{items:ListingRow[];nextCursor:string|null}>(context,"jobin_company_jshop_list",{p_after:after,p_limit:50});
+ if(!page||!Array.isArray(page.items)||page.items.some(row=>row.seller_id!==company)||!(page.nextCursor===null||typeof page.nextCursor==="string"))throw Error("Respuesta empresarial no válida.");
+ return {items:await hydrate(page.items,scope),nextCursor:page.nextCursor};
 }
